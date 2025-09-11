@@ -366,7 +366,7 @@ function formatPhoneNumber(
   phone?: string;
   error?: string;
 } {
-  const cleanPhone = phoneNumber.replace(/[\s\-\(\)]/g, '');
+  const cleanPhone = phoneNumber.replace(/[\s\-()]/g, '');
 
   // Add country code if missing
   let formattedPhone = cleanPhone;

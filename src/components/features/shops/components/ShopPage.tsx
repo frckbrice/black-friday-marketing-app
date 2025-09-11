@@ -224,7 +224,7 @@ const ProductGrid = memo(
               No Products Found
             </h3>
             <p className='text-gray-600 dark:text-gray-400'>
-              This shop doesn't have any products matching your criteria yet.
+              This shop doesn&apos;t have any products matching your criteria yet.
             </p>
           </div>
         </Card>

@@ -342,14 +342,7 @@ export function GamesPage({ locale }: { locale: string }) {
                   disabled={false} // Removed applicationLoading
                   className='px-6 sm:px-8 py-3 sm:py-4 bg-white text-purple-600 rounded-xl sm:rounded-2xl font-bold text-base sm:text-lg hover:bg-purple-50 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl disabled:opacity-70'
                 >
-                  {false ? ( // Removed applicationLoading
-                    <div className='flex items-center'>
-                      <Loader2 className='w-5 h-5 mr-2 animate-spin' />
-                      {t('common.loading')}
-                    </div>
-                  ) : (
-                    t('games.vendor.becomeVendorToday')
-                  )}
+                  {t('games.vendor.becomeVendorToday')}
                 </button>
               </div>
             </div>
