@@ -951,12 +951,12 @@
     "socialMedia": "Social Media"
   },
   "categories": {
-    "scrollLeft": "Scroll categories left",
-    "scrollRight": "Scroll categories right",
     "gameCategories": "Game Categories",
     "exploreCategories": "Explore Categories",
     "game": "game",
-    "games": "games"
+    "games": "games",
+    "scrollLeft": "Scroll categories left",
+    "scrollRight": "Scroll categories right"
   },
   "marketplace": {
     "vendorPromotion": "Vendor Promo",
@@ -965,12 +965,20 @@
     "previousBanner": "Previous banner",
     "nextBanner": "Next banner",
     "goToSlide": "Go to slide",
-    "topShops": "Top Shops",
+    "topShops": {
+      "title": "Top Shops",
+      "subtitle": "Discover amazing vendors and their products",
+      "verifiedBadge": "Verified Shop",
+      "ratingLabel": "Rating",
+      "reviewsLabel": "Reviews",
+      "products": "Products",
+      "viewShop": "View Shop",
+      "viewAll": "View All",
+      "scrollLeft": "Scroll left",
+      "scrollRight": "Scroll right"
+    },
     "discoverAmazingVendors": "Discover amazing vendors and their products",
     "viewAll": "View All",
-    "scrollLeft": "Scroll left",
-    "scrollRight": "Scroll right",
-    "products": "Products",
     "following": "Following",
     "follow": "Follow",
     "followShop": "Follow Shop",
@@ -1148,11 +1156,6 @@
         "grid": "Grid View",
         "list": "List View"
       }
-    },
-    "topShops": {
-      "verifiedBadge": "Verified Shop",
-      "ratingLabel": "Rating",
-      "reviewsLabel": "Reviews"
     },
     "personalized": {
       "productsYouMightLike": "Products You Might Like",

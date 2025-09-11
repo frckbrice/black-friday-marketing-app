@@ -1,15 +1,17 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
+import { ChevronRight, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
-import React, { useCallback, useRef } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Product } from '../../../../types';
+import ErrorBoundary from '../../../performance/ErrorBoundary';
 import { ProductCard } from './ProductCard';
 
 // Featured Products Types
 export interface FeaturedProductsProps {
   products: Product[];
+  locale: string;
   onLikeProduct?: (productId: string) => Promise<void>;
   onFollowShop?: (shopId: string) => Promise<void>;
   onPlayGame?: (productId: string) => void;
@@ -24,6 +26,7 @@ export interface FeaturedProductsProps {
 export const FeaturedProducts = React.memo<FeaturedProductsProps>(
   function FeaturedProducts({
     products = [],
+    locale,
     onLikeProduct,
     onFollowShop,
     onPlayGame,
@@ -35,111 +38,91 @@ export const FeaturedProducts = React.memo<FeaturedProductsProps>(
     className = '',
   }) {
     const { t } = useTranslation();
-    const scrollRef = useRef<HTMLDivElement>(null);
 
-    const scrollProducts = useCallback((direction: 'left' | 'right') => {
-      if (scrollRef.current) {
-        const scrollAmount = 320; // Width of card + gap
-        scrollRef.current.scrollBy({
-          left: direction === 'left' ? -scrollAmount : scrollAmount,
-          behavior: 'smooth',
-        });
-      }
-    }, []);
+    // Memoize products to avoid unnecessary re-renders
+    const memoizedProducts = useMemo(() => products, [products]);
 
-    if (products.length === 0) {
+    if (memoizedProducts.length === 0) {
       return null;
     }
 
+    const ErrorFallback = ({ retry }: { error?: Error; retry: () => void }) => (
+      <div className='mb-16 p-8 bg-red-50 dark:bg-red-900/20 rounded-lg text-center'>
+        <p className='text-red-600 dark:text-red-400 mb-4'>
+          {t('common.errorLoadingProducts') || 'Error loading products'}
+        </p>
+        <button
+          onClick={retry}
+          className='px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700'
+        >
+          Try Again
+        </button>
+      </div>
+    );
+
     return (
-      <div className={`mb-16 ${className}`}>
-        {/* Header */}
-        <div className='flex items-center justify-between mb-8'>
-          <div className='flex items-center'>
-            <div className='p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl text-white mr-4'>
-              <ShoppingBag className='w-6 h-6' />
-            </div>
-            <div>
-              <h2 className='text-3xl font-bold text-gray-900 dark:text-white'>
-                {t('marketplace.featuredProducts')}
-              </h2>
-              <p className='text-gray-600 dark:text-gray-400'>
-                {t('marketplace.hotPicksHighParticipation')}
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href='/products'
-            className='text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 font-medium text-sm flex items-center'
-          >
-            {t('marketplace.viewAll')}
-            <ChevronRight className='w-4 h-4 ml-1' />
-          </Link>
-        </div>
-
-        {/* Horizontally Scrollable Products */}
-        <div className='relative'>
-          {/* Navigation Buttons */}
-          {products.length > 4 && (
-            <>
-              <button
-                onClick={() => scrollProducts('left')}
-                className='absolute left-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 border border-gray-200 dark:border-gray-700'
-                aria-label={t('marketplace.scrollLeft')}
-              >
-                <ChevronLeft className='w-6 h-6 text-gray-600 dark:text-gray-300' />
-              </button>
-
-              <button
-                onClick={() => scrollProducts('right')}
-                className='absolute right-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 border border-gray-200 dark:border-gray-700'
-                aria-label={t('marketplace.scrollRight')}
-              >
-                <ChevronRight className='w-6 h-6 text-gray-600 dark:text-gray-300' />
-              </button>
-            </>
-          )}
-
-          {/* Products Scroll Container */}
-          <div
-            ref={scrollRef}
-            className='flex overflow-x-auto scrollbar-hide space-x-6 px-16 py-4'
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {products.map(product => (
-              <div key={product.id} className='flex-shrink-0 w-80'>
-                <ProductCard
-                  product={product}
-                  onLikeProduct={onLikeProduct}
-                  onFollowShop={onFollowShop}
-                  onPlayGame={onPlayGame}
-                  onBuyNow={onBuyNow}
-                  onShare={onShare}
-                  likedProducts={likedProducts}
-                  followedShops={followedShops}
-                  showBuyNow={true} // Hide buy now on game page
-                  className='h-full'
-                />
+      <ErrorBoundary fallback={ErrorFallback}>
+        <div className={`mb-16 ${className}`}>
+          {/* Header */}
+          <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 space-y-4 sm:space-y-0'>
+            <div className='flex items-center'>
+              <div className='p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl text-white mr-4'>
+                <ShoppingBag className='w-6 h-6' />
               </div>
-            ))}
-          </div>
-        </div>
+              <div>
+                <h2 className='text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white leading-tight'>
+                  {t('marketplace.featuredProducts')}
+                </h2>
+                <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1'>
+                  {t('marketplace.hotPicksHighParticipation')}
+                </p>
+              </div>
+            </div>
 
-        {/* See All Section */}
-        {products.length >= 4 && (
-          <div className='mt-8 text-center'>
             <Link
               href='/products'
-              className='inline-flex items-center px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-2xl transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl'
+              className='text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 font-medium text-sm flex items-center self-start sm:self-center'
             >
-              <ShoppingBag className='w-5 h-5 mr-2' />
-              {t('marketplace.exploreAllProducts')}
-              <ChevronRight className='w-5 h-5 ml-2' />
+              {t('marketplace.viewAll')}
+              <ChevronRight className='w-4 h-4 ml-1' />
             </Link>
           </div>
-        )}
-      </div>
+
+          {/* Responsive Products Grid */}
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
+            {memoizedProducts.slice(0, 8).map(product => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                locale={locale}
+                onLikeProduct={onLikeProduct}
+                onFollowShop={onFollowShop}
+                onPlayGame={onPlayGame}
+                onBuyNow={onBuyNow}
+                onShare={onShare}
+                likedProducts={likedProducts}
+                followedShops={followedShops}
+                showBuyNow={true}
+                className='h-full'
+              />
+            ))}
+          </div>
+
+          {/* See All Section */}
+          {memoizedProducts.length >= 4 && (
+            <div className='mt-8 text-center'>
+              <Link
+                href='/products'
+                className='inline-flex items-center px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-2xl transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl'
+              >
+                <ShoppingBag className='w-5 h-5 mr-2' />
+                {t('marketplace.exploreAllProducts')}
+                <ChevronRight className='w-5 h-5 ml-2' />
+              </Link>
+            </div>
+          )}
+        </div>
+      </ErrorBoundary>
     );
   }
 );

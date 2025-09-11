@@ -387,13 +387,13 @@ function formatPhoneNumber(
   if (paymentMethod === 'ORANGE_MONEY') {
     // Orange Money: 237 + (69|65|655|656|657|658|685|686|687|688) + remaining digits
     isValid =
-      /^237(69\d{7}|65\d{7}|655\d{6}|656\d{6}|657\d{6}|658\d{6}|685\d{6}|686\d{6}|687\d{6}|688\d{6})$/.test(
+      /^237(?:69\d{7}|65\d{7}|655\d{6}|656\d{6}|657\d{6}|658\d{6}|685\d{6}|686\d{6}|687\d{6}|688\d{6})$/.test(
         formattedPhone
       );
   } else if (paymentMethod === 'MTN_MOMO') {
     // MTN Mobile Money: 237 + (67|68|65|651|652|653|654) + remaining digits
     isValid =
-      /^237(67\d{7}|68\d{7}|65\d{7}|651\d{6}|652\d{6}|653\d{6}|654\d{6})$/.test(
+      /^237(?:67\d{7}|68\d{7}|65\d{7}|651\d{6}|652\d{6}|653\d{6}|654\d{6})$/.test(
         formattedPhone
       );
   }

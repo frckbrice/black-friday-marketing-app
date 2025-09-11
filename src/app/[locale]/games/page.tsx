@@ -1,5 +1,6 @@
 import { GamesPage } from '@/components/features/games';
 import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
+import { notFound } from 'next/navigation';
 
 export async function generateMetadata({
   params,
@@ -41,6 +42,12 @@ export async function generateMetadata({
   });
 }
 
-export default function Games() {
-  return <GamesPage />;
+export default async function Games({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+
+  if (!locale) {
+    return notFound();
+  }
+
+  return <GamesPage locale={locale} />;
 }

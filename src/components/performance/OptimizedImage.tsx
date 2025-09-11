@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useIntersectionObserver } from './IntersectionObserver';
 
 interface OptimizedImageProps {

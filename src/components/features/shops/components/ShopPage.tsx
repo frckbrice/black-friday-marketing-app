@@ -51,6 +51,7 @@ import { useShop, useShopsProducts } from '../api/queries';
 
 interface ShopPageProps {
   shopId: string;
+  locale: string;
 }
 
 // Memoized Shop Header Component for performance
@@ -191,10 +192,12 @@ const ProductGrid = memo(
     products,
     viewMode,
     isLoading,
+    locale,
   }: {
     products: any[];
     viewMode: 'grid' | 'list';
     isLoading: boolean;
+      locale: string;
   }) => {
     if (isLoading) {
       return (
@@ -237,7 +240,7 @@ const ProductGrid = memo(
             key={product.id}
             fallback={<Skeleton className='h-48 w-full rounded-lg' />}
           >
-            <ProductCard product={product} />
+            <ProductCard product={product} locale={locale} />
           </Suspense>
         ))}
       </div>
@@ -376,7 +379,7 @@ const BannerCarousel = memo(({ banners }: { banners: ShopBanner[] }) => {
 
 BannerCarousel.displayName = 'BannerCarousel';
 
-export function ShopPage({ shopId }: ShopPageProps) {
+export function ShopPage({ shopId, locale }: ShopPageProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { theme } = useTheme();
@@ -1045,6 +1048,7 @@ export function ShopPage({ shopId }: ShopPageProps) {
                   <ProductCard
                     key={product.id}
                     product={product}
+                    locale={locale}
                     onLikeProduct={async productId => {
                       likeProductMutation.mutate({ productId, action: 'like' });
                     }}

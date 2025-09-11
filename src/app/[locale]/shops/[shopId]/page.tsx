@@ -194,7 +194,7 @@ export default async function ShopPageLayout({ params }: ShopPageProps) {
           data: generateShopStructuredData(shop),
         }}
       />
-      <ShopPage shopId={shopId} />
+      <ShopPage shopId={shopId} locale={locale} />
     </>
   );
 }

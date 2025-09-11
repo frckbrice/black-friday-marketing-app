@@ -759,9 +759,16 @@
       }
     },
     "topShops": {
+      "title": "Meilleures Boutiques",
+      "subtitle": "Découvrez des vendeurs incroyables et leurs produits",
       "verifiedBadge": "Boutique Vérifiée",
       "ratingLabel": "Note",
-      "reviewsLabel": "Avis"
+      "reviewsLabel": "Avis",
+      "products": "Produits",
+      "viewShop": "Voir la Boutique",
+      "viewAll": "Voir Tout",
+      "scrollLeft": "Défiler à gauche",
+      "scrollRight": "Défiler à droite"
     },
     "personalized": {
       "productsYouMightLike": "Produits Qui Pourraient Vous Plaire",

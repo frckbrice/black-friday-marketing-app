@@ -50,7 +50,7 @@ export async function GET(
 ) {
   const startTime = Date.now();
   const { transactionId } = await params;
-  const clientIP = request.headers.get('x-forwarded-for') || 'unknown';
+  // const clientIP = request.headers.get('x-forwarded-for') || 'unknown';
 
   try {
     // Get user ID from query params for security
@@ -244,8 +244,8 @@ export async function GET(
   } catch (error) {
     const processingTime = Date.now() - startTime;
 
-    const searchParams = new URL(request.url).searchParams;
-    const requestUserId = searchParams.get('userId');
+    // const searchParams = new URL(request.url).searchParams;
+    // const requestUserId = searchParams.get('userId');
 
     // logSecurityEvent(
     //   'payment_status_check_error',

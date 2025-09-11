@@ -76,6 +76,7 @@ export async function generateMetadata({
 export default async function ProductPage({ params }: ProductPageProps) {
   const { productId } = await params;
   const product = await getProductData(productId);
+  const { locale } = await params;
 
   if (!product) {
     notFound();
@@ -89,7 +90,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           data: generateProductStructuredData(product),
         }}
       />
-      <ProductDetailsPage productId={productId} />
+      <ProductDetailsPage productId={productId} locale={locale} />
     </>
   );
 }

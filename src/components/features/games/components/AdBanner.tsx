@@ -1,8 +1,9 @@
 'use client';
 
 import { ExternalLink, X } from 'lucide-react';
-import { useState } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import OptimizedImage from '../../../performance/OptimizedImage';
+import ErrorBoundary from '../../../performance/ErrorBoundary';
 
 interface AdBannerProps {
   type: 'horizontal' | 'vertical' | 'square';
@@ -19,7 +20,7 @@ interface AdBannerProps {
   className?: string;
 }
 
-export function AdBanner({
+const AdBanner = ({
   type,
   title,
   description,
@@ -29,25 +30,25 @@ export function AdBanner({
   company,
   onClose,
   className = '',
-}: AdBannerProps) {
+}: AdBannerProps) => {
   const [isVisible, setIsVisible] = useState(true);
   const [imageError, setImageError] = useState(false);
 
-  const handleClose = () => {
+  // Memoize callbacks to prevent unnecessary re-renders
+  const handleClose = useCallback(() => {
     setIsVisible(false);
     onClose?.();
-  };
+  }, [onClose]);
 
-  const handleClick = () => {
+  const handleClick = useCallback(() => {
     window.open(ctaUrl, '_blank', 'noopener,noreferrer');
 
-    //TODO:  Track ad click (in production, send to analytics)
+    // Track ad click (in production, send to analytics)
     console.log('Ad clicked:', { company: company.name, title, ctaUrl });
-  };
+  }, [ctaUrl, company.name, title]);
 
-  if (!isVisible) return null;
-
-  const getLayoutClasses = () => {
+  // Memoize layout and image classes
+  const layoutClasses = useMemo(() => {
     switch (type) {
       case 'horizontal':
         return 'flex-row items-center h-32';
@@ -58,9 +59,9 @@ export function AdBanner({
       default:
         return 'flex-row items-center h-32';
     }
-  };
+  }, [type]);
 
-  const getImageClasses = () => {
+  const imageClasses = useMemo(() => {
     switch (type) {
       case 'horizontal':
         return 'w-32 h-full';
@@ -71,15 +72,32 @@ export function AdBanner({
       default:
         return 'w-32 h-full';
     }
-  };
+  }, [type]);
+
+  if (!isVisible) return null;
+
+  const ErrorFallback = ({ retry }: { error?: Error; retry: () => void }) => (
+    <div className='mb-16 p-8 bg-red-50 dark:bg-red-900/20 rounded-lg text-center'>
+      <p className='text-red-600 dark:text-red-400 mb-4'>
+        Failed to load advertisement
+      </p>
+      <button
+        onClick={retry}
+        className='px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700'
+      >
+        Try Again
+      </button>
+    </div>
+  );
 
   return (
-    <article
-      className={`group relative bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl overflow-hidden border-2 border-blue-200 dark:border-blue-800 hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-300 cursor-pointer ${getLayoutClasses()} ${className}`}
-      onClick={handleClick}
-      role='banner'
-      aria-label={`Advertisement: ${title}`}
-    >
+    <ErrorBoundary fallback={ErrorFallback}>
+      <article
+        className={`group relative bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl overflow-hidden border-2 border-blue-200 dark:border-blue-800 hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-300 cursor-pointer ${layoutClasses} ${className}`}
+        onClick={handleClick}
+        role='banner'
+        aria-label={`Advertisement: ${title}`}
+      >
       {/* Sponsored Label */}
       <div className='absolute top-2 left-2 z-20'>
         <div className='bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-sm'>
@@ -101,81 +119,84 @@ export function AdBanner({
         </button>
       )}
 
-      {/* Image Section */}
-      {imageUrl && !imageError && (
-        <div
-          className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 flex-shrink-0 ${getImageClasses()}`}
-        >
-          <OptimizedImage
-            src={imageUrl}
-            alt={title}
-            fill
-            className='object-cover group-hover:scale-105 transition-transform duration-300'
-            onError={() => setImageError(true)}
-            lazy={true}
-          />
-
-          {/* Overlay */}
-          <div className='absolute inset-0 bg-gradient-to-r from-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300' />
-        </div>
-      )}
-
-      {/* Content Section */}
-      <div className='flex-1 p-4 flex flex-col justify-center'>
-        {/* Company Info */}
-        <div className='flex items-center mb-2'>
-          {company.logo && (
-            <div className='w-6 h-6 rounded-full overflow-hidden mr-2 bg-white'>
-              <OptimizedImage
-                src={company.logo}
-                alt={`${company.name} logo`}
-                width={24}
-                height={24}
-                className='object-cover'
-                lazy={true}
-              />
-            </div>
-          )}
-          <span className='text-xs text-blue-600 dark:text-blue-400 font-semibold'>
-            {company.name}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h3 className='font-bold text-gray-900 dark:text-white mb-1 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors'>
-          {title}
-        </h3>
-
-        {/* Description */}
-        <p className='text-sm text-gray-600 dark:text-gray-400 mb-3 line-clamp-2'>
-          {description}
-        </p>
-
-        {/* CTA Button */}
-        <div className='flex items-center justify-between'>
-          <button
-            onClick={e => {
-              e.stopPropagation();
-              handleClick();
-            }}
-            className='inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors'
-            aria-label={ctaText}
+        {/* Image Section */}
+        {imageUrl && !imageError && (
+          <div
+            className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 flex-shrink-0 ${imageClasses}`}
           >
-            {ctaText}
-            <ExternalLink className='w-3 h-3 ml-1' />
-          </button>
+            <OptimizedImage
+              src={imageUrl}
+              alt={title}
+              fill
+              className='object-cover group-hover:scale-105 transition-transform duration-300'
+              onError={() => setImageError(true)}
+              lazy={true}
+            />
 
-          {type === 'horizontal' && (
-            <div className='text-xs text-gray-400'>Sponsored</div>
-          )}
+            {/* Overlay */}
+            <div className='absolute inset-0 bg-gradient-to-r from-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300' />
+          </div>
+        )}
+
+        {/* Content Section */}
+        <div className='flex-1 p-4 flex flex-col justify-center'>
+          {/* Company Info */}
+          <div className='flex items-center mb-2'>
+            {company.logo && (
+              <div className='w-6 h-6 rounded-full overflow-hidden mr-2 bg-white'>
+                <OptimizedImage
+                  src={company.logo}
+                  alt={`${company.name} logo`}
+                  width={24}
+                  height={24}
+                  className='object-cover'
+                  lazy={true}
+                />
+              </div>
+            )}
+            <span className='text-xs text-blue-600 dark:text-blue-400 font-semibold'>
+              {company.name}
+            </span>
+          </div>
+
+          {/* Title */}
+          <h3 className='font-bold text-gray-900 dark:text-white mb-1 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors'>
+            {title}
+          </h3>
+
+          {/* Description */}
+          <p className='text-sm text-gray-600 dark:text-gray-400 mb-3 line-clamp-2'>
+            {description}
+          </p>
+
+          {/* CTA Button */}
+          <div className='flex items-center justify-between'>
+            <button
+              onClick={e => {
+                e.stopPropagation();
+                handleClick();
+              }}
+              className='inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors'
+              aria-label={ctaText}
+            >
+              {ctaText}
+              <ExternalLink className='w-3 h-3 ml-1' />
+            </button>
+
+            {type === 'horizontal' && (
+              <div className='text-xs text-gray-400'>Sponsored</div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Hover Effect */}
-      <div className='absolute inset-0 bg-gradient-to-r from-blue-600/5 to-indigo-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none' />
-    </article>
+        {/* Hover Effect */}
+        <div className='absolute inset-0 bg-gradient-to-r from-blue-600/5 to-indigo-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none' />
+      </article>
+    </ErrorBoundary>
   );
-}
+};
+
+export default React.memo(AdBanner);
 
 export function AdBannerSkeleton({
   type,

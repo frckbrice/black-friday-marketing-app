@@ -66,9 +66,10 @@ import { useProduct, useShopsProducts } from '../../shops/api/queries';
 
 interface ProductDetailsPageProps {
   productId: string;
+  locale: string;
 }
 
-export function ProductDetailsPage({ productId }: ProductDetailsPageProps) {
+export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { theme } = useTheme();
@@ -746,6 +747,7 @@ export function ProductDetailsPage({ productId }: ProductDetailsPageProps) {
                 <ProductCard
                   key={relatedProduct.id}
                   product={relatedProduct}
+                  locale={locale}
                   onLikeProduct={async productId => {
                     likeProductMutation.mutate({ productId, action: 'like' });
                   }}

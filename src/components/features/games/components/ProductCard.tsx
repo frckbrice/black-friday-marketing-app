@@ -17,6 +17,7 @@ import { PaymentModal } from './PaymentModal';
 
 interface ProductCardProps {
   product: Product;
+  locale: string;
   onLikeProduct?: (productId: string) => Promise<void>;
   onFollowShop?: (shopId: string) => Promise<void>;
   onPlayGame?: (productId: string) => void;
@@ -31,6 +32,7 @@ interface ProductCardProps {
 
 export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
   product,
+  locale,
   onLikeProduct,
   onFollowShop,
   onPlayGame,
@@ -110,7 +112,8 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
       e.preventDefault();
       e.stopPropagation();
 
-      if (product.status === 'OUT_OF_STOCK') return;
+      if (product.status === 'OUT_OF_STOCK')
+        return console.warn("Product not in stock!");
 
       addItem({
         productId: product.id,
@@ -126,6 +129,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
   );
 
   const cartQuantity = getItemQuantity(product.id);
+
 
   return (
     <div
@@ -172,22 +176,24 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
 
       {/* Product Image */}
       <Link href={`/products/${product.id}`} className='block'>
-        <div className='relative h-48 bg-gray-100 dark:bg-gray-700'>
+        <div className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden cursor-pointer group'>
           {!imageLoaded && (
             <div className='absolute inset-0 animate-pulse bg-gray-200 dark:bg-gray-600' />
           )}
 
           {product.images.length > 0 ? (
             <OptimizedImage
-              src={product.images[0]}
-              alt={product.name}
-              fill
-              className='object-cover transition-transform duration-300 group-hover:scale-105'
-              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
               onLoad={() => setImageLoaded(true)}
               quality={80}
               lazy={!product.isFeatured}
+              // lazy={false}
               priority={product.isFeatured}
+              src={product.images[0] || ''}
+              alt={product.name || 'Product Image'}
+              fill
+              className='object-cover w-full h-full transition-transform duration-300 group-hover:scale-105'
+              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+              // priority={product.isFeatured}
             />
           ) : (
             <div className='absolute inset-0 flex items-center justify-center'>

@@ -23,7 +23,7 @@ import { toast } from 'sonner';
 // Import API hooks
 import { useJoinGame, useShareGame } from '../api/mutations';
 import { useCategories, useGames, useGameStats } from '../api/queries';
-import { AdBanner } from './AdBanner';
+import AdBanner from './AdBanner';
 import { CategoryTabs } from './CategoryTabs';
 import { FeaturedProducts } from './FeaturedProducts';
 import { GameCard } from './game-card';
@@ -102,28 +102,30 @@ const StatsCard = ({
   label: string;
   trend: string;
 }) => (
-  <div className='bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 group hover:shadow-lg transition-all duration-300'>
-    <div className='flex items-center justify-between mb-4'>
+  <div className='bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl sm:rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 group hover:shadow-lg transition-all duration-300 h-full'>
+    <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0'>
       <div className='flex items-center space-x-3'>
-        <div className='p-3 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl text-white group-hover:scale-110 transition-transform duration-300'>
+        <div className='p-2 sm:p-3 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg sm:rounded-xl text-white group-hover:scale-110 transition-transform duration-300'>
           {icon}
         </div>
-        <div>
-          <p className='text-2xl font-bold text-gray-900 dark:text-white'>
+        <div className='flex-1 min-w-0'>
+          <p className='text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-tight'>
             {number}
           </p>
-          <p className='text-sm text-gray-600 dark:text-gray-400'>{label}</p>
+          <p className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-1'>
+            {label}
+          </p>
         </div>
       </div>
-      <div className='flex items-center text-green-500 text-sm font-medium'>
-        <TrendingUp className='w-4 h-4 mr-1' />
+      <div className='flex items-center text-green-500 text-xs sm:text-sm font-medium self-start sm:self-center'>
+        <TrendingUp className='w-3 h-3 sm:w-4 sm:h-4 mr-1' />
         {trend}
       </div>
     </div>
   </div>
 );
 
-export function GamesPage() {
+export function GamesPage({ locale }: { locale: string }) {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
@@ -263,8 +265,8 @@ export function GamesPage() {
       <div className='pt-20 pb-24 md:pb-8'>
         {/* Stats Cards Section - Moved to top space */}
         {stats && (
-          <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-8'>
-            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6'>
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6'>
               <StatsCard
                 icon={<Trophy className='w-6 h-6' />}
                 number={stats.totalGames.toString()}
@@ -294,7 +296,7 @@ export function GamesPage() {
         )}
 
         {/* Vendor Banner */}
-        <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-12'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
           <VendorBanner
             banners={vendorBanners}
             onBannerClick={bannerId => {
@@ -304,12 +306,12 @@ export function GamesPage() {
         </div>
 
         {/* Search Bar - Moved up */}
-        <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-8'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8'>
           <SearchInput searchTerm={searchTerm} onSearch={handleSearchChange} />
         </div>
 
         {/* Category Tabs - Moved to hero section position */}
-        <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-12'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
           <CategoryTabs
             categories={allCategories as GameCategory[]}
             selectedCategory={selectedCategory}
@@ -320,25 +322,25 @@ export function GamesPage() {
 
         {/* Vendor Application CTA */}
         {user && user.role === 'USER' && (
-          <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-16'>
-            <div className='bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 rounded-3xl p-8 text-white text-center relative overflow-hidden'>
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 sm:mb-16'>
+            <div className='bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 rounded-2xl sm:rounded-3xl p-6 sm:p-8 text-white text-center relative overflow-hidden'>
               <div className='absolute inset-0 bg-black/20' />
               <div className='relative z-10'>
-                <div className='flex items-center justify-center mb-6'>
-                  <div className='p-4 bg-white/20 backdrop-blur-sm rounded-2xl'>
-                    <Building2 className='w-8 h-8' />
+                <div className='flex items-center justify-center mb-4 sm:mb-6'>
+                  <div className='p-3 sm:p-4 bg-white/20 backdrop-blur-sm rounded-xl sm:rounded-2xl'>
+                    <Building2 className='w-6 h-6 sm:w-8 sm:h-8' />
                   </div>
                 </div>
-                <h2 className='text-3xl font-bold mb-4'>
+                <h2 className='text-2xl sm:text-3xl font-bold mb-3 sm:mb-4 leading-tight'>
                   {t('games.vendor.createYourOwn')}
                 </h2>
-                <p className='text-purple-100 mb-8 max-w-2xl mx-auto text-lg'>
+                <p className='text-purple-100 mb-6 sm:mb-8 max-w-2xl mx-auto text-base sm:text-lg leading-relaxed'>
                   {t('games.vendor.joinPlatform')}
                 </p>
                 <button
                   onClick={handleBecomeVendor}
                   disabled={false} // Removed applicationLoading
-                  className='px-8 py-4 bg-white text-purple-600 rounded-2xl font-bold text-lg hover:bg-purple-50 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl disabled:opacity-70'
+                  className='px-6 sm:px-8 py-3 sm:py-4 bg-white text-purple-600 rounded-xl sm:rounded-2xl font-bold text-base sm:text-lg hover:bg-purple-50 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl disabled:opacity-70'
                 >
                   {false ? ( // Removed applicationLoading
                     <div className='flex items-center'>
@@ -355,13 +357,13 @@ export function GamesPage() {
         )}
 
         {/* Games Grid Section */}
-        <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-12'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
           {/* Loading State */}
           {loading && (
-            <div className='flex justify-center items-center py-20'>
+            <div className='flex justify-center items-center py-16 sm:py-20'>
               <div className='flex flex-col items-center'>
-                <Loader2 className='w-12 h-12 text-orange-500 animate-spin mb-4' />
-                <p className='text-gray-600 dark:text-gray-400'>
+                <Loader2 className='w-10 h-10 sm:w-12 sm:h-12 text-orange-500 animate-spin mb-4' />
+                <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
                   {t('common.loading')}
                 </p>
               </div>
@@ -370,21 +372,23 @@ export function GamesPage() {
 
           {/* Games Grid */}
           {!loading && filteredGames.length > 0 && (
-            <div className='mb-8'>
-              <div className='flex items-center mb-8'>
-                <div className='p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl text-white mr-4'>
-                  <Users className='w-6 h-6' />
-                </div>
-                <div>
-                  <h2 className='text-3xl font-bold text-gray-900 dark:text-white'>
-                    {t('games.yourGames')}
-                  </h2>
-                  <p className='text-gray-600 dark:text-gray-400'>
-                    {t('games.yourGamesDescription')}
-                  </p>
+            <div className='mb-6 sm:mb-8'>
+              <div className='flex flex-col sm:flex-row sm:items-center mb-6 sm:mb-8 space-y-4 sm:space-y-0'>
+                <div className='flex items-center'>
+                  <div className='p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl text-white mr-4'>
+                    <Users className='w-6 h-6' />
+                  </div>
+                  <div>
+                    <h2 className='text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white leading-tight'>
+                      {t('games.yourGames')}
+                    </h2>
+                    <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1'>
+                      {t('games.yourGamesDescription')}
+                    </p>
+                  </div>
                 </div>
               </div>
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 mb-12'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8'>
                 {filteredGames.map((game: LotteryGame) => (
                   <div key={game.id} className='group'>
                     <GameCard game={game} />
@@ -396,16 +400,16 @@ export function GamesPage() {
 
           {/* Empty State */}
           {!loading && filteredGames.length === 0 && (
-            <div className='text-center py-20 mb-12'>
-              <div className='w-24 h-24 mx-auto mb-6 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center'>
-                <Gamepad2 className='w-12 h-12 text-gray-400' />
+            <div className='text-center py-16 sm:py-20 mb-8 sm:mb-12'>
+              <div className='w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4 sm:mb-6 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center'>
+                <Gamepad2 className='w-10 h-10 sm:w-12 sm:h-12 text-gray-400' />
               </div>
-              <h3 className='text-2xl font-bold text-gray-900 dark:text-white mb-4'>
+              <h3 className='text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 leading-tight'>
                 {searchTerm
                   ? t('games.empty.noGamesMatch')
                   : t('games.empty.noGamesFound')}
               </h3>
-              <p className='text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-8'>
+              <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6 sm:mb-8 leading-relaxed'>
                 {searchTerm
                   ? t('games.empty.tryAdjusting')
                   : t('games.empty.noGamesAvailable')}
@@ -413,7 +417,7 @@ export function GamesPage() {
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm('')}
-                  className='px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-medium hover:shadow-lg transform hover:scale-105 transition-all'
+                  className='px-5 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg sm:rounded-xl font-medium text-sm sm:text-base hover:shadow-lg transform hover:scale-105 transition-all'
                 >
                   {t('games.empty.clearSearch')}
                 </button>
@@ -423,14 +427,15 @@ export function GamesPage() {
         </div>
 
         {/* Top Shops */}
-        <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-12'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
           <TopShops shops={topShops} loading={shopsLoading} />
         </div>
 
         {/* Featured Products */}
-        <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-12'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
           <FeaturedProducts
             products={featuredProducts}
+            locale={locale}
             onLikeProduct={async productId => {
               likeProductMutation.mutate({ productId, action: 'like' });
             }}
@@ -454,9 +459,10 @@ export function GamesPage() {
 
         {/* Personalized Recommendations */}
         {user && personalizedProducts.length > 0 && (
-          <div className='max-w-7xl mx-auto px-6 lg:px-8 mb-12'>
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
             <PersonalizedRecommendations
               products={personalizedProducts}
+              locale={locale}
               onLikeProduct={async productId => {
                 likeProductMutation.mutate({ productId, action: 'like' });
               }}
@@ -480,7 +486,7 @@ export function GamesPage() {
         )}
 
         {/* Bottom Ad Banner */}
-        <div className='max-w-7xl mx-auto px-6 lg:px-8 mt-20'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 sm:mt-20'>
           <AdBanner
             type='horizontal'
             title={t('games.vip.joinVipClub')}

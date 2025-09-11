@@ -517,8 +517,7 @@ export const mocksReviews = (productId: string): Review[] => [
     id: 'review-1',
     userId: 'user-1',
     userName: 'John Doe',
-    userAvatar:
-      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=40&q=80',
+    userAvatar: '/en/images/winner1.png',
     rating: 5,
     comment: 'Excellent product! Exactly as described and fast delivery.',
     createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
@@ -531,8 +530,7 @@ export const mocksReviews = (productId: string): Review[] => [
     id: 'review-2',
     userId: 'user-2',
     userName: 'Marie Dubois',
-    userAvatar:
-      'https://images.unsplash.com/photo-1494790108755-2616b612b786?auto=format&fit=crop&w=40&q=80',
+    userAvatar: '/en/images/winner2.png',
     rating: 4,
     comment: 'Good quality product. Would recommend to others.',
     createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
@@ -555,8 +553,7 @@ export const MOCK_SHOPS: Shop[] = [
       'Your one-stop shop for the latest technology and gadgets. From smartphones to laptops, we bring you cutting-edge technology at unbeatable prices.',
     logoUrl:
       'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=200&q=80',
-    bannerUrl:
-      'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?auto=format&fit=crop&w=1920&q=80',
+    bannerUrl: '/en/images/iphone15promax.webp',
     status: 'active',
     isVerified: true,
     rating: 4.7,
@@ -574,8 +571,7 @@ export const MOCK_SHOPS: Shop[] = [
     banners: [
       {
         id: 'banner-tech-1',
-        imageUrl:
-          'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?auto=format&fit=crop&w=1920&q=80',
+        imageUrl: '/en/images/iphone15promax.webp',
         title: 'Latest Tech Arrivals',
         subtitle: 'Up to 50% off on premium gadgets',
         ctaText: 'Shop Now',
@@ -585,8 +581,7 @@ export const MOCK_SHOPS: Shop[] = [
       },
       {
         id: 'banner-tech-2',
-        imageUrl:
-          'https://images.unsplash.com/photo-1586953208448-b95a79798f07?auto=format&fit=crop&w=1920&q=80',
+        imageUrl: '/en/images/macbookpro.jpg',
         title: 'Gaming Setup Sale',
         subtitle: 'Build your dream gaming rig',
         ctaText: 'Explore',
@@ -603,10 +598,8 @@ export const MOCK_SHOPS: Shop[] = [
     name: 'Fashion Hub',
     description:
       'Trendy fashion and lifestyle products for the modern consumer. Discover the latest trends in clothing, accessories, and streetwear.',
-    logoUrl:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSA3BXVbfzBNSk3Wewsk3G4whFvkoShTnJutQ&s',
-    bannerUrl:
-      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1920&q=80',
+    logoUrl: '/en/images/nikeAirMax.webp',
+    bannerUrl: '/en/images/nikeairretro.webp',
     status: 'active',
     isVerified: true,
     rating: 4.5,
@@ -624,8 +617,7 @@ export const MOCK_SHOPS: Shop[] = [
     banners: [
       {
         id: 'banner-fashion-1',
-        imageUrl:
-          'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1920&q=80',
+        imageUrl: '/en/images/nikeairretro.webp',
         title: 'Spring Collection 2024',
         subtitle: 'Fresh styles for the new season',
         ctaText: 'Shop Collection',
@@ -635,8 +627,7 @@ export const MOCK_SHOPS: Shop[] = [
       },
       {
         id: 'banner-fashion-2',
-        imageUrl:
-          'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1920&q=80',
+        imageUrl: '/en/images/nikeAirMax.webp',
         title: 'Sneaker Drop',
         subtitle: 'Limited edition releases',
         ctaText: 'Get Yours',
@@ -685,8 +676,7 @@ export const MOCK_SHOPS: Shop[] = [
       },
       {
         id: 'banner-home-2',
-        imageUrl:
-          'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkbtc28pt0lj3li81D96vIBGlQofNpA_p9Lg&s',
+        imageUrl: '/en/images/kitchenretromixer.webp',
         title: 'Kitchen Essentials',
         subtitle: 'Upgrade your cooking experience',
         ctaText: 'Discover',
@@ -716,8 +706,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 699000,
     discountPercentage: 14,
     images: [
-      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=400&q=80',
-      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=400&q=80',
+      '/en/images/iphone15promax.webp',
+      '/en/images/iphone15promax.jpg',
     ],
     category: 'Electronics',
     tags: ['smartphone', 'apple', 'premium', 'iphone'],
@@ -736,8 +726,7 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'tech-store',
       name: 'Tech Store',
-      logoUrl:
-        'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=200&q=80',
+      logoUrl: '/en/images/headset.jpg',
     },
     createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now(),
@@ -752,7 +741,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 649000,
     discountPercentage: 15,
     images: [
-      'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=400&q=80',
+      '/en/images/samsungTV4k.avif',
+      '/en/images/iphone15promax.webp',
     ],
     category: 'Electronics',
     tags: ['smartphone', 'samsung', 'android', 'galaxy'],
@@ -771,8 +761,7 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'tech-store',
       name: 'Tech Store',
-      logoUrl:
-        'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=200&q=80',
+      logoUrl: '/en/images/headset.jpg',
     },
     createdAt: Date.now() - 14 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now(),
@@ -787,7 +776,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 999000,
     discountPercentage: 10,
     images: [
-      'https://images.unsplash.com/photo-1541807084-5c52b6b3adef?auto=format&fit=crop&w=400&q=80',
+      '/en/images/macbookpro.jpg',
+      '/en/images/macbookpro.jpg',
     ],
     category: 'Electronics',
     tags: ['laptop', 'apple', 'macbook', 'computer'],
@@ -806,8 +796,7 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'tech-store',
       name: 'Tech Store',
-      logoUrl:
-        'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=200&q=80',
+      logoUrl: '/en/images/headset.jpg',
     },
     createdAt: Date.now() - 21 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now(),
@@ -824,7 +813,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 105000,
     discountPercentage: 15,
     images: [
-      'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=400&q=80',
+      '/en/images/nikeairretro.webp',
+      '/en/images/nikeAirMax.webp',
     ],
     category: 'Fashion',
     tags: ['sneakers', 'nike', 'basketball', 'shoes'],
@@ -843,8 +833,7 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'fashion-hub',
       name: 'Fashion Hub',
-      logoUrl:
-        'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=200&q=80',
+      logoUrl: '/en/images/nikeairretro.webp',
     },
     createdAt: Date.now() - 5 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now(),
@@ -859,7 +848,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 55000,
     discountPercentage: 18,
     images: [
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=400&q=80',
+      '/en/images/nikeairretro.webp',
+      '/en/images/nikeAirMax.webp',
     ],
     category: 'Fashion',
     tags: ['dress', 'summer', 'floral', 'cotton'],
@@ -878,8 +868,7 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'fashion-hub',
       name: 'Fashion Hub',
-      logoUrl:
-        'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=200&q=80',
+      logoUrl: '/en/images/nikeairretro.webp',
     },
     createdAt: Date.now() - 12 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now(),
@@ -896,7 +885,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 95000,
     discountPercentage: 21,
     images: [
-      'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=400&q=80',
+      '/en/images/kitchenretromixer.webp',
+      '/en/images/refrigerator.jpeg',
     ],
     category: 'Home & Kitchen',
     tags: ['coffee', 'kitchen', 'appliance', 'stainless-steel'],
@@ -915,8 +905,7 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'home-essentials',
       name: 'Home Essentials',
-      logoUrl:
-        'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=200&q=80',
+      logoUrl: '/en/images/kitchenretromixer.webp',
     },
     createdAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now(),
@@ -931,7 +920,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 42000,
     discountPercentage: 17,
     images: [
-      'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=80',
+      '/en/images/refrigerator.jpeg',
+      '/en/images/kitchenretromixer.webp',
     ],
     category: 'Home & Decor',
     tags: ['pillows', 'velvet', 'luxury', 'home-decor'],
@@ -950,14 +940,13 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'home-essentials',
       name: 'Home Essentials',
-      logoUrl:
-        'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=200&q=80',
+      logoUrl: '/en/images/kitchenretromixer.webp',
     },
     createdAt: Date.now() - 18 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now(),
   },
   {
-    id: 'product-3',
+    id: 'product-9',
     name: 'Sony WH-1000XM4',
     description:
       'Industry-leading noise cancellation, 30-hour battery life, and touch controls. A favorite among audiophiles.',
@@ -966,8 +955,7 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 69.99,
     discountPercentage: 29,
     images: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbZin3lyFOHfxka8D7wsbypiu2Ke32MEw7CQ&s',
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSsCpUaRDFn9e90cY7d9PCPX6AE0-Pgb9ZTFw&s',
+      '/en/images/headset.jpg',
     ],
     category: 'Electronics',
     tags: ['headphones', 'wireless', 'noise-cancellation', 'audio'],
@@ -986,13 +974,13 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'tech-store',
       name: 'Tech Store',
-      logoUrl: '/en/images/tech-store-logo.png',
+      logoUrl: '/en/images/headset.jpg',
     },
     createdAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now() - 1 * 24 * 60 * 60 * 1000,
   },
   {
-    id: 'product-4',
+    id: 'product-8',
     name: 'MacBook Air M4 15-inch',
     description:
       'Ultra-thin laptop with M3 chip for incredible performance and battery life',
@@ -1001,8 +989,8 @@ export const MOCK_PRODUCTS: Product[] = [
     originalPrice: 69.99,
     discountPercentage: 29,
     images: [
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmV5HPIFJ0YVWKho76OkUYo7A-ABeI0UkfVw&s',
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuj0Nb0CesenmpQdwu1QtwYZz4nkhstbW1uQ&s',
+      '/en/images/macbookpro.jpg',
+      '/en/images/iphone15promax.webp',
     ],
     category: 'Computers',
     tags: ['laptop', 'computer', 'macbook', 'air'],
@@ -1021,10 +1009,152 @@ export const MOCK_PRODUCTS: Product[] = [
     shop: {
       id: 'tech-store',
       name: 'Tech Store',
-      logoUrl: '/en/images/tech-store-logo.png',
+      logoUrl: '/en/images/headset.jpg',
     },
     createdAt: Date.now() - 12 * 24 * 60 * 60 * 1000,
     updatedAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
+  },
+
+  // Additional Featured Products for Visual Appeal
+  {
+    id: 'product-10',
+    name: 'Samsung 4K Smart TV 55"',
+    description:
+      'Crystal UHD 4K Smart TV with Quantum Dot technology and built-in streaming apps. Perfect for home entertainment.',
+    price: 299000,
+    currency: 'XAF',
+    originalPrice: 399000,
+    discountPercentage: 25,
+    images: [
+      '/en/images/samsungTV4k.avif',
+      '/en/images/iphone15promax.webp',
+    ],
+    category: 'Electronics',
+    tags: ['tv', '4k', 'smart', 'samsung', 'entertainment'],
+    rating: 4.6,
+    likeCount: 156,
+    shareCount: 78,
+    reviewsCount: 92,
+    isAvailable: true,
+    isFeatured: true,
+    isNew: false,
+    stockQuantity: 8,
+    status: 'ACTIVE',
+    isLotteryEnabled: true,
+    lotteryPrice: 12000,
+    playedCount: 34,
+    shop: {
+      id: 'tech-store',
+      name: 'Tech Store',
+      logoUrl: '/en/images/headset.jpg',
+    },
+    createdAt: Date.now() - 20 * 24 * 60 * 60 * 1000,
+    updatedAt: Date.now(),
+  },
+  {
+    id: 'product-11',
+    name: 'Nike Air Max 270',
+    description:
+      'Comfortable running shoes with Max Air cushioning and breathable mesh upper. Perfect for daily wear and workouts.',
+    price: 65000,
+    currency: 'XAF',
+    originalPrice: 85000,
+    discountPercentage: 24,
+    images: [
+      '/en/images/nikeAirMax.webp',
+      '/en/images/nikeairretro.webp',
+    ],
+    category: 'Fashion',
+    tags: ['sneakers', 'nike', 'running', 'comfort', 'athletic'],
+    rating: 4.4,
+    likeCount: 234,
+    shareCount: 89,
+    reviewsCount: 156,
+    isAvailable: true,
+    isFeatured: false,
+    isNew: true,
+    stockQuantity: 42,
+    status: 'ACTIVE',
+    isLotteryEnabled: true,
+    lotteryPrice: 1800,
+    playedCount: 89,
+    shop: {
+      id: 'fashion-hub',
+      name: 'Fashion Hub',
+      logoUrl: '/en/images/nikeairretro.webp',
+    },
+    createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
+    updatedAt: Date.now(),
+  },
+  {
+    id: 'product-12',
+    name: 'Premium Vacuum Cleaner',
+    description:
+      'High-powered cordless vacuum with HEPA filtration and 45-minute runtime. Perfect for keeping your home spotless.',
+    price: 125000,
+    currency: 'XAF',
+    originalPrice: 155000,
+    discountPercentage: 19,
+    images: [
+      '/en/images/vacum.jpeg',
+      '/en/images/refrigerator.jpeg',
+    ],
+    category: 'Home & Kitchen',
+    tags: ['vacuum', 'cleaning', 'cordless', 'hepa', 'home'],
+    rating: 4.5,
+    likeCount: 98,
+    shareCount: 34,
+    reviewsCount: 67,
+    isAvailable: true,
+    isFeatured: true,
+    isNew: false,
+    stockQuantity: 15,
+    status: 'ACTIVE',
+    isLotteryEnabled: true,
+    lotteryPrice: 3500,
+    playedCount: 23,
+    shop: {
+      id: 'home-essentials',
+      name: 'Home Essentials',
+      logoUrl: '/en/images/kitchenretromixer.webp',
+    },
+    createdAt: Date.now() - 15 * 24 * 60 * 60 * 1000,
+    updatedAt: Date.now(),
+  },
+  {
+    id: 'product-13',
+    name: 'Wireless Gaming Headset',
+    description:
+      'Professional gaming headset with 7.1 surround sound, noise cancellation, and RGB lighting. Perfect for gamers.',
+    price: 85000,
+    currency: 'XAF',
+    originalPrice: 105000,
+    discountPercentage: 19,
+    images: [
+      '/en/images/headset.jpg',
+      '/en/images/iphone15promax.webp',
+    ],
+    category: 'Electronics',
+    tags: ['gaming', 'headset', 'wireless', 'surround-sound', 'rgb'],
+    rating: 4.7,
+    likeCount: 189,
+    shareCount: 67,
+    reviewsCount: 123,
+    isAvailable: true,
+    isFeatured: false,
+    isNew: true,
+    stockQuantity: 28,
+    status: 'ACTIVE',
+    isLotteryEnabled: true,
+    lotteryPrice: 2500,
+    playedCount: 56,
+    shop: {
+      id: 'tech-store',
+      name: 'Tech Store',
+      logoUrl: '/en/images/headset.jpg',
+    },
+    createdAt: Date.now() - 6 * 24 * 60 * 60 * 1000,
+    updatedAt: Date.now(),
   },
 ];
 
