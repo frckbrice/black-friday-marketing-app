@@ -44,7 +44,6 @@ import {
   YAxis,
 } from 'recharts';
 import { COLORS } from '../api/data';
-import { AnalyticsData } from '../api/type';
 import { useAnalyticsData } from '../api/queries';
 
 export function AdminAnalyticsPage() {
@@ -52,6 +51,16 @@ export function AdminAnalyticsPage() {
   const router = useRouter();
   const [timeRange, setTimeRange] = useState('7d');
   const [refreshing, setRefreshing] = useState(false);
+
+  // Helper function to format currency with fallback
+  const formatCurrency = (amount: number, currency: string = 'USD'): string => {
+    if (currencyService?.formatCurrency) {
+      return currencyService.formatCurrency(amount, currency);
+    }
+    // Fallback formatting
+    const symbol = currency === 'USD' ? '$' : currency;
+    return `${symbol}${amount.toLocaleString()}`;
+  };
 
   // Use the admin analytics hook with time range parameter
   const {
@@ -165,10 +174,7 @@ export function AdminAnalyticsPage() {
                         Total Revenue
                       </p>
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                        {currencyService.formatCurrency(
-                          analyticsData.overview.totalRevenue,
-                          'USD'
-                        )}
+                          {formatCurrency(analyticsData.overview.totalRevenue, 'USD')}
                       </p>
                       <div className='flex items-center mt-1'>
                         {analyticsData.overview.revenueGrowth > 0 ? (
@@ -306,7 +312,7 @@ export function AdminAnalyticsPage() {
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? currencyService.formatCurrency(
+                              ? formatCurrency(
                                   Number(value),
                                   'USD'
                                 )
@@ -419,7 +425,7 @@ export function AdminAnalyticsPage() {
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? currencyService.formatCurrency(
+                              ? formatCurrency(
                                   Number(value),
                                   'USD'
                                 )
@@ -571,7 +577,7 @@ export function AdminAnalyticsPage() {
                           </div>
                           <div className='text-right'>
                             <p className='font-semibold text-gray-900 dark:text-white text-sm'>
-                              {currencyService.formatCurrency(
+                              {formatCurrency(
                                 game.revenue,
                                 'USD'
                               )}
@@ -631,7 +637,7 @@ export function AdminAnalyticsPage() {
                             </td>
                             <td className='py-3 px-4'>
                               <span className='font-semibold text-gray-900 dark:text-white'>
-                                {currencyService.formatCurrency(
+                                {formatCurrency(
                                   category.revenue,
                                   'USD'
                                 )}
@@ -647,7 +653,7 @@ export function AdminAnalyticsPage() {
                             </td>
                             <td className='py-3 px-4'>
                               <span className='text-gray-700 dark:text-gray-300'>
-                                {currencyService.formatCurrency(
+                                {formatCurrency(
                                   category.revenue / category.games,
                                   'USD'
                                 )}
