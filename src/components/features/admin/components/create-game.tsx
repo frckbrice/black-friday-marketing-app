@@ -77,9 +77,9 @@ const createGameSchema = (t: (key: string) => string) => z
       .min(10, t('admin.validation.descriptionMinLength'))
       .max(1000, t('admin.validation.descriptionMaxLength'))
       .transform(str => str.trim()),
-    productId: z.string().min(1, t('admin.validation.selectProduct')).uuid(t('admin.validation.invalidProductId')),
-    categoryId: z.string().min(1, t('admin.validation.selectCategory')).uuid(t('admin.validation.invalidCategoryId')),
-    shopId: z.string().min(1, t('admin.validation.selectShop')).uuid(t('admin.validation.invalidShopId')),
+    productId: z.string().min(1, t('admin.validation.selectProduct')),
+    categoryId: z.string().min(1, t('admin.validation.selectCategory')),
+    shopId: z.string().min(1, t('admin.validation.selectShop')),
     currency: z.enum(['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'XAF', 'XOF'], {
       message: t('admin.validation.selectValidCurrency')
     }),
@@ -136,18 +136,6 @@ const CURRENCY_OPTIONS = [
   { value: 'XOF', label: 'XOF - West African Franc' },
 ] as const;
 
-// Loading skeleton component
-// const FormSkeleton = memo(() => (
-//   <div className='space-y-6'>
-//     {Array.from({ length: 8 }).map((_, i) => (
-//       <div key={i} className='space-y-2'>
-//         <Skeleton className='h-4 w-24 bg-lottery-700' />
-//         <Skeleton className='h-12 w-full bg-lottery-700' />
-//       </div>
-//     ))}
-//   </div>
-// ));
-// FormSkeleton.displayName = 'FormSkeleton';
 
 
 // Memoized data status component
@@ -786,7 +774,7 @@ export const CreateGamePage = memo(() => {
                                       className='hover:bg-lottery-700 focus:bg-lottery-700 text-white cursor-pointer py-2 px-3'
                                     >
                                       <div className='flex items-center gap-2'>
-                                        <span>{category.icon}</span>
+                                        {/* <span>{category.icon}</span> */}
                                         <span>{category.nameEn}</span>
                                       </div>
                                     </SelectItem>
