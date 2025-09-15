@@ -28,7 +28,7 @@ import type { VendorApplication } from '../../vendor-application/api/types';
 
 export function AdminVendorApplicationsPage() {
   const { t } = useTranslation();
-  const { user, loading } = useAuth();
+  const { user, firebaseUser, loading } = useAuth();
   const { theme, setTheme } = useTheme();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -64,7 +64,16 @@ export function AdminVendorApplicationsPage() {
   const loadVendorApplications = async () => {
     try {
       setLoadingApplications(true);
-      const response = await fetch('/api/admin/vendor-applications');
+      
+      // Get Firebase auth token
+      const token = await firebaseUser?.getIdToken();
+      
+      const response = await fetch('/api/admin/vendor-applications', {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (!response.ok) {
         throw new Error('Failed to fetch vendor applications');
@@ -95,10 +104,14 @@ export function AdminVendorApplicationsPage() {
         return;
       }
 
+      // Get Firebase auth token
+      const token = await firebaseUser?.getIdToken();
+      
       const response = await fetch('/api/admin/vendor-applications', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           action: 'approve',
@@ -133,10 +146,14 @@ export function AdminVendorApplicationsPage() {
         return;
       }
 
+      // Get Firebase auth token
+      const token = await firebaseUser?.getIdToken();
+      
       const response = await fetch('/api/admin/vendor-applications', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           action: 'reject',
