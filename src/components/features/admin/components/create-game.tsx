@@ -533,7 +533,7 @@ export const CreateGamePage = memo(() => {
 
         toast.success(t('success.gameCreated'));
         reset(); // Reset form
-        router.push('/admin');
+        // router.push('/admin'); // redirect to admin dashboard.
       }
     } catch (error) {
       console.error('Game creation error:', error);

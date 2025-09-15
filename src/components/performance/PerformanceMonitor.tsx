@@ -123,24 +123,59 @@ const PerformanceMonitor = () => {
         if (memoryInfo) {
           const used = (memoryInfo.usedJSHeapSize / 1024 / 1024).toFixed(2);
           const total = (memoryInfo.totalJSHeapSize / 1024 / 1024).toFixed(2);
+          const limit = (memoryInfo.jsHeapSizeLimit / 1024 / 1024).toFixed(2);
+          const usagePercent = ((memoryInfo.usedJSHeapSize / memoryInfo.jsHeapSizeLimit) * 100).toFixed(1);
 
-          console.log(`💾 Memory: ${used}MB / ${total}MB`);
+          console.log(`💾 Memory: ${used}MB / ${total}MB (Limit: ${limit}MB, Usage: ${usagePercent}%)`);
 
-          // Warn if memory usage is high for mobile
-          if (memoryInfo.usedJSHeapSize > 50 * 1024 * 1024) {
-            // 50MB
-            console.warn(
-              '⚠️ High memory usage detected - optimize for mobile devices'
-            );
+          // Enhanced memory warnings with different thresholds
+          if (memoryInfo.usedJSHeapSize > 100 * 1024 * 1024) {
+            // 100MB - Critical
+            console.error('🔴 Critical memory usage - immediate optimization needed');
+          } else if (memoryInfo.usedJSHeapSize > 75 * 1024 * 1024) {
+            // 75MB - High
+            console.warn('🟡 High memory usage - consider lazy loading and code splitting');
+          } else if (memoryInfo.usedJSHeapSize > 50 * 1024 * 1024) {
+            // 50MB - Moderate
+            console.warn('⚠️ Moderate memory usage - optimize for mobile devices');
+          }
+
+          // Check for memory usage percentage
+          const usagePercentNumber = (memoryInfo.usedJSHeapSize / memoryInfo.jsHeapSizeLimit) * 100;
+          if (usagePercentNumber > 70) {
+            console.warn(`🚨 Memory usage at ${usagePercent}% of heap limit`);
+          }
+
+          // Log admin component-specific guidance
+          if (window.location.pathname.includes('/admin')) {
+            if (memoryInfo.usedJSHeapSize > 60 * 1024 * 1024) {
+              console.info('🔧 Admin pages detected - consider implementing more aggressive lazy loading');
+            }
           }
         }
       };
 
-      // Initial memory check
+      // Check if we're in an admin route for initial assessment
+      const checkInitialPageType = () => {
+        const isAdminPage = window.location.pathname.includes('/admin');
+        const isCreateGame = window.location.pathname.includes('/create-game');
+        
+        if (isAdminPage) {
+          console.info('🏗️ Admin dashboard detected - monitoring for heavy component optimization');
+        }
+        if (isCreateGame) {
+          console.info('📝 Create game form detected - monitoring for form optimization');
+        }
+      };
+
+      // Initial checks
+      setTimeout(checkInitialPageType, 1000);
       setTimeout(logMemoryUsage, 3000);
 
-      // Periodic checks
-      const memoryInterval = setInterval(logMemoryUsage, 30000);
+      // Periodic checks - more frequent on admin pages
+      const isAdminPage = window.location.pathname.includes('/admin');
+      const interval = isAdminPage ? 15000 : 30000; // 15s for admin, 30s for regular pages
+      const memoryInterval = setInterval(logMemoryUsage, interval);
 
       return () => clearInterval(memoryInterval);
     }

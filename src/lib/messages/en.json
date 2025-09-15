@@ -1,4 +1,11 @@
 {
+  "adBanner": {
+    "ad": "AD",
+    "sponsored": "Sponsored",
+    "failedToLoad": "Failed to load advertisement",
+    "tryAgain": "Try Again",
+    "closeAd": "Close advertisement"
+  },
   "common": {
     "loading": "Loading...",
     "error": "An error occurred",
@@ -189,7 +196,10 @@
       "loginRequired": "Please log in to continue"
     },
     "loginRequired": "Please log in to continue",
-    "pleaseLogin": "Please log in to continue"
+    "pleaseLogin": "Please log in to continue",
+    "logoutSuccess": "Successfully logged out",
+    "logoutError": "Error logging out. Please try again.",
+    "loggingOut": "Logging out..."
   },
   "LocaleSwitcher": {
     "switchLanguage": "Switch Language",

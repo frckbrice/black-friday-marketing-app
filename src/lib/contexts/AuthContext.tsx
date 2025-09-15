@@ -82,12 +82,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setFirebaseUser(firebaseUser);
 
       if (firebaseUser) {
-        try {
-          let userData;
-
-          // Try to get user data
+        // PERFORMANCE: Set loading to false immediately for authenticated users
+        // and fetch user data asynchronously to avoid blocking TTFB
+        setLoading(false);
+        
+        // Defer user data fetching to avoid blocking page load
+        setTimeout(async () => {
           try {
-            userData = await firestoreService.getUser(firebaseUser.uid);
+            let userData;
+
+            // Try to get user data
+            try {
+              userData = await firestoreService.getUser(firebaseUser.uid);
           } catch (firestoreError: any) {
             console.error(
               'Failed to get user data from Firestore:',
@@ -259,6 +265,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             localStorage.removeItem('lottery-session-timestamp');
           }
         }
+        }, 100); // PERFORMANCE: 100ms delay to avoid blocking initial page load
       } else {
         if (isMounted) {
           setUser(null);

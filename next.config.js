@@ -166,8 +166,19 @@ const nextConfig = {
     // Enable experimental features
     experimental: {
         optimizeCss: true,
-        optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+        optimizePackageImports: [
+            'lucide-react', 
+            '@radix-ui/react-icons',
+            'react-hook-form',
+            '@hookform/resolvers',
+            'recharts',
+            'sonner',
+            'react-i18next'
+        ],
     },
+
+    // External packages for server components
+    serverExternalPackages: ['firebase-admin'],
 
 
     // i18n: {
@@ -188,7 +199,7 @@ const nextConfig = {
         removeConsole: process.env.NODE_ENV === "production",
     },
     // Enhanced webpack configuration
-    webpack: (config, { dev, isServer, webpack }) => {
+    webpack: (config, { dev, isServer }) => {
         // Performance optimizations
         if (!dev && !isServer) {
             // Optimize bundle size
@@ -235,6 +246,21 @@ const nextConfig = {
                         name: "charts",
                         chunks: "all",
                         priority: 18,
+                    },
+                    // Separate admin components (heavy pages)
+                    admin: {
+                        test: /[\\/]src[\\/]components[\\/]features[\\/]admin[\\/]/,
+                        name: "admin",
+                        chunks: "all",
+                        priority: 22,
+                        minSize: 20000, // Only split if chunk is > 20kb
+                    },
+                    // Separate form libraries
+                    forms: {
+                        test: /[\\/]node_modules[\\/](react-hook-form|@hookform)[\\/]/,
+                        name: "forms",
+                        chunks: "all",
+                        priority: 17,
                     },
                     // Separate utility libraries
                     utils: {

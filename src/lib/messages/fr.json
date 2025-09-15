@@ -1,4 +1,11 @@
 {
+  "adBanner": {
+    "ad": "PUB",
+    "sponsored": "Sponsorisé",
+    "failedToLoad": "Échec du chargement de la publicité",
+    "tryAgain": "Réessayer",
+    "closeAd": "Fermer la publicité"
+  },
   "common": {
     "loading": "Chargement...",
     "error": "Une erreur s'est produite",
@@ -191,7 +198,10 @@
       "loginRequired": "Veuillez vous connecter pour continuer"
     },
     "loginRequired": "Veuillez vous connecter pour continuer",
-    "pleaseLogin": "Veuillez vous connecter pour continuer"
+    "pleaseLogin": "Veuillez vous connecter pour continuer",
+    "logoutSuccess": "Déconnexion réussie",
+    "logoutError": "Erreur lors de la déconnexion. Veuillez réessayer.",
+    "loggingOut": "Déconnexion en cours..."
   },
   "dashboard": {
     "welcome": "Bon retour, {name} ! 👋",

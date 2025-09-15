@@ -1,42 +1,42 @@
 import {
-    createUserWithEmailAndPassword,
-    deleteUser,
-    User as FirebaseUser,
-    getRedirectResult,
-    GoogleAuthProvider,
-    onAuthStateChanged,
-    sendPasswordResetEmail,
-    signInWithEmailAndPassword,
-    signInWithPopup,
-    signInWithRedirect,
-    signOut,
-    updatePassword,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  User as FirebaseUser,
+  getRedirectResult,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  updatePassword,
 } from 'firebase/auth';
 import { get, off, onValue, ref, set } from 'firebase/database';
 import {
-    addDoc,
-    collection,
-    deleteDoc,
-    doc,
-    getDoc,
-    getDocs,
-    limit,
-    orderBy,
-    query,
-    serverTimestamp,
-    setDoc,
-    updateDoc,
-    where,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 import type {
-    GameCategory,
-    LotteryGame,
-    LotteryTicket,
-    Payment,
-    User,
-    UserRole,
-    UserStatus,
-    Winner,
+  GameCategory,
+  LotteryGame,
+  LotteryTicket,
+  Payment,
+  User,
+  UserRole,
+  UserStatus,
+  Winner,
 } from '../../types';
 import { ROLE_CONFIG } from '../constants';
 import { auth, database, db } from './config';
@@ -492,11 +492,13 @@ export const firestoreService = {
           .length,
       }));
 
-      console.log('Final categories with games count:', categoriesWithGamesCount);
+      // console.log('Final categories with games count:', categoriesWithGamesCount);
       
       // If no categories exist, create some default ones
       if (categoriesWithGamesCount.length === 0) {
+       if(process.env.NODE_ENV === 'development') {
         console.log('No categories found, creating default categories...');
+       }
         const defaultCategories = [
           {
             name: 'Electronics',
@@ -571,7 +573,9 @@ export const firestoreService = {
             // Remove gamesCount and add required timestamps
             const { gamesCount, ...categoryData } = category;
             await this.createCategory(categoryData);
-            console.log(`Created default category: ${category.name}`);
+            if(process.env.NODE_ENV === 'development') {
+              console.log(`Created default category: ${category.name}`);
+            }
           } catch (createError) {
             console.error(`Failed to create category ${category.name}:`, createError);
           }
@@ -588,12 +592,16 @@ export const firestoreService = {
       
       return categoriesWithGamesCount;
     } catch (error) {
-      console.error('Error fetching categories:', error);
+      if(process.env.NODE_ENV === 'development') {
+        console.error('Error fetching categories:', error);
+      }
       if (error instanceof Error) {
-        console.error('Error details:', {
+        if(process.env.NODE_ENV === 'development') {
+          console.error('Error details:', {
           message: error.message,
           stack: error.stack
-        });
+          });
+        }
       }
       // Return empty array instead of throwing to prevent breaking UI
       return [];

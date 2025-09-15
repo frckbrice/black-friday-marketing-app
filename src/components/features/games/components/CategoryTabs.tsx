@@ -42,39 +42,39 @@ export function CategoryTabs({
       </div>
 
       {/* Header with Lightning Effect */}
-      <div className='text-center mb-6'>
-        <div className='inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-full border border-orange-200/50 dark:border-orange-700/50 backdrop-blur-sm'>
-          <Sparkles className='w-5 h-5 text-orange-500 animate-pulse' />
-          <span className='font-bold text-lg bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent'>
+      <div className='text-center mb-4 sm:mb-6'>
+        <div className='inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-full border border-orange-200/50 dark:border-orange-700/50 backdrop-blur-sm'>
+          <Sparkles className='w-4 h-4 sm:w-5 sm:h-5 text-orange-500 animate-pulse' />
+          <span className='font-bold text-sm sm:text-lg bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent'>
             {t('categories.exploreCategories')}
           </span>
-          <Zap className='w-5 h-5 text-red-500 animate-bounce' />
+          <Zap className='w-4 h-4 sm:w-5 sm:h-5 text-red-500 animate-bounce' />
         </div>
       </div>
 
       {/* Enhanced Scroll Buttons */}
       <button
         onClick={() => scrollTabs('left')}
-        className='absolute left-2 top-1/2 -translate-y-1/2 z-20 w-14 h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
+        className='absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
         aria-label={t('categories.scrollLeft')}
       >
-        <ChevronLeft className='w-6 h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
+        <ChevronLeft className='w-4 h-4 sm:w-6 sm:h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
         <div className='absolute inset-0 rounded-full bg-gradient-to-r from-orange-500/20 to-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity blur-sm' />
       </button>
 
       <button
         onClick={() => scrollTabs('right')}
-        className='absolute right-2 top-1/2 -translate-y-1/2 z-20 w-14 h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
+        className='absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
         aria-label={t('categories.scrollRight')}
       >
-        <ChevronRight className='w-6 h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
+        <ChevronRight className='w-4 h-4 sm:w-6 sm:h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
         <div className='absolute inset-0 rounded-full bg-gradient-to-r from-orange-500/20 to-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity blur-sm' />
       </button>
 
       {/* Categories Carousel */}
       <div
         ref={scrollRef}
-        className='flex overflow-x-auto scrollbar-hide space-x-6 px-20 py-6'
+        className='flex overflow-x-auto scrollbar-hide space-x-3 sm:space-x-6 px-12 sm:px-20 py-3 sm:py-6'
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
         {categories.map(category => {
@@ -85,9 +85,9 @@ export function CategoryTabs({
             <button
               key={category.id}
               onClick={() => onCategoryChange(category.id)}
-              className={`flex-shrink-0 group relative overflow-hidden rounded-3xl transition-all duration-500 ease-out min-w-[160px] max-w-[180px] h-[180px] ${
+              className={`flex-shrink-0 group relative overflow-hidden rounded-2xl sm:rounded-3xl transition-all duration-500 ease-out min-w-[120px] max-w-[140px] sm:min-w-[160px] sm:max-w-[180px] h-[140px] sm:h-[180px] ${
                 isSelected
-                  ? 'bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white shadow-2xl shadow-orange-500/30 transform scale-110 ring-4 ring-orange-300/50 dark:ring-orange-600/50'
+                  ? 'bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white shadow-2xl shadow-orange-500/30 transform scale-105 sm:scale-110 ring-2 sm:ring-4 ring-orange-300/50 dark:ring-orange-600/50'
                   : 'bg-gradient-to-br from-white to-gray-50/80 dark:from-gray-800 dark:to-gray-900/80 text-gray-700 dark:text-gray-300 hover:shadow-xl hover:shadow-orange-500/20 hover:scale-105 border border-gray-200/50 dark:border-gray-700/50 hover:border-orange-300/70 dark:hover:border-orange-600/70 backdrop-blur-sm'
               }`}
               role='tab'
@@ -129,11 +129,11 @@ export function CategoryTabs({
                 </div>
               )}
 
-              <div className='relative p-4 text-center h-full flex flex-col justify-between'>
+              <div className='relative p-3 sm:p-4 text-center h-full flex flex-col justify-between'>
                 {/* Icon Container */}
-                <div className='relative mb-4'>
+                <div className='relative mb-2 sm:mb-4'>
                   <div
-                    className={`mx-auto rounded-2xl flex items-center justify-center w-20 h-20 transition-all duration-500 ${
+                    className={`mx-auto rounded-xl sm:rounded-2xl flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 transition-all duration-500 ${
                       isSelected
                         ? 'bg-white/25 backdrop-blur-md shadow-lg shadow-white/25 border border-white/30'
                         : 'bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 group-hover:shadow-lg group-hover:scale-105 border border-gray-200/50 dark:border-gray-600/50'
@@ -147,13 +147,13 @@ export function CategoryTabs({
                       <Image
                         src={category.icon}
                         alt={category.name}
-                        width={40}
-                        height={40}
-                        className={`w-10 h-10 object-contain transition-transform duration-300 ${isSelected ? 'scale-110' : 'group-hover:scale-105'}`}
+                        width={32}
+                        height={32}
+                        className={`w-8 h-8 sm:w-10 sm:h-10 object-contain transition-transform duration-300 ${isSelected ? 'scale-110' : 'group-hover:scale-105'}`}
                       />
                     ) : (
                       <span
-                        className={`text-3xl transition-all duration-300 ${
+                        className={`text-2xl sm:text-3xl transition-all duration-300 ${
                           isSelected
                             ? 'text-white drop-shadow-lg scale-110'
                             : 'text-gray-600 dark:text-gray-400 group-hover:text-orange-500 group-hover:scale-105'
@@ -176,7 +176,7 @@ export function CategoryTabs({
                 {/* Category Name */}
                 <div className='flex-1'>
                   <h3
-                    className={`font-bold text-base mb-3 line-clamp-2 transition-colors duration-300 ${
+                    className={`font-bold text-sm sm:text-base mb-2 sm:mb-3 line-clamp-2 transition-colors duration-300 ${
                       isSelected
                         ? 'text-white drop-shadow-md'
                         : 'text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400'
@@ -187,13 +187,13 @@ export function CategoryTabs({
 
                   {/* Games Count */}
                   <div
-                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
+                    className={`inline-flex items-center gap-1 px-2 sm:px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
                       isSelected
                         ? 'bg-white/20 text-white/95 backdrop-blur-sm border border-white/30'
                         : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-900/30 dark:group-hover:text-orange-300'
                     }`}
                   >
-                    <span className='w-2 h-2 rounded-full bg-current opacity-60' />
+                    <span className='w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-current opacity-60' />
                     {count}{' '}
                     {count === 1 ? t('categories.game') : t('categories.games')}
                   </div>
