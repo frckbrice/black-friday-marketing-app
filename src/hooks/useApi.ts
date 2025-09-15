@@ -94,7 +94,7 @@ export const queryKeys = {
 // Generic Queries
 
 // Categories
-export const useCategories = (options?: UseQueryOptions<any[], ApiError>) => {
+export const useCategories = (options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>) => {
   return useQuery({
     queryKey: queryKeys.categories,
     queryFn: async () => {
@@ -162,7 +162,7 @@ export const useCategories = (options?: UseQueryOptions<any[], ApiError>) => {
 };
 
 // Shops - Using shops API directly
-export const useShops = (options?: UseQueryOptions<any[], ApiError>) => {
+export const useShops = (options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>) => {
   return useQuery({
     queryKey: queryKeys.shops,
     queryFn: async () => {
@@ -170,7 +170,9 @@ export const useShops = (options?: UseQueryOptions<any[], ApiError>) => {
         // Fallback to API call
         const response = await fetch('/api/shops');
         if (response.ok) {
-          return response.json();
+          const result = await response.json();
+          // Extract data from API response structure
+          return result.data || result;
         }
 
         // Development fallback to mock data
@@ -1587,7 +1589,7 @@ export const useUserGames = (
 };
 
 // Products hook
-export const useProducts = (options?: UseQueryOptions<any[], ApiError>) => {
+export const useProducts = (options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>) => {
   return useQuery({
     queryKey: queryKeys.products,
     queryFn: async () => {

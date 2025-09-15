@@ -1,42 +1,42 @@
 import {
-  createUserWithEmailAndPassword,
-  deleteUser,
-  User as FirebaseUser,
-  getRedirectResult,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-  updatePassword,
+    createUserWithEmailAndPassword,
+    deleteUser,
+    User as FirebaseUser,
+    getRedirectResult,
+    GoogleAuthProvider,
+    onAuthStateChanged,
+    sendPasswordResetEmail,
+    signInWithEmailAndPassword,
+    signInWithPopup,
+    signInWithRedirect,
+    signOut,
+    updatePassword,
 } from 'firebase/auth';
 import { get, off, onValue, ref, set } from 'firebase/database';
 import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
+    addDoc,
+    collection,
+    deleteDoc,
+    doc,
+    getDoc,
+    getDocs,
+    limit,
+    orderBy,
+    query,
+    serverTimestamp,
+    setDoc,
+    updateDoc,
+    where,
 } from 'firebase/firestore';
 import type {
-  GameCategory,
-  LotteryGame,
-  LotteryTicket,
-  Payment,
-  User,
-  UserRole,
-  UserStatus,
-  Winner,
+    GameCategory,
+    LotteryGame,
+    LotteryTicket,
+    Payment,
+    User,
+    UserRole,
+    UserStatus,
+    Winner,
 } from '../../types';
 import { ROLE_CONFIG } from '../constants';
 import { auth, database, db } from './config';
@@ -1156,6 +1156,81 @@ export const realtimeService = {
     const presenceRef = ref(database, `presence/${userId}`);
     off(presenceRef);
   },
+
+  // Newsletter subscription methods
+  async addNewsletterSubscription(subscriptionData: {
+    email: string;
+    subscribedAt: string;
+    isActive: boolean;
+    source: string;
+    preferences: {
+      jackpotUpdates: boolean;
+      exclusiveOffers: boolean;
+      gameNotifications: boolean;
+    };
+  }) {
+    try {
+      const docRef = await addDoc(collection(db, 'newsletter_subscriptions'), {
+        ...subscriptionData,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return docRef.id;
+    } catch (error) {
+      console.error('Error adding newsletter subscription:', error);
+      throw error;
+    }
+  },
+
+  async getNewsletterSubscription(email: string) {
+    try {
+      const q = query(
+        collection(db, 'newsletter_subscriptions'),
+        where('email', '==', email),
+        where('isActive', '==', true)
+      );
+      const querySnapshot = await getDocs(q);
+      
+      if (querySnapshot.empty) {
+        return null;
+      }
+      
+      const doc = querySnapshot.docs[0];
+      return {
+        id: doc.id,
+        ...doc.data(),
+      };
+    } catch (error) {
+      console.error('Error getting newsletter subscription:', error);
+      throw error;
+    }
+  },
+
+  async updateNewsletterSubscription(email: string, updates: any) {
+    try {
+      const subscription = await this.getNewsletterSubscription(email);
+      if (!subscription) {
+        throw new Error('Subscription not found');
+      }
+
+      await updateDoc(doc(db, 'newsletter_subscriptions', subscription.id), {
+        ...updates,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error('Error updating newsletter subscription:', error);
+      throw error;
+    }
+  },
+
+  async unsubscribeFromNewsletter(email: string) {
+    try {
+      await this.updateNewsletterSubscription(email, { isActive: false });
+    } catch (error) {
+      console.error('Error unsubscribing from newsletter:', error);
+      throw error;
+    }
+  },
 };
 
 /**
@@ -1183,3 +1258,4 @@ function getUserFriendlyAuthError(errorCode: string): string | null {
 
   return errorMessages[errorCode] || null;
 }
+

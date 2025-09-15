@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import FormSkeleton from '@/components/ui/custom-skeleton';
 import {
   Dialog,
   DialogContent,
@@ -8,10 +9,25 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Form } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import {
   useCategories,
   useCreateGameAdmin,
@@ -30,6 +46,7 @@ import {
   Calendar,
   DollarSign,
   Gamepad2,
+  Loader2,
   Menu,
   Package,
   Plus,
@@ -39,44 +56,143 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Product } from '../../shops/api/types';
 
-const createGameSchema = z
+// Enhanced validation schema with better security and data sanitization
+const createGameSchema = (t: (key: string) => string) => z
   .object({
-    title: z.string().min(3, 'Title must be at least 3 characters'),
+    title: z
+      .string()
+      .min(3, t('admin.validation.titleMinLength'))
+      .max(100, t('admin.validation.titleMaxLength'))
+      .regex(/^[a-zA-Z0-9\s\-_,.!]+$/, t('admin.validation.titleInvalidChars'))
+      .transform(str => str.trim()),
     description: z
       .string()
-      .min(10, 'Description must be at least 10 characters'),
-    productId: z.string().min(1, 'Please select a product'),
-    categoryId: z.string().min(1, 'Please select a category'),
-    shopId: z.string().min(1, 'Please select a shop'),
-    currency: z.string().min(1, 'Please select a currency'),
-    ticketPrice: z.number().min(0.01, 'Ticket price must be greater than 0'),
-    maxParticipants: z.number().min(1, 'Must have at least 1 participant'),
-    startDate: z.string().min(1, 'Please select a start date'),
-    endDate: z.string().min(1, 'Please select an end date'),
+      .min(10, t('admin.validation.descriptionMinLength'))
+      .max(1000, t('admin.validation.descriptionMaxLength'))
+      .transform(str => str.trim()),
+    productId: z.string().min(1, t('admin.validation.selectProduct')).uuid(t('admin.validation.invalidProductId')),
+    categoryId: z.string().min(1, t('admin.validation.selectCategory')).uuid(t('admin.validation.invalidCategoryId')),
+    shopId: z.string().min(1, t('admin.validation.selectShop')).uuid(t('admin.validation.invalidShopId')),
+    currency: z.enum(['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'XAF', 'XOF'], {
+      message: t('admin.validation.selectValidCurrency')
+    }),
+    ticketPrice: z
+      .number()
+      .min(0.01, t('admin.validation.ticketPriceMin'))
+      .max(10000, t('admin.validation.ticketPriceMax'))
+      .multipleOf(0.01, t('admin.validation.invalidPriceFormat')),
+    maxParticipants: z
+      .number()
+      .int(t('admin.validation.mustBeWholeNumber'))
+      .min(1, t('admin.validation.minParticipants'))
+      .max(10000, t('admin.validation.maxParticipants')),
+    startDate: z.string().min(1, t('admin.validation.selectStartDate')),
+    endDate: z.string().min(1, t('admin.validation.selectEndDate')),
   })
   .refine(
     data => {
       if (!data.startDate || !data.endDate) return true;
       const start = new Date(data.startDate);
       const end = new Date(data.endDate);
-      return end > start;
+      return end > start && start > new Date();
     },
     {
-      message: 'End date must be after start date',
+      message: t('admin.validation.endDateAfterStart'),
+      path: ['endDate'],
+    }
+  )
+  .refine(
+    data => {
+      if (!data.startDate || !data.endDate) return true;
+      const start = new Date(data.startDate);
+      const end = new Date(data.endDate);
+      const diffMs = end.getTime() - start.getTime();
+      const diffHours = diffMs / (1000 * 60 * 60);
+      return diffHours >= 1; // Minimum 1 hour duration
+    },
+    {
+      message: t('admin.validation.minDuration'),
       path: ['endDate'],
     }
   );
 
-type CreateGameFormData = z.infer<typeof createGameSchema>;
+type CreateGameFormData = z.infer<ReturnType<typeof createGameSchema>>;
 
-export function CreateGamePage() {
+// Currency options with African currencies included
+const CURRENCY_OPTIONS = [
+  { value: 'USD', label: 'USD - US Dollar' },
+  { value: 'EUR', label: 'EUR - Euro' },
+  { value: 'GBP', label: 'GBP - British Pound' },
+  { value: 'CAD', label: 'CAD - Canadian Dollar' },
+  { value: 'AUD', label: 'AUD - Australian Dollar' },
+  { value: 'XAF', label: 'XAF - Central African Franc' },
+  { value: 'XOF', label: 'XOF - West African Franc' },
+] as const;
+
+// Loading skeleton component
+// const FormSkeleton = memo(() => (
+//   <div className='space-y-6'>
+//     {Array.from({ length: 8 }).map((_, i) => (
+//       <div key={i} className='space-y-2'>
+//         <Skeleton className='h-4 w-24 bg-lottery-700' />
+//         <Skeleton className='h-12 w-full bg-lottery-700' />
+//       </div>
+//     ))}
+//   </div>
+// ));
+// FormSkeleton.displayName = 'FormSkeleton';
+
+
+// Memoized data status component
+const DataStatusCard = memo<{
+  categories: any[];
+  shops: any[];
+  products: any[];
+  t: (key: string) => string;
+}>(({ categories, shops, products, t }) => (
+  <div className='mb-6 p-4 bg-lottery-700/20 border border-lottery-600/30 rounded-xl'>
+    <h3 className='text-lottery-200 font-semibold mb-3'>📊 {t('admin.dataStatus')}</h3>
+    <div className='grid grid-cols-1 md:grid-cols-3 gap-4 text-sm'>
+      <div className='flex items-center space-x-2'>
+        <span
+          className={`w-3 h-3 rounded-full ${categories?.length > 0 ? 'bg-green-500' : 'bg-red-500'
+            }`}
+        />
+        <span className='text-lottery-300'>
+          {t('admin.categories')}: {categories?.length || 0}
+        </span>
+      </div>
+      <div className='flex items-center space-x-2'>
+        <span
+          className={`w-3 h-3 rounded-full ${shops?.length > 0 ? 'bg-green-500' : 'bg-red-500'
+            }`}
+        />
+        <span className='text-lottery-300'>
+          {t('admin.shops')}: {shops?.length || 0}
+        </span>
+      </div>
+      <div className='flex items-center space-x-2'>
+        <span
+          className={`w-3 h-3 rounded-full ${products?.length > 0 ? 'bg-green-500' : 'bg-red-500'
+            }`}
+        />
+        <span className='text-lottery-300'>
+          {t('admin.products')}: {products?.length || 0}
+        </span>
+      </div>
+    </div>
+  </div>
+));
+DataStatusCard.displayName = 'DataStatusCard';
+
+export const CreateGamePage = memo(() => {
   const { user, loading } = useAuth();
   const { t } = useTranslation();
   const router = useRouter();
@@ -92,92 +208,127 @@ export function CreateGamePage() {
   const [newShopForm, setNewShopForm] = useState({
     name: '',
     description: '',
-    category: '',
+    categories: [] as string[],
+    logoUrl: '',
+    bannerUrl: '',
+    contactEmail: '',
+    contactPhone: '',
+    website: '',
+    tags: [] as string[],
+    isVerified: false,
   });
 
-  // Add custom styles for better dropdown visibility
+  // Auth and route protection
   useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      select#categoryId option {
-        background-color: #1f2937 !important;
-        color: white !important;
-        padding: 8px 12px !important;
-      }
-      select#categoryId option:hover {
-        background-color: #374151 !important;
-      }
-      select#categoryId option:checked {
-        background-color: #3b82f6 !important;
-      }
-    `;
-    document.head.appendChild(style);
+    if (!loading && (!user || user.role !== 'ADMIN')) {
+      router.replace('/');
+    }
+  }, [user, loading, router]);
 
-    return () => {
-      document.head.removeChild(style);
-    };
-  }, []);
-
-  // TanStack Query hooks
+  // TanStack Query hooks with improved caching and error handling
   const {
     data: categories = [],
     isLoading: categoriesLoading,
     error: categoriesError,
-  } = useCategories();
+    isError: isCategoriesError,
+  } = useCategories({
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    refetchOnWindowFocus: false,
+  });
+
   const {
     data: shops = [],
     isLoading: shopsLoading,
     error: shopsError,
-  } = useShops();
+    isError: isShopsError,
+  } = useShops({
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   const {
     data: products = [],
     isLoading: productsLoading,
     error: productsError,
-  } = useProducts();
+    isError: isProductsError,
+  } = useProducts({
+    staleTime: 3 * 60 * 1000, // 3 minutes for more dynamic data
+    gcTime: 8 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   const createGameMutation = useCreateGameAdmin();
   const createShopMutation = useCreateShop();
 
+  // Memoized loading state
+  const isDataLoading = useMemo(
+    () => categoriesLoading || shopsLoading || productsLoading,
+    [categoriesLoading, shopsLoading, productsLoading]
+  );
+
+  // Memoized error state
+  const hasDataErrors = useMemo(
+    () => isCategoriesError || isShopsError || isProductsError,
+    [isCategoriesError, isShopsError, isProductsError]
+  );
+
+  // Form setup with optimized defaults
   const form = useForm<CreateGameFormData>({
-    resolver: zodResolver(createGameSchema),
+    resolver: zodResolver(createGameSchema(t)),
     defaultValues: {
+      title: '',
+      description: '',
+      productId: '',
+      categoryId: '',
+      shopId: '',
       currency: 'USD',
       ticketPrice: 1.0,
       maxParticipants: 100,
+      startDate: '',
+      endDate: '',
     },
+    mode: 'onBlur', // Validate on blur for better UX
   });
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    watch,
-  } = form;
+  const { control, handleSubmit, formState: { errors, isSubmitting }, watch, reset } = form;
 
-  useEffect(() => {
-    if (!loading && (!user || user.role !== 'ADMIN')) {
-      router.push('/');
-    }
-  }, [user, loading, router]);
+  // Watch values for computed fields
+  const watchedValues = watch(['ticketPrice', 'maxParticipants']);
+  const totalPrizePool = useMemo(
+    () => (watchedValues[0] || 0) * (watchedValues[1] || 0),
+    [watchedValues]
+  );
 
-  const handleAddProduct = async () => {
+
+  // Memoized handlers for better performance
+  const handleAddProduct = useCallback(async () => {
     if (!newProductForm.name.trim() || newProductForm.price <= 0) {
-      toast.error('Please fill in all required fields');
+      toast.error(t('validation.fillRequiredFields'));
       return;
     }
 
-    // Get current form values
     const currentFormData = watch();
     const selectedShop = shops.find(shop => shop.id === currentFormData.shopId);
     const selectedCurrency = currentFormData.currency || 'USD';
 
     if (!selectedShop) {
-      toast.error('Please select a shop first');
+      toast.error(t('validation.selectShopFirst'));
       return;
     }
 
+    // Input sanitization
+    const sanitizedName = newProductForm.name.trim().substring(0, 100);
+    const sanitizedDescription = newProductForm.description.trim().substring(0, 500);
+    const sanitizedPrice = Math.max(0.01, Math.min(10000, newProductForm.price));
+
     try {
       const productData = {
-        ...newProductForm,
+        name: sanitizedName,
+        description: sanitizedDescription,
+        price: sanitizedPrice,
+        image: newProductForm.image.trim(),
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
@@ -185,9 +336,9 @@ export function CreateGamePage() {
       const productId = await productService.createProduct(productData);
       const newProduct: Product = {
         id: productId,
-        name: newProductForm.name,
-        description: newProductForm.description,
-        price: newProductForm.price,
+        name: sanitizedName,
+        description: sanitizedDescription,
+        price: sanitizedPrice,
         currency: selectedCurrency,
         images: newProductForm.image ? [newProductForm.image] : [],
         category: selectedShop.category || 'general',
@@ -207,124 +358,208 @@ export function CreateGamePage() {
         stockQuantity: 1,
         status: 'ACTIVE',
         isLotteryEnabled: true,
-        lotteryPrice: newProductForm.price,
+        lotteryPrice: sanitizedPrice,
         playedCount: 0,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      // Products are now managed by the useProducts hook
-      // The list will be refreshed via query invalidation
+
       setShowAddProductModal(false);
       setNewProductForm({ name: '', description: '', price: 0, image: '' });
-      toast.success('Product added successfully');
+      toast.success(t('success.productAdded'));
     } catch (error) {
-      toast.error('Failed to add product');
+      console.error('Product creation error:', error);
+      toast.error(t('error.productCreationFailed'));
     }
-  };
+  }, [newProductForm, shops, watch, t]);
 
-  const handleAddShop = async () => {
-    if (!newShopForm.name.trim() || !newShopForm.category.trim()) {
-      toast.error('Please fill in all required fields');
+  const handleAddShop = useCallback(async () => {
+    // Enhanced validation
+    if (!newShopForm.name.trim()) {
+      toast.error(t('validation.shopNameRequired'));
+      return;
+    }
+    if (newShopForm.categories.length === 0) {
+      toast.error(t('validation.shopCategoryRequired'));
+      return;
+    }
+    if (!newShopForm.contactEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newShopForm.contactEmail)) {
+      toast.error(t('validation.validEmailRequired'));
       return;
     }
 
+    if (!user?.id) {
+      toast.error(t('error.userNotAuthenticated'));
+      return;
+    }
+
+    // Enhanced input sanitization with XSS protection
+    const sanitizeName = (input: string) => input.replace(/<[^>]*>/g, '').trim().substring(0, 100);
+    const sanitizeText = (input: string) => input.replace(/<[^>]*>/g, '').replace(/[\x00-\x1F\x7F]/g, '').trim();
+    const sanitizeUrl = (input: string) => {
+      const cleaned = input.trim();
+      if (!cleaned) return '';
+      try {
+        const url = new URL(cleaned);
+        return ['http:', 'https:'].includes(url.protocol) ? url.toString().substring(0, 200) : '';
+      } catch {
+        return cleaned.startsWith('data:image/') ? cleaned.substring(0, 500000) : '';
+      }
+    };
+
     try {
+    // Create shop data matching mock data structure
       const shopData = {
-        name: newShopForm.name,
-        description: newShopForm.description,
-        category: newShopForm.category,
-        ownerId: user?.id || '',
+        name: sanitizeName(newShopForm.name),
+        description: sanitizeText(newShopForm.description).substring(0, 1000),
+        logoUrl: sanitizeUrl(newShopForm.logoUrl),
+        bannerUrl: sanitizeUrl(newShopForm.bannerUrl),
+        status: 'active' as const,
+        isVerified: newShopForm.isVerified,
+        rating: 0,
+        reviewsCount: 0,
+        followersCount: 0,
+        productsCount: 0,
+        categories: newShopForm.categories.slice(0, 5), // Limit to 5 categories
+        tags: newShopForm.tags.map(tag => sanitizeText(tag)).filter(Boolean).slice(0, 10),
+        ownerId: user.id,
+        contactInfo: {
+          email: newShopForm.contactEmail.trim().toLowerCase(),
+          phone: sanitizeText(newShopForm.contactPhone).substring(0, 20),
+          website: sanitizeUrl(newShopForm.website),
+        },
+        banners: newShopForm.bannerUrl ? [{
+          id: `banner-${Date.now()}`,
+          imageUrl: sanitizeUrl(newShopForm.bannerUrl),
+          title: `Welcome to ${sanitizeName(newShopForm.name)}`,
+          subtitle: 'Discover our amazing products',
+          ctaText: 'Shop Now',
+          ctaLink: `/shops/${encodeURIComponent(sanitizeName(newShopForm.name).toLowerCase().replace(/\s+/g, '-'))}`,
+          isActive: true,
+          order: 1,
+        }] : [],
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
 
       const result = await createShopMutation.mutateAsync(shopData);
       if (result?.id) {
-        // Refresh shops list
-        // The shops will be refreshed via query invalidation in the mutation
         setShowAddShopModal(false);
-        setNewShopForm({ name: '', description: '', category: '' });
-        toast.success('Shop added successfully');
+        // Reset form with enhanced security
+        setNewShopForm({
+          name: '',
+          description: '',
+          categories: [],
+          logoUrl: '',
+          bannerUrl: '',
+          contactEmail: '',
+          contactPhone: '',
+          website: '',
+          tags: [],
+          isVerified: false,
+        });
+        toast.success(t('success.shopAdded'));
       }
     } catch (error) {
-      toast.error('Failed to add shop');
+      console.error('Shop creation error:', error);
+      toast.error(t('error.shopCreationFailed'));
     }
-  };
+  }, [newShopForm, createShopMutation, user?.id, t]);
 
-  const onSubmit = async (data: CreateGameFormData) => {
-    if (!user) return;
+  const onSubmit = useCallback(async (data: CreateGameFormData) => {
+    if (!user?.id) {
+      toast.error(t('error.userNotAuthenticated'));
+      return;
+    }
 
+    // Additional validation
     const selectedCategory = categories.find(cat => cat.id === data.categoryId);
-    const gameData = {
-      ...data,
-      createdBy: user.id,
-      currentParticipants: 0,
-      isPromoted: false,
-      viewCount: 0,
-      status: 'DRAFT' as const,
-      startDate: data.startDate
-        ? (() => {
-            const date = new Date(data.startDate);
-            return isNaN(date.getTime()) ? Date.now() : date.getTime();
-          })()
-        : Date.now(),
-      endDate: data.endDate
-        ? (() => {
-            const date = new Date(data.endDate);
-            return isNaN(date.getTime())
-              ? Date.now() + 7 * 24 * 60 * 60 * 1000
-              : date.getTime();
-          })()
-        : Date.now() + 7 * 24 * 60 * 60 * 1000,
-      participants: 0,
-      tickets: [],
-      type: 'daily' as const,
-      currency: 'USD',
-      isActive: false,
-      rules: [],
-      images: [],
-      drawDate: data.endDate
-        ? new Date(data.endDate).getTime()
-        : Date.now() + 7 * 24 * 60 * 60 * 1000,
-      totalPrizePool: 0,
-      totalTickets: 0,
-      totalTicketsSold: 0,
-      prizes: [],
-      category: selectedCategory || {
-        id: data.categoryId,
-        name: 'Standard',
-        description: 'Standard lottery game',
-        icon: '🎲',
-        color: '#FF5722',
-        isActive: true,
-        sortOrder: 1,
+    const selectedProduct = products.find(prod => prod.id === data.productId);
+    const selectedShop = shops.find(shop => shop.id === data.shopId);
+
+    if (!selectedCategory || !selectedProduct || !selectedShop) {
+      toast.error(t('validation.invalidSelections'));
+      return;
+    }
+
+    try {
+      const startDate = new Date(data.startDate);
+      const endDate = new Date(data.endDate);
+
+      if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+        toast.error(t('validation.invalidDates'));
+        return;
+      }
+
+      const gameData = {
+        ...data,
+        createdBy: user.id,
+        currentParticipants: 0,
+        isPromoted: false,
+        viewCount: 0,
+        status: 'DRAFT' as const,
+        startDate: startDate.getTime(),
+        endDate: endDate.getTime(),
+        participants: 0,
+        tickets: [],
+        type: 'daily' as const,
+        isActive: false,
+        rules: [],
+        images: [],
+        drawDate: endDate.getTime(),
+        totalPrizePool: data.ticketPrice * data.maxParticipants,
+        totalTickets: 0,
+        totalTicketsSold: 0,
+        prizes: [
+          {
+            id: 'main',
+            name: selectedProduct.name,
+            description: selectedProduct.description,
+            value: selectedProduct.price,
+            quantity: 1,
+            type: 'PRODUCT',
+          }
+        ],
+        category: selectedCategory,
+        product: selectedProduct,
+        shop: selectedShop,
         createdAt: Date.now(),
         updatedAt: Date.now(),
-      },
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
+      };
 
-    createGameMutation.mutate(gameData, {
-      onSuccess: async gameId => {
-        // Initialize real-time counter
-        await realtimeService.updateGameCounter(gameId, {
-          participants: 0,
-          status: 'DRAFT',
-          maxParticipants: data.maxParticipants,
-          lastUpdate: Date.now(),
-        });
+      const gameId = await createGameMutation.mutateAsync(gameData);
+
+      if (gameId) {
+        // Initialize real-time counter with error handling
+        try {
+          await realtimeService.updateGameCounter(gameId, {
+            participants: 0,
+            status: 'DRAFT',
+            maxParticipants: data.maxParticipants,
+            lastUpdate: Date.now(),
+          });
+        } catch (realtimeError) {
+          console.error('Failed to initialize game counter:', realtimeError);
+          // Don't block the flow for realtime errors
+        }
+
+        toast.success(t('success.gameCreated'));
+        reset(); // Reset form
         router.push('/admin');
-      },
-    });
-  };
+      }
+    } catch (error) {
+      console.error('Game creation error:', error);
+      toast.error(t('error.gameCreationFailed'));
+    }
+  }, [user?.id, categories, products, shops, createGameMutation, reset, router, t]);
 
-  if (loading || categoriesLoading || shopsLoading || productsLoading) {
+  // Early return for loading states
+  if (loading) {
     return (
       <div className='min-h-screen bg-lottery-900 flex items-center justify-center'>
         <div className='text-center'>
-          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-lottery-500 mx-auto mb-4'></div>
-          <p className='text-lottery-300'>Loading game creation form...</p>
+          <Loader2 className='h-12 w-12 animate-spin text-lottery-500 mx-auto mb-4' />
+          <p className='text-lottery-300'>{t('loading.authenticating')}</p>
         </div>
       </div>
     );
@@ -334,8 +569,26 @@ export function CreateGamePage() {
     return null;
   }
 
+  // Data loading state with skeleton
+  if (isDataLoading) {
+    return (
+      <div className='min-h-screen bg-lottery-900'>
+        <div className='max-w-4xl mx-auto px-4 py-8 lg:px-6'>
+          <div className='bg-lottery-800/50 backdrop-blur-sm rounded-2xl p-6 lg:p-8 border border-lottery-700/30'>
+            <FormSkeleton />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Development logging (removed in production)
+  if (process.env.NODE_ENV === 'development') {
+    console.log('Data loaded:', { categories: categories, shops: shops?.length, products: products?.length });
+  }
+
   return (
-    <div className='min-h-screen bg-lottery-900'>
+    <div className='min-h-screen bg-lottery-900 admin-create-game'>
       {/* Mobile Navigation */}
       <div className='lg:hidden'>
         <div className='bg-lottery-800/50 backdrop-blur-sm border-b border-lottery-700/30 p-4'>
@@ -343,16 +596,19 @@ export function CreateGamePage() {
             <h1 className='text-xl font-bold text-white'>
               {t('admin.createGame')}
             </h1>
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className='text-lottery-300 hover:text-white transition-colors'
-            >
-              {mobileMenuOpen ? (
-                <X className='w-6 h-6' />
-              ) : (
-                <Menu className='w-6 h-6' />
-              )}
-            </button>
+            <div className='flex items-center space-x-3'>
+              <ThemeToggle />
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className='text-lottery-300 hover:text-white transition-colors'
+              >
+                {mobileMenuOpen ? (
+                  <X className='w-6 h-6' />
+                ) : (
+                  <Menu className='w-6 h-6' />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -363,19 +619,19 @@ export function CreateGamePage() {
                 href='/admin'
                 className='block text-lottery-300 hover:text-white transition-colors py-2'
               >
-                ← Back to Admin
+                ← {t('common.backToAdmin')}
               </Link>
               <Link
                 href='/dashboard'
                 className='block text-lottery-300 hover:text-white transition-colors py-2'
               >
-                Dashboard
+                {t('common.dashboard')}
               </Link>
               <Link
                 href='/'
                 className='block text-lottery-300 hover:text-white transition-colors py-2'
               >
-                Home
+                {t('common.home')}
               </Link>
             </nav>
           </div>
@@ -395,13 +651,14 @@ export function CreateGamePage() {
               </p>
             </div>
             <div className='flex items-center space-x-4'>
+              <ThemeToggle />
               <Link href='/admin'>
                 <Button
                   variant='outline'
                   className='border-lottery-600 text-lottery-300 hover:bg-lottery-700'
                 >
                   <ArrowLeft className='w-4 h-4 mr-2' />
-                  Back to Admin
+                  {t('common.backToAdmin')}
                 </Button>
               </Link>
               <Link href='/dashboard'>
@@ -409,7 +666,7 @@ export function CreateGamePage() {
                   variant='outline'
                   className='border-lottery-600 text-lottery-300 hover:bg-lottery-700'
                 >
-                  Dashboard
+                  {t('common.dashboard')}
                 </Button>
               </Link>
             </div>
@@ -420,70 +677,39 @@ export function CreateGamePage() {
       {/* Main Content */}
       <div className='max-w-4xl mx-auto px-4 py-8 lg:px-6'>
         {/* Error Display */}
-        {(categoriesError || shopsError || productsError) && (
+        {hasDataErrors && (
           <div className='mb-6 p-4 bg-red-900/20 border border-red-600/30 rounded-xl'>
             <h3 className='text-red-400 font-semibold mb-2'>
-              Data Loading Errors:
+              {t('error.dataLoadingErrors')}
             </h3>
             <ul className='text-red-300 text-sm space-y-1'>
-              {categoriesError && (
+              {isCategoriesError && (
                 <li>
-                  • Categories: {categoriesError.message || 'Failed to load'}
+                  • {t('admin.categories')}: {categoriesError?.message || t('error.failedToLoad')}
                 </li>
               )}
-              {shopsError && (
-                <li>• Shops: {shopsError.message || 'Failed to load'}</li>
+              {isShopsError && (
+                <li>• {t('admin.shops')}: {shopsError?.message || t('error.failedToLoad')}</li>
               )}
-              {productsError && (
-                <li>• Products: {productsError.message || 'Failed to load'}</li>
+              {isProductsError && (
+                <li>• {t('admin.products')}: {productsError?.message || t('error.failedToLoad')}</li>
               )}
             </ul>
             <p className='text-red-400 text-sm mt-2'>
-              Please refresh the page or contact support if the issue persists.
+              {t('error.refreshOrContactSupport')}
             </p>
           </div>
         )}
 
         <div className='bg-lottery-800/50 backdrop-blur-sm rounded-2xl p-6 lg:p-8 border border-lottery-700/30'>
           {/* Data Summary */}
-          <div className='mb-6 p-4 bg-lottery-700/20 border border-lottery-600/30 rounded-xl'>
-            <h3 className='text-lottery-200 font-semibold mb-3'>
-              📊 Data Status
-            </h3>
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-4 text-sm'>
-              <div className='flex items-center space-x-2'>
-                <span
-                  className={`w-3 h-3 rounded-full ${categories && categories.length > 0 ? 'bg-green-500' : 'bg-red-500'}`}
-                ></span>
-                <span className='text-lottery-300'>
-                  Categories: {categories?.length || 0}
-                </span>
-              </div>
-              <div className='flex items-center space-x-2'>
-                <span
-                  className={`w-3 h-3 rounded-full ${shops && shops.length > 0 ? 'bg-green-500' : 'bg-red-500'}`}
-                ></span>
-                <span className='text-lottery-300'>
-                  Shops: {shops?.length || 0}
-                </span>
-              </div>
-              <div className='flex items-center space-x-2'>
-                <span
-                  className={`w-3 h-3 rounded-full ${products && products.length > 0 ? 'bg-green-500' : 'bg-red-500'}`}
-                ></span>
-                <span className='text-lottery-300'>
-                  Products: {products?.length || 0}
-                </span>
-              </div>
-            </div>
-          </div>
+          <DataStatusCard categories={categories} shops={shops} products={products} t={t} />
 
-          {/* Data Validation */}
+          {/* Data Validation Warnings */}
           {(!categories || categories.length === 0) && (
             <div className='mb-6 p-4 bg-yellow-900/20 border border-yellow-600/30 rounded-xl'>
               <p className='text-yellow-300'>
-                ⚠️ No categories available. Please add categories before
-                creating games.
+                ⚠️ {t('warning.noCategoriesAvailable')}
               </p>
             </div>
           )}
@@ -491,7 +717,7 @@ export function CreateGamePage() {
           {(!shops || shops.length === 0) && (
             <div className='mb-6 p-4 bg-yellow-900/20 border border-yellow-600/30 rounded-xl'>
               <p className='text-yellow-300'>
-                ⚠️ No shops available. Please add shops before creating games.
+                ⚠️ {t('warning.noShopsAvailable')}
               </p>
             </div>
           )}
@@ -499,532 +725,690 @@ export function CreateGamePage() {
           {(!products || products.length === 0) && (
             <div className='mb-6 p-4 bg-yellow-900/20 border border-yellow-600/30 rounded-xl'>
               <p className='text-yellow-300'>
-                ⚠️ No products available. Please add products before creating
-                games.
+                ⚠️ {t('warning.noProductsAvailable')}
               </p>
             </div>
           )}
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-6'>
+            <form onSubmit={handleSubmit(onSubmit)} className='space-y-8'>
               {/* Basic Information */}
               <div className='space-y-6'>
                 <div>
                   <h3 className='text-lg font-semibold text-white mb-4 flex items-center'>
                     <Gamepad2 className='w-5 h-5 mr-2 text-lottery-500' />
-                    Basic Information
+                    {t('admin.basicInformation')}
                   </h3>
 
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-                    <div>
-                      <label
-                        htmlFor='title'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Game Title *
-                      </label>
-                      <input
-                        {...register('title')}
-                        type='text'
-                        id='title'
-                        className='w-full px-4 py-3 bg-lottery-700/50 border border-lottery-600/50 rounded-xl text-white placeholder-lottery-400 focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                        placeholder='e.g., Weekend Special Lottery'
-                      />
-                      {errors.title && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.title.message}
-                        </p>
+                    <FormField
+                      control={control}
+                      name='title'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.gameTitle')} *
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type='text'
+                              className='bg-lottery-700/50 border-lottery-600/50 text-white placeholder-lottery-400 focus:ring-lottery-500'
+                              placeholder={t('admin.gameTitlePlaceholder')}
+                            />
+                          </FormControl>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
                       )}
-                    </div>
+                    />
 
-                    <div>
-                      <label
-                        htmlFor='categoryId'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Category *
-                      </label>
-                      <select
-                        {...register('categoryId')}
-                        id='categoryId'
-                        className='w-full px-4 py-3 bg-lottery-700/80 border border-lottery-600/80 rounded-xl text-white placeholder-lottery-300 focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                        style={{
-                          colorScheme: 'dark',
-                        }}
-                      >
-                        <option value='' className='bg-lottery-700 text-white'>
-                          Select a category
-                        </option>
-                        {categories.map(category => (
-                          <option
-                            key={category.id}
-                            value={category.id}
-                            className='bg-lottery-700 text-white hover:bg-lottery-600'
-                          >
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.categoryId && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.categoryId.message}
-                        </p>
+                    <FormField
+                      control={control}
+                      name='categoryId'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.category')} *
+                          </FormLabel>
+                          <div className='flex items-center space-x-2'>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
+                                  <SelectValue placeholder={t('admin.selectCategory')} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
+                                {categories && categories.length > 0 ? (
+                                  categories.map(category => (
+                                    <SelectItem
+                                      key={category.id}
+                                      value={category.id}
+                                      className='hover:bg-lottery-700 focus:bg-lottery-700 text-white cursor-pointer py-2 px-3'
+                                    >
+                                      <div className='flex items-center gap-2'>
+                                        <span>{category.icon}</span>
+                                        <span>{category.nameEn}</span>
+                                      </div>
+                                    </SelectItem>
+                                  ))
+                                ) : (
+                                  <SelectItem value="no-categories" disabled className='text-lottery-400 italic'>
+                                    {t('admin.noCategoriesAvailable')}
+                                  </SelectItem>
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
                       )}
-                    </div>
+                    />
 
-                    <div>
-                      <label
-                        htmlFor='shopId'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Shop *
-                      </label>
-                      <div className='flex items-center space-x-2'>
-                        <select
-                          {...register('shopId')}
-                          id='shopId'
-                          className='flex-1 px-4 py-3 bg-lottery-700/80 border border-lottery-600/80 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                          style={{
-                            colorScheme: 'dark',
-                          }}
-                        >
-                          <option
-                            value=''
-                            className='bg-lottery-700 text-white'
-                          >
-                            Select a shop
-                          </option>
-                          {shops.map(shop => (
-                            <option
-                              key={shop.id}
-                              value={shop.id}
-                              className='bg-lottery-700 text-white hover:bg-lottery-600'
+                    <FormField
+                      control={control}
+                      name='shopId'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.shop')} *
+                          </FormLabel>
+                          <div className='flex items-center space-x-2'>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className='flex-1 bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
+                                  <SelectValue placeholder={t('admin.selectShop')} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
+                                {Array.isArray(shops) && shops.map(shop => (
+                                  <SelectItem
+                                    key={shop.id + Date.now()}
+                                    value={shop.id}
+                                    className='hover:bg-lottery-700 focus:bg-lottery-700'
+                                  >
+                                    {t(shop.name)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Dialog
+                              open={showAddShopModal}
+                              onOpenChange={setShowAddShopModal}
                             >
-                              {shop.name}
-                            </option>
-                          ))}
-                        </select>
-                        <Dialog
-                          open={showAddShopModal}
-                          onOpenChange={setShowAddShopModal}
-                        >
-                          <DialogTrigger asChild>
-                            <Button
-                              type='button'
-                              variant='outline'
-                              size='sm'
-                              className='text-xs border-lottery-600 text-lottery-300 hover:bg-lottery-700'
-                            >
-                              <Plus className='w-3 h-3 mr-1' />
-                              Add Shop
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className='bg-lottery-800 border-lottery-700'>
-                            <DialogHeader>
-                              <DialogTitle className='text-white'>
-                                Add New Shop
-                              </DialogTitle>
-                            </DialogHeader>
-                            <div className='space-y-4'>
-                              <div>
-                                <Label
-                                  htmlFor='shopName'
-                                  className='text-lottery-200'
-                                >
-                                  Shop Name *
-                                </Label>
-                                <Input
-                                  id='shopName'
-                                  value={newShopForm.name}
-                                  onChange={e =>
-                                    setNewShopForm({
-                                      ...newShopForm,
-                                      name: e.target.value,
-                                    })
-                                  }
-                                  placeholder={t('vendor.shopName')}
-                                  className='bg-lottery-700/50 border-lottery-600/50 text-white'
-                                />
-                              </div>
-                              <div>
-                                <Label
-                                  htmlFor='shopDescription'
-                                  className='text-lottery-200'
-                                >
-                                  Description
-                                </Label>
-                                <Textarea
-                                  id='shopDescription'
-                                  value={newShopForm.description}
-                                  onChange={e =>
-                                    setNewShopForm({
-                                      ...newShopForm,
-                                      description: e.target.value,
-                                    })
-                                  }
-                                  placeholder={t('vendor.shopDescription')}
-                                  className='bg-lottery-700/50 border-lottery-600/50 text-white'
-                                />
-                              </div>
-                              <div>
-                                <Label
-                                  htmlFor='shopCategory'
-                                  className='text-lottery-200'
-                                >
-                                  Category *
-                                </Label>
-                                <Input
-                                  id='shopCategory'
-                                  value={newShopForm.category}
-                                  onChange={e =>
-                                    setNewShopForm({
-                                      ...newShopForm,
-                                      category: e.target.value,
-                                    })
-                                  }
-                                  placeholder='e.g., Electronics, Fashion'
-                                  className='bg-lottery-700/50 border-lottery-600/50 text-white'
-                                />
-                              </div>
-                              <div className='flex justify-end space-x-2 pt-4'>
+                              <DialogTrigger asChild>
                                 <Button
                                   type='button'
                                   variant='outline'
-                                  onClick={() => setShowAddShopModal(false)}
-                                  className='border-lottery-600 text-lottery-300'
+                                  size='sm'
+                                  className='text-xs border-lottery-600 text-lottery-300 hover:bg-lottery-700 shrink-0'
                                 >
-                                  Cancel
+                                  <Plus className='w-3 h-3 mr-1' />
+                                  {t('admin.addShop')}
                                 </Button>
-                                <Button
-                                  type='button'
-                                  onClick={handleAddShop}
-                                  className='bg-lottery-500 hover:bg-lottery-600'
-                                >
-                                  Add Shop
-                                </Button>
-                              </div>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-                      </div>
-                      {errors.shopId && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.shopId?.message}
-                        </p>
-                      )}
-                    </div>
+                              </DialogTrigger>
+                              <DialogContent className='bg-lottery-800 border-lottery-700 max-w-2xl max-h-[90vh] overflow-hidden'>
+                                <DialogHeader>
+                                  <DialogTitle className='text-white'>
+                                    {t('admin.addNewShop')}
+                                  </DialogTitle>
+                                </DialogHeader>
+                                <div className='space-y-4 max-h-96 overflow-y-auto pr-2'>
+                                  {/* Shop Name */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.shopName')} *
+                                    </FormLabel>
+                                    <Input
+                                      value={newShopForm.name}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          name: e.target.value,
+                                        })
+                                      }
+                                      placeholder={t('admin.shopNamePlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                      maxLength={100}
+                                    />
+                                  </div>
 
-                    <div>
-                      <label
-                        htmlFor='currency'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Currency *
-                      </label>
-                      <select
-                        {...register('currency')}
-                        id='currency'
-                        className='w-full px-4 py-3 bg-lottery-700/80 border border-lottery-600/80 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                        style={{
-                          colorScheme: 'dark',
-                        }}
-                      >
-                        <option
-                          value='USD'
-                          className='bg-lottery-700 text-white'
-                        >
-                          USD - US Dollar
-                        </option>
-                        <option
-                          value='EUR'
-                          className='bg-lottery-700 text-white'
-                        >
-                          EUR - Euro
-                        </option>
-                        <option
-                          value='GBP'
-                          className='bg-lottery-700 text-white'
-                        >
-                          GBP - British Pound
-                        </option>
-                        <option
-                          value='CAD'
-                          className='bg-lottery-700 text-white'
-                        >
-                          CAD - Canadian Dollar
-                        </option>
-                        <option
-                          value='AUD'
-                          className='bg-lottery-700 text-white'
-                        >
-                          AUD - Australian Dollar
-                        </option>
-                      </select>
-                      {errors.currency && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.currency?.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                                  {/* Description */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.description')}
+                                    </FormLabel>
+                                    <Textarea
+                                      value={newShopForm.description}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          description: e.target.value,
+                                        })
+                                      }
+                                      placeholder={t('admin.shopDescriptionPlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white resize-none'
+                                      maxLength={1000}
+                                      rows={3}
+                                    />
+                                  </div>
 
-                  <div className='mt-6'>
-                    <label
-                      htmlFor='description'
-                      className='block text-sm font-medium text-lottery-200 mb-2'
-                    >
-                      Description *
-                    </label>
-                    <textarea
-                      {...register('description')}
-                      id='description'
-                      rows={4}
-                      className='w-full px-4 py-3 bg-lottery-700/50 border border-lottery-600/50 rounded-xl text-white placeholder-lottery-400 focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                      placeholder='Describe your lottery game and what participants can win...'
+                                  {/* Categories - Multi-Select */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.categories')} *
+                                    </FormLabel>
+                                    <Select
+                                      value={''}
+                                      onValueChange={(value) => {
+                                        if (value && !newShopForm.categories.includes(value)) {
+                                          setNewShopForm({
+                                            ...newShopForm,
+                                            categories: [...newShopForm.categories, value]
+                                          });
+                                        }
+                                      }}
+                                    >
+                                      <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white'>
+                                        <SelectValue placeholder={t('admin.selectCategories')} />
+                                      </SelectTrigger>
+                                      <SelectContent className='bg-lottery-800 border-lottery-600'>
+                                        {categories.map(category => (
+                                          <SelectItem key={category.id} value={category.name} className='text-white hover:bg-lottery-700'>
+                                            <div className='flex items-center gap-2'>
+                                              <span>{category.icon}</span>
+                                              <span>{category.nameEn}</span>
+                                            </div>
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    {newShopForm.categories.length > 0 && (
+                                      <div className='flex flex-wrap gap-2 mt-2'>
+                                        {newShopForm.categories.map((category, index) => (
+                                          <div key={index} className='bg-lottery-600 text-lottery-100 px-2 py-1 rounded-md text-sm flex items-center gap-1'>
+                                            {category}
+                                            <button
+                                              type='button'
+                                              onClick={() => {
+                                                setNewShopForm({
+                                                  ...newShopForm,
+                                                  categories: newShopForm.categories.filter((_, i) => i !== index)
+                                                });
+                                              }}
+                                              className='hover:text-red-400'
+                                            >
+                                              ×
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Contact Email */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.contactEmail')} *
+                                    </FormLabel>
+                                    <Input
+                                      type='email'
+                                      value={newShopForm.contactEmail}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          contactEmail: e.target.value,
+                                        })
+                                      }
+                                      placeholder={t('admin.contactEmailPlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                      maxLength={100}
+                                    />
+                                  </div>
+
+                                  {/* Contact Phone */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.contactPhone')}
+                                    </FormLabel>
+                                    <Input
+                                      type='tel'
+                                      value={newShopForm.contactPhone}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          contactPhone: e.target.value,
+                                        })
+                                      }
+                                      placeholder={t('admin.contactPhonePlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                      maxLength={20}
+                                    />
+                                  </div>
+
+                                  {/* Website */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.website')}
+                                    </FormLabel>
+                                    <Input
+                                      type='url'
+                                      value={newShopForm.website}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          website: e.target.value,
+                                        })
+                                      }
+                                      placeholder={t('admin.websitePlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                      maxLength={200}
+                                    />
+                                  </div>
+
+                                  {/* Logo URL */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.logoUrl')}
+                                    </FormLabel>
+                                    <Input
+                                      type='url'
+                                      value={newShopForm.logoUrl}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          logoUrl: e.target.value,
+                                        })
+                                      }
+                                      placeholder={t('admin.logoUrlPlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                      maxLength={500}
+                                    />
+                                  </div>
+
+                                  {/* Banner URL */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.bannerUrl')}
+                                    </FormLabel>
+                                    <Input
+                                      type='url'
+                                      value={newShopForm.bannerUrl}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          bannerUrl: e.target.value,
+                                        })
+                                      }
+                                      placeholder={t('admin.bannerUrlPlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                      maxLength={500}
+                                    />
+                                    <FormDescription className='text-lottery-400 text-xs mt-1'>
+                                      {t('admin.bannerUrlDescription')}
+                                    </FormDescription>
+                                  </div>
+
+                                  {/* Tags */}
+                                  <div>
+                                    <FormLabel className='text-lottery-200'>
+                                      {t('admin.tags')}
+                                    </FormLabel>
+                                    <Input
+                                      value={newShopForm.tags.join(', ')}
+                                      onChange={e => {
+                                        const tags = e.target.value.split(',').map(tag => tag.trim()).filter(Boolean);
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          tags: tags.slice(0, 10) // Limit to 10 tags
+                                        });
+                                      }}
+                                      placeholder={t('admin.tagsPlaceholder')}
+                                      className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                      maxLength={200}
+                                    />
+                                    <FormDescription className='text-lottery-400 text-xs mt-1'>
+                                      {t('admin.tagsDescription')}
+                                    </FormDescription>
+                                  </div>
+
+                                  {/* Is Verified Checkbox */}
+                                  <div className='flex items-center space-x-2'>
+                                    <input
+                                      type='checkbox'
+                                      id='isVerified'
+                                      checked={newShopForm.isVerified}
+                                      onChange={e =>
+                                        setNewShopForm({
+                                          ...newShopForm,
+                                          isVerified: e.target.checked,
+                                        })
+                                      }
+                                      className='w-4 h-4 text-lottery-500 bg-lottery-700 border-lottery-600 rounded focus:ring-lottery-500'
+                                    />
+                                    <FormLabel htmlFor='isVerified' className='text-lottery-200 cursor-pointer'>
+                                      {t('admin.verifiedShop')}
+                                    </FormLabel>
+                                  </div>
+                                </div>
+
+                                <div className='flex justify-end space-x-2 pt-4 border-t border-lottery-700 mt-4'>
+                                  <Button
+                                    type='button'
+                                    variant='outline'
+                                    onClick={() => setShowAddShopModal(false)}
+                                    className='border-lottery-600 text-lottery-300'
+                                  >
+                                    {t('common.cancel')}
+                                  </Button>
+                                  <Button
+                                    type='button'
+                                    onClick={handleAddShop}
+                                    disabled={createShopMutation.isPending}
+                                    className='bg-lottery-500 hover:bg-lottery-600'
+                                  >
+                                    {createShopMutation.isPending ? (
+                                      <>
+                                        <Loader2 className='w-4 h-4 mr-2 animate-spin' />
+                                        {t('common.adding')}
+                                      </>
+                                    ) : (
+                                      t('admin.addShop')
+                                    )}
+                                  </Button>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </div>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
+                      )}
                     />
-                    {errors.description && (
-                      <p className='mt-2 text-sm text-red-400'>
-                        {errors.description.message}
-                      </p>
-                    )}
+
+                    <FormField
+                      control={control}
+                      name='currency'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.currency')} *
+                          </FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
+                                <SelectValue placeholder={t('admin.selectCurrency')} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
+                              {CURRENCY_OPTIONS.map(currency => (
+                                <SelectItem
+                                  key={currency.value}
+                                  value={currency.value}
+                                  className='hover:bg-lottery-700 focus:bg-lottery-700'
+                                >
+                                  {currency.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
+                      )}
+                    />
                   </div>
+
+                  <FormField
+                    control={control}
+                    name='description'
+                    render={({ field }) => (
+                      <FormItem className='mt-6'>
+                        <FormLabel className='text-lottery-200'>
+                          {t('admin.description')} *
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            rows={4}
+                            className='bg-lottery-700/50 border-lottery-600/50 text-white placeholder-lottery-400 focus:ring-lottery-500 resize-none'
+                            placeholder={t('admin.descriptionPlaceholder')}
+                          />
+                        </FormControl>
+                        <FormDescription className='text-lottery-400 text-sm'>
+                          {t('admin.descriptionHelper')}
+                        </FormDescription>
+                        <FormMessage className='text-red-400' />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
                 {/* Product Selection */}
                 <div>
                   <h3 className='text-lg font-semibold text-white mb-4 flex items-center'>
                     <Package className='w-5 h-5 mr-2 text-lottery-500' />
-                    Product Selection
+                    {t('admin.productSelection')}
                   </h3>
 
-                  <div>
-                    <div className='flex items-center justify-between mb-2'>
-                      <label
-                        htmlFor='productId'
-                        className='block text-sm font-medium text-lottery-200'
-                      >
-                        Select Product *
-                      </label>
-                      <Dialog
-                        open={showAddProductModal}
-                        onOpenChange={setShowAddProductModal}
-                      >
-                        <DialogTrigger asChild>
-                          <Button
-                            type='button'
-                            variant='outline'
-                            size='sm'
-                            className='text-xs border-lottery-600 text-lottery-300 hover:bg-lottery-700'
+                  <FormField
+                    control={control}
+                    name='productId'
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className='flex items-center justify-between mb-2'>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.selectProduct')} *
+                          </FormLabel>
+                          <Dialog
+                            open={showAddProductModal}
+                            onOpenChange={setShowAddProductModal}
                           >
-                            <Plus className='w-3 h-3 mr-1' />
-                            Add Product
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className='bg-lottery-800 border-lottery-700'>
-                          <DialogHeader>
-                            <DialogTitle className='text-white'>
-                              Add New Product
-                            </DialogTitle>
-                          </DialogHeader>
-                          <div className='space-y-4'>
-                            <div>
-                              <Label
-                                htmlFor='productName'
-                                className='text-lottery-200'
-                              >
-                                Product Name *
-                              </Label>
-                              <Input
-                                id='productName'
-                                value={newProductForm.name}
-                                onChange={e =>
-                                  setNewProductForm({
-                                    ...newProductForm,
-                                    name: e.target.value,
-                                  })
-                                }
-                                placeholder={t('vendor.productName')}
-                                className='bg-lottery-700/50 border-lottery-600/50 text-white'
-                              />
-                            </div>
-                            <div>
-                              <Label
-                                htmlFor='productDescription'
-                                className='text-lottery-200'
-                              >
-                                Description
-                              </Label>
-                              <Textarea
-                                id='productDescription'
-                                value={newProductForm.description}
-                                onChange={e =>
-                                  setNewProductForm({
-                                    ...newProductForm,
-                                    description: e.target.value,
-                                  })
-                                }
-                                placeholder={t('vendor.productDescription')}
-                                className='bg-lottery-700/50 border-lottery-600/50 text-white'
-                              />
-                            </div>
-                            <div>
-                              <Label
-                                htmlFor='productPrice'
-                                className='text-lottery-200'
-                              >
-                                Price *
-                              </Label>
-                              <Input
-                                id='productPrice'
-                                type='number'
-                                step='0.01'
-                                min='0'
-                                value={newProductForm.price}
-                                onChange={e =>
-                                  setNewProductForm({
-                                    ...newProductForm,
-                                    price: parseFloat(e.target.value) || 0,
-                                  })
-                                }
-                                placeholder='0.00'
-                                className='bg-lottery-700/50 border-lottery-600/50 text-white'
-                              />
-                            </div>
-                            <div>
-                              <Label
-                                htmlFor='productImage'
-                                className='text-lottery-200'
-                              >
-                                Image URL
-                              </Label>
-                              <Input
-                                id='productImage'
-                                value={newProductForm.image}
-                                onChange={e =>
-                                  setNewProductForm({
-                                    ...newProductForm,
-                                    image: e.target.value,
-                                  })
-                                }
-                                placeholder='https://example.com/image.jpg'
-                                className='bg-lottery-700/50 border-lottery-600/50 text-white'
-                              />
-                            </div>
-                            <div className='flex justify-end space-x-2 pt-4'>
+                            <DialogTrigger asChild>
                               <Button
                                 type='button'
                                 variant='outline'
-                                onClick={() => setShowAddProductModal(false)}
-                                className='border-lottery-600 text-lottery-300'
+                                size='sm'
+                                className='text-xs border-lottery-600 text-lottery-300 hover:bg-lottery-700'
                               >
-                                Cancel
+                                <Plus className='w-3 h-3 mr-1' />
+                                {t('admin.addProduct')}
                               </Button>
-                              <Button
-                                type='button'
-                                onClick={handleAddProduct}
-                                className='bg-lottery-500 hover:bg-lottery-600'
+                            </DialogTrigger>
+                            <DialogContent className='bg-lottery-800 border-lottery-700'>
+                              <DialogHeader>
+                                <DialogTitle className='text-white'>
+                                  {t('admin.addNewProduct')}
+                                </DialogTitle>
+                              </DialogHeader>
+                              <div className='space-y-4'>
+                                <div>
+                                  <FormLabel className='text-lottery-200'>
+                                    {t('admin.productName')} *
+                                  </FormLabel>
+                                  <Input
+                                    value={newProductForm.name}
+                                    onChange={e =>
+                                      setNewProductForm({
+                                        ...newProductForm,
+                                        name: e.target.value,
+                                      })
+                                    }
+                                    placeholder={t('admin.productNamePlaceholder')}
+                                    className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                  />
+                                </div>
+                                <div>
+                                  <FormLabel className='text-lottery-200'>
+                                    {t('admin.description')}
+                                  </FormLabel>
+                                  <Textarea
+                                    value={newProductForm.description}
+                                    onChange={e =>
+                                      setNewProductForm({
+                                        ...newProductForm,
+                                        description: e.target.value,
+                                      })
+                                    }
+                                    placeholder={t('admin.productDescriptionPlaceholder')}
+                                    className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                  />
+                                </div>
+                                <div>
+                                  <FormLabel className='text-lottery-200'>
+                                    {t('admin.price')} *
+                                  </FormLabel>
+                                  <Input
+                                    type='number'
+                                    step='0.01'
+                                    min='0'
+                                    max='10000'
+                                    value={newProductForm.price}
+                                    onChange={e =>
+                                      setNewProductForm({
+                                        ...newProductForm,
+                                        price: parseFloat(e.target.value) || 0,
+                                      })
+                                    }
+                                    placeholder='0.00'
+                                    className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                  />
+                                </div>
+                                <div>
+                                  <FormLabel className='text-lottery-200'>
+                                    {t('admin.imageURL')}
+                                  </FormLabel>
+                                  <Input
+                                    type='url'
+                                    value={newProductForm.image}
+                                    onChange={e =>
+                                      setNewProductForm({
+                                        ...newProductForm,
+                                        image: e.target.value,
+                                      })
+                                    }
+                                    placeholder={t('admin.imageURLPlaceholder')}
+                                    className='bg-lottery-700/50 border-lottery-600/50 text-white'
+                                  />
+                                </div>
+                                <div className='flex justify-end space-x-2 pt-4'>
+                                  <Button
+                                    type='button'
+                                    variant='outline'
+                                    onClick={() => setShowAddProductModal(false)}
+                                    className='border-lottery-600 text-lottery-300'
+                                  >
+                                    {t('common.cancel')}
+                                  </Button>
+                                  <Button
+                                    type='button'
+                                    onClick={handleAddProduct}
+                                    disabled={!newProductForm.name.trim() || newProductForm.price <= 0}
+                                    className='bg-lottery-500 hover:bg-lottery-600 disabled:opacity-50'
+                                  >
+                                    <Plus className='w-4 h-4 mr-2' />
+                                    {t('admin.addProduct')}
+                                  </Button>
+                                </div>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        </div>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
+                              <SelectValue placeholder={t('admin.selectProduct')} />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
+                            {products.map(product => (
+                              <SelectItem
+                                key={product.id}
+                                value={product.id}
+                                className='hover:bg-lottery-700 focus:bg-lottery-700'
                               >
-                                Add Product
-                              </Button>
-                            </div>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-                    </div>
-                    <select
-                      {...register('productId')}
-                      id='productId'
-                      className='w-full px-4 py-3 bg-lottery-700/50 border border-lottery-600/50 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                    >
-                      <option value=''>{t('vendor.selectProduct')}</option>
-                      {products.map(product => (
-                        <option key={product.id} value={product.id}>
-                          {product.name} - ${product.price}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.productId && (
-                      <p className='mt-2 text-sm text-red-400'>
-                        {errors.productId.message}
-                      </p>
+                                {product.name} - {product.currency} {product.price}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage className='text-red-400' />
+                      </FormItem>
                     )}
-                  </div>
+                  />
                 </div>
 
                 {/* Game Configuration */}
                 <div>
                   <h3 className='text-lg font-semibold text-white mb-4 flex items-center'>
                     <Settings className='w-5 h-5 mr-2 text-lottery-500' />
-                    Game Configuration
+                    {t('admin.gameConfiguration')}
                   </h3>
 
                   <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
-                    <div>
-                      <label
-                        htmlFor='ticketPrice'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Ticket Price *
-                      </label>
-                      <div className='relative'>
-                        <DollarSign className='absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-lottery-400' />
-                        <input
-                          {...register('ticketPrice', { valueAsNumber: true })}
-                          type='number'
-                          id='ticketPrice'
-                          step='0.01'
-                          min='0.01'
-                          className='w-full pl-10 pr-4 py-3 bg-lottery-700/50 border border-lottery-600/50 rounded-xl text-white placeholder-lottery-400 focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                          placeholder='1.00'
-                        />
-                      </div>
-                      {errors.ticketPrice && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.ticketPrice.message}
-                        </p>
+                    <FormField
+                      control={control}
+                      name='ticketPrice'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.ticketPrice')} *
+                          </FormLabel>
+                          <FormControl>
+                            <div className='relative'>
+                              <DollarSign className='absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-lottery-400' />
+                              <Input
+                                {...field}
+                                type='number'
+                                step='0.01'
+                                min='0.01'
+                                max='10000'
+                                onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
+                                className='pl-10 bg-lottery-700/50 border-lottery-600/50 text-white placeholder-lottery-400 focus:ring-lottery-500'
+                                placeholder='1.00'
+                              />
+                            </div>
+                          </FormControl>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
                       )}
-                    </div>
+                    />
+
+                    <FormField
+                      control={control}
+                      name='maxParticipants'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.maxParticipants')} *
+                          </FormLabel>
+                          <FormControl>
+                            <div className='relative'>
+                              <Users className='absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-lottery-400' />
+                              <Input
+                                {...field}
+                                type='number'
+                                min='1'
+                                max='10000'
+                                onChange={e => field.onChange(parseInt(e.target.value) || 0)}
+                                className='pl-10 bg-lottery-700/50 border-lottery-600/50 text-white placeholder-lottery-400 focus:ring-lottery-500'
+                                placeholder='100'
+                              />
+                            </div>
+                          </FormControl>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
+                      )}
+                    />
 
                     <div>
-                      <label
-                        htmlFor='maxParticipants'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Max Participants *
-                      </label>
-                      <div className='relative'>
-                        <Users className='absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-lottery-400' />
-                        <input
-                          {...register('maxParticipants', {
-                            valueAsNumber: true,
-                          })}
-                          type='number'
-                          id='maxParticipants'
-                          min='1'
-                          className='w-full pl-10 pr-4 py-3 bg-lottery-700/50 border border-lottery-600/50 rounded-xl text-white placeholder-lottery-400 focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                          placeholder='100'
-                        />
+                      <FormLabel className='text-lottery-200'>
+                        {t('admin.totalPrizePool')}
+                      </FormLabel>
+                      <div className='w-full px-4 py-3 bg-lottery-700/30 border border-lottery-600/30 rounded-xl text-lottery-300 flex items-center h-11'>
+                        <DollarSign className='w-4 h-4 mr-1' />
+                        {totalPrizePool.toFixed(2)}
                       </div>
-                      {errors.maxParticipants && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.maxParticipants.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor='ticketPrice'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Total Prize Pool
-                      </label>
-                      <div className='w-full px-4 py-3 bg-lottery-700/30 border border-lottery-600/30 rounded-xl text-lottery-300'>
-                        ${watch('ticketPrice') * watch('maxParticipants') || 0}
-                      </div>
-                      <p className='mt-1 text-xs text-lottery-400'>
-                        Based on ticket price × max participants
-                      </p>
+                      <FormDescription className='text-lottery-400 text-xs mt-1'>
+                        {t('admin.prizePoolHelper')}
+                      </FormDescription>
                     </div>
                   </div>
                 </div>
@@ -1033,49 +1417,57 @@ export function CreateGamePage() {
                 <div>
                   <h3 className='text-lg font-semibold text-white mb-4 flex items-center'>
                     <Calendar className='w-5 h-5 mr-2 text-lottery-500' />
-                    Schedule
+                    {t('admin.schedule')}
                   </h3>
 
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-                    <div>
-                      <label
-                        htmlFor='startDate'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        Start Date *
-                      </label>
-                      <input
-                        {...register('startDate')}
-                        type='datetime-local'
-                        id='startDate'
-                        className='w-full px-4 py-3 bg-lottery-700/50 border border-lottery-600/50 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                      />
-                      {errors.startDate && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.startDate.message}
-                        </p>
+                    <FormField
+                      control={control}
+                      name='startDate'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.startDate')} *
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type='datetime-local'
+                              min={new Date().toISOString().slice(0, 16)}
+                              className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'
+                            />
+                          </FormControl>
+                          <FormDescription className='text-lottery-400 text-sm'>
+                            {t('admin.startDateHelper')}
+                          </FormDescription>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
                       )}
-                    </div>
+                    />
 
-                    <div>
-                      <label
-                        htmlFor='endDate'
-                        className='block text-sm font-medium text-lottery-200 mb-2'
-                      >
-                        End Date *
-                      </label>
-                      <input
-                        {...register('endDate')}
-                        type='datetime-local'
-                        id='endDate'
-                        className='w-full px-4 py-3 bg-lottery-700/50 border border-lottery-600/50 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-lottery-500 focus:border-transparent transition-all duration-200'
-                      />
-                      {errors.endDate && (
-                        <p className='mt-2 text-sm text-red-400'>
-                          {errors.endDate.message}
-                        </p>
+                    <FormField
+                      control={control}
+                      name='endDate'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.endDate')} *
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type='datetime-local'
+                              min={new Date().toISOString().slice(0, 16)}
+                              className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'
+                            />
+                          </FormControl>
+                          <FormDescription className='text-lottery-400 text-sm'>
+                            {t('admin.endDateHelper')}
+                          </FormDescription>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
                       )}
-                    </div>
+                    />
                   </div>
                 </div>
               </div>
@@ -1084,13 +1476,26 @@ export function CreateGamePage() {
               <div className='pt-6 border-t border-lottery-700/30'>
                 <Button
                   type='submit'
-                  disabled={createGameMutation.isPending}
-                  className='w-full py-3 bg-gradient-to-r from-lottery-500 to-lottery-600 hover:from-lottery-600 hover:to-lottery-700 text-white font-semibold rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl'
+                  disabled={isSubmitting || createGameMutation.isPending || (!categories.length || !shops.length || !products.length)}
+                  className='w-full py-3 bg-gradient-to-r from-lottery-500 to-lottery-600 hover:from-lottery-600 hover:to-lottery-700 text-white font-semibold rounded-xl transition-all duration-200 transform hover:scale-[1.02] shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none'
                 >
-                  {createGameMutation.isPending
-                    ? t('admin.creatingGame')
-                    : t('admin.createGame')}
+                  {isSubmitting || createGameMutation.isPending ? (
+                    <>
+                      <Loader2 className='w-5 h-5 mr-2 animate-spin' />
+                      {t('admin.creatingGame')}
+                    </>
+                  ) : (
+                    <>
+                      <Gamepad2 className='w-5 h-5 mr-2' />
+                      {t('admin.createGame')}
+                    </>
+                  )}
                 </Button>
+                {(!categories.length || !shops.length || !products.length) && (
+                  <p className='text-center text-lottery-400 text-sm mt-2'>
+                    {t('admin.createGameDisabledMessage')}
+                  </p>
+                )}
               </div>
             </form>
           </Form>
@@ -1098,4 +1503,6 @@ export function CreateGamePage() {
       </div>
     </div>
   );
-}
+});
+
+CreateGamePage.displayName = 'CreateGamePage';

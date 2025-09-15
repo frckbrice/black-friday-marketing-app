@@ -1,11 +1,13 @@
 import {
   Award,
+  CheckCircle,
   Clock,
   CreditCard,
   ExternalLink,
   Facebook,
   Gift,
   Instagram,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -13,11 +15,58 @@ import {
   Twitter,
   Youtube,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Footer = ({ isDark }: { isDark: boolean }) => {
   const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
+
+  // Newsletter subscription state
+  const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!email || !email.includes('@')) {
+      setStatus('error');
+      setMessage('Please enter a valid email address');
+      return;
+    }
+
+    setIsLoading(true);
+    setStatus('idle');
+    setMessage('');
+
+    try {
+      const response = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setStatus('success');
+        setMessage('Successfully subscribed! Check your email for confirmation.');
+        setEmail('');
+      } else {
+        setStatus('error');
+        setMessage(data.error || 'Failed to subscribe. Please try again.');
+      }
+    } catch (error) {
+      setStatus('error');
+      setMessage('Network error. Please check your connection and try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const footerLinks = {
     categories: [
@@ -140,7 +189,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 }`}
               >
                 <Phone className='w-4 h-4' />
-                <span>+1 (555) 123-LOTTO</span>
+                <span>+237 6 58 52 79 73</span>
               </div>
               <div
                 className={`flex items-center space-x-3 text-sm ${
@@ -148,7 +197,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 }`}
               >
                 <Mail className='w-4 h-4' />
-                <span>support@lotteryapp.com</span>
+                <span>info@blackfridaycheck.com</span>
               </div>
               <div
                 className={`flex items-center space-x-3 text-sm ${
@@ -156,7 +205,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 }`}
               >
                 <MapPin className='w-4 h-4' />
-                <span>123 Lottery Street, Gaming City, GC 12345</span>
+                <span>Yaoundé, Cameroon</span>
               </div>
             </div>
 
@@ -353,20 +402,74 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             >
               {t('footer.newsletterDescription')}
             </p>
-            <div className='flex gap-2'>
-              <input
-                type='email'
-                placeholder={t('footer.enterEmail')}
-                className={`flex-1 px-4 py-2 rounded-lg text-sm transition-colors duration-200 ${
-                  isDark
+
+            <form onSubmit={handleNewsletterSubmit} className='space-y-3'>
+              <div className='flex gap-2'>
+                <input
+                  type='email'
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t('footer.enterEmail')}
+                  disabled={isLoading}
+                  className={`flex-1 px-4 py-2 rounded-lg text-sm transition-colors duration-200 ${isDark
                     ? 'bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:border-orange-500'
                     : 'bg-white border border-gray-300 text-gray-900 placeholder-gray-500 focus:border-orange-500'
-                } focus:outline-none focus:ring-2 focus:ring-orange-500/20`}
-              />
-              <button className='px-6 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white text-sm font-semibold rounded-lg hover:from-orange-600 hover:to-red-600 transition-all duration-200 transform hover:scale-105'>
-                {t('footer.subscribe')}
-              </button>
-            </div>
+                    } focus:outline-none focus:ring-2 focus:ring-orange-500/20 ${status === 'error'
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+                      : ''
+                    } ${status === 'success'
+                      ? 'border-green-500 focus:border-green-500 focus:ring-green-500/20'
+                      : ''
+                    }`}
+                />
+                <button
+                  type='submit'
+                  disabled={isLoading || !email}
+                  className='px-6 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white text-sm font-semibold rounded-lg hover:from-orange-600 hover:to-red-600 transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center gap-2'
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className='w-4 h-4 animate-spin' />
+                      <span>Subscribing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mail className='w-4 h-4' />
+                      {t('footer.subscribe')}
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Status Message */}
+              {message && (
+                <div
+                  className={`flex items-center gap-2 p-3 rounded-lg text-sm font-medium ${status === 'success'
+                    ? 'bg-green-100 text-green-800 border border-green-200'
+                    : status === 'error'
+                      ? 'bg-red-100 text-red-800 border border-red-200'
+                      : 'bg-blue-100 text-blue-800 border border-blue-200'
+                    }`}
+                >
+                  {status === 'success' ? (
+                    <CheckCircle className='w-4 h-4 flex-shrink-0' />
+                  ) : status === 'error' ? (
+                    <Mail className='w-4 h-4 flex-shrink-0' />
+                  ) : (
+                    <Loader2 className='w-4 h-4 flex-shrink-0 animate-spin' />
+                  )}
+                  <span>{message}</span>
+                </div>
+              )}
+            </form>
+
+            {/* Privacy Notice */}
+            <p
+              className={`text-xs mt-3 ${isDark ? 'text-gray-500' : 'text-gray-500'
+                }`}
+            >
+              We respect your privacy. Unsubscribe at any time.
+            </p>
           </div>
         </div>
       </div>

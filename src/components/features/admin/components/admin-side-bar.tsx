@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Home, LogOut, Menu, Shield, X } from 'lucide-react';
@@ -129,6 +130,11 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
 
       {/* Bottom Actions */}
       <div className='p-4 border-t border-gray-200 dark:border-gray-700 space-y-2'>
+        {/* Theme Toggle */}
+        <div className='flex justify-center mb-3'>
+          <ThemeToggle />
+        </div>
+
         <Button variant='ghost' asChild className='w-full justify-start'>
           <Link href='/'>
             <Home className='w-5 h-5 mr-3' />

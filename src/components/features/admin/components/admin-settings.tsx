@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Bell,
@@ -181,20 +182,23 @@ export function AdminSettingsPage() {
               </div>
             </div>
 
-            <Button
-              onClick={handleSaveSettings}
-              disabled={updateSettingsMutation.isPending}
-              className='flex items-center space-x-2'
-            >
-              {updateSettingsMutation.isPending ? (
-                <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-white'></div>
-              ) : (
-                <>
-                  <Save className='w-4 h-4' />
-                  <span>{t('admin.saveSettings')}</span>
-                </>
-              )}
-            </Button>
+            <div className='flex items-center space-x-3'>
+              <ThemeToggle />
+              <Button
+                onClick={handleSaveSettings}
+                disabled={updateSettingsMutation.isPending}
+                className='flex items-center space-x-2'
+              >
+                {updateSettingsMutation.isPending ? (
+                  <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-white'></div>
+                ) : (
+                  <>
+                    <Save className='w-4 h-4' />
+                    <span>{t('admin.saveSettings')}</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
 

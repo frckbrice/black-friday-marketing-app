@@ -306,6 +306,75 @@ export class EmailService {
       html,
     });
   }
+
+  // Send newsletter welcome email
+  async sendNewsletterWelcomeEmail(userEmail: string): Promise<boolean> {
+    const subject = '🎉 Welcome to BlackFriday Marketing App Newsletter!';
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #FF5722 0%, #FF9800 100%); padding: 30px; text-align: center; color: white;">
+          <h1 style="margin: 0; font-size: 32px;">🎉 Welcome to Our Newsletter!</h1>
+          <p style="margin: 10px 0 0 0; font-size: 18px; opacity: 0.9;">Get the latest jackpot updates and exclusive offers</p>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9;">
+          <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <h2 style="color: #333; margin: 0 0 20px 0; text-align: center;">Thank You for Subscribing!</h2>
+            
+            <p style="color: #666; line-height: 1.6; margin-bottom: 20px; text-align: center;">
+              You're now part of our exclusive community! We'll keep you updated with:
+            </p>
+            
+            <div style="background: #e8f5e8; border-left: 4px solid #4caf50; padding: 20px; margin: 20px 0; border-radius: 5px;">
+              <h3 style="color: #2e7d32; margin: 0 0 15px 0;">🎰 What You'll Receive:</h3>
+              <ul style="color: #2e7d32; margin: 0; padding-left: 20px; line-height: 1.8;">
+                <li><strong>Jackpot Updates:</strong> Latest winning amounts and game results</li>
+                <li><strong>Exclusive Offers:</strong> Special discounts and promotional campaigns</li>
+                <li><strong>New Game Notifications:</strong> Be the first to know about new lottery games</li>
+                <li><strong>Winner Stories:</strong> Inspiring stories from our community winners</li>
+              </ul>
+            </div>
+            
+            <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 5px;">
+              <h3 style="color: #856404; margin: 0 0 10px 0;">🎁 Special Welcome Bonus!</h3>
+              <p style="color: #856404; margin: 0; line-height: 1.6;">
+                As a newsletter subscriber, you'll get exclusive access to early bird specials and subscriber-only games!
+              </p>
+            </div>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/games" 
+                 style="background: #FF5722; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
+                Start Playing Now
+              </a>
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile" 
+                 style="background: #4CAF50; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
+                Manage Preferences
+              </a>
+            </div>
+            
+            <div style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 15px; margin: 20px 0; border-radius: 5px;">
+              <h3 style="color: #1976d2; margin: 0 0 10px 0;">📱 Stay Connected</h3>
+              <p style="color: #1976d2; margin: 0; line-height: 1.6; font-size: 14px;">
+                Follow us on social media for real-time updates, winner announcements, and community highlights!
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <div style="background: #333; color: white; text-align: center; padding: 20px; font-size: 12px;">
+          <p style="margin: 0;">© 2025 BlackFriday Marketing App. All rights reserved.</p>
+          <p style="margin: 5px 0 0 0;">You can unsubscribe at any time by clicking the link in any email.</p>
+        </div>
+      </div>
+    `;
+
+    return this.sendEmail({
+      to: userEmail,
+      subject,
+      html,
+    });
+  }
 }
 
 export const emailService = EmailService.getInstance();
