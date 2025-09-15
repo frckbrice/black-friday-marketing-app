@@ -615,7 +615,11 @@ export const useDeleteNotification = (
 
 export interface CreateCategoryData {
   name: string;
+  nameEn?: string;
+  nameFr?: string;
   description: string;
+  descriptionEn?: string;
+  descriptionFr?: string;
   color: string;
   icon: string;
   isActive: boolean;
@@ -624,7 +628,11 @@ export interface CreateCategoryData {
 
 export interface UpdateCategoryData {
   name?: string;
+  nameEn?: string;
+  nameFr?: string;
   description?: string;
+  descriptionEn?: string;
+  descriptionFr?: string;
   color?: string;
   icon?: string;
   isActive?: boolean;
@@ -639,11 +647,7 @@ export const useCreateCategory = (
 
   return useMutation({
     mutationFn: (data: CreateCategoryData) =>
-      firestoreService.createCategory({
-        ...data,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      }),
+      firestoreService.createCategory(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.categories });
       toast.success('Category created successfully');
