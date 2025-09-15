@@ -3,11 +3,11 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/card';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
 
 import {
   AlertCircle,
+  ArrowLeft,
   Building2,
   CheckCircle,
   Clock,
@@ -76,18 +76,26 @@ export function AdminVendorApplicationsPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch vendor applications');
+        if (response.status === 401) {
+          throw new Error('Unauthorized - Please log in again');
+        } else if (response.status === 403) {
+          throw new Error('Access denied - Admin role required');
+        } else {
+          throw new Error(`Failed to fetch vendor applications (${response.status})`);
+        }
       }
 
       const result = await response.json();
       if (result.success) {
         setApplications(result.data || []);
+        toast.success('Vendor applications loaded successfully');
       } else {
         throw new Error(result.error || 'Failed to load applications');
       }
     } catch (error) {
       console.error('Error loading vendor applications:', error);
-      toast.error('Failed to load vendor applications');
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      toast.error(`Error loading vendor applications: ${errorMessage}`);
     } finally {
       setLoadingApplications(false);
     }
@@ -121,15 +129,22 @@ export function AdminVendorApplicationsPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to approve application');
+        if (response.status === 401) {
+          throw new Error('Unauthorized - Please log in again');
+        } else if (response.status === 403) {
+          throw new Error('Access denied - Admin role required');
+        } else {
+          const error = await response.json();
+          throw new Error(error.error || `Failed to approve application (${response.status})`);
+        }
       }
 
       toast.success('Vendor application approved successfully');
       loadVendorApplications(); // Reload the list
     } catch (error) {
       console.error('Error approving application:', error);
-      toast.error('Failed to approve application');
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      toast.error(`Failed to approve application: ${errorMessage}`);
     } finally {
       setProcessingAction(null);
     }
@@ -164,15 +179,22 @@ export function AdminVendorApplicationsPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to reject application');
+        if (response.status === 401) {
+          throw new Error('Unauthorized - Please log in again');
+        } else if (response.status === 403) {
+          throw new Error('Access denied - Admin role required');
+        } else {
+          const error = await response.json();
+          throw new Error(error.error || `Failed to reject application (${response.status})`);
+        }
       }
 
       toast.success('Vendor application rejected');
       loadVendorApplications(); // Reload the list
     } catch (error) {
       console.error('Error rejecting application:', error);
-      toast.error('Failed to reject application');
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      toast.error(`Failed to reject application: ${errorMessage}`);
     } finally {
       setProcessingAction(null);
     }
@@ -214,12 +236,31 @@ export function AdminVendorApplicationsPage() {
     return null;
   }
 
-  if (loading || !user || user.role !== 'ADMIN') {
+  if (loading) {
     return (
       <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
         <div className='text-center'>
           <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500 mx-auto mb-4'></div>
-          <p className='text-gray-600 dark:text-gray-300'>Loading...</p>
+          <p className='text-gray-600 dark:text-gray-300'>{t('common.loading')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return (
+      <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
+        <div className='text-center'>
+          <AlertCircle className='w-16 h-16 text-red-500 mx-auto mb-4' />
+          <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
+            {t('admin.accessDenied')}
+          </h2>
+          <p className='text-gray-600 dark:text-gray-400 mb-4'>
+            {t('admin.adminOnly')}
+          </p>
+          <Button onClick={() => router.push('/dashboard')}>
+            {t('common.backToDashboard')}
+          </Button>
         </div>
       </div>
     );
@@ -228,6 +269,18 @@ export function AdminVendorApplicationsPage() {
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
+        {/* Back Button */}
+        <div className='mb-6'>
+          <Button
+            variant='outline'
+            onClick={() => router.push('/admin')}
+            className='flex items-center gap-2'
+          >
+            <ArrowLeft className='w-4 h-4' />
+            {t('common.backToAdmin')}
+          </Button>
+        </div>
+
         {/* Header */}
         <div className='mb-8'>
           <div className='flex items-center justify-between mb-4'>
@@ -237,14 +290,13 @@ export function AdminVendorApplicationsPage() {
               </div>
               <div>
                 <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-                  Vendor Applications
+                  {t('admin.vendorApplications')}
                 </h1>
                 <p className='text-gray-600 dark:text-gray-400'>
-                  Review and manage vendor applications
+                  {t('admin.vendorApplicationsDescription')}
                 </p>
               </div>
             </div>
-            <ThemeToggle />
           </div>
 
           {/* Stats */}
