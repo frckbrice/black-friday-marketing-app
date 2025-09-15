@@ -77,20 +77,45 @@ export function AdminCategoriesPage() {
   const [loadingCategoryId, setLoadingCategoryId] = useState<string | null>(null);
 
   // TanStack Query hooks
-  const { data: categories = [], isLoading: loadingCategories } =
+  const { data: categories = [], isLoading: loadingCategories, error: categoriesError } =
     useCategories();
+  
+  // Debug: Log loading state and error
+  console.log('Categories loading state:', {
+    loadingCategories,
+    categoriesCount: categories.length,
+    categoriesError,
+    categories: categories
+  });
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
   const deleteCategoryMutation = useDeleteCategory();
 
   // Filtered and sorted categories
   const filteredCategories = useMemo(() => {
+    // Debug: Log the categories data
+    console.log('Categories from hook:', categories);
+    console.log('Search term:', searchTerm);
+    console.log('Status filter:', statusFilter);
+    
     let filtered = categories.filter(category => {
-      const matchesSearch = category.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      // Handle empty search term - should match all categories
+      const matchesSearch = !searchTerm.trim() || 
+                           category.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            category.description?.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === 'all' || 
                            (statusFilter === 'active' && category.isActive) ||
                            (statusFilter === 'inactive' && !category.isActive);
+      
+      console.log(`Category ${category.id}:`, {
+        name: category.name,
+        searchTerm: searchTerm,
+        matchesSearch,
+        isActive: category.isActive,
+        matchesStatus,
+        finalMatch: matchesSearch && matchesStatus
+      });
+      
       return matchesSearch && matchesStatus;
     });
 
@@ -525,7 +550,24 @@ export function AdminCategoriesPage() {
               {t('admin.loadingCategories')}
             </p>
           </div>
-        ) : filteredCategories.length === 0 ? (
+        ) : categoriesError ? (
+          <Card className='p-8 text-center'>
+            <div className='text-red-500 mb-4'>
+              <svg className='w-16 h-16 mx-auto' fill='currentColor' viewBox='0 0 20 20'>
+                <path fillRule='evenodd' d='M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z' clipRule='evenodd' />
+              </svg>
+            </div>
+            <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
+              Error Loading Categories
+            </h3>
+            <p className='text-gray-600 dark:text-gray-400 mb-4'>
+              {categoriesError.message || 'Failed to load categories. Please try again.'}
+            </p>
+            <Button onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          </Card>
+        ) : !loadingCategories && filteredCategories.length === 0 ? (
           <Card className='p-8 text-center'>
             <Grid3X3 className='w-16 h-16 text-gray-400 mx-auto mb-4' />
             <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
@@ -536,6 +578,26 @@ export function AdminCategoriesPage() {
                 ? 'Try adjusting your search or filter criteria.' 
                 : 'Create your first category to organize games.'}
             </p>
+            
+            {/* Debug info */}
+            {process.env.NODE_ENV === 'development' && (
+              <div className='mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded text-left text-sm'>
+                <h4 className='font-semibold mb-2'>Debug Info:</h4>
+                <p>Total categories: {categories.length}</p>
+                <p>Filtered categories: {filteredCategories.length}</p>
+                <p>Search term: "{searchTerm}"</p>
+                <p>Status filter: {statusFilter}</p>
+                <p>Loading: {loadingCategories ? 'Yes' : 'No'}</p>
+                {categories.length > 0 && (
+                  <div className='mt-2'>
+                    <p>Raw categories data:</p>
+                    <pre className='text-xs overflow-auto max-h-32'>
+                      {JSON.stringify(categories, null, 2)}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            )}
             {(!searchTerm && statusFilter === 'all') && (
               <Button onClick={() => setShowCreateModal(true)}>
                 <Plus className='w-4 h-4 mr-2' />
