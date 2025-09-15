@@ -38,6 +38,7 @@ import {
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowUpDown,
   ChevronLeft,
@@ -294,7 +295,7 @@ export function AdminCategoriesPage() {
     return null;
   }
 
-  if (loading || !user || user.role !== 'ADMIN') {
+  if (loading) {
     return (
       <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
         <div className='text-center'>
@@ -302,6 +303,25 @@ export function AdminCategoriesPage() {
           <p className='text-gray-600 dark:text-gray-300'>
             {t('common.loading')}
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return (
+      <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
+        <div className='text-center'>
+          <AlertCircle className='w-16 h-16 text-red-500 mx-auto mb-4' />
+          <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
+            {t('admin.accessDenied')}
+          </h2>
+          <p className='text-gray-600 dark:text-gray-400 mb-4'>
+            {t('admin.adminOnly')}
+          </p>
+          <Button onClick={() => router.push('/dashboard')}>
+            {t('common.backToDashboard')}
+          </Button>
         </div>
       </div>
     );

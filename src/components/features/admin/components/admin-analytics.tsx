@@ -14,6 +14,7 @@ import { currencyService } from '@/lib/api/currencyService';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Activity,
+  AlertCircle,
   ArrowLeft,
   BarChart3,
   DollarSign,
@@ -28,6 +29,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Area,
   Bar,
@@ -47,6 +49,7 @@ import { COLORS } from '../api/data';
 import { useAnalyticsData } from '../api/queries';
 
 export function AdminAnalyticsPage() {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [timeRange, setTimeRange] = useState('7d');
@@ -91,10 +94,32 @@ export function AdminAnalyticsPage() {
     }
   }, [user, loading, router]);
 
-  if (loading || !user || user.role !== 'ADMIN') {
+  if (loading) {
     return (
       <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center'>
-        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500'></div>
+        <div className='text-center'>
+          <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500 mx-auto mb-4'></div>
+          <p className='text-gray-600 dark:text-gray-300'>{t('common.loading')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return (
+      <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center'>
+        <div className='text-center'>
+          <AlertCircle className='w-16 h-16 text-red-500 mx-auto mb-4' />
+          <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
+            {t('admin.accessDenied')}
+          </h2>
+          <p className='text-gray-600 dark:text-gray-400 mb-4'>
+            {t('admin.adminOnly')}
+          </p>
+          <Button onClick={() => router.push('/dashboard')}>
+            {t('common.backToDashboard')}
+          </Button>
+        </div>
       </div>
     );
   }
