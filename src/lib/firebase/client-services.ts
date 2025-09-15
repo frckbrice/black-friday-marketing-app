@@ -471,10 +471,15 @@ export const firestoreService = {
   // Category operations
   async getCategories(): Promise<GameCategory[]> {
     try {
+      console.log('Fetching categories from Firestore...');
       const querySnapshot = await getDocs(
         query(collection(db, 'categories'), orderBy('sortOrder', 'asc'))
       );
+      console.log('Categories query snapshot:', querySnapshot);
+      console.log('Categories docs count:', querySnapshot.docs.length);
+      
       const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
+      console.log('Mapped categories:', categories);
 
       // Get games count for each category
       const gamesSnapshot = await getDocs(collection(db, 'games'));
@@ -487,9 +492,86 @@ export const firestoreService = {
           .length,
       }));
 
+      console.log('Final categories with games count:', categoriesWithGamesCount);
+      
+      // If no categories exist, create some default ones
+      if (categoriesWithGamesCount.length === 0) {
+        console.log('No categories found, creating default categories...');
+        const defaultCategories = [
+          {
+            name: 'Electronics',
+            description: 'Electronic devices and gadgets',
+            icon: '📱',
+            color: '#3B82F6',
+            isActive: true,
+            sortOrder: 1,
+            gamesCount: 0,
+          },
+          {
+            name: 'Fashion',
+            description: 'Clothing and accessories',
+            icon: '👗',
+            color: '#EC4899',
+            isActive: true,
+            sortOrder: 2,
+            gamesCount: 0,
+          },
+          {
+            name: 'Home & Garden',
+            description: 'Home improvement and garden supplies',
+            icon: '🏠',
+            color: '#10B981',
+            isActive: true,
+            sortOrder: 3,
+            gamesCount: 0,
+          },
+          {
+            name: 'Sports',
+            description: 'Sports equipment and fitness gear',
+            icon: '⚽',
+            color: '#F59E0B',
+            isActive: true,
+            sortOrder: 4,
+            gamesCount: 0,
+          },
+          {
+            name: 'Books',
+            description: 'Books and educational materials',
+            icon: '📚',
+            color: '#8B5CF6',
+            isActive: true,
+            sortOrder: 5,
+            gamesCount: 0,
+          },
+        ];
+
+        // Create default categories in the database
+        for (const category of defaultCategories) {
+          try {
+            await this.createCategory(category);
+            console.log(`Created default category: ${category.name}`);
+          } catch (createError) {
+            console.error(`Failed to create category ${category.name}:`, createError);
+          }
+        }
+
+        // Return the default categories with generated IDs
+        return defaultCategories.map((cat, index) => ({
+          ...cat,
+          id: `default_cat_${index + 1}`,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }));
+      }
+      
       return categoriesWithGamesCount;
     } catch (error) {
       console.error('Error fetching categories:', error);
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        stack: error.stack
+      });
       // Return empty array instead of throwing to prevent breaking UI
       return [];
     }
