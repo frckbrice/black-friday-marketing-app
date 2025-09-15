@@ -33,7 +33,7 @@ const HomePageComponent = () => {
 
   return (
     <div
-      className={`${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-gray-50 via-white to-gray-100'} ${isDark ? 'text-white' : 'text-gray-900'}`}
+      className={`${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-gray-50 via-white to-gray-100'} ${isDark ? 'text-white' : 'text-gray-800'}`}
     >
       {/* Desktop Header */}
       <DesktopHeader isDark={isDark} onThemeToggle={() => setIsDark(!isDark)} />

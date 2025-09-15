@@ -77,7 +77,7 @@ export const HeroSection = ({ isDark }: { isDark: boolean }) => {
             <div className='space-y-6'>
               <h1 className='text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-tight'>
                 <span
-                  className={`block mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}
+                  className={`block mb-2 ${isDark ? 'text-white' : 'text-gray-800'}`}
                 >
                   {isDark
                     ? t('home.hero.mainHeading.dark.line1')
