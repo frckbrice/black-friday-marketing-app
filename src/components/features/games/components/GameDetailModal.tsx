@@ -269,14 +269,19 @@ export function GameDetailModal({
 
             {/* Progress Section */}
             <div className='mb-6'>
-              <div className='flex items-center justify-between text-sm mb-3'>
+              <div className='flex items-center justify-between text-sm mb-4'>
                 <span className='text-gray-600 dark:text-gray-400 flex items-center'>
                   <Users className='w-4 h-4 mr-2' />
                   {t('games.gameCard.participants')}
                 </span>
-                <span className='font-semibold text-gray-900 dark:text-white'>
-                  {game.currentParticipants}/{game.maxParticipants}
-                </span>
+                <div className='flex items-center gap-2'>
+                  <span className='font-semibold text-gray-900 dark:text-white'>
+                    {game.currentParticipants}/{game.maxParticipants}
+                  </span>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full'>
+                    {Math.round(gameStats?.progress || 0)}%
+                  </span>
+                </div>
               </div>
 
               <div className='relative'>
@@ -291,9 +296,6 @@ export function GameDetailModal({
                     }`}
                     style={{ width: `${gameStats?.progress || 0}%` }}
                   />
-                </div>
-                <div className='absolute right-0 -top-6 text-xs text-gray-600 dark:text-gray-400'>
-                  {Math.round(gameStats?.progress || 0)}%
                 </div>
               </div>
             </div>
