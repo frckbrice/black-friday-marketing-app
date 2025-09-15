@@ -500,7 +500,11 @@ export const firestoreService = {
         const defaultCategories = [
           {
             name: 'Electronics',
+            nameEn: 'Electronics',
+            nameFr: 'Électronique',
             description: 'Electronic devices and gadgets',
+            descriptionEn: 'Electronic devices and gadgets',
+            descriptionFr: 'Appareils électroniques et gadgets',
             icon: '📱',
             color: '#3B82F6',
             isActive: true,
@@ -509,7 +513,11 @@ export const firestoreService = {
           },
           {
             name: 'Fashion',
+            nameEn: 'Fashion',
+            nameFr: 'Mode',
             description: 'Clothing and accessories',
+            descriptionEn: 'Clothing and accessories',
+            descriptionFr: 'Vêtements et accessoires',
             icon: '👗',
             color: '#EC4899',
             isActive: true,
@@ -518,7 +526,11 @@ export const firestoreService = {
           },
           {
             name: 'Home & Garden',
+            nameEn: 'Home & Garden',
+            nameFr: 'Maison et Jardin',
             description: 'Home improvement and garden supplies',
+            descriptionEn: 'Home improvement and garden supplies',
+            descriptionFr: 'Amélioration de la maison et fournitures de jardin',
             icon: '🏠',
             color: '#10B981',
             isActive: true,
@@ -527,7 +539,11 @@ export const firestoreService = {
           },
           {
             name: 'Sports',
+            nameEn: 'Sports',
+            nameFr: 'Sports',
             description: 'Sports equipment and fitness gear',
+            descriptionEn: 'Sports equipment and fitness gear',
+            descriptionFr: 'Équipement sportif et fitness',
             icon: '⚽',
             color: '#F59E0B',
             isActive: true,
@@ -536,7 +552,11 @@ export const firestoreService = {
           },
           {
             name: 'Books',
+            nameEn: 'Books',
+            nameFr: 'Livres',
             description: 'Books and educational materials',
+            descriptionEn: 'Books and educational materials',
+            descriptionFr: 'Livres et matériel éducatif',
             icon: '📚',
             color: '#8B5CF6',
             isActive: true,
@@ -548,7 +568,9 @@ export const firestoreService = {
         // Create default categories in the database
         for (const category of defaultCategories) {
           try {
-            await this.createCategory(category);
+            // Remove gamesCount and add required timestamps
+            const { gamesCount, ...categoryData } = category;
+            await this.createCategory(categoryData);
             console.log(`Created default category: ${category.name}`);
           } catch (createError) {
             console.error(`Failed to create category ${category.name}:`, createError);
@@ -559,26 +581,27 @@ export const firestoreService = {
         return defaultCategories.map((cat, index) => ({
           ...cat,
           id: `default_cat_${index + 1}`,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
         }));
       }
       
       return categoriesWithGamesCount;
     } catch (error) {
       console.error('Error fetching categories:', error);
-      console.error('Error details:', {
-        message: error.message,
-        code: error.code,
-        stack: error.stack
-      });
+      if (error instanceof Error) {
+        console.error('Error details:', {
+          message: error.message,
+          stack: error.stack
+        });
+      }
       // Return empty array instead of throwing to prevent breaking UI
       return [];
     }
   },
 
-  async createCategory(category: Omit<GameCategory, 'id'>): Promise<string> {
-    return createDocumentWithTimestamps('categories', category);
+  async createCategory(category: Omit<GameCategory, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
+    return createDocumentWithTimestamps('categories', category as Omit<GameCategory, 'id'>);
   },
 
   async updateCategory(

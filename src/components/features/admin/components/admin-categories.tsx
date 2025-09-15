@@ -10,10 +10,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Table,
   TableBody,
@@ -22,41 +27,35 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import {
-  useCategories,
-  useCreateCategory,
-  useUpdateCategory,
-  useDeleteCategory,
   CreateCategoryData,
   UpdateCategoryData,
+  useCategories,
+  useCreateCategory,
+  useDeleteCategory,
+  useUpdateCategory,
 } from '@/hooks/useApi';
-import { toast } from 'sonner';
-import { 
-  Edit2, 
-  Gamepad2, 
-  Grid3X3, 
-  Plus, 
-  Settings, 
-  Trash2, 
-  Search, 
-  Filter, 
-  MoreVertical,
-  Eye,
-  EyeOff,
+import { useAuth } from '@/lib/contexts/AuthContext';
+import {
   ArrowUpDown,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Edit2,
+  Eye,
+  EyeOff,
+  Filter,
+  Gamepad2,
+  Grid3X3,
+  MoreVertical,
+  Plus,
+  Search,
+  Trash2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 export function AdminCategoriesPage() {
   const { t } = useTranslation();
@@ -80,41 +79,32 @@ export function AdminCategoriesPage() {
   const { data: categories = [], isLoading: loadingCategories, error: categoriesError } =
     useCategories();
   
-  // Debug: Log loading state and error
-  console.log('Categories loading state:', {
-    loadingCategories,
-    categoriesCount: categories.length,
-    categoriesError,
-    categories: categories
-  });
+  // Debug: Log loading state and error (remove in production)
+  if (process.env.NODE_ENV === 'development') {
+    console.log('Categories loading state:', {
+      loadingCategories,
+      categoriesCount: categories.length,
+      categoriesError,
+      categories: categories
+    });
+  }
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
   const deleteCategoryMutation = useDeleteCategory();
 
   // Filtered and sorted categories
   const filteredCategories = useMemo(() => {
-    // Debug: Log the categories data
-    console.log('Categories from hook:', categories);
-    console.log('Search term:', searchTerm);
-    console.log('Status filter:', statusFilter);
-    
     let filtered = categories.filter(category => {
       // Handle empty search term - should match all categories
+      const categoryName = category.nameEn || category.nameFr || category.name || '';
+      const categoryDescription = category.descriptionEn || category.descriptionFr || category.description || '';
+      
       const matchesSearch = !searchTerm.trim() || 
-                           category.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           category.description?.toLowerCase().includes(searchTerm.toLowerCase());
+                           categoryName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           categoryDescription.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === 'all' || 
                            (statusFilter === 'active' && category.isActive) ||
                            (statusFilter === 'inactive' && !category.isActive);
-      
-      console.log(`Category ${category.id}:`, {
-        name: category.name,
-        searchTerm: searchTerm,
-        matchesSearch,
-        isActive: category.isActive,
-        matchesStatus,
-        finalMatch: matchesSearch && matchesStatus
-      });
       
       return matchesSearch && matchesStatus;
     });
@@ -125,8 +115,8 @@ export function AdminCategoriesPage() {
       
       switch (sortBy) {
         case 'name':
-          aValue = a.name?.toLowerCase() || '';
-          bValue = b.name?.toLowerCase() || '';
+          aValue = (a.nameEn || a.nameFr || a.name || '').toLowerCase();
+          bValue = (b.nameEn || b.nameFr || b.name || '').toLowerCase();
           break;
         case 'sortOrder':
           aValue = a.sortOrder || 0;
@@ -185,7 +175,11 @@ export function AdminCategoriesPage() {
 
     const categoryData: CreateCategoryData = {
       name: formData.name.trim(),
+      nameEn: formData.name.trim(),
+      nameFr: formData.name.trim(), // For now, use same value for both languages
       description: formData.description.trim(),
+      descriptionEn: formData.description.trim(),
+      descriptionFr: formData.description.trim(), // For now, use same value for both languages
       color: formData.color,
       icon: formData.icon,
       isActive: formData.isActive,
@@ -215,7 +209,11 @@ export function AdminCategoriesPage() {
 
     const updateData: UpdateCategoryData = {
       name: formData.name.trim(),
+      nameEn: formData.name.trim(),
+      nameFr: formData.name.trim(), // For now, use same value for both languages
       description: formData.description.trim(),
+      descriptionEn: formData.description.trim(),
+      descriptionFr: formData.description.trim(), // For now, use same value for both languages
       color: formData.color,
       icon: formData.icon,
       isActive: formData.isActive,
@@ -260,8 +258,8 @@ export function AdminCategoriesPage() {
   const openEditModal = (category: any) => {
     setSelectedCategory(category);
     setFormData({
-      name: category.name,
-      description: category.description,
+      name: category.nameEn || category.nameFr || category.name || '',
+      description: category.descriptionEn || category.descriptionFr || category.description || '',
       color: category.color || '#FF5722',
       icon: category.icon || 'grid',
       isActive: category.isActive,
@@ -579,25 +577,6 @@ export function AdminCategoriesPage() {
                 : 'Create your first category to organize games.'}
             </p>
             
-            {/* Debug info */}
-            {process.env.NODE_ENV === 'development' && (
-              <div className='mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded text-left text-sm'>
-                <h4 className='font-semibold mb-2'>Debug Info:</h4>
-                <p>Total categories: {categories.length}</p>
-                <p>Filtered categories: {filteredCategories.length}</p>
-                <p>Search term: "{searchTerm}"</p>
-                <p>Status filter: {statusFilter}</p>
-                <p>Loading: {loadingCategories ? 'Yes' : 'No'}</p>
-                {categories.length > 0 && (
-                  <div className='mt-2'>
-                    <p>Raw categories data:</p>
-                    <pre className='text-xs overflow-auto max-h-32'>
-                      {JSON.stringify(categories, null, 2)}
-                    </pre>
-                  </div>
-                )}
-              </div>
-            )}
             {(!searchTerm && statusFilter === 'all') && (
               <Button onClick={() => setShowCreateModal(true)}>
                 <Plus className='w-4 h-4 mr-2' />
@@ -648,7 +627,7 @@ export function AdminCategoriesPage() {
                           </div>
                           <div>
                             <div className='font-semibold text-gray-900 dark:text-white'>
-                              {category.name || 'Unnamed Category'}
+                              {category.nameEn || category.nameFr || category.name || 'Unnamed Category'}
                             </div>
                             <div className='text-sm text-gray-500 dark:text-gray-400'>
                               ID: {category.id}
@@ -658,7 +637,7 @@ export function AdminCategoriesPage() {
                       </TableCell>
                       <TableCell>
                         <div className='max-w-xs truncate text-gray-600 dark:text-gray-400'>
-                          {category.description || 'No description'}
+                          {category.descriptionEn || category.descriptionFr || category.description || 'No description'}
                         </div>
                       </TableCell>
                       <TableCell>

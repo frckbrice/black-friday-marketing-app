@@ -140,7 +140,11 @@ export type PrizeType = 'cash' | 'product' | 'service' | 'experience';
 export interface GameCategory {
   id: ID;
   name: string;
+  nameEn?: string;
+  nameFr?: string;
   description: string;
+  descriptionEn?: string;
+  descriptionFr?: string;
   icon: string;
   color: string;
   isActive: boolean;
