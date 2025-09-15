@@ -395,7 +395,7 @@ export const CreateGamePage = memo(() => {
 
     // Enhanced input sanitization with XSS protection
     const sanitizeName = (input: string) => input.replace(/<[^>]*>/g, '').trim().substring(0, 100);
-    const sanitizeText = (input: string) => input.replace(/<[^>]*>/g, '').replace(/[\x00-\x1F\x7F]/g, '').trim();
+    const sanitizeText = (input: string) => input.replace(/<[^>]*>/g, '').replace(/[\u0000-\u001F\u007F]/g, '').trim();
     const sanitizeUrl = (input: string) => {
       const cleaned = input.trim();
       if (!cleaned) return '';

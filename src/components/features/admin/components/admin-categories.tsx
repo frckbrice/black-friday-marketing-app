@@ -14,6 +14,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   useCategories,
@@ -24,9 +38,24 @@ import {
   UpdateCategoryData,
 } from '@/hooks/useApi';
 import { toast } from 'sonner';
-import { Edit2, Gamepad2, Grid3X3, Plus, Settings, Trash2 } from 'lucide-react';
+import { 
+  Edit2, 
+  Gamepad2, 
+  Grid3X3, 
+  Plus, 
+  Settings, 
+  Trash2, 
+  Search, 
+  Filter, 
+  MoreVertical,
+  Eye,
+  EyeOff,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export function AdminCategoriesPage() {
@@ -37,6 +66,15 @@ export function AdminCategoriesPage() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  
+  // New state for improved UX
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortBy, setSortBy] = useState<'name' | 'sortOrder' | 'createdAt'>('sortOrder');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  const [loadingCategoryId, setLoadingCategoryId] = useState<string | null>(null);
 
   // TanStack Query hooks
   const { data: categories = [], isLoading: loadingCategories } =
@@ -44,6 +82,55 @@ export function AdminCategoriesPage() {
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
   const deleteCategoryMutation = useDeleteCategory();
+
+  // Filtered and sorted categories
+  const filteredCategories = useMemo(() => {
+    let filtered = categories.filter(category => {
+      const matchesSearch = category.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           category.description?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === 'all' || 
+                           (statusFilter === 'active' && category.isActive) ||
+                           (statusFilter === 'inactive' && !category.isActive);
+      return matchesSearch && matchesStatus;
+    });
+
+    // Sort categories
+    filtered.sort((a, b) => {
+      let aValue, bValue;
+      
+      switch (sortBy) {
+        case 'name':
+          aValue = a.name?.toLowerCase() || '';
+          bValue = b.name?.toLowerCase() || '';
+          break;
+        case 'sortOrder':
+          aValue = a.sortOrder || 0;
+          bValue = b.sortOrder || 0;
+          break;
+        case 'createdAt':
+          aValue = a.createdAt || 0;
+          bValue = b.createdAt || 0;
+          break;
+        default:
+          aValue = a.sortOrder || 0;
+          bValue = b.sortOrder || 0;
+      }
+
+      if (sortOrder === 'asc') {
+        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+      } else {
+        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+      }
+    });
+
+    return filtered;
+  }, [categories, searchTerm, statusFilter, sortBy, sortOrder]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredCategories.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedCategories = filteredCategories.slice(startIndex, endIndex);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -134,9 +221,14 @@ export function AdminCategoriesPage() {
   };
 
   const handleToggleActive = async (category: any) => {
+    setLoadingCategoryId(category.id);
     updateCategoryMutation.mutate({
       id: category.id,
       data: { isActive: !category.isActive },
+    }, {
+      onSettled: () => {
+        setLoadingCategoryId(null);
+      }
     });
   };
 
@@ -151,6 +243,27 @@ export function AdminCategoriesPage() {
       sortOrder: category.sortOrder,
     });
     setShowEditModal(true);
+  };
+
+  const handleSort = (field: 'name' | 'sortOrder' | 'createdAt') => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(field);
+      setSortOrder('asc');
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const resetFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('all');
+    setSortBy('sortOrder');
+    setSortOrder('asc');
+    setCurrentPage(1);
   };
 
   if (!mounted) {
@@ -358,7 +471,53 @@ export function AdminCategoriesPage() {
           </div>
         </div>
 
-        {/* Categories List */}
+        {/* Search and Filter Controls */}
+        <Card className='p-6 mb-6'>
+          <div className='flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between'>
+            <div className='flex flex-col sm:flex-row gap-4 flex-1'>
+              {/* Search */}
+              <div className='relative flex-1 max-w-md'>
+                <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
+                <Input
+                  placeholder='Search categories...'
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className='pl-10'
+                />
+              </div>
+              
+              {/* Status Filter */}
+              <div className='flex items-center gap-2'>
+                <Filter className='w-4 h-4 text-gray-400' />
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+                  className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white'
+                >
+                  <option value='all'>All Status</option>
+                  <option value='active'>Active</option>
+                  <option value='inactive'>Inactive</option>
+                </select>
+              </div>
+            </div>
+            
+            <div className='flex items-center gap-2'>
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={resetFilters}
+                className='text-gray-600 dark:text-gray-400'
+              >
+                Reset Filters
+              </Button>
+              <span className='text-sm text-gray-500 dark:text-gray-400'>
+                {filteredCategories.length} of {categories.length} categories
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        {/* Categories Table */}
         {loadingCategories ? (
           <div className='text-center py-12'>
             <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto mb-4'></div>
@@ -366,89 +525,195 @@ export function AdminCategoriesPage() {
               {t('admin.loadingCategories')}
             </p>
           </div>
-        ) : categories.length === 0 ? (
+        ) : filteredCategories.length === 0 ? (
           <Card className='p-8 text-center'>
             <Grid3X3 className='w-16 h-16 text-gray-400 mx-auto mb-4' />
             <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
-              No categories found
+              {searchTerm || statusFilter !== 'all' ? 'No categories match your filters' : 'No categories found'}
             </h3>
             <p className='text-gray-600 dark:text-gray-400 mb-4'>
-              Create your first category to organize games.
+              {searchTerm || statusFilter !== 'all' 
+                ? 'Try adjusting your search or filter criteria.' 
+                : 'Create your first category to organize games.'}
             </p>
-            <Button onClick={() => setShowCreateModal(true)}>
-              <Plus className='w-4 h-4 mr-2' />
-              Create Category
-            </Button>
+            {(!searchTerm && statusFilter === 'all') && (
+              <Button onClick={() => setShowCreateModal(true)}>
+                <Plus className='w-4 h-4 mr-2' />
+                Create Category
+              </Button>
+            )}
           </Card>
         ) : (
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
-            {categories.map(category => (
-              <Card key={category.id} className='p-6 relative'>
-                <div className='flex items-start justify-between mb-4'>
-                  <div className='w-10 h-10 bg-gradient-to-r from-orange-500 to-red-500 rounded-lg flex items-center justify-center'>
-                    <Grid3X3 className='w-5 h-5 text-white' />
-                  </div>
-                  <div className='flex items-center space-x-1'>
-                    {category.isActive ? (
-                      <Badge className='bg-green-500 text-white'>Active</Badge>
-                    ) : (
-                      <Badge className='bg-red-500 text-white'>Inactive</Badge>
-                    )}
-                  </div>
-                </div>
-
-                <div className='mb-4'>
-                  <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-1'>
-                    {category.name}
-                  </h3>
-                  <p className='text-sm text-gray-600 dark:text-gray-400'>
-                    {category.description}
-                  </p>
-                </div>
-
-                <div className='flex items-center justify-between text-sm text-gray-500 mb-4'>
-                  <span>Order: {category.sortOrder}</span>
-                  <div
-                    className='w-4 h-4 rounded border'
-                    style={{ backgroundColor: category.color }}
-                  />
-                </div>
-
-                <div className='flex items-center justify-between'>
-                  <div className='flex items-center space-x-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => openEditModal(category)}
+          <Card>
+            <div className='overflow-x-auto'>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead 
+                      className='cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800'
+                      onClick={() => handleSort('name')}
                     >
-                      <Edit2 className='w-4 h-4' />
-                    </Button>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleToggleActive(category)}
-                      disabled={updateCategoryMutation.isPending}
+                      <div className='flex items-center gap-2'>
+                        Name
+                        <ArrowUpDown className='w-4 h-4' />
+                      </div>
+                    </TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead 
+                      className='cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800'
+                      onClick={() => handleSort('sortOrder')}
                     >
-                      {updateCategoryMutation.isPending ? (
-                        <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-gray-500'></div>
-                      ) : (
-                        <Settings className='w-4 h-4' />
-                      )}
-                    </Button>
-                  </div>
+                      <div className='flex items-center gap-2'>
+                        Order
+                        <ArrowUpDown className='w-4 h-4' />
+                      </div>
+                    </TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Color</TableHead>
+                    <TableHead className='text-right'>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedCategories.map(category => (
+                    <TableRow key={category.id}>
+                      <TableCell className='font-medium'>
+                        <div className='flex items-center gap-3'>
+                          <div 
+                            className='w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-medium'
+                            style={{ backgroundColor: category.color || '#FF5722' }}
+                          >
+                            {category.icon || '📁'}
+                          </div>
+                          <div>
+                            <div className='font-semibold text-gray-900 dark:text-white'>
+                              {category.name || 'Unnamed Category'}
+                            </div>
+                            <div className='text-sm text-gray-500 dark:text-gray-400'>
+                              ID: {category.id}
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className='max-w-xs truncate text-gray-600 dark:text-gray-400'>
+                          {category.description || 'No description'}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className='text-gray-600 dark:text-gray-400'>
+                          {category.sortOrder || 0}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        {category.isActive ? (
+                          <Badge className='bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'>
+                            Active
+                          </Badge>
+                        ) : (
+                          <Badge className='bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'>
+                            Inactive
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className='flex items-center gap-2'>
+                          <div
+                            className='w-6 h-6 rounded border border-gray-300 dark:border-gray-600'
+                            style={{ backgroundColor: category.color || '#FF5722' }}
+                          />
+                          <span className='text-sm text-gray-500 dark:text-gray-400'>
+                            {category.color || '#FF5722'}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className='text-right'>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant='ghost' size='sm'>
+                              <MoreVertical className='w-4 h-4' />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align='end'>
+                            <DropdownMenuItem onClick={() => openEditModal(category)}>
+                              <Edit2 className='w-4 h-4 mr-2' />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => handleToggleActive(category)}
+                              disabled={loadingCategoryId === category.id}
+                            >
+                              {loadingCategoryId === category.id ? (
+                                <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-gray-500 mr-2'></div>
+                              ) : category.isActive ? (
+                                <EyeOff className='w-4 h-4 mr-2' />
+                              ) : (
+                                <Eye className='w-4 h-4 mr-2' />
+                              )}
+                              {category.isActive ? 'Deactivate' : 'Activate'}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => handleDelete(category.id)}
+                              className='text-red-600 dark:text-red-400'
+                            >
+                              <Trash2 className='w-4 h-4 mr-2' />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className='flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
+                <div className='text-sm text-gray-700 dark:text-gray-300'>
+                  Showing {startIndex + 1} to {Math.min(endIndex, filteredCategories.length)} of {filteredCategories.length} categories
+                </div>
+                <div className='flex items-center gap-2'>
                   <Button
                     variant='outline'
                     size='sm'
-                    onClick={() => handleDelete(category.id)}
-                    disabled={deleteCategoryMutation.isPending}
-                    className='text-red-600 border-red-300 hover:bg-red-50'
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
                   >
-                    <Trash2 className='w-4 h-4' />
+                    <ChevronLeft className='w-4 h-4' />
+                    Previous
+                  </Button>
+                  
+                  <div className='flex items-center gap-1'>
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      const page = i + 1;
+                      return (
+                        <Button
+                          key={page}
+                          variant={currentPage === page ? 'default' : 'outline'}
+                          size='sm'
+                          onClick={() => handlePageChange(page)}
+                          className='w-8 h-8 p-0'
+                        >
+                          {page}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                  >
+                    Next
+                    <ChevronRight className='w-4 h-4' />
                   </Button>
                 </div>
-              </Card>
-            ))}
-          </div>
+              </div>
+            )}
+          </Card>
         )}
 
         {/* Edit Modal */}
