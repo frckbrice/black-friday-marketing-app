@@ -575,7 +575,7 @@ export function CategoryTabs({
                 <button
                   key={category.id}
                   onClick={() => onCategoryChange(category.id)}
-                  className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] p-3 ${isSelected
+                  className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] px-1 ${isSelected
                       ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-md shadow-orange-500/25'
                       : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-sm border border-gray-200 dark:border-gray-700'
                     }`}
@@ -584,7 +584,7 @@ export function CategoryTabs({
                 >
                   <div className='text-center space-y-2'>
                     {/* Mobile Icon */}
-                    <div
+                    {/* <div
                       className={`mx-auto rounded-lg flex items-center justify-center w-8 h-8 ${isSelected
                           ? 'bg-white/20'
                           : 'bg-gray-50 dark:bg-gray-700'
@@ -606,15 +606,15 @@ export function CategoryTabs({
                           {category.icon || '🎯'}
                         </span>
                       )}
-                    </div>
+                    </div> */}
 
                     {/* Mobile Category Name */}
-                    <div>
+                    <div className='flex gap-1 items-center'>
                       <h3 className='font-medium text-xs mb-1 line-clamp-1'>
                         {category.name}
                       </h3>
                       <div
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs ${isSelected
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full ring-1 ring-orange-300 text-xs ${isSelected
                             ? 'bg-white/20 text-white/90'
                             : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
                           }`}

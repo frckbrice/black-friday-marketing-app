@@ -108,35 +108,39 @@ export async function POST(req: NextRequest) {
 
     // Determine target users based on audience
     switch (targetAudience) {
-      case 'ALL':
+      case 'ALL': {
         const allUsersSnapshot = await getDocs(collection(db, 'users'));
         targetUsers = allUsersSnapshot.docs.map(doc => doc.id);
         totalRecipients = targetUsers.length;
         break;
+      }
 
-      case 'USERS':
+      case 'USERS': {
         const regularUsersSnapshot = await getDocs(
           query(collection(db, 'users'), where('role', '==', 'USER'))
         );
         targetUsers = regularUsersSnapshot.docs.map(doc => doc.id);
         totalRecipients = targetUsers.length;
         break;
+      }
 
-      case 'VENDORS':
+      case 'VENDORS': {
         const vendorsSnapshot = await getDocs(
           query(collection(db, 'users'), where('role', '==', 'VENDOR'))
         );
         targetUsers = vendorsSnapshot.docs.map(doc => doc.id);
         totalRecipients = targetUsers.length;
         break;
+      }
 
-      case 'ADMINS':
+      case 'ADMINS': {
         const adminsSnapshot = await getDocs(
           query(collection(db, 'users'), where('role', '==', 'ADMIN'))
         );
         targetUsers = adminsSnapshot.docs.map(doc => doc.id);
         totalRecipients = targetUsers.length;
         break;
+      }
 
       case 'CUSTOM':
         targetUsers = recipients || [];

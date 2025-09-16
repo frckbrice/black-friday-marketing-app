@@ -903,7 +903,7 @@ export const useSubmitVendorApplication = (
 // Vendor Application Query
 export const useVendorApplication = (
   userId: string,
-  options?: UseQueryOptions<any, ApiError>
+  options?: Omit<UseQueryOptions<any, ApiError>, 'queryKey' | 'queryFn'>
 ) => {
   return useQuery({
     queryKey: queryKeys.vendorApplication(userId),
@@ -1559,7 +1559,7 @@ export const useUserAnalytics = (
 // User Profile hooks
 export const useUserTickets = (
   userId: string,
-  options?: UseQueryOptions<any[], ApiError>
+  options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>
 ) => {
   return useQuery({
     queryKey: queryKeys.userTickets(userId),
@@ -1571,7 +1571,7 @@ export const useUserTickets = (
 
 export const useUserGames = (
   userId: string,
-  options?: UseQueryOptions<any[], ApiError>
+  options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>
 ) => {
   const { data: tickets = [] } = useUserTickets(userId);
 
