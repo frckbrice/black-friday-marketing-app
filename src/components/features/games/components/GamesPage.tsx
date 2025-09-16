@@ -234,6 +234,25 @@ export function GamesPage({ locale }: { locale: string }) {
     return filtered;
   }, [gamesData?.data, selectedCategory, searchTerm]);
 
+  // Calculate games count by category
+  const gamesCounts = useMemo(() => {
+    if (!gamesData?.data) return {};
+
+    const counts: Record<string, number> = {};
+    
+    // Count games for each category
+    gamesData.data.forEach((game: LotteryGame) => {
+      if (game.categoryId) {
+        counts[game.categoryId] = (counts[game.categoryId] || 0) + 1;
+      }
+    });
+
+    // Add 'all' category count
+    counts['all'] = gamesData.data.length;
+
+    return counts;
+  }, [gamesData?.data]);
+
   const loading = gamesLoading || categoriesLoading;
 
   if (categoriesError || gamesError) {
@@ -328,7 +347,7 @@ export function GamesPage({ locale }: { locale: string }) {
             categories={allCategories as GameCategory[]}
             selectedCategory={selectedCategory}
             onCategoryChange={handleCategorySelect}
-            gamesCounts={{}}
+            gamesCounts={gamesCounts}
           />
         </div>
 

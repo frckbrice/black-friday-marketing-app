@@ -36,7 +36,7 @@
 
 // export default StatsCard;   
 
-import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import React from "react";
 
 interface StatsCardProps {
@@ -105,18 +105,18 @@ const StatsCard = React.memo<StatsCardProps>(({
   }
 
   return (
-    <div className={`group relative bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-lg hover:border-orange-200 dark:hover:border-orange-800 transition-all duration-300 h-full overflow-hidden ${className}`}>
+      <div className={`group relative bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-lg hover:border-orange-200 dark:hover:border-orange-800 transition-all duration-300 h-full overflow-hidden ${className}`}>
       {/* Subtle gradient overlay on hover */}
       <div className="absolute inset-0 bg-gradient-to-br from-orange-500/0 via-transparent to-red-500/0 group-hover:from-orange-500/5 group-hover:to-red-500/5 transition-all duration-300 rounded-2xl" />
       
       {/* Content */}
       <div className="relative z-10">
         {/* Header with Icon and Trend */}
-        <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center justify-between mb-2 lg:mb-6 gap-2">
           {/* Icon Container - Modern glassmorphism effect */}
           <div className="relative">
             <div className="p-3 bg-gradient-to-br from-orange-500 via-orange-600 to-red-500 rounded-2xl text-white shadow-lg group-hover:shadow-orange-500/25 group-hover:scale-110 transition-all duration-300">
-              <div className="w-6 h-6 flex items-center justify-center">
+                          <div className="w-4 h-3 flex items-center justify-center">
                 {icon}
               </div>
             </div>
@@ -132,11 +132,11 @@ const StatsCard = React.memo<StatsCardProps>(({
         </div>
 
         {/* Stats Content - Improved typography hierarchy */}
-        <div className="space-y-2">
-          <div className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
+              <div className="space-x-2 flex justify-center mx-auto">
+                  <div className="text-sm lg:text-xl font-bold text-gray-900 dark:text-white tracking-tight">
             {number}
           </div>
-          <div className="text-sm font-medium text-gray-600 dark:text-gray-400 leading-relaxed">
+                  <div className="text-xs lg:text-sm font-medium text-gray-600 dark:text-gray-400 leading-relaxed">
             {label}
           </div>
         </div>
