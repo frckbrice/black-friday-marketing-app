@@ -10,13 +10,12 @@ import {
   Gift,
   Loader2,
   Search,
-  TrendingUp,
   Trophy,
-  Users,
+  Users
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useRef, useState, Suspense } from 'react';
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -89,6 +88,7 @@ import {
   useVendorBanners,
 } from '@/components/features/shops/api/queries';
 import { GameCategory, LotteryGame } from '../api/types';
+import StatsCard from './stats-cards';
 
 // Performance optimized components
 const SearchInput = ({
@@ -133,39 +133,7 @@ const SearchInput = ({
   );
 };
 
-const StatsCard = ({
-  icon,
-  number,
-  label,
-  trend,
-}: {
-  icon: React.ReactNode;
-  number: string;
-  label: string;
-  trend: string;
-}) => (
-  <div className='bg-white dark:bg-gray-800 p-3 sm:p-6 rounded-lg sm:rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 group hover:shadow-lg transition-all duration-300 h-full'>
-    <div className='flex flex-col space-y-2 sm:space-y-3'>
-      <div className='flex items-center justify-between'>
-        <div className='p-2 sm:p-3 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg sm:rounded-xl text-white group-hover:scale-110 transition-transform duration-300'>
-          {icon}
-        </div>
-        <div className='flex items-center text-green-500 text-xs sm:text-sm font-medium'>
-          <TrendingUp className='w-3 h-3 sm:w-4 sm:h-4 mr-1' />
-          {trend}
-        </div>
-      </div>
-      <div className='text-center sm:text-left'>
-        <p className='text-lg sm:text-2xl font-bold text-gray-900 dark:text-white leading-tight'>
-          {number}
-        </p>
-        <p className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-1'>
-          {label}
-        </p>
-      </div>
-    </div>
-  </div>
-);
+
 
 export function GamesPage({ locale }: { locale: string }) {
   const { t } = useTranslation();
@@ -273,12 +241,12 @@ export function GamesPage({ locale }: { locale: string }) {
       <div className='min-h-screen flex items-center justify-center'>
         <div className='text-center'>
           <h2 className='text-2xl font-bold text-red-600 mb-4'>
-            Error Loading Games
+            {t('games.errors.loadingGames')}
           </h2>
           <p className='text-gray-600 dark:text-gray-400'>
             {categoriesError?.message ||
               gamesError?.message ||
-              'Something went wrong'}
+              t('games.errors.somethingWentWrong')}
           </p>
         </div>
       </div>
@@ -302,7 +270,7 @@ export function GamesPage({ locale }: { locale: string }) {
       />
 
       {/* Main Content */}
-      <div className='pt-16 sm:pt-20 pb-24 md:pb-8'>
+      <div className='pt-4 sm:pt-20 pb-24 md:pb-8'>
         {/* Stats Cards Section - Reduced top spacing for mobile */}
         {stats && (
           <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4 sm:mb-8'>
@@ -312,24 +280,28 @@ export function GamesPage({ locale }: { locale: string }) {
                 number={stats.totalGames.toString()}
                 label={t('games.stats.activeGames')}
                 trend='+12%'
+                trendValue={12}
               />
               <StatsCard
                 icon={<Users className='w-6 h-6' />}
                 number={stats.totalParticipants.toLocaleString()}
                 label={t('games.stats.happyPlayers')}
                 trend='+28%'
+                trendValue={28}
               />
               <StatsCard
                 icon={<Gift className='w-6 h-6' />}
                 number={`$${(stats.totalPrizeValue / 1000).toFixed(0)}K`}
                 label={t('games.stats.prizeValue')}
                 trend='+45%'
+                trendValue={45}
               />
               <StatsCard
                 icon={<Clock className='w-6 h-6' />}
                 number={stats.activeGames.toString()}
                 label={t('games.stats.liveNow')}
                 trend='+8%'
+                trendValue={8}
               />
             </div>
           </div>
@@ -346,7 +318,7 @@ export function GamesPage({ locale }: { locale: string }) {
         </div>
 
         {/* Search Bar - Moved up */}
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6  mb-6 sm:mb-8'>
           <SearchInput searchTerm={searchTerm} onSearch={handleSearchChange} />
         </div>
 

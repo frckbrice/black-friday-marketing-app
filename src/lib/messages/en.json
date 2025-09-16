@@ -427,6 +427,10 @@
       "noGamesAvailable": "No games are available in this category at the moment. Check back soon for new exciting prizes!",
       "clearSearch": "Clear Search"
     },
+    "errors": {
+      "loadingGames": "Error Loading Games",
+      "somethingWentWrong": "Something went wrong"
+    },
     "vip": {
       "joinVipClub": "Join Our VIP Club",
       "exclusiveAccess": "Get exclusive access to premium games and special bonuses!",

@@ -100,7 +100,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
     return (
       <div
         ref={containerRef}
-        className={`relative h-32 sm:h-40 lg:h-48 overflow-hidden rounded-2xl shadow-xl group ${className}`}
+        className={`relative h-32 sm:h-40 lg:h-60 overflow-hidden rounded-2xl shadow-xl group ${className}`}
         onMouseEnter={() => setIsAutoPlaying(false)}
         onMouseLeave={() => setIsAutoPlaying(true)}
       >
@@ -139,7 +139,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                       </div>
                     )}
                     {banner.type === 'PRODUCT_HIGHLIGHT' && (
-                      <div className='bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold'>
+                      <div className='bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold animate-pulse'>
                         {t('marketplace.featured')}
                       </div>
                     )}
@@ -209,7 +209,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
               <button
                 key={index}
                 onClick={() => goToSlide(index)}
-                className={`w-2 h-2 sm:w-3 sm:h-3 rounded-full transition-all duration-200 ${
+                className={`w-3 h-3 rounded-full transition-all duration-200 ${
                   index === currentIndex
                     ? 'bg-white scale-125'
                     : 'bg-white/50 hover:bg-white/80'

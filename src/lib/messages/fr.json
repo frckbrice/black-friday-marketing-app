@@ -255,6 +255,10 @@
       "noGamesAvailable": "Aucun jeu n'est disponible dans cette catégorie pour le moment. Revenez bientôt pour de nouveaux prix passionnants !",
       "clearSearch": "Effacer la Recherche"
     },
+    "errors": {
+      "loadingGames": "Erreur de Chargement des Jeux",
+      "somethingWentWrong": "Quelque chose s'est mal passé"
+    },
     "vip": {
       "joinVipClub": "Rejoignez Notre Club VIP",
       "exclusiveAccess": "Obtenez un accès exclusif aux jeux premium et aux bonus spéciaux !",

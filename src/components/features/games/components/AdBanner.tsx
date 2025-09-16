@@ -1,10 +1,10 @@
 'use client';
 
 import { ExternalLink, X } from 'lucide-react';
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import OptimizedImage from '../../../performance/OptimizedImage';
 import ErrorBoundary from '../../../performance/ErrorBoundary';
+import OptimizedImage from '../../../performance/OptimizedImage';
 
 interface AdBannerProps {
   type: 'horizontal' | 'vertical' | 'square';
