@@ -1,9 +1,9 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, ExternalLink, Star } from 'lucide-react';
-import Link from 'next/link';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../../../globals';
 import OptimizedImage from '../../../performance/OptimizedImage';
 import { VendorBanner as Banner } from '../../shops/api/types';
 
@@ -98,18 +98,19 @@ export const VendorBanner = React.memo<VendorBannerProps>(
     }
 
     return (
-      <div
-        ref={containerRef}
-        className={`relative h-32 sm:h-40 lg:h-60 overflow-hidden rounded-2xl shadow-xl group ${className}`}
-        onMouseEnter={() => setIsAutoPlaying(false)}
-        onMouseLeave={() => setIsAutoPlaying(true)}
-      >
+      <div className={`${className}`}>
+        <div
+          ref={containerRef}
+          className="relative h-32 sm:h-40 lg:h-60 overflow-hidden rounded-2xl shadow-xl group"
+          onMouseEnter={() => setIsAutoPlaying(false)}
+          onMouseLeave={() => setIsAutoPlaying(true)}
+        >
         {/* Banner Content */}
         <div className='relative w-full h-full'>
           {banners.map((banner, index) => (
             <div
               key={banner.id}
-              className={`absolute inset-0 transition-all duration-700 ease-in-out ${
+              className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
                 index === currentIndex
                   ? 'opacity-100 scale-100'
                   : 'opacity-0 scale-105'
@@ -149,11 +150,13 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                     {banner.title}
                   </h2>
 
-                  <p className='text-gray-200 text-sm sm:text-base mb-4 line-clamp-2 max-w-md'>
+                  {/* <p className='text-gray-200 text-sm sm:text-base mb-4 line-clamp-2 max-w-md'>
                     {banner.description}
-                  </p>
+                  </p> */}
 
-                  {(banner.link || banner.linkUrl) && (
+                  {/* <div className='flex flex-col gap-2 mt-20' /> */}
+
+                  {/* {(banner.link || banner.linkUrl) && (
                     <Link
                       href={banner.link || banner.linkUrl || '#'}
                       onClick={() => handleBannerClick(banner)}
@@ -162,7 +165,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                       <span>{t('marketplace.shopNow')}</span>
                       <ExternalLink className='w-4 h-4 group-hover/btn:translate-x-0.5 transition-transform' />
                     </Link>
-                  )}
+                  )} */}
                 </div>
 
                 {/* Shop Logo (if it's a vendor promotion) */}
@@ -202,16 +205,16 @@ export const VendorBanner = React.memo<VendorBannerProps>(
           </>
         )}
 
-        {/* Dots Indicator */}
+          {/* Desktop Dots Indicator - Inside banner */}
         {banners.length > 1 && (
-          <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 flex space-x-1.5 sm:space-x-2 z-20">
+            <div className="hidden sm:flex absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 space-x-1.5 sm:space-x-2 z-20">
             {banners.map((_, index) => (
               <button
                 key={index}
                 onClick={() => goToSlide(index)}
-                className={`w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 md:w-3 md:h-3 rounded-full transition-all duration-300 ${index === currentIndex
-                  ? 'bg-white scale-110 shadow-md'
-                  : 'bg-white/40 hover:bg-white/70'
+                className={`w-1.5 h-1.5 sm:w-2 sm:h-2 md:w-2.5 md:h-2.5 rounded-full transition-all duration-300 ${index === currentIndex
+                  ? 'bg-white scale-125 shadow-md'
+                  : 'bg-white/40 hover:bg-white/70 hover:scale-110'
                   }`}
                 aria-label={`${t('marketplace.goToSlide')} ${index + 1}`}
               />
@@ -219,10 +222,33 @@ export const VendorBanner = React.memo<VendorBannerProps>(
           </div>
         )}
 
-
         {/* Auto-play Indicator */}
         {isAutoPlaying && banners.length > 1 && (
           <div className='absolute top-3 right-3 w-2 h-2 bg-green-400 rounded-full animate-pulse opacity-60' />
+        )}
+        </div>
+
+        {/* Mobile Dots Indicator - Below banner */}
+        {banners.length > 1 && (
+          <div className="flex sm:hidden justify-center space-x-2 mt-3">
+            {banners.map((_, index) => (
+              <Button
+                key={index}
+                onClick={() => goToSlide(index)}
+                className={`rounded-full transition-all duration-300 ${index === currentIndex
+                  ? '!bg-white/70 scale-110 shadow-md'
+                  : '!bg-white/40 hover:bg-white/70'
+                  }`}
+                aria-label={`${t('marketplace.goToSlide')} ${index + 1}`}
+                style={{
+                  width: '8px',
+                  height: '8px',
+                }}
+              >
+                <span className="sr-only">{`${t('marketplace.goToSlide')} ${index + 1}`}</span>
+              </Button>
+            ))}
+          </div>
         )}
       </div>
     );

@@ -1,4 +1,4 @@
-import { MOCK_SHOPS, MOCK_PRODUCTS } from '@/lib/constants/mockData';
+import { MOCK_PRODUCTS, MOCK_SHOPS } from '@/lib/constants/mockData';
 import { Product, Shop } from '../../../../types';
 
 // Use centralized mock data for consistency across the app
@@ -11,12 +11,12 @@ export const mockProducts: Product[] = MOCK_PRODUCTS;
 export const mockVendorBanners = [
   {
     id: 'banner-1',
-    title: 'Electronics Sale',
-    description: 'Up to 50% off on latest smartphones and gadgets',
+    title: 'LeMougou',
+    description: 'Up to 50% off on latest Sports and Fashion products',
     imageUrl:
-      'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?auto=format&fit=crop&w=800&q=80',
-    linkUrl: '/shops/tech-store',
-    shopId: 'tech-store',
+      '/en/images/lemougoubannerimage.jpeg',
+    linkUrl: '/shops/LeMougou.com',
+    shopId: 'LeMougou',
     isActive: true,
     priority: 1,
     startDate: Date.now(),
@@ -28,7 +28,7 @@ export const mockVendorBanners = [
   },
   {
     id: 'banner-2',
-    title: 'Fashion Week Special',
+    title: 'Fashion',
     description: 'New arrivals from top fashion brands',
     imageUrl:
       'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=80',
@@ -45,7 +45,7 @@ export const mockVendorBanners = [
   },
   {
     id: 'banner-3',
-    title: 'Home Makeover Sale',
+    title: 'Home Makeover',
     description: 'Transform your space with 40% off home essentials',
     imageUrl:
       'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80',
