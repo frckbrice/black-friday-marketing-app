@@ -1,4 +1,13 @@
+import { db } from '@/lib/firebase/config';
 import { useQuery } from '@tanstack/react-query';
+import {
+  collection,
+  limit as firestoreLimit,
+  getDocs,
+  orderBy,
+  query,
+  where,
+} from 'firebase/firestore';
 import { Product, Shop } from '../../../../types';
 import { mockProducts, mockShops, mockVendorBanners } from './data';
 import { VendorBanner } from './types';
@@ -6,8 +15,60 @@ import { VendorBanner } from './types';
 // Development environment check
 const isDev = process.env.NODE_ENV === 'development';
 
+// Enhanced caching layer for shops
+const SHOPS_CACHE_KEY = 'lottery-shops-cache';
+const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes for shops
+
+// Memory cache for immediate access
+const shopsMemoryCache = new Map<string, { data: Shop[]; timestamp: number }>();
+
+// Utility to get cached shops
+const getCachedShops = (cacheKey: string): Shop[] | null => {
+  // Check memory cache first
+  const memoryData = shopsMemoryCache.get(cacheKey);
+  if (memoryData && Date.now() - memoryData.timestamp < CACHE_DURATION) {
+    console.log('📦 Using memory cache for shops');
+    return memoryData.data;
+  }
+
+  // Check localStorage for persistence
+  try {
+    const cached = localStorage.getItem(`${SHOPS_CACHE_KEY}-${cacheKey}`);
+    if (cached) {
+      const { data, timestamp } = JSON.parse(cached);
+      if (Date.now() - timestamp < CACHE_DURATION) {
+        console.log('💾 Using localStorage cache for shops');
+        shopsMemoryCache.set(cacheKey, { data, timestamp });
+        return data;
+      }
+    }
+  } catch (error) {
+    console.warn('⚠️ Shops cache read error:', error);
+  }
+
+  return null;
+};
+
+// Utility to set cached shops
+const setCachedShops = (cacheKey: string, data: Shop[]): void => {
+  const cacheData = { data, timestamp: Date.now() };
+
+  // Update memory cache
+  shopsMemoryCache.set(cacheKey, cacheData);
+
+  // Update localStorage
+  try {
+    localStorage.setItem(
+      `${SHOPS_CACHE_KEY}-${cacheKey}`,
+      JSON.stringify(cacheData)
+    );
+  } catch (error) {
+    console.warn('⚠️ Shops cache write error:', error);
+  }
+};
+
 // Simulate API delays for realistic UX
-const simulateDelay = (ms: number = 500) =>
+const simulateDelay = (ms: number = 300) =>
   new Promise(resolve => setTimeout(resolve, ms));
 
 // Shop queries
@@ -97,25 +158,82 @@ export const useTopShops = (limit: number = 6) => {
   return useQuery({
     queryKey: ['shops', 'top', limit],
     queryFn: async (): Promise<Shop[]> => {
-      await simulateDelay();
+      const cacheKey = `top-shops-${limit}`;
 
-      if (isDev) {
-        // Sort by followers count and rating for "top" shops
+      // Try cache first for immediate response
+      const cachedData = getCachedShops(cacheKey);
+      if (cachedData) {
+        return cachedData;
+      }
+
+      try {
+        // Fetch admin-created shops from Firebase
+        let adminShops: Shop[] = [];
+
+        try {
+          const shopsQuery = query(
+            collection(db, 'shops'),
+            where('status', '==', 'active'),
+            orderBy('followersCount', 'desc'),
+            firestoreLimit(limit)
+          );
+
+          const shopsSnapshot = await getDocs(shopsQuery);
+          adminShops = shopsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as Shop[];
+
+          console.log(
+            '📥 Fetched admin shops from Firebase:',
+            adminShops.length
+          );
+        } catch (firebaseError) {
+          console.warn(
+            '⚠️ Firebase shops query failed, using cached/mock data:',
+            firebaseError
+          );
+        }
+
+        // Get mock shops for development/demo purposes
+        const topMockShops = [...mockShops]
+          .sort(
+            (a, b) => b.followersCount * b.rating - a.followersCount * a.rating
+          )
+          .slice(0, limit);
+
+        // Merge admin shops with mock shops, prioritizing admin shops
+        const allShops = [...adminShops, ...topMockShops];
+
+        // Remove duplicates and limit results
+        const uniqueShops = allShops
+          .filter(
+            (shop, index, self) =>
+              index === self.findIndex(s => s.id === shop.id)
+          )
+          .slice(0, limit);
+
+        // Cache the results for future use
+        setCachedShops(cacheKey, uniqueShops);
+
+        return uniqueShops;
+      } catch (error) {
+        console.error('❌ Top shops query error:', error);
+
+        // Try cache as fallback
+        const fallbackCache = getCachedShops(cacheKey);
+        if (fallbackCache) {
+          console.log('🔄 Using cache as fallback for top shops');
+          return fallbackCache;
+        }
+
+        // Final fallback to mock data
         return [...mockShops]
           .sort(
             (a, b) => b.followersCount * b.rating - a.followersCount * a.rating
           )
           .slice(0, limit);
       }
-
-      // Production API call
-      const response = await fetch(`/api/shops/top?limit=${limit}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch top shops');
-      }
-
-      return response.json();
     },
     staleTime: 10 * 60 * 1000, // 10 minutes for top shops
     gcTime: 15 * 60 * 1000,
@@ -245,20 +363,61 @@ export const useFeaturedProducts = (limit: number = 8) => {
     queryFn: async (): Promise<Product[]> => {
       await simulateDelay();
 
-      if (isDev) {
+      try {
+        // Fetch admin-created products from Firebase
+        let adminProducts: Product[] = [];
+
+        try {
+          const productsQuery = query(
+            collection(db, 'products'),
+            where('status', '==', 'ACTIVE'),
+            where('isFeatured', '==', true),
+            orderBy('createdAt', 'desc'),
+            firestoreLimit(limit)
+          );
+
+          const productsSnapshot = await getDocs(productsQuery);
+          adminProducts = productsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as Product[];
+
+          console.log(
+            '📥 Fetched admin products from Firebase:',
+            adminProducts.length
+          );
+        } catch (firebaseError) {
+          console.warn(
+            '⚠️ Firebase products query failed, using cached/mock data:',
+            firebaseError
+          );
+        }
+
+        // Get mock products for development/demo purposes
+        const mockFeaturedProducts = mockProducts
+          .filter(product => product.isFeatured)
+          .slice(0, limit);
+
+        // Merge admin products with mock products, prioritizing admin products
+        const allProducts = [...adminProducts, ...mockFeaturedProducts];
+
+        // Remove duplicates and limit results
+        const uniqueProducts = allProducts
+          .filter(
+            (product, index, self) =>
+              index === self.findIndex(p => p.id === product.id)
+          )
+          .slice(0, limit);
+
+        return uniqueProducts;
+      } catch (error) {
+        console.error('❌ Featured products query error:', error);
+
+        // Fallback to mock data
         return mockProducts
           .filter(product => product.isFeatured)
           .slice(0, limit);
       }
-
-      // Production API call
-      const response = await fetch(`/api/products/featured?limit=${limit}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch featured products');
-      }
-
-      return response.json();
     },
     staleTime: 10 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
@@ -271,8 +430,63 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
     queryFn: async (): Promise<Product[]> => {
       await simulateDelay();
 
-      if (isDev) {
+      try {
+        // Fetch admin-created products from Firebase
+        let adminProducts: Product[] = [];
+
+        try {
+          const productsQuery = query(
+            collection(db, 'products'),
+            where('status', '==', 'ACTIVE'),
+            orderBy('createdAt', 'desc'),
+            firestoreLimit(limit * 2) // Get more to allow for filtering
+          );
+
+          const productsSnapshot = await getDocs(productsQuery);
+          adminProducts = productsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as Product[];
+
+          console.log(
+            '📥 Fetched admin products for personalization:',
+            adminProducts.length
+          );
+        } catch (firebaseError) {
+          console.warn(
+            '⚠️ Firebase products query failed, using cached/mock data:',
+            firebaseError
+          );
+        }
+
         // Mock personalized algorithm - mix of new, popular, and liked categories
+        const newProducts = mockProducts.filter(p => p.isNew);
+        const popularProducts = mockProducts
+          .sort((a, b) => b.playedCount - a.playedCount)
+          .slice(0, 4);
+
+        const mockCombined = [...newProducts, ...popularProducts];
+        const mockUnique = mockCombined.filter(
+          (product, index, self) =>
+            index === self.findIndex(p => p.id === product.id)
+        );
+
+        // Merge admin products with mock products
+        const allProducts = [...adminProducts, ...mockUnique];
+
+        // Remove duplicates and limit results
+        const uniqueProducts = allProducts
+          .filter(
+            (product, index, self) =>
+              index === self.findIndex(p => p.id === product.id)
+          )
+          .slice(0, limit);
+
+        return uniqueProducts;
+      } catch (error) {
+        console.error('❌ Personalized products query error:', error);
+
+        // Fallback to mock data
         const newProducts = mockProducts.filter(p => p.isNew);
         const popularProducts = mockProducts
           .sort((a, b) => b.playedCount - a.playedCount)
@@ -286,17 +500,6 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
 
         return unique.slice(0, limit);
       }
-
-      // Production API call with user preferences
-      const response = await fetch(
-        `/api/products/personalized/${userId}?limit=${limit}`
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch personalized products');
-      }
-
-      return response.json();
     },
     staleTime: 15 * 60 * 1000, // 15 minutes for personalized content
     gcTime: 20 * 60 * 1000,

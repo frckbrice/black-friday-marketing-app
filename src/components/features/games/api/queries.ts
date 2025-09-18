@@ -1,5 +1,14 @@
 import { GameCategory, LotteryGame } from '@/types';
 import { useQuery } from '@tanstack/react-query';
+import { db } from '@/lib/firebase/config';
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  limit as firestoreLimit,
+} from 'firebase/firestore';
 import {
   CATEGORIES_CACHE_TIME,
   GAMES_CACHE_TIME,
@@ -8,44 +17,165 @@ import {
   getMockFeaturedGames,
   getMockGames,
   QUERY_KEYS,
+  mergeAdminGamesWithMock,
 } from './data';
 import { GamesQueryParams, GamesResponse, GameStats } from './types';
 
-// Games Query Hook
+// Enhanced caching layer for games
+const GAMES_CACHE_KEY = 'lottery-games-cache';
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+// Memory cache for immediate access
+const gamesMemoryCache = new Map<
+  string,
+  { data: LotteryGame[]; timestamp: number }
+>();
+
+// Utility to get cached data
+const getCachedGames = (cacheKey: string): LotteryGame[] | null => {
+  // Check memory cache first
+  const memoryData = gamesMemoryCache.get(cacheKey);
+  if (memoryData && Date.now() - memoryData.timestamp < CACHE_DURATION) {
+    console.log('📦 Using memory cache for games');
+    return memoryData.data;
+  }
+
+  // Check localStorage for persistence across sessions
+  try {
+    const cached = localStorage.getItem(`${GAMES_CACHE_KEY}-${cacheKey}`);
+    if (cached) {
+      const { data, timestamp } = JSON.parse(cached);
+      if (Date.now() - timestamp < CACHE_DURATION) {
+        console.log('💾 Using localStorage cache for games');
+        // Update memory cache
+        gamesMemoryCache.set(cacheKey, { data, timestamp });
+        return data;
+      }
+    }
+  } catch (error) {
+    console.warn('⚠️ Cache read error:', error);
+  }
+
+  return null;
+};
+
+// Utility to set cached data
+const setCachedGames = (cacheKey: string, data: LotteryGame[]): void => {
+  const cacheData = { data, timestamp: Date.now() };
+
+  // Update memory cache
+  gamesMemoryCache.set(cacheKey, cacheData);
+
+  // Update localStorage
+  try {
+    localStorage.setItem(
+      `${GAMES_CACHE_KEY}-${cacheKey}`,
+      JSON.stringify(cacheData)
+    );
+  } catch (error) {
+    console.warn('⚠️ Cache write error:', error);
+  }
+};
+
+// Games Query Hook with Enhanced Caching
 export const useGames = (params: GamesQueryParams = {}) => {
   return useQuery({
     queryKey: QUERY_KEYS.gamesWithParams(params),
     queryFn: async (): Promise<GamesResponse> => {
-      // In development, use mock data
-      if (process.env.NODE_ENV === 'development') {
-        const games = getMockGames(params);
-        const allGames = getMockGames(); // Get total count
+      const cacheKey = JSON.stringify(params);
+
+      // Try cache first for immediate response
+      const cachedData = getCachedGames(cacheKey);
+      if (cachedData) {
+        return {
+          data: cachedData,
+          total: cachedData.length,
+          page: params.page || 1,
+          limit: params.limit || 12,
+          hasMore: cachedData.length === (params.limit || 12),
+        };
+      }
+
+      try {
+        // Fetch real admin-created games from Firebase
+        let adminGames: LotteryGame[] = [];
+
+        try {
+          let gamesQuery = query(
+            collection(db, 'games'),
+            where('status', 'in', ['ACTIVE', 'PENDING']),
+            orderBy('createdAt', 'desc')
+          );
+
+          if (params.limit) {
+            gamesQuery = query(gamesQuery, firestoreLimit(params.limit));
+          }
+
+          const gamesSnapshot = await getDocs(gamesQuery);
+          adminGames = gamesSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as LotteryGame[];
+
+          console.log(
+            '📥 Fetched admin games from Firebase:',
+            adminGames.length
+          );
+        } catch (firebaseError) {
+          console.warn(
+            '⚠️ Firebase query failed, using cached/mock data:',
+            firebaseError
+          );
+        }
+
+        // Get mock games for development/demo purposes
+        const mockGames = getMockGames(params);
+
+        // Merge admin games with mock games, giving priority to admin games
+        const allGames = mergeAdminGamesWithMock(adminGames, mockGames, params);
+
+        // Cache the results for future use
+        setCachedGames(cacheKey, allGames);
 
         return {
-          data: games,
+          data: allGames,
           total: allGames.length,
+          page: params.page || 1,
+          limit: params.limit || 12,
+          hasMore: allGames.length === (params.limit || 12),
+        };
+      } catch (error) {
+        console.error('❌ Games query error:', error);
+
+        // Try cache as fallback
+        const fallbackCache = getCachedGames(cacheKey);
+        if (fallbackCache) {
+          console.log('🔄 Using cache as fallback for games');
+          return {
+            data: fallbackCache,
+            total: fallbackCache.length,
+            page: params.page || 1,
+            limit: params.limit || 12,
+            hasMore: fallbackCache.length === (params.limit || 12),
+          };
+        }
+
+        // Final fallback to mock data
+        const games = getMockGames(params);
+        return {
+          data: games,
+          total: games.length,
           page: params.page || 1,
           limit: params.limit || 12,
           hasMore: games.length === (params.limit || 12),
         };
       }
-
-      // Production: Real Firebase query
-      // TODO: Implement real Firebase queries when ready
-      const mockGames = getMockGames(params);
-      return {
-        data: mockGames,
-        total: mockGames.length,
-        page: params.page || 1,
-        limit: params.limit || 12,
-        hasMore: false,
-      };
     },
     staleTime: GAMES_CACHE_TIME,
-    gcTime: GAMES_CACHE_TIME * 2,
+    gcTime: GAMES_CACHE_TIME * 3, // Extended garbage collection time
     refetchOnWindowFocus: false,
-    retry: 3,
-    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+    retry: 2,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 10000),
   });
 };
 

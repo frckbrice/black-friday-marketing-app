@@ -19,14 +19,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { AdvancedDataTable } from '@/components/ui/advanced-data-table';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  createTextColumn,
+  createStatusColumn,
+  createColorColumn,
+  createDateColumn,
+  createActionsColumn,
+  createSwitchColumn,
+} from '@/components/ui/table-columns';
 import { Textarea } from '@/components/ui/textarea';
 import {
   CreateCategoryData,
@@ -52,7 +53,7 @@ import {
   MoreVertical,
   Plus,
   Search,
-  Trash2
+  Trash2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -67,27 +68,36 @@ export function AdminCategoriesPage() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  
+
   // New state for improved UX
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
-  const [sortBy, setSortBy] = useState<'name' | 'sortOrder' | 'createdAt'>('sortOrder');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'active' | 'inactive'
+  >('all');
+  const [sortBy, setSortBy] = useState<'name' | 'sortOrder' | 'createdAt'>(
+    'sortOrder'
+  );
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
-  const [loadingCategoryId, setLoadingCategoryId] = useState<string | null>(null);
+  const [loadingCategoryId, setLoadingCategoryId] = useState<string | null>(
+    null
+  );
 
   // TanStack Query hooks
-  const { data: categories = [], isLoading: loadingCategories, error: categoriesError } =
-    useCategories();
-  
+  const {
+    data: categories = [],
+    isLoading: loadingCategories,
+    error: categoriesError,
+  } = useCategories();
+
   // Debug: Log loading state and error (remove in production)
   if (process.env.NODE_ENV === 'development') {
     console.log('Categories loading state:', {
       loadingCategories,
       categoriesCount: categories.length,
       categoriesError,
-      categories: categories
+      categories: categories,
     });
   }
   const createCategoryMutation = useCreateCategory();
@@ -98,23 +108,30 @@ export function AdminCategoriesPage() {
   const filteredCategories = useMemo(() => {
     let filtered = categories.filter(category => {
       // Handle empty search term - should match all categories
-      const categoryName = category.nameEn || category.nameFr || category.name || '';
-      const categoryDescription = category.descriptionEn || category.descriptionFr || category.description || '';
-      
-      const matchesSearch = !searchTerm.trim() || 
-                           categoryName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           categoryDescription.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || 
-                           (statusFilter === 'active' && category.isActive) ||
-                           (statusFilter === 'inactive' && !category.isActive);
-      
+      const categoryName =
+        category.nameEn || category.nameFr || category.name || '';
+      const categoryDescription =
+        category.descriptionEn ||
+        category.descriptionFr ||
+        category.description ||
+        '';
+
+      const matchesSearch =
+        !searchTerm.trim() ||
+        categoryName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        categoryDescription.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'active' && category.isActive) ||
+        (statusFilter === 'inactive' && !category.isActive);
+
       return matchesSearch && matchesStatus;
     });
 
     // Sort categories
     filtered.sort((a, b) => {
       let aValue, bValue;
-      
+
       switch (sortBy) {
         case 'name':
           aValue = (a.nameEn || a.nameFr || a.name || '').toLowerCase();
@@ -247,21 +264,28 @@ export function AdminCategoriesPage() {
 
   const handleToggleActive = async (category: any) => {
     setLoadingCategoryId(category.id);
-    updateCategoryMutation.mutate({
-      id: category.id,
-      data: { isActive: !category.isActive },
-    }, {
-      onSettled: () => {
-        setLoadingCategoryId(null);
+    updateCategoryMutation.mutate(
+      {
+        id: category.id,
+        data: { isActive: !category.isActive },
+      },
+      {
+        onSettled: () => {
+          setLoadingCategoryId(null);
+        },
       }
-    });
+    );
   };
 
   const openEditModal = (category: any) => {
     setSelectedCategory(category);
     setFormData({
       name: category.nameEn || category.nameFr || category.name || '',
-      description: category.descriptionEn || category.descriptionFr || category.description || '',
+      description:
+        category.descriptionEn ||
+        category.descriptionFr ||
+        category.description ||
+        '',
       color: category.color || '#FF5722',
       icon: category.icon || 'grid',
       isActive: category.isActive,
@@ -537,17 +561,21 @@ export function AdminCategoriesPage() {
                 <Input
                   placeholder='Search categories...'
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={e => setSearchTerm(e.target.value)}
                   className='pl-10'
                 />
               </div>
-              
+
               {/* Status Filter */}
               <div className='flex items-center gap-2'>
                 <Filter className='w-4 h-4 text-gray-400' />
                 <select
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+                  onChange={e =>
+                    setStatusFilter(
+                      e.target.value as 'all' | 'active' | 'inactive'
+                    )
+                  }
                   className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white'
                 >
                   <option value='all'>All Status</option>
@@ -556,7 +584,7 @@ export function AdminCategoriesPage() {
                 </select>
               </div>
             </div>
-            
+
             <div className='flex items-center gap-2'>
               <Button
                 variant='outline'
@@ -584,33 +612,42 @@ export function AdminCategoriesPage() {
         ) : categoriesError ? (
           <Card className='p-8 text-center'>
             <div className='text-red-500 mb-4'>
-              <svg className='w-16 h-16 mx-auto' fill='currentColor' viewBox='0 0 20 20'>
-                <path fillRule='evenodd' d='M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z' clipRule='evenodd' />
+              <svg
+                className='w-16 h-16 mx-auto'
+                fill='currentColor'
+                viewBox='0 0 20 20'
+              >
+                <path
+                  fillRule='evenodd'
+                  d='M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z'
+                  clipRule='evenodd'
+                />
               </svg>
             </div>
             <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
               Error Loading Categories
             </h3>
             <p className='text-gray-600 dark:text-gray-400 mb-4'>
-              {categoriesError.message || 'Failed to load categories. Please try again.'}
+              {categoriesError.message ||
+                'Failed to load categories. Please try again.'}
             </p>
-            <Button onClick={() => window.location.reload()}>
-              Retry
-            </Button>
+            <Button onClick={() => window.location.reload()}>Retry</Button>
           </Card>
         ) : !loadingCategories && filteredCategories.length === 0 ? (
           <Card className='p-8 text-center'>
             <Grid3X3 className='w-16 h-16 text-gray-400 mx-auto mb-4' />
             <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
-              {searchTerm || statusFilter !== 'all' ? 'No categories match your filters' : 'No categories found'}
+              {searchTerm || statusFilter !== 'all'
+                ? 'No categories match your filters'
+                : 'No categories found'}
             </h3>
             <p className='text-gray-600 dark:text-gray-400 mb-4'>
-              {searchTerm || statusFilter !== 'all' 
-                ? 'Try adjusting your search or filter criteria.' 
+              {searchTerm || statusFilter !== 'all'
+                ? 'Try adjusting your search or filter criteria.'
                 : 'Create your first category to organize games.'}
             </p>
-            
-            {(!searchTerm && statusFilter === 'all') && (
+
+            {!searchTerm && statusFilter === 'all' && (
               <Button onClick={() => setShowCreateModal(true)}>
                 <Plus className='w-4 h-4 mr-2' />
                 Create Category
@@ -618,176 +655,153 @@ export function AdminCategoriesPage() {
             )}
           </Card>
         ) : (
-          <Card>
-            <div className='overflow-x-auto'>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead 
-                      className='cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800'
-                      onClick={() => handleSort('name')}
-                    >
-                      <div className='flex items-center gap-2'>
-                        Name
-                        <ArrowUpDown className='w-4 h-4' />
+          <AdvancedDataTable
+            columns={[
+              {
+                accessorKey: 'name',
+                header: ({ column }) => (
+                  <Button
+                    variant='ghost'
+                    onClick={() =>
+                      column.toggleSorting(column.getIsSorted() === 'asc')
+                    }
+                    className='h-auto p-0 font-semibold'
+                  >
+                    {t('admin.categories.name')}
+                    <ArrowUpDown className='ml-2 h-4 w-4' />
+                  </Button>
+                ),
+                cell: ({ row }) => {
+                  const category = row.original;
+                  return (
+                    <div className='flex items-center gap-3'>
+                      <div
+                        className='w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-medium'
+                        style={{ backgroundColor: category.color || '#FF5722' }}
+                      >
+                        {category.icon || '📁'}
                       </div>
-                    </TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead 
-                      className='cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800'
-                      onClick={() => handleSort('sortOrder')}
-                    >
-                      <div className='flex items-center gap-2'>
-                        Order
-                        <ArrowUpDown className='w-4 h-4' />
-                      </div>
-                    </TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Color</TableHead>
-                    <TableHead className='text-right'>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedCategories.map(category => (
-                    <TableRow key={category.id}>
-                      <TableCell className='font-medium'>
-                        <div className='flex items-center gap-3'>
-                          <div 
-                            className='w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-medium'
-                            style={{ backgroundColor: category.color || '#FF5722' }}
-                          >
-                            {category.icon || '📁'}
-                          </div>
-                          <div>
-                            <div className='font-semibold text-gray-900 dark:text-white'>
-                              {category.nameEn || category.nameFr || category.name || 'Unnamed Category'}
-                            </div>
-                            <div className='text-sm text-gray-500 dark:text-gray-400'>
-                              ID: {category.id}
-                            </div>
-                          </div>
+                      <div>
+                        <div className='font-semibold text-gray-900 dark:text-white'>
+                          {category.nameEn ||
+                            category.nameFr ||
+                            category.name ||
+                            'Unnamed Category'}
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className='max-w-xs truncate text-gray-600 dark:text-gray-400'>
-                          {category.descriptionEn || category.descriptionFr || category.description || 'No description'}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className='text-gray-600 dark:text-gray-400'>
+                        <div className='text-sm text-gray-500 dark:text-gray-400'>
+                          {t('admin.categories.sortOrder')}:{' '}
                           {category.sortOrder || 0}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {category.isActive ? (
-                          <Badge className='bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'>
-                            Active
-                          </Badge>
-                        ) : (
-                          <Badge className='bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'>
-                            Inactive
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className='flex items-center gap-2'>
-                          <div
-                            className='w-6 h-6 rounded border border-gray-300 dark:border-gray-600'
-                            style={{ backgroundColor: category.color || '#FF5722' }}
-                          />
-                          <span className='text-sm text-gray-500 dark:text-gray-400'>
-                            {category.color || '#FF5722'}
-                          </span>
                         </div>
-                      </TableCell>
-                      <TableCell className='text-right'>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant='ghost' size='sm'>
-                              <MoreVertical className='w-4 h-4' />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align='end'>
-                            <DropdownMenuItem onClick={() => openEditModal(category)}>
-                              <Edit2 className='w-4 h-4 mr-2' />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => handleToggleActive(category)}
-                              disabled={loadingCategoryId === category.id}
-                            >
-                              {loadingCategoryId === category.id ? (
-                                <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-gray-500 mr-2'></div>
-                              ) : category.isActive ? (
-                                <EyeOff className='w-4 h-4 mr-2' />
-                              ) : (
-                                <Eye className='w-4 h-4 mr-2' />
-                              )}
-                              {category.isActive ? 'Deactivate' : 'Activate'}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => handleDelete(category.id)}
-                              className='text-red-600 dark:text-red-400'
-                            >
-                              <Trash2 className='w-4 h-4 mr-2' />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className='flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-700'>
-                <div className='text-sm text-gray-700 dark:text-gray-300'>
-                  Showing {startIndex + 1} to {Math.min(endIndex, filteredCategories.length)} of {filteredCategories.length} categories
-                </div>
-                <div className='flex items-center gap-2'>
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className='w-4 h-4' />
-                    Previous
+                      </div>
+                    </div>
+                  );
+                },
+              },
+              {
+                accessorKey: 'description',
+                header: t('admin.categories.description'),
+                cell: ({ row }) => {
+                  const category = row.original;
+                  return (
+                    <div className='max-w-xs truncate text-gray-600 dark:text-gray-400'>
+                      {category.descriptionEn ||
+                        category.descriptionFr ||
+                        category.description ||
+                        t('admin.noDescription')}
+                    </div>
+                  );
+                },
+              },
+              createSwitchColumn(
+                'isActive',
+                t('admin.status'),
+                handleToggleActive,
+                {
+                  trueLabel: t('admin.active'),
+                  falseLabel: t('admin.inactive'),
+                  disabled: category =>
+                    loadingCategoryId === category.id ||
+                    updateCategoryMutation.isPending,
+                }
+              ),
+              createColorColumn('color', t('admin.categories.color')),
+              createDateColumn('createdAt', t('admin.createdAt')),
+              createActionsColumn(
+                [
+                  {
+                    label: t('admin.edit'),
+                    icon: Edit2,
+                    onClick: openEditModal,
+                  },
+                  {
+                    label: t('admin.toggleStatus'),
+                    icon: Eye,
+                    onClick: handleToggleActive,
+                    disabled: category =>
+                      loadingCategoryId === category.id ||
+                      updateCategoryMutation.isPending,
+                  },
+                  {
+                    label: t('admin.delete'),
+                    icon: Trash2,
+                    onClick: category => handleDelete(category.id),
+                    variant: 'destructive' as const,
+                    confirmation: {
+                      title: t('admin.categories.deleteCategory'),
+                      description: t(
+                        'admin.categories.deleteCategoryConfirmation'
+                      ),
+                      confirmText: t('admin.delete'),
+                    },
+                  },
+                ],
+                {
+                  loading: category => loadingCategoryId === category.id,
+                }
+              ),
+            ]}
+            data={filteredCategories}
+            searchKey='name'
+            searchPlaceholder={t('admin.categories.searchPlaceholder')}
+            loading={loadingCategories}
+            pageSize={itemsPerPage}
+            emptyState={{
+              icon: <Grid3X3 className='w-16 h-16 text-gray-400' />,
+              title:
+                searchTerm || statusFilter !== 'all'
+                  ? t('admin.categories.noMatchingCategories')
+                  : t('admin.categories.noCategoriesFound'),
+              description:
+                searchTerm || statusFilter !== 'all'
+                  ? t('admin.categories.adjustFilters')
+                  : t('admin.categories.createFirstCategory'),
+              action: !searchTerm && statusFilter === 'all' && (
+                <Button onClick={() => setShowCreateModal(true)}>
+                  <Plus className='w-4 h-4 mr-2' />
+                  {t('admin.categories.createCategory')}
+                </Button>
+              ),
+            }}
+            additionalFilters={
+              <div className='flex items-center gap-2'>
+                <select
+                  value={statusFilter}
+                  onChange={e => setStatusFilter(e.target.value as any)}
+                  className='h-10 px-3 border border-input bg-background rounded-md text-sm'
+                >
+                  <option value='all'>{t('admin.allStatuses')}</option>
+                  <option value='active'>{t('admin.active')}</option>
+                  <option value='inactive'>{t('admin.inactive')}</option>
+                </select>
+
+                {(searchTerm || statusFilter !== 'all') && (
+                  <Button variant='outline' size='sm' onClick={resetFilters}>
+                    {t('admin.clearFilters')}
                   </Button>
-                  
-                  <div className='flex items-center gap-1'>
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      const page = i + 1;
-                      return (
-                        <Button
-                          key={page}
-                          variant={currentPage === page ? 'default' : 'outline'}
-                          size='sm'
-                          onClick={() => handlePageChange(page)}
-                          className='w-8 h-8 p-0'
-                        >
-                          {page}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                  
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                  >
-                    Next
-                    <ChevronRight className='w-4 h-4' />
-                  </Button>
-                </div>
+                )}
               </div>
-            )}
-          </Card>
+            }
+          />
         )}
 
         {/* Edit Modal */}

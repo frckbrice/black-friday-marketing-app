@@ -8,6 +8,11 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
+import {
+  storageService,
+  STORAGE_DIRECTORIES,
+  VALIDATION_RULES,
+} from '@/lib/firebase/storage-service';
 import { User, Address, UserNotificationPreferences } from '@/types';
 import { toast } from 'sonner';
 
@@ -368,29 +373,23 @@ export const useUpdateAvatar = () => {
       avatarFile: File;
     }): Promise<string> => {
       try {
-        // Note: This would typically upload to Firebase Storage
-        // For now, we'll simulate the upload and return a mock URL
-
-        // Simulate upload delay
-        await new Promise(resolve => setTimeout(resolve, 2000));
-
-        // In real implementation:
-        // import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-        // import { storage } from '@/lib/firebase/config';
-        // const avatarRef = ref(storage, `avatars/${userId}`);
-        // const snapshot = await uploadBytes(avatarRef, avatarFile);
-        // const avatarUrl = await getDownloadURL(snapshot.ref);
-
-        const mockAvatarUrl = `https://api.dicebear.com/7.x/initials/svg?seed=${userId}&backgroundColor=f97316`;
+        // Upload to Firebase Storage
+        const uploadResult = await storageService.upload(
+          avatarFile,
+          STORAGE_DIRECTORIES.AVATARS,
+          userId,
+          VALIDATION_RULES.AVATAR
+        );
 
         // Update user document with new avatar URL
         const userRef = doc(db, 'users', userId);
         await updateDoc(userRef, {
-          avatar: mockAvatarUrl,
+          avatar: uploadResult.url,
+          avatarPath: uploadResult.path, // Store path for future deletion
           updatedAt: Date.now(),
         });
 
-        return mockAvatarUrl;
+        return uploadResult.url;
       } catch (error) {
         console.error('Error updating avatar:', error);
         throw new Error('Failed to update avatar');

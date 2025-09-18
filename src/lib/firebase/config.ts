@@ -318,11 +318,14 @@ if (typeof window !== 'undefined') {
   if (firebaseConfig.apiKey !== 'demo-api-key') {
     console.log('✅ Firebase configured with real credentials');
 
-    // Monitor Firestore connection state
-    const { onSnapshotsInSync } = await import('firebase/firestore');
-    onSnapshotsInSync(db, () => {
-      console.log('🔄 All listeners are in-sync');
-    });
+    // Monitor Firestore connection state - removed top-level await
+    import('firebase/firestore')
+      .then(({ onSnapshotsInSync }) => {
+        onSnapshotsInSync(db, () => {
+          console.log('🔄 All listeners are in-sync');
+        });
+      })
+      .catch(console.error);
   } else {
     console.warn(
       '⚠️ Firebase is using demo credentials. Please set up env vars for production.'

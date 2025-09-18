@@ -94,7 +94,9 @@ export const queryKeys = {
 // Generic Queries
 
 // Categories
-export const useCategories = (options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>) => {
+export const useCategories = (
+  options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>
+) => {
   return useQuery({
     queryKey: queryKeys.categories,
     queryFn: async () => {
@@ -162,7 +164,9 @@ export const useCategories = (options?: Omit<UseQueryOptions<any[], ApiError>, '
 };
 
 // Shops - Using shops API directly
-export const useShops = (options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>) => {
+export const useShops = (
+  options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>
+) => {
   return useQuery({
     queryKey: queryKeys.shops,
     queryFn: async () => {
@@ -691,13 +695,47 @@ export const useDeleteCategory = (
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => firestoreService.deleteCategory(id),
+    mutationFn: async (id: string) => {
+      console.log('🗑️ Deleting category:', id);
+      const result = await firestoreService.deleteCategory(id);
+      console.log('✅ Category deleted successfully');
+      return result;
+    },
+    onMutate: async (deletedCategoryId: string) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: queryKeys.categories });
+
+      // Snapshot the previous value
+      const previousCategories = queryClient.getQueryData(queryKeys.categories);
+
+      // Optimistically update by removing the category
+      queryClient.setQueryData(
+        queryKeys.categories,
+        (old: any[] | undefined) => {
+          if (!old) return old;
+          return old.filter(category => category.id !== deletedCategoryId);
+        }
+      );
+
+      // Return a context object with the snapshotted value
+      return { previousCategories };
+    },
+    onError: (error, _deletedCategoryId, context: any) => {
+      // Revert the optimistic update on error
+      if (context?.previousCategories) {
+        queryClient.setQueryData(
+          queryKeys.categories,
+          context.previousCategories
+        );
+      }
+      toast.error(error.message || 'Failed to delete category');
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
       toast.success('Category deleted successfully');
     },
-    onError: error => {
-      toast.error(error.message || 'Failed to delete category');
+    onSettled: () => {
+      // Always refetch after error or success to ensure server state consistency
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
     },
     ...options,
   });
@@ -717,7 +755,10 @@ export const useCreateGameAdmin = (
         updatedAt: Date.now(),
       }),
     onSuccess: () => {
+      // Invalidate games queries from both admin and public APIs
       queryClient.invalidateQueries({ queryKey: queryKeys.games });
+      queryClient.invalidateQueries({ queryKey: ['games'] });
+      queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
       toast.success('Game created successfully');
     },
@@ -740,7 +781,10 @@ export const useUpdateGame = (
         updatedAt: Date.now(),
       }),
     onSuccess: (_, variables) => {
+      // Invalidate games queries from both admin and public APIs
       queryClient.invalidateQueries({ queryKey: queryKeys.games });
+      queryClient.invalidateQueries({ queryKey: ['games'] });
+      queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.game(variables.id) });
       toast.success('Game updated successfully');
     },
@@ -759,7 +803,10 @@ export const useDeleteGame = (
   return useMutation({
     mutationFn: (id: string) => firestoreService.deleteGame(id),
     onSuccess: () => {
+      // Invalidate games queries from both admin and public APIs
       queryClient.invalidateQueries({ queryKey: queryKeys.games });
+      queryClient.invalidateQueries({ queryKey: ['games'] });
+      queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
       toast.success('Game deleted successfully');
     },
@@ -1064,41 +1111,59 @@ export const useCreateShop = (
   return useMutation({
     mutationFn: async (data: any) => {
       try {
-        // Try to create shop via API first
-        const response = await fetch('/api/shops', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        });
+        // Use Firebase directly for shop creation
+        const shopData = {
+          ...data,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          status: 'active',
+        };
 
-        if (response.ok) {
-          return response.json();
-        }
-
-        // Development fallback - create mock shop
-        if (process.env.NODE_ENV === 'development') {
-          console.warn('Using mock shop creation for development');
-          const shopId = `shop_${Date.now()}`;
-          return { id: shopId, ...data };
-        }
-
-        throw new Error('Failed to create shop');
+        const shopId = await firestoreService.createShop(shopData);
+        console.log('✅ Shop created in Firebase:', shopId);
+        return { id: shopId, ...shopData };
       } catch (error) {
-        console.error('Shop creation error:', error);
+        console.error('❌ Shop creation error:', error);
         throw error;
       }
     },
     onSuccess: data => {
+      // Clear cache immediately for fresh data
+      try {
+        // Dynamic import to avoid require issues
+        import('../components/features/games/api/data')
+          .then(({ invalidateShopsCache }) => {
+            invalidateShopsCache();
+          })
+          .catch(() => {
+            // Silently handle import errors
+          });
+      } catch (error) {
+        console.warn('⚠️ Could not clear shops cache:', error);
+      }
+
+      // Optimistic update for immediate UI feedback
+      queryClient.setQueryData(
+        ['shops', 'top', 6],
+        (oldData: any[] | undefined) => {
+          if (oldData) {
+            return [data, ...oldData].slice(0, 6);
+          }
+          return [data];
+        }
+      );
+
       // Invalidate and refetch shops queries
       queryClient.invalidateQueries({ queryKey: queryKeys.shops });
-      queryClient.invalidateQueries({ queryKey: queryKeys.topShops(6) });
+      queryClient.invalidateQueries({ queryKey: ['shops', 'top'] });
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
 
       // Optimistically update the shops list
       queryClient.setQueryData(
         queryKeys.shops,
         (oldData: any[] | undefined) => {
           if (oldData) {
-            return [...oldData, data];
+            return [data, ...oldData];
           }
           return [data];
         }
@@ -1108,6 +1173,136 @@ export const useCreateShop = (
     },
     onError: error => {
       toast.error(error.message || 'Failed to create shop');
+    },
+    ...options,
+  });
+};
+
+export const useUpdateShop = (
+  options?: UseMutationOptions<any, ApiError, { id: string; data: any }>
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      try {
+        console.log('🔄 Updating shop:', id);
+        await firestoreService.updateShop(id, data);
+        console.log('✅ Shop updated successfully');
+        return { id, ...data };
+      } catch (error) {
+        console.error('❌ Shop update error:', error);
+        throw error;
+      }
+    },
+    onMutate: async ({ id, data }: { id: string; data: any }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: queryKeys.shops });
+      await queryClient.cancelQueries({ queryKey: ['shops', 'top'] });
+
+      // Snapshot the previous values
+      const previousShops = queryClient.getQueryData(queryKeys.shops);
+      const previousTopShops = queryClient.getQueryData(['shops', 'top', 6]);
+
+      // Optimistically update
+      queryClient.setQueryData(queryKeys.shops, (old: any[] | undefined) => {
+        if (!old) return old;
+        return old.map(shop => (shop.id === id ? { ...shop, ...data } : shop));
+      });
+
+      queryClient.setQueryData(
+        ['shops', 'top', 6],
+        (old: any[] | undefined) => {
+          if (!old) return old;
+          return old.map(shop =>
+            shop.id === id ? { ...shop, ...data } : shop
+          );
+        }
+      );
+
+      return { previousShops, previousTopShops };
+    },
+    onError: (error, _variables, context: any) => {
+      // Revert optimistic updates on error
+      if (context?.previousShops) {
+        queryClient.setQueryData(queryKeys.shops, context.previousShops);
+      }
+      if (context?.previousTopShops) {
+        queryClient.setQueryData(['shops', 'top', 6], context.previousTopShops);
+      }
+      toast.error(error.message || 'Failed to update shop');
+    },
+    onSuccess: () => {
+      toast.success('Shop updated successfully');
+    },
+    onSettled: () => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({ queryKey: queryKeys.shops });
+      queryClient.invalidateQueries({ queryKey: ['shops', 'top'] });
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
+    },
+    ...options,
+  });
+};
+
+export const useDeleteShop = (
+  options?: UseMutationOptions<any, ApiError, string>
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        console.log('🗑️ Deleting shop:', id);
+        await firestoreService.deleteShop(id);
+        console.log('✅ Shop deleted successfully');
+        return id;
+      } catch (error) {
+        console.error('❌ Shop deletion error:', error);
+        throw error;
+      }
+    },
+    onMutate: async (deletedShopId: string) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: queryKeys.shops });
+      await queryClient.cancelQueries({ queryKey: ['shops', 'top'] });
+
+      // Snapshot the previous values
+      const previousShops = queryClient.getQueryData(queryKeys.shops);
+      const previousTopShops = queryClient.getQueryData(['shops', 'top', 6]);
+
+      // Optimistically remove the shop
+      queryClient.setQueryData(queryKeys.shops, (old: any[] | undefined) => {
+        if (!old) return old;
+        return old.filter(shop => shop.id !== deletedShopId);
+      });
+
+      queryClient.setQueryData(
+        ['shops', 'top', 6],
+        (old: any[] | undefined) => {
+          if (!old) return old;
+          return old.filter(shop => shop.id !== deletedShopId);
+        }
+      );
+
+      return { previousShops, previousTopShops };
+    },
+    onError: (error, _deletedShopId, context: any) => {
+      // Revert optimistic updates on error
+      if (context?.previousShops) {
+        queryClient.setQueryData(queryKeys.shops, context.previousShops);
+      }
+      if (context?.previousTopShops) {
+        queryClient.setQueryData(['shops', 'top', 6], context.previousTopShops);
+      }
+      toast.error(error.message || 'Failed to delete shop');
+    },
+    onSuccess: () => {
+      toast.success('Shop deleted successfully');
+    },
+    onSettled: () => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({ queryKey: queryKeys.shops });
+      queryClient.invalidateQueries({ queryKey: ['shops', 'top'] });
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
     },
     ...options,
   });
@@ -1127,6 +1322,165 @@ export const useUpdateWinner = (
     },
     onError: error => {
       toast.error(error.message || 'Failed to update winner');
+    },
+    ...options,
+  });
+};
+
+// Product Mutations
+export const useCreateProduct = (
+  options?: UseMutationOptions<any, ApiError, any>
+) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: any) => {
+      try {
+        const productData = {
+          ...data,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          status: 'ACTIVE',
+        };
+
+        const productId = await firestoreService.createProduct(productData);
+        console.log('✅ Product created in Firebase:', productId);
+        return { id: productId, ...productData };
+      } catch (error) {
+        console.error('❌ Product creation error:', error);
+        throw error;
+      }
+    },
+    onSuccess: data => {
+      // Invalidate and refetch products queries
+      queryClient.invalidateQueries({ queryKey: queryKeys.products });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['products', 'featured'] });
+      queryClient.invalidateQueries({ queryKey: ['products', 'personalized'] });
+
+      // Optimistically update the products list
+      queryClient.setQueryData(
+        queryKeys.products,
+        (oldData: any[] | undefined) => {
+          if (oldData) {
+            return [data, ...oldData];
+          }
+          return [data];
+        }
+      );
+
+      toast.success('Product created successfully');
+    },
+    onError: error => {
+      toast.error(error.message || 'Failed to create product');
+    },
+    ...options,
+  });
+};
+
+export const useUpdateProduct = (
+  options?: UseMutationOptions<any, ApiError, { id: string; data: any }>
+) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      try {
+        console.log('🔄 Updating product:', id);
+        await firestoreService.updateProduct(id, data);
+        console.log('✅ Product updated successfully');
+        return { id, ...data };
+      } catch (error) {
+        console.error('❌ Product update error:', error);
+        throw error;
+      }
+    },
+    onMutate: async ({ id, data }: { id: string; data: any }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: queryKeys.products });
+
+      // Snapshot the previous value
+      const previousProducts = queryClient.getQueryData(queryKeys.products);
+
+      // Optimistically update
+      queryClient.setQueryData(queryKeys.products, (old: any[] | undefined) => {
+        if (!old) return old;
+        return old.map(product =>
+          product.id === id ? { ...product, ...data } : product
+        );
+      });
+
+      return { previousProducts };
+    },
+    onError: (error, _variables, context: any) => {
+      // Revert optimistic updates on error
+      if (context?.previousProducts) {
+        queryClient.setQueryData(queryKeys.products, context.previousProducts);
+      }
+      toast.error(error.message || 'Failed to update product');
+    },
+    onSuccess: () => {
+      toast.success('Product updated successfully');
+    },
+    onSettled: () => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({ queryKey: queryKeys.products });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['products', 'featured'] });
+      queryClient.invalidateQueries({ queryKey: ['products', 'personalized'] });
+    },
+    ...options,
+  });
+};
+
+export const useDeleteProduct = (
+  options?: UseMutationOptions<any, ApiError, string>
+) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        console.log('🗑️ Deleting product:', id);
+        await firestoreService.deleteProduct(id);
+        console.log('✅ Product deleted successfully');
+        return id;
+      } catch (error) {
+        console.error('❌ Product deletion error:', error);
+        throw error;
+      }
+    },
+    onMutate: async (deletedProductId: string) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: queryKeys.products });
+
+      // Snapshot the previous value
+      const previousProducts = queryClient.getQueryData(queryKeys.products);
+
+      // Optimistically remove the product
+      queryClient.setQueryData(queryKeys.products, (old: any[] | undefined) => {
+        if (!old) return old;
+        return old.filter(product => product.id !== deletedProductId);
+      });
+
+      return { previousProducts };
+    },
+    onError: (error, _deletedProductId, context: any) => {
+      // Revert optimistic updates on error
+      if (context?.previousProducts) {
+        queryClient.setQueryData(queryKeys.products, context.previousProducts);
+      }
+      toast.error(error.message || 'Failed to delete product');
+    },
+    onSuccess: () => {
+      toast.success('Product deleted successfully');
+    },
+    onSettled: () => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({ queryKey: queryKeys.products });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['products', 'featured'] });
+      queryClient.invalidateQueries({ queryKey: ['products', 'personalized'] });
     },
     ...options,
   });
@@ -1565,6 +1919,10 @@ export const useUserTickets = (
     queryKey: queryKeys.userTickets(userId),
     queryFn: () => firestoreService.getTickets(userId),
     enabled: !!userId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    retry: 3,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
     ...options,
   });
 };
@@ -1588,12 +1946,18 @@ export const useUserGames = (
       return games.filter(Boolean);
     },
     enabled: !!userId && tickets.length > 0,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
+    retry: 3,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
     ...options,
   });
 };
 
 // Products hook
-export const useProducts = (options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>) => {
+export const useProducts = (
+  options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>
+) => {
   return useQuery({
     queryKey: queryKeys.products,
     queryFn: async () => {

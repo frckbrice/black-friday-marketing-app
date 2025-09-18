@@ -963,7 +963,23 @@
       "clearDescriptions": "Write clear and engaging game descriptions",
       "multiplePrizes": "Add multiple prizes to increase excitement",
       "gameDuration": "Choose appropriate game duration (3-7 days works best)"
-    }
+    },
+    "becomeAVendor": "Apply to Become a Vendor",
+    "bannerDescription": "Join our platform and start creating exciting lottery games for thousands of players worldwide!",
+    "benefit1": {
+      "title": "Easy Setup",
+      "description": "Get started in minutes with our intuitive platform"
+    },
+    "benefit2": {
+      "title": "Global Reach",
+      "description": "Access thousands of players worldwide"
+    },
+    "benefit3": {
+      "title": "Secure Payments",
+      "description": "Safe and reliable payment processing"
+    },
+    "activeUsers": "Active Users",
+    "getStarted": "Get Started"
   },
   "qr": {
     "scanner": "QR Scanner",
@@ -1335,7 +1351,11 @@
     "writeReview": "Write Review",
     "verifiedPurchase": "Verified Purchase",
     "report": "Report",
-    "relatedProducts": "Related Products"
+    "relatedProducts": "Related Products",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out",
+    "noImageAvailable": "No image available",
+    "lotteryNotEnabled": "Lottery is not enabled for this product"
   },
   "payment": {
     "title": {

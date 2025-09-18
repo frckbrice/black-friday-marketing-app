@@ -1356,6 +1356,22 @@
       "multiplePrizes": "Ajoutez plusieurs prix pour augmenter l'excitation",
       "gameDuration": "Choisissez une durée de jeu appropriée (3-7 jours fonctionne le mieux)"
     },
+    "becomeAVendor": "Candidater comme Vendeur",
+    "bannerDescription": "Rejoignez notre plateforme et commencez à créer des jeux de loterie passionnants pour des milliers de joueurs dans le monde entier !",
+    "benefit1": {
+      "title": "Configuration Facile",
+      "description": "Commencez en quelques minutes avec notre plateforme intuitive"
+    },
+    "benefit2": {
+      "title": "Portée Mondiale",
+      "description": "Accédez à des milliers de joueurs dans le monde entier"
+    },
+    "benefit3": {
+      "title": "Paiements Sécurisés",
+      "description": "Traitement des paiements sûr et fiable"
+    },
+    "activeUsers": "Utilisateurs Actifs",
+    "getStarted": "Commencer",
     "applicationPending": "EN ATTENTE",
     "applicationUnderReview": "Votre candidature est en cours d'examen",
     "accessVendorDashboard": "Accéder au Tableau de Bord Vendeur",
@@ -1492,7 +1508,11 @@
     "writeReview": "Écrire un Avis",
     "verifiedPurchase": "Achat Vérifié",
     "report": "Signaler",
-    "relatedProducts": "Produits Similaires"
+    "relatedProducts": "Produits Similaires",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "noImageAvailable": "Aucune image disponible",
+    "lotteryNotEnabled": "La loterie n'est pas activée pour ce produit"
   },
   "payment": {
     "title": {

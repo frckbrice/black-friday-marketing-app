@@ -477,7 +477,7 @@ export const firestoreService = {
       );
       console.log('Categories query snapshot:', querySnapshot);
       console.log('Categories docs count:', querySnapshot.docs.length);
-      
+
       const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
       console.log('Mapped categories:', categories);
 
@@ -493,12 +493,12 @@ export const firestoreService = {
       }));
 
       // console.log('Final categories with games count:', categoriesWithGamesCount);
-      
+
       // If no categories exist, create some default ones
       if (categoriesWithGamesCount.length === 0) {
-       if(process.env.NODE_ENV === 'development') {
-        console.log('No categories found, creating default categories...');
-       }
+        if (process.env.NODE_ENV === 'development') {
+          console.log('No categories found, creating default categories...');
+        }
         const defaultCategories = [
           {
             name: 'Electronics',
@@ -573,11 +573,14 @@ export const firestoreService = {
             // Remove gamesCount and add required timestamps
             const { gamesCount, ...categoryData } = category;
             await this.createCategory(categoryData);
-            if(process.env.NODE_ENV === 'development') {
+            if (process.env.NODE_ENV === 'development') {
               console.log(`Created default category: ${category.name}`);
             }
           } catch (createError) {
-            console.error(`Failed to create category ${category.name}:`, createError);
+            console.error(
+              `Failed to create category ${category.name}:`,
+              createError
+            );
           }
         }
 
@@ -589,17 +592,17 @@ export const firestoreService = {
           updatedAt: Date.now(),
         }));
       }
-      
+
       return categoriesWithGamesCount;
     } catch (error) {
-      if(process.env.NODE_ENV === 'development') {
+      if (process.env.NODE_ENV === 'development') {
         console.error('Error fetching categories:', error);
       }
       if (error instanceof Error) {
-        if(process.env.NODE_ENV === 'development') {
+        if (process.env.NODE_ENV === 'development') {
           console.error('Error details:', {
-          message: error.message,
-          stack: error.stack
+            message: error.message,
+            stack: error.stack,
           });
         }
       }
@@ -608,8 +611,13 @@ export const firestoreService = {
     }
   },
 
-  async createCategory(category: Omit<GameCategory, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
-    return createDocumentWithTimestamps('categories', category as Omit<GameCategory, 'id'>);
+  async createCategory(
+    category: Omit<GameCategory, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<string> {
+    return createDocumentWithTimestamps(
+      'categories',
+      category as Omit<GameCategory, 'id'>
+    );
   },
 
   async updateCategory(
@@ -961,6 +969,10 @@ export const firestoreService = {
     await updateDocumentWithTimestamp('shops', shopId, data);
   },
 
+  async deleteShop(shopId: string): Promise<void> {
+    await deleteDoc(doc(db, 'shops', shopId));
+  },
+
   async getProducts(params?: {
     limit?: number;
     shopId?: string;
@@ -1303,11 +1315,11 @@ export const realtimeService = {
         where('isActive', '==', true)
       );
       const querySnapshot = await getDocs(q);
-      
+
       if (querySnapshot.empty) {
         return null;
       }
-      
+
       const doc = querySnapshot.docs[0];
       return {
         id: doc.id,
@@ -1371,4 +1383,3 @@ function getUserFriendlyAuthError(errorCode: string): string | null {
 
   return errorMessages[errorCode] || null;
 }
-
