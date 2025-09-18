@@ -14,7 +14,7 @@ interface TopShopsProps {
   className?: string;
 }
 
-export const TopShops = React.memo<TopShopsProps>(function TopShops({
+const TopShops = React.memo<TopShopsProps>(function TopShops({
   shops = [],
   loading = false,
   className = '',
@@ -312,3 +312,5 @@ export const TopShops = React.memo<TopShopsProps>(function TopShops({
     </div>
   );
 });
+
+export default TopShops;
