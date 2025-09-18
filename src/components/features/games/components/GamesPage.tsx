@@ -30,28 +30,22 @@ import { VendorBanner } from './VendorBanner';
 // Lazy load heavy components to reduce initial bundle size and memory usage
 import dynamic from 'next/dynamic';
 
-const FeaturedProducts = dynamic(
-  () =>
-    import('./FeaturedProducts').then(mod => ({
-      default: mod.FeaturedProducts,
-    })),
-  {
-    loading: () => (
-      <div className='animate-pulse space-y-4'>
-        <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
-          {[...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
-            ></div>
-          ))}
-        </div>
+const FeaturedProducts = dynamic(() => import('./FeaturedProducts'), {
+  loading: () => (
+    <div className='animate-pulse space-y-4'>
+      <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+        {[...Array(4)].map((_, i) => (
+          <div
+            key={i}
+            className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+          ></div>
+        ))}
       </div>
-    ),
-    ssr: false,
-  }
-);
+    </div>
+  ),
+  ssr: false,
+});
 
 const TopShops = dynamic(() => import('./TopShops'), {
   loading: () => (
@@ -71,10 +65,7 @@ const TopShops = dynamic(() => import('./TopShops'), {
 });
 
 const PersonalizedRecommendations = dynamic(
-  () =>
-    import('./PersonalizedRecommendations').then(mod => ({
-      default: mod.PersonalizedRecommendations,
-    })),
+  () => import('./PersonalizedRecommendations'),
   {
     loading: () => (
       <div className='animate-pulse space-y-4'>

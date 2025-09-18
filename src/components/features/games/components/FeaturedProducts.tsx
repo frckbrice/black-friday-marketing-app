@@ -23,7 +23,7 @@ export interface FeaturedProductsProps {
   className?: string;
 }
 
-export const FeaturedProducts = React.memo<FeaturedProductsProps>(
+const FeaturedProducts = React.memo<FeaturedProductsProps>(
   function FeaturedProducts({
     products = [],
     locale,
@@ -152,3 +152,5 @@ export const FeaturedProducts = React.memo<FeaturedProductsProps>(
     );
   }
 );
+
+export default FeaturedProducts;

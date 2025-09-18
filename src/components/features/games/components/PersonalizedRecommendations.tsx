@@ -20,7 +20,7 @@ interface PersonalizedRecommendationsProps {
   className?: string;
 }
 
-export const PersonalizedRecommendations =
+const PersonalizedRecommendations =
   React.memo<PersonalizedRecommendationsProps>(
     function PersonalizedRecommendations({
       products = [],
@@ -123,3 +123,5 @@ export const PersonalizedRecommendations =
       );
     }
   );
+
+export default PersonalizedRecommendations;
