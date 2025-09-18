@@ -3,22 +3,16 @@
 import { Button } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
-import { Clock, ExternalLink, Users, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Clock, ExternalLink, Users, X } from 'lucide-react';
 import Image from 'next/image';
-import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 
 interface GameDetailModalProps {
   game: LotteryGame | null;
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface ZoomState {
-  isZoomed: boolean;
-  scale: number;
-  position: { x: number; y: number };
 }
 
 export function GameDetailModal({
@@ -27,11 +21,6 @@ export function GameDetailModal({
   onClose,
 }: GameDetailModalProps) {
   const { t } = useTranslation();
-  const [zoomState, setZoomState] = useState<ZoomState>({
-    isZoomed: false,
-    scale: 1,
-    position: { x: 0, y: 0 },
-  });
 
   // Memoize expensive calculations
   const gameStats = useMemo(() => {
@@ -58,51 +47,6 @@ export function GameDetailModal({
       isNew: Date.now() - game.createdAt < 24 * 60 * 60 * 1000,
     };
   }, [game]);
-
-  // Optimized zoom handlers
-  const handleZoomIn = useCallback(() => {
-    setZoomState(prev => ({
-      ...prev,
-      isZoomed: true,
-      scale: Math.min(prev.scale * 1.5, 3),
-    }));
-  }, []);
-
-  const handleZoomOut = useCallback(() => {
-    setZoomState(prev => ({
-      ...prev,
-      isZoomed: false,
-      scale: 1,
-      position: { x: 0, y: 0 },
-    }));
-  }, []);
-
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!zoomState.isZoomed) return;
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-
-      setZoomState(prev => ({
-        ...prev,
-        position: { x, y },
-      }));
-    },
-    [zoomState.isZoomed]
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    if (zoomState.isZoomed) {
-      setZoomState(prev => ({
-        ...prev,
-        isZoomed: false,
-        scale: 1,
-        position: { x: 0, y: 0 },
-      }));
-    }
-  }, [zoomState.isZoomed]);
 
   // Early return if no game
   if (!game || !isOpen) return null;
@@ -163,43 +107,14 @@ export function GameDetailModal({
           {/* Left Side - Image Section */}
           <div className='lg:w-1/2 p-6 bg-gray-50 dark:bg-gray-800'>
             <div className='relative'>
-              {/* Zoom Controls */}
-              <div className='absolute top-4 right-4 z-10 flex space-x-2'>
-                <button
-                  onClick={handleZoomIn}
-                  className='p-2 bg-white dark:bg-gray-700 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
-                  title='Zoom In'
-                >
-                  <ZoomIn className='w-4 h-4 text-gray-600 dark:text-gray-300' />
-                </button>
-                <button
-                  onClick={handleZoomOut}
-                  className='p-2 bg-white dark:bg-gray-700 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
-                  title='Zoom Out'
-                >
-                  <ZoomOut className='w-4 h-4 text-gray-600 dark:text-gray-300' />
-                </button>
-              </div>
-
               {/* Image Container */}
-              <div
-                className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden cursor-zoom-in'
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
-              >
+              <div className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden'>
                 {mainImage ? (
                   <EnhancedImageZoom
                     src={mainImage}
                     alt={game.title}
                     fill
-                    className={`object-contain transition-transform duration-200 ${
-                      zoomState.isZoomed ? 'cursor-move' : 'cursor-zoom-in'
-                    }`}
-                    style={{
-                      transform: zoomState.isZoomed
-                        ? `scale(${zoomState.scale}) translate(${zoomState.position.x - 50}%, ${zoomState.position.y - 50}%)`
-                        : 'scale(1) translate(0, 0)',
-                    }}
+                    className='object-contain'
                     sizes='(max-width: 768px) 100vw, 50vw'
                     priority
                   />

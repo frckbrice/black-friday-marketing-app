@@ -1,4 +1,4 @@
-import { APP_URL } from '@/lib/constants';
+// APP_URL removed - now handled in ticket creation service
 import { db } from '@/lib/firebase/config';
 import {
   addDoc,
@@ -356,153 +356,41 @@ async function processSuccessfulPayment(
   paymentData: PaymentData,
   callbackData: CallbackData
 ): Promise<void> {
-  // Generate unique ticket number
-  const ticketNumber = generateTicketNumber(paymentData.gameId);
+  // Use the safe ticket creation service to prevent duplicates
+  const { createTicketSafely } = await import(
+    '@/lib/services/ticketCreationService'
+  );
 
-  // Get user and game data
-  const [userDoc, gameDoc] = await Promise.all([
-    getDoc(doc(db, 'users', paymentData.userId)),
-    getDoc(doc(db, 'games', paymentData.gameId)),
-  ]);
-
-  if (!userDoc.exists()) {
-    throw new Error(`User not found: ${paymentData.userId}`);
-  }
-
-  if (!gameDoc.exists()) {
-    throw new Error(`Game not found: ${paymentData.gameId}`);
-  }
-
-  const userData = userDoc.data();
-  const gameData = gameDoc.data();
-
-  // Create ticket record
-  const ticketData = {
-    id: `ticket-${Date.now()}`,
-    ticketNumber,
+  const result = await createTicketSafely({
+    paymentId,
     gameId: paymentData.gameId,
+    productId: (paymentData as any).productId,
     userId: paymentData.userId,
-    paymentId,
     nokashTransactionId: callbackData.nokashId,
-    price: callbackData.amount,
+    amount: callbackData.amount,
     currency: paymentData.currency,
-    status: 'ACTIVE',
-    isWinner: false,
-    purchaseDate: serverTimestamp(),
     phoneNumber: callbackData.phone,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
+  });
 
-  await addDoc(collection(db, 'tickets'), ticketData);
-
-  // Send notifications asynchronously (don't block callback response)
-  Promise.all([
-    sendTicketEmail(userData, gameData, ticketData),
-    sendTicketSMS(callbackData.phone, ticketNumber, gameData.title),
-  ]).catch(error => {
-    console.error('Notification sending failed:', {
+  if (result.success) {
+    console.log('Ticket creation result (webhook):', {
       paymentId,
-      ticketNumber,
-      error: error instanceof Error ? error.message : 'Unknown error',
+      ticketId: result.ticketId,
+      message: result.message,
+      wasExisting: result.existing,
+      nokashId: callbackData.nokashId,
     });
-  });
-
-  console.log('Ticket generated successfully:', {
-    paymentId,
-    ticketNumber,
-    nokashId: callbackData.nokashId,
-  });
+  } else {
+    console.error('Failed to create ticket in webhook:', {
+      paymentId,
+      error: result.message,
+      nokashId: callbackData.nokashId,
+    });
+    throw new Error(`Ticket creation failed: ${result.message}`);
+  }
 }
 
-/**
- * Generate unique ticket number
- */
-function generateTicketNumber(gameId: string): string {
-  const timestamp = Date.now().toString().slice(-6);
-  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
-  const gamePrefix = gameId.substring(0, 3).toUpperCase();
-
-  return `${gamePrefix}-${timestamp}-${random}`;
-}
-
-/**
- * Send ticket via email
- */
-async function sendTicketEmail(userData: any, gameData: any, ticketData: any) {
-  if (!userData.email) {
-    console.warn('User has no email address for ticket delivery');
-    return;
-  }
-
-  const emailData = {
-    type: 'ticket',
-    to: userData.email,
-    subject: `Your Lottery Ticket - ${ticketData.ticketNumber}`,
-    data: {
-      userName: `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
-      ticketNumber: ticketData.ticketNumber,
-      gameTitle: gameData.title,
-      price: ticketData.price,
-      currency: ticketData.currency,
-      purchaseDate: new Date().toLocaleDateString(),
-      drawDate: gameData.drawDate
-        ? new Date(gameData.drawDate.seconds * 1000).toLocaleDateString()
-        : 'TBD',
-      qrCode: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ticketData.ticketNumber)}`,
-    },
-  };
-
-  const response = await fetch(`${APP_URL}/api/email`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(emailData),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Email API error: ${response.status}`);
-  }
-
-  console.log('Ticket email sent successfully:', {
-    ticketNumber: ticketData.ticketNumber,
-    email: userData.email,
-  });
-}
-
-/**
- * Send ticket via SMS
- */
-async function sendTicketSMS(
-  phoneNumber: string,
-  ticketNumber: string,
-  gameTitle: string
-) {
-  if (!phoneNumber) {
-    console.warn('No phone number for SMS notification');
-    return;
-  }
-
-  const smsData = {
-    phoneNumber,
-    message: `Your lottery ticket for "${gameTitle}" has been confirmed. Ticket: ${ticketNumber}. Good luck!`,
-    ticketId: ticketNumber,
-  };
-
-  const response = await fetch(`${APP_URL}/api/notifications/send-sms`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(smsData),
-  });
-
-  if (!response.ok) {
-    throw new Error(`SMS API error: ${response.status}`);
-  }
-
-  console.log('Ticket SMS sent successfully:', {
-    ticketNumber,
-    phone: phoneNumber.substring(0, 6) + '***',
-  });
-}
+// Ticket creation functions moved to @/lib/services/ticketCreationService.ts for reusability
 
 /**
  * Map NOKASH status to internal status

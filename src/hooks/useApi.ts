@@ -1931,11 +1931,11 @@ export const useUserGames = (
   userId: string,
   options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>
 ) => {
-  const { data: tickets = [] } = useUserTickets(userId);
-
   return useQuery({
     queryKey: ['user', 'games', userId],
     queryFn: async () => {
+      // Get tickets first to find game IDs
+      const tickets = await firestoreService.getTickets(userId);
       if (!tickets.length) return [];
 
       // Get unique games from tickets
@@ -1945,7 +1945,7 @@ export const useUserGames = (
       );
       return games.filter(Boolean);
     },
-    enabled: !!userId && tickets.length > 0,
+    enabled: !!userId,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
     retry: 3,

@@ -67,7 +67,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback, memo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -102,10 +102,12 @@ export const EnhancedProfilePage = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('tickets');
   const [globalFilter, setGlobalFilter] = useState('');
+  const [debouncedFilter, setDebouncedFilter] = useState('');
   const [selectedTicket, setSelectedTicket] = useState<EnhancedTicket | null>(
     null
   );
   const [showTicketDetails, setShowTicketDetails] = useState(false);
+  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Data fetching with error handling
   const {
@@ -131,6 +133,23 @@ export const EnhancedProfilePage = () => {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Debounced search to prevent excessive filtering
+  useEffect(() => {
+    if (debounceTimeoutRef.current) {
+      clearTimeout(debounceTimeoutRef.current);
+    }
+
+    debounceTimeoutRef.current = setTimeout(() => {
+      setDebouncedFilter(globalFilter);
+    }, 300);
+
+    return () => {
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+    };
+  }, [globalFilter]);
 
   // Debug logging (can be removed in production)
   // console.log('Profile Debug:', {
@@ -230,7 +249,7 @@ export const EnhancedProfilePage = () => {
         statusColor: getStatusColor(ticket.status),
       };
     });
-  }, [userTickets, userGames, ticketsLoading, ticketsError, user?.id]);
+  }, [userTickets, userGames, ticketsLoading, ticketsError]);
 
   // Statistics calculations
   const statistics = useMemo(() => {
@@ -373,7 +392,7 @@ export const EnhancedProfilePage = () => {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     state: {
-      globalFilter,
+      globalFilter: debouncedFilter,
     },
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: 'includesString',
@@ -500,53 +519,59 @@ export const EnhancedProfilePage = () => {
   }
 
   // Event handlers
-  const handleViewTicket = (ticket: EnhancedTicket) => {
+  const handleViewTicket = useCallback((ticket: EnhancedTicket) => {
     setSelectedTicket(ticket);
     setShowTicketDetails(true);
-  };
+  }, []);
 
-  const handleDownloadTicket = async (ticket: EnhancedTicket) => {
-    try {
-      // Generate PDF ticket
-      const response = await fetch(`/api/tickets/${ticket.id}/download`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
+  const handleDownloadTicket = useCallback(
+    async (ticket: EnhancedTicket) => {
+      try {
+        // Generate PDF ticket
+        const response = await fetch(`/api/tickets/${ticket.id}/download`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
 
-      if (!response.ok) throw new Error('Download failed');
+        if (!response.ok) throw new Error('Download failed');
 
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ticket-${ticket.ticketNumber}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ticket-${ticket.ticketNumber}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
 
-      toast.success(t('profile.downloadSuccess'));
-    } catch (error) {
-      toast.error(t('profile.downloadError'));
-    }
-  };
+        toast.success(t('profile.downloadSuccess'));
+      } catch (error) {
+        toast.error(t('profile.downloadError'));
+      }
+    },
+    [t]
+  );
 
-  const handleDeleteTicket = async (ticket: EnhancedTicket) => {
-    if (!confirm(t('profile.confirmDelete'))) return;
+  const handleDeleteTicket = useCallback(
+    async (ticket: EnhancedTicket) => {
+      if (!confirm(t('profile.confirmDelete'))) return;
 
-    try {
-      const response = await fetch(`/api/tickets/${ticket.id}`, {
-        method: 'DELETE',
-      });
+      try {
+        const response = await fetch(`/api/tickets/${ticket.id}`, {
+          method: 'DELETE',
+        });
 
-      if (!response.ok) throw new Error('Delete failed');
+        if (!response.ok) throw new Error('Delete failed');
 
-      refetchTickets();
-      toast.success(t('profile.deleteSuccess'));
-    } catch (error) {
-      toast.error(t('profile.deleteError'));
-    }
-  };
+        refetchTickets();
+        toast.success(t('profile.deleteSuccess'));
+      } catch (error) {
+        toast.error(t('profile.deleteError'));
+      }
+    },
+    [t, refetchTickets]
+  );
 
   const handleBecomeVendor = () => {
     router.push('/vendor-application');

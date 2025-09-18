@@ -184,14 +184,56 @@ export const useCategories = () => {
   return useQuery({
     queryKey: QUERY_KEYS.categories,
     queryFn: async (): Promise<GameCategory[]> => {
-      // In development, use mock data
-      if (process.env.NODE_ENV === 'development') {
+      try {
+        // Fetch real admin-created categories from Firebase
+        let adminCategories: GameCategory[] = [];
+
+        try {
+          const categoriesQuery = query(
+            collection(db, 'categories'),
+            where('status', '==', 'ACTIVE'),
+            orderBy('name', 'asc')
+          );
+
+          const categoriesSnapshot = await getDocs(categoriesQuery);
+          adminCategories = categoriesSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as GameCategory[];
+
+          console.log(
+            '📥 Fetched admin categories from Firebase:',
+            adminCategories.length
+          );
+        } catch (firebaseError) {
+          console.warn(
+            '⚠️ Firebase categories query failed, using mock data:',
+            firebaseError
+          );
+        }
+
+        // Get mock categories for development/demo purposes
+        const mockCategories = getMockCategories();
+
+        // Merge admin categories with mock categories, giving priority to admin categories
+        const allCategories = [...adminCategories, ...mockCategories];
+
+        // Remove duplicates based on name (case-insensitive)
+        const uniqueCategories = allCategories.filter(
+          (category, index, self) =>
+            index ===
+            self.findIndex(
+              c => c.name.toLowerCase() === category.name.toLowerCase()
+            )
+        );
+
+        return uniqueCategories;
+      } catch (error) {
+        console.error('❌ Categories query error:', error);
+
+        // Fallback to mock data
         return getMockCategories();
       }
-
-      // Production: Real Firebase query
-      // TODO: Implement real Firebase queries when ready
-      return getMockCategories();
     },
     staleTime: CATEGORIES_CACHE_TIME,
     gcTime: CATEGORIES_CACHE_TIME * 2,
@@ -231,21 +273,66 @@ export const useGameStats = () => {
   return useQuery({
     queryKey: QUERY_KEYS.gameStats,
     queryFn: async (): Promise<GameStats> => {
-      const games = getMockGames();
-      const activeGames = games.filter(g => g.status === 'ACTIVE');
+      try {
+        // Fetch real game stats from Firebase
+        let realGames: LotteryGame[] = [];
 
-      return {
-        totalGames: games.length,
-        activeGames: activeGames.length,
-        totalParticipants: games.reduce(
-          (sum, game) => sum + game.currentParticipants,
-          0
-        ),
-        totalPrizeValue: games.reduce(
-          (sum, game) => sum + game.totalPrizePool,
-          0
-        ),
-      };
+        try {
+          const gamesQuery = query(
+            collection(db, 'games'),
+            where('status', 'in', ['ACTIVE', 'PENDING'])
+          );
+
+          const gamesSnapshot = await getDocs(gamesQuery);
+          realGames = gamesSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as LotteryGame[];
+
+          console.log('📊 Fetched games for stats:', realGames.length);
+        } catch (firebaseError) {
+          console.warn(
+            '⚠️ Firebase stats query failed, using mock data:',
+            firebaseError
+          );
+        }
+
+        // If no real games found, use mock data for demo
+        const games = realGames.length > 0 ? realGames : getMockGames();
+        const activeGames = games.filter(g => g.status === 'ACTIVE');
+
+        return {
+          totalGames: games.length,
+          activeGames: activeGames.length,
+          totalParticipants: games.reduce(
+            (sum, game) => sum + (game.currentParticipants || 0),
+            0
+          ),
+          totalPrizeValue: games.reduce(
+            (sum, game) => sum + (game.totalPrizePool || 0),
+            0
+          ),
+        };
+      } catch (error) {
+        console.error('❌ Game stats query error:', error);
+
+        // Fallback to mock data
+        const games = getMockGames();
+        const activeGames = games.filter(g => g.status === 'ACTIVE');
+
+        return {
+          totalGames: games.length,
+          activeGames: activeGames.length,
+          totalParticipants: games.reduce(
+            (sum, game) => sum + game.currentParticipants,
+            0
+          ),
+          totalPrizeValue: games.reduce(
+            (sum, game) => sum + game.totalPrizePool,
+            0
+          ),
+        };
+      }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes

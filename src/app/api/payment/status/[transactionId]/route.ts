@@ -170,6 +170,41 @@ export async function GET(
         if (internalStatus === 'SUCCESS' || data.status === 'SUCCESS') {
           updateData.completedAt = serverTimestamp();
           updateData.finalAmount = parseFloat(data.amount);
+
+          // Ensure ticket is created for successful payments (backup to webhook for localhost)
+          try {
+            const { createTicketSafely } = await import(
+              '@/lib/services/ticketCreationService'
+            );
+
+            const ticketResult = await createTicketSafely({
+              paymentId: transactionId,
+              gameId: paymentData.gameId,
+              productId: paymentData.productId,
+              userId: paymentData.userId,
+              nokashTransactionId: data.id,
+              amount: parseFloat(data.amount),
+              currency: paymentData.currency,
+              phoneNumber: data.phone,
+            });
+
+            console.log('Ticket creation result (status check):', {
+              paymentId: transactionId,
+              ticketId: ticketResult.ticketId,
+              message: ticketResult.message,
+              wasExisting: ticketResult.existing,
+              nokashId: data.id,
+            });
+          } catch (ticketError) {
+            console.error('Error ensuring ticket creation in status check:', {
+              paymentId: transactionId,
+              error:
+                ticketError instanceof Error
+                  ? ticketError.message
+                  : 'Unknown error',
+            });
+            // Don't fail the status check if ticket creation fails
+          }
         } else if (
           internalStatus === 'FAILED' ||
           internalStatus === 'CANCELLED' ||
