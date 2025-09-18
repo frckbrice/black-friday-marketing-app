@@ -887,6 +887,7 @@
       "played": "Played",
       "playNow": "Play Now",
       "buyNow": "Buy Now",
+      "manageShops": "Manage Shops",
       "addToCart": "Add to Cart",
       "outOfStock": "Out of Stock",
       "lowStock": "Only {{count}} left",
