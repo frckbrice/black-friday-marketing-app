@@ -926,3 +926,6 @@ export function AdminCategoriesPage() {
     </div>
   );
 }
+
+// Default export for dynamic imports
+export default AdminCategoriesPage;
