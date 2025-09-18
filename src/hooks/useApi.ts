@@ -724,14 +724,16 @@ export const useDeleteCategory = (
           context.previousCategories
         );
       }
+      // Invalidate queries on error to refetch data
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
       toast.error(error.message || 'Failed to delete category');
     },
     onSuccess: () => {
       toast.success('Category deleted successfully');
     },
     onSettled: () => {
-      // Always refetch after error or success to ensure server state consistency
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
+      // Only invalidate on error to refetch, on success the optimistic update should be sufficient
+      // This prevents the deleted category from coming back
     },
     ...options,
   });
@@ -1275,16 +1277,18 @@ export const useDeleteShop = (
       if (context?.previousTopShops) {
         queryClient.setQueryData(['shops', 'top', 6], context.previousTopShops);
       }
+      // Invalidate queries on error to refetch data
+      queryClient.invalidateQueries({ queryKey: queryKeys.shops });
+      queryClient.invalidateQueries({ queryKey: ['shops', 'top'] });
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
       toast.error(error.message || 'Failed to delete shop');
     },
     onSuccess: () => {
       toast.success('Shop deleted successfully');
     },
     onSettled: () => {
-      // Always refetch after error or success
-      queryClient.invalidateQueries({ queryKey: queryKeys.shops });
-      queryClient.invalidateQueries({ queryKey: ['shops', 'top'] });
-      queryClient.invalidateQueries({ queryKey: ['shops'] });
+      // Only invalidate on error to refetch, on success the optimistic update should be sufficient
+      // This prevents the deleted shop from coming back
     },
     ...options,
   });

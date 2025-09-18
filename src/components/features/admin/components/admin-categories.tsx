@@ -256,16 +256,14 @@ export function AdminCategoriesPage() {
     );
   };
 
-  const handleDelete = async (categoryId: string) => {
-    if (
-      !confirm(
-        'Are you sure you want to delete this category? This action cannot be undone.'
-      )
-    ) {
-      return;
+  const handleDeleteCategory = async (categoryId: string) => {
+    try {
+      await deleteCategoryMutation.mutateAsync(categoryId);
+      // Toast is handled by the mutation's onSuccess callback
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      // Toast is handled by the mutation's onError callback
     }
-
-    deleteCategoryMutation.mutate(categoryId);
   };
 
   const handleToggleActive = async (category: any) => {
@@ -751,7 +749,8 @@ export function AdminCategoriesPage() {
                   {
                     label: t('admin.delete'),
                     icon: Trash2,
-                    onClick: (category: Category) => handleDelete(category.id),
+                    onClick: (category: Category) =>
+                      handleDeleteCategory(category.id),
                     variant: 'destructive' as const,
                     confirmation: {
                       title: t('admin.categories.deleteCategory'),
