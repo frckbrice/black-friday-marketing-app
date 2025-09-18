@@ -1128,42 +1128,28 @@ export const useCreateShop = (
       }
     },
     onSuccess: data => {
-      // Clear cache immediately for fresh data
-      try {
-        // Dynamic import to avoid require issues
-        import('../components/features/games/api/data')
-          .then(({ invalidateShopsCache }) => {
-            invalidateShopsCache();
-          })
-          .catch(() => {
-            // Silently handle import errors
-          });
-      } catch (error) {
-        console.warn('⚠️ Could not clear shops cache:', error);
-      }
+      // Invalidate all shops-related queries
+      queryClient.invalidateQueries({ queryKey: queryKeys.shops });
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
+      queryClient.invalidateQueries({ queryKey: ['shops', 'top'] });
 
       // Optimistic update for immediate UI feedback
-      queryClient.setQueryData(
-        ['shops', 'top', 6],
-        (oldData: any[] | undefined) => {
-          if (oldData) {
-            return [data, ...oldData].slice(0, 6);
-          }
-          return [data];
-        }
-      );
-
-      // Invalidate and refetch shops queries
-      queryClient.invalidateQueries({ queryKey: queryKeys.shops });
-      queryClient.invalidateQueries({ queryKey: ['shops', 'top'] });
-      queryClient.invalidateQueries({ queryKey: ['shops'] });
-
-      // Optimistically update the shops list
       queryClient.setQueryData(
         queryKeys.shops,
         (oldData: any[] | undefined) => {
           if (oldData) {
             return [data, ...oldData];
+          }
+          return [data];
+        }
+      );
+
+      // Also update top shops cache
+      queryClient.setQueryData(
+        ['shops', 'top', 6],
+        (oldData: any[] | undefined) => {
+          if (oldData) {
+            return [data, ...oldData].slice(0, 6);
           }
           return [data];
         }
