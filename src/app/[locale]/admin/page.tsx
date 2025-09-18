@@ -5,10 +5,7 @@ import { Suspense } from 'react';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 
 const AdminDashboard = dynamic(
-  () =>
-    import('@/components/features/admin').then(mod => ({
-      default: mod.AdminDashboard,
-    })),
+  () => import('@/components/features/admin').then(mod => mod.AdminDashboard),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
     ssr: false,

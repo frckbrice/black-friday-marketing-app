@@ -8,7 +8,7 @@ const AdminMarketplaceAnalytics = dynamic(
   () =>
     import(
       '@/components/features/admin/components/admin-marketplace-analytics'
-    ).then(mod => ({ default: mod.AdminMarketplaceAnalytics })),
+    ).then(mod => mod.AdminMarketplaceAnalytics),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
     ssr: false,
