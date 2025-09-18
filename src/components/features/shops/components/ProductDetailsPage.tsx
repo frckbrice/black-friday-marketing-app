@@ -57,7 +57,7 @@ import { toast } from 'sonner';
 
 // Import API hooks
 import { formatCurrency } from '../../../../lib/utils/currency';
-import { ProductCard } from '../../games/components/ProductCard';
+// import { ProductCard } from '../../games/components/ProductCard';
 // Import PaymentModal directly
 import { PaymentModal } from '../../games/components/PaymentModal';
 
@@ -885,30 +885,35 @@ export function ProductDetailsPage({
             </h2>
             <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
               {filteredRelatedProducts.map(relatedProduct => (
-                <ProductCard
+                <div
                   key={relatedProduct.id}
-                  product={relatedProduct}
-                  locale={locale}
-                  onLikeProduct={async productId => {
-                    likeProductMutation.mutate({ productId, action: 'like' });
-                  }}
-                  onPlayGame={productId => {
-                    playGameMutation.mutate({ productId });
-                  }}
-                  onBuyNow={productId => {
-                    buyNowMutation.mutate({ productId });
-                  }}
-                  onShare={async productId => {
-                    shareProductMutation.mutate({
-                      productId,
-                      method: 'native',
-                    });
-                  }}
-                  likedProducts={new Set()}
-                  followedShops={new Set()}
-                  showBuyNow={true}
-                  className='h-full'
-                />
+                  className='bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm h-full'
+                >
+                  <div className='aspect-square bg-gray-200 dark:bg-gray-700 rounded-lg mb-4'></div>
+                  <h3 className='font-semibold text-gray-900 dark:text-white mb-2'>
+                    {relatedProduct.name}
+                  </h3>
+                  <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
+                    {relatedProduct.description}
+                  </p>
+                  <div className='flex items-center justify-between'>
+                    <span className='text-lg font-bold text-orange-600'>
+                      {formatCurrency(
+                        relatedProduct.price,
+                        relatedProduct.currency
+                      )}
+                    </span>
+                    <Button
+                      size='sm'
+                      onClick={() =>
+                        buyNowMutation.mutate({ productId: relatedProduct.id })
+                      }
+                    >
+                      <ShoppingCart className='w-4 h-4 mr-2' />
+                      Buy Now
+                    </Button>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
