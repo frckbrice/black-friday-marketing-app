@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { useTheme } from 'next-themes';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
+import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 
 // Review interface for mock data
 interface Review {
@@ -383,7 +384,7 @@ export function ProductDetailsPage({
                   }}
                 >
                   {product.images && product.images.length > 0 ? (
-                    <OptimizedImage
+                    <EnhancedImageZoom
                       src={`${product.images[currentImageIndex] || product.images[0]}`}
                       alt={product.name || 'Product Image'}
                       fill

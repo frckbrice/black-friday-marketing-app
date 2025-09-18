@@ -5,6 +5,7 @@ import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
 import { Clock, ExternalLink, Users, X, ZoomIn, ZoomOut } from 'lucide-react';
 import Image from 'next/image';
+import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -187,7 +188,7 @@ export function GameDetailModal({
                 onMouseLeave={handleMouseLeave}
               >
                 {mainImage ? (
-                  <Image
+                  <EnhancedImageZoom
                     src={mainImage}
                     alt={game.title}
                     fill

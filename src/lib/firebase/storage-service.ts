@@ -1,11 +1,11 @@
 import {
+  deleteObject,
+  FullMetadata,
+  getDownloadURL,
+  getMetadata,
   ref,
   uploadBytes,
-  getDownloadURL,
-  deleteObject,
   uploadBytesResumable,
-  getMetadata,
-  FullMetadata,
 } from 'firebase/storage';
 import { storage } from './config';
 

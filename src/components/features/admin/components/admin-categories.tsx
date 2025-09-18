@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
+import { AdvancedDataTable } from '@/components/ui/advanced-data-table';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/card';
 import {
@@ -10,22 +10,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { AdvancedDataTable } from '@/components/ui/advanced-data-table';
 import {
-  createTextColumn,
-  createStatusColumn,
+  createActionsColumn,
   createColorColumn,
   createDateColumn,
-  createActionsColumn,
   createSwitchColumn,
 } from '@/components/ui/table-columns';
 import { Textarea } from '@/components/ui/textarea';
@@ -42,15 +33,11 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Edit2,
   Eye,
-  EyeOff,
   Filter,
   Gamepad2,
   Grid3X3,
-  MoreVertical,
   Plus,
   Search,
   Trash2,
@@ -60,12 +47,31 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+// Define category type
+interface Category {
+  id: string;
+  name?: string;
+  nameEn?: string;
+  nameFr?: string;
+  description?: string;
+  descriptionEn?: string;
+  descriptionFr?: string;
+  color?: string;
+  icon?: string;
+  isActive: boolean;
+  sortOrder?: number;
+  createdAt?: number;
+  gamesCount?: number;
+}
+
 export function AdminCategoriesPage() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<any>(null);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(
+    null
+  );
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
 
@@ -655,7 +661,7 @@ export function AdminCategoriesPage() {
             )}
           </Card>
         ) : (
-          <AdvancedDataTable
+          <AdvancedDataTable<Category, any>
             columns={[
               {
                 accessorKey: 'name',
@@ -719,7 +725,7 @@ export function AdminCategoriesPage() {
                 {
                   trueLabel: t('admin.active'),
                   falseLabel: t('admin.inactive'),
-                  disabled: category =>
+                  disabled: (category: Category) =>
                     loadingCategoryId === category.id ||
                     updateCategoryMutation.isPending,
                 }
@@ -731,20 +737,21 @@ export function AdminCategoriesPage() {
                   {
                     label: t('admin.edit'),
                     icon: Edit2,
-                    onClick: openEditModal,
+                    onClick: (category: Category) => openEditModal(category),
                   },
                   {
                     label: t('admin.toggleStatus'),
                     icon: Eye,
-                    onClick: handleToggleActive,
-                    disabled: category =>
+                    onClick: (category: Category) =>
+                      handleToggleActive(category),
+                    disabled: (category: Category) =>
                       loadingCategoryId === category.id ||
                       updateCategoryMutation.isPending,
                   },
                   {
                     label: t('admin.delete'),
                     icon: Trash2,
-                    onClick: category => handleDelete(category.id),
+                    onClick: (category: Category) => handleDelete(category.id),
                     variant: 'destructive' as const,
                     confirmation: {
                       title: t('admin.categories.deleteCategory'),
@@ -756,7 +763,8 @@ export function AdminCategoriesPage() {
                   },
                 ],
                 {
-                  loading: category => loadingCategoryId === category.id,
+                  loading: (category: Category) =>
+                    loadingCategoryId === category.id,
                 }
               ),
             ]}
@@ -786,7 +794,11 @@ export function AdminCategoriesPage() {
               <div className='flex items-center gap-2'>
                 <select
                   value={statusFilter}
-                  onChange={e => setStatusFilter(e.target.value as any)}
+                  onChange={e =>
+                    setStatusFilter(
+                      e.target.value as 'all' | 'active' | 'inactive'
+                    )
+                  }
                   className='h-10 px-3 border border-input bg-background rounded-md text-sm'
                 >
                   <option value='all'>{t('admin.allStatuses')}</option>

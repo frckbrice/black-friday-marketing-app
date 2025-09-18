@@ -15,7 +15,7 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import OptimizedImage from '../../../performance/OptimizedImage';
-import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
+// import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 import { GameDetailModal } from './GameDetailModal';
 import { PaymentModal } from './PaymentModal';
 
@@ -204,14 +204,16 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
           onClick={() => setShowDetailModal(true)}
         >
           {game.images && game.images.length > 0 ? (
-            <EnhancedImageZoom
-              src={game.images[0].url || ''}
-              alt={safeCategory.name || 'Game Image'}
-              fill
-              className='w-full h-full'
-              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
-              priority={false}
-            >
+            <>
+              <OptimizedImage
+                src={game.images[0].url || ''}
+                alt={safeCategory.name || 'Game Image'}
+                fill
+                className='w-full h-full transition-transform duration-300 hover:scale-105'
+                sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+                priority={false}
+              />
+
               {/* Hover overlay with tooltip */}
               <div className='absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none'>
                 <div className='relative bg-white/90 dark:bg-gray-800/90 rounded-full p-2 sm:p-3 group/tooltip'>
@@ -239,7 +241,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
 
               {/* Gradient Overlay */}
               <div className='absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none' />
-            </EnhancedImageZoom>
+            </>
           ) : (
             <div className='absolute inset-0 flex items-center justify-center'>
               <div className='text-6xl opacity-50'>

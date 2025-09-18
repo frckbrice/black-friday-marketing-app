@@ -4,6 +4,7 @@ import { Heart, Sparkles } from 'lucide-react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Product } from '../../../../types';
+import { ProductCard } from './ProductCard';
 
 interface PersonalizedRecommendationsProps {
   products: Product[];
@@ -74,14 +75,19 @@ const PersonalizedRecommendations =
             >
               {products.slice(0, 8).map(product => (
                 <div key={product.id} className='flex-shrink-0 w-72'>
-                  <div className='bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm h-full'>
-                    <h3 className='font-semibold text-gray-900 dark:text-white'>
-                      {product.name}
-                    </h3>
-                    <p className='text-sm text-gray-600 dark:text-gray-400'>
-                      {product.description}
-                    </p>
-                  </div>
+                  <ProductCard
+                    product={product}
+                    locale={locale}
+                    onLikeProduct={onLikeProduct}
+                    onFollowShop={onFollowShop}
+                    onPlayGame={onPlayGame}
+                    onBuyNow={onBuyNow}
+                    onShare={onShare}
+                    likedProducts={likedProducts}
+                    followedShops={followedShops}
+                    showBuyNow={false}
+                    className='h-full'
+                  />
                 </div>
               ))}
             </div>
@@ -90,17 +96,20 @@ const PersonalizedRecommendations =
           {/* Desktop Grid */}
           <div className='hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
             {products.slice(0, 8).map(product => (
-              <div
+              <ProductCard
                 key={product.id}
-                className='bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm'
-              >
-                <h3 className='font-semibold text-gray-900 dark:text-white'>
-                  {product.name}
-                </h3>
-                <p className='text-sm text-gray-600 dark:text-gray-400'>
-                  {product.description}
-                </p>
-              </div>
+                product={product}
+                locale={locale}
+                onLikeProduct={onLikeProduct}
+                onFollowShop={onFollowShop}
+                onPlayGame={onPlayGame}
+                onBuyNow={onBuyNow}
+                onShare={onShare}
+                likedProducts={likedProducts}
+                followedShops={followedShops}
+                showBuyNow={false}
+                className='h-full'
+              />
             ))}
           </div>
 

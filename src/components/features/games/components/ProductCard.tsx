@@ -6,7 +6,7 @@ import {
   LikeButton,
 } from '@/components/features/social';
 import OptimizedImage from '@/components/performance/OptimizedImage';
-import { EnhancedImageZoom } from '@/components/ui/enhanced-image-zoom';
+// import { EnhancedImageZoom } from '@/components/ui/enhanced-image-zoom';
 import { useCart } from '@/contexts/CartContext';
 import { formatCurrency } from '@/lib/utils/currency';
 import { Play, Plus, Share2, ShoppingCart, Star, Users } from 'lucide-react';
@@ -182,11 +182,11 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
           )}
 
           {product.images.length > 0 ? (
-            <EnhancedImageZoom
+            <OptimizedImage
               src={product.images[0] || ''}
               alt={product.name || 'Product Image'}
               fill
-              className='w-full h-full'
+              className='w-full h-full transition-transform duration-300 hover:scale-105'
               sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
               priority={product.isFeatured}
               quality={80}
