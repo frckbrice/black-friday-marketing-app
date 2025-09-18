@@ -512,13 +512,15 @@ export const firestoreService = {
   // Ticket operations
   async getTickets(userId: string): Promise<LotteryTicket[]> {
     const querySnapshot = await getDocs(
-      query(
-        collection(db, 'tickets'),
-        where('userId', '==', userId),
-        orderBy('purchaseDate', 'desc')
-      )
+      query(collection(db, 'tickets'), where('userId', '==', userId))
     );
-    return mapFirestoreDocs<LotteryTicket>(querySnapshot);
+    const tickets = mapFirestoreDocs<LotteryTicket>(querySnapshot);
+    // Sort by purchaseDate in descending order in memory
+    return tickets.sort((a, b) => {
+      const dateA = new Date(a.purchaseDate).getTime();
+      const dateB = new Date(b.purchaseDate).getTime();
+      return dateB - dateA;
+    });
   },
 
   async createTicket(ticket: Omit<LotteryTicket, 'id'>): Promise<string> {

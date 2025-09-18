@@ -410,6 +410,27 @@ export const EnhancedProfilePage = () => {
     }
   }
 
+  function getStatusVariant(status: string) {
+    switch (status) {
+      case 'won':
+        return 'default';
+      case 'lost':
+        return 'destructive';
+      case 'pending':
+        return 'secondary';
+      case 'valid':
+        return 'default';
+      case 'used':
+        return 'secondary';
+      case 'expired':
+        return 'destructive';
+      case 'cancelled':
+        return 'outline';
+      default:
+        return 'default';
+    }
+  }
+
   function getInitials(firstName: string, lastName: string) {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
   }
@@ -849,7 +870,7 @@ export const EnhancedProfilePage = () => {
                         {t('profile.retry')}
                       </Button>
                     </div>
-                  ) : enhancedTickets.length === 0 ? (
+                  ) : !ticketsLoading && enhancedTickets.length === 0 ? (
                     <div className='text-center py-12'>
                       <Gamepad2 className='mx-auto h-12 w-12 text-gray-400 mb-4' />
                       <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
@@ -864,50 +885,137 @@ export const EnhancedProfilePage = () => {
                     </div>
                   ) : (
                     <div className='space-y-4'>
-                      <div className='overflow-x-auto -mx-4 sm:mx-0'>
-                        <div className='min-w-full px-4 sm:px-0'>
-                          <table className='w-full min-w-[600px]'>
-                            <thead>
-                              {table.getHeaderGroups().map(headerGroup => (
-                                <tr key={headerGroup.id}>
-                                  {headerGroup.headers.map(header => (
-                                    <th
-                                      key={header.id}
-                                      className='text-left p-2 sm:p-3 font-medium text-gray-900 dark:text-white border-b text-xs sm:text-sm'
+                      {/* Desktop Table */}
+                      <div className='hidden sm:block overflow-x-auto'>
+                        <table className='w-full'>
+                          <thead>
+                            {table.getHeaderGroups().map(headerGroup => (
+                              <tr key={headerGroup.id}>
+                                {headerGroup.headers.map(header => (
+                                  <th
+                                    key={header.id}
+                                    className='text-left p-3 font-medium text-gray-900 dark:text-white border-b text-sm'
+                                  >
+                                    {header.isPlaceholder
+                                      ? null
+                                      : flexRender(
+                                          header.column.columnDef.header,
+                                          header.getContext()
+                                        )}
+                                  </th>
+                                ))}
+                              </tr>
+                            ))}
+                          </thead>
+                          <tbody>
+                            {table.getRowModel().rows.map(row => (
+                              <tr
+                                key={row.id}
+                                className='hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                              >
+                                {row.getVisibleCells().map(cell => (
+                                  <td
+                                    key={cell.id}
+                                    className='p-3 border-b text-sm'
+                                  >
+                                    {flexRender(
+                                      cell.column.columnDef.cell,
+                                      cell.getContext()
+                                    )}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Mobile Cards */}
+                      <div className='sm:hidden space-y-3'>
+                        {table.getRowModel().rows.map(row => {
+                          const ticket = row.original;
+                          return (
+                            <Card key={row.id} className='p-4'>
+                              <div className='space-y-3'>
+                                <div className='flex justify-between items-start'>
+                                  <div className='flex-1'>
+                                    <div className='font-mono font-medium text-sm'>
+                                      {ticket.ticketNumber}
+                                    </div>
+                                    <div className='text-xs text-gray-500 mt-1'>
+                                      {t('profile.ticketNumber')}
+                                    </div>
+                                  </div>
+                                  <Badge
+                                    variant={getStatusVariant(ticket.status)}
+                                  >
+                                    {ticket.status}
+                                  </Badge>
+                                </div>
+
+                                <div>
+                                  <div className='font-medium text-sm'>
+                                    {ticket.game?.title ||
+                                      t('profile.unknownGame')}
+                                  </div>
+                                  <div className='text-xs text-gray-500'>
+                                    {t('profile.game')}
+                                  </div>
+                                </div>
+
+                                <div className='grid grid-cols-2 gap-4'>
+                                  <div>
+                                    <div className='text-sm font-medium'>
+                                      {ticket.formattedPurchaseDate}
+                                    </div>
+                                    <div className='text-xs text-gray-500'>
+                                      {t('profile.purchaseDate')}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div className='text-sm font-medium'>
+                                      {ticket.formattedPrice}
+                                    </div>
+                                    <div className='text-xs text-gray-500'>
+                                      {t('profile.price')}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className='flex justify-between items-center pt-2 border-t'>
+                                  <div className='text-xs text-gray-500'>
+                                    {t('profile.result')}:{' '}
+                                    {ticket.isWinner
+                                      ? t('profile.winner')
+                                      : t('profile.notWinner')}
+                                  </div>
+                                  <div className='flex space-x-2'>
+                                    <Button
+                                      variant='outline'
+                                      size='sm'
+                                      onClick={() => handleViewTicket(ticket)}
+                                      className='text-xs px-2 py-1'
                                     >
-                                      {header.isPlaceholder
-                                        ? null
-                                        : flexRender(
-                                            header.column.columnDef.header,
-                                            header.getContext()
-                                          )}
-                                    </th>
-                                  ))}
-                                </tr>
-                              ))}
-                            </thead>
-                            <tbody>
-                              {table.getRowModel().rows.map(row => (
-                                <tr
-                                  key={row.id}
-                                  className='hover:bg-gray-50 dark:hover:bg-gray-800/50'
-                                >
-                                  {row.getVisibleCells().map(cell => (
-                                    <td
-                                      key={cell.id}
-                                      className='p-2 sm:p-3 border-b text-xs sm:text-sm'
+                                      <Eye className='h-3 w-3 mr-1' />
+                                      {t('profile.viewDetails')}
+                                    </Button>
+                                    <Button
+                                      variant='outline'
+                                      size='sm'
+                                      onClick={() =>
+                                        handleDownloadTicket(ticket)
+                                      }
+                                      className='text-xs px-2 py-1'
                                     >
-                                      {flexRender(
-                                        cell.column.columnDef.cell,
-                                        cell.getContext()
-                                      )}
-                                    </td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                                      <Download className='h-3 w-3 mr-1' />
+                                      {t('profile.download')}
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            </Card>
+                          );
+                        })}
                       </div>
 
                       {/* Pagination */}
