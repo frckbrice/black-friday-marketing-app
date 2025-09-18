@@ -4,9 +4,12 @@ import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
-// Lazy load the categories page component
+// Lazy load the categories page component with proper default export handling
 const AdminCategoriesPage = dynamic(
-  () => import('@/components/features/admin/components/admin-categories'),
+  () =>
+    import('@/components/features/admin/components/admin-categories').then(
+      mod => ({ default: mod.default })
+    ),
   {
     loading: () => <LoadingSkeleton type='table' />,
     ssr: false,

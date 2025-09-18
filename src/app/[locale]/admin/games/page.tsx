@@ -5,9 +5,12 @@ import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
-// Lazy load the games page component
+// Lazy load the games page component with proper default export handling
 const AdminGamesPage = dynamic(
-  () => import('@/components/features/admin/components/admin-game-page'),
+  () =>
+    import('@/components/features/admin/components/admin-game-page').then(
+      mod => ({ default: mod.default })
+    ),
   {
     loading: () => <LoadingSkeleton type='table' />,
     ssr: false,

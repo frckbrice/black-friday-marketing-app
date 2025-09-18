@@ -1,14 +1,14 @@
 'use client';
 
+import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 
 const AdminMarketplaceAnalytics = dynamic(
   () =>
     import(
       '@/components/features/admin/components/admin-marketplace-analytics'
-    ).then(mod => mod.AdminMarketplaceAnalytics),
+    ).then(mod => ({ default: mod.AdminMarketplaceAnalytics })),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
     ssr: false,

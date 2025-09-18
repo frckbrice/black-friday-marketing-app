@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
-import { Upload, X, File, Image, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
   useFileUpload,
   UseFileUploadOptions,
 } from '@/lib/hooks/useFirebaseStorage';
 import { cn } from '@/lib/utils';
+import { File, FileText, Image, Upload, X } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
 
 interface FileUploadProps
   extends Omit<UseFileUploadOptions, 'onSuccess' | 'onError'> {
@@ -118,6 +118,7 @@ export function FileUpload({
           try {
             await fileUpload.uploadFile(file);
           } catch (error) {
+            console.error('Error uploading file:', error);
             // Error is handled in the onError callback
           }
         });

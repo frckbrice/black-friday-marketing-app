@@ -1,11 +1,14 @@
 'use client';
 
+import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 
 const AdminDashboard = dynamic(
-  () => import('@/components/features/admin').then(mod => mod.AdminDashboard),
+  () =>
+    import('@/components/features/admin').then(mod => ({
+      default: mod.AdminDashboard,
+    })),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
     ssr: false,

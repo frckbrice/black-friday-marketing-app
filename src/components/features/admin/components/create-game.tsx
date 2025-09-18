@@ -32,6 +32,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import {
   useCategories,
   useCreateGameAdmin,
+  useCreateProduct,
   useCreateShop,
   useProducts,
   useShops,
@@ -267,6 +268,7 @@ export const CreateGamePage = memo(() => {
 
   const createGameMutation = useCreateGameAdmin();
   const createShopMutation = useCreateShop();
+  const createProductMutation = useCreateProduct();
 
   // Add refetch function for shops to ensure dropdown updates
   const { refetch: refetchShops } = useShops();
@@ -351,11 +353,29 @@ export const CreateGamePage = memo(() => {
         description: sanitizedDescription,
         price: sanitizedPrice,
         image: newProductForm.image.trim(),
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
+        currency: selectedCurrency,
+        category: selectedShop.category || 'general',
+        shop: {
+          id: selectedShop.id,
+          name: selectedShop.name,
+          logoUrl: selectedShop.logo || '',
+        },
+        rating: 0,
+        reviewsCount: 0,
+        likeCount: 0,
+        shareCount: 0,
+        isAvailable: true,
+        isFeatured: false,
+        isNew: true,
+        stockQuantity: 1,
+        status: 'ACTIVE',
+        isLotteryEnabled: true,
+        lotteryPrice: sanitizedPrice,
+        playedCount: 0,
       };
 
-      const productId = await productService.createProduct(productData);
+      const result = await createProductMutation.mutateAsync(productData);
+      const productId = result?.id;
       const newProduct: Product = {
         id: productId,
         name: sanitizedName,
@@ -396,7 +416,7 @@ export const CreateGamePage = memo(() => {
       console.error('Product creation error:', error);
       toast.error(t('error.productCreationFailed'));
     }
-  }, [newProductForm, shops, watch, t]);
+  }, [newProductForm, shops, watch, t, createProductMutation, refetchProducts]);
 
   const handleAddShop = useCallback(async () => {
     // Enhanced validation
@@ -427,10 +447,10 @@ export const CreateGamePage = memo(() => {
         .replace(/<[^>]*>/g, '')
         .trim()
         .substring(0, 100);
-    // eslint-disable-next-line no-control-regex
     const sanitizeText = (input: string) =>
       input
         .replace(/<[^>]*>/g, '')
+        // eslint-disable-next-line no-control-regex
         .replace(/[\u0000-\u001F\u007F]/g, '')
         .trim();
     const sanitizeUrl = (input: string) => {
@@ -515,7 +535,7 @@ export const CreateGamePage = memo(() => {
       console.error('Shop creation error:', error);
       toast.error(t('error.shopCreationFailed'));
     }
-  }, [newShopForm, createShopMutation, user?.id, t]);
+  }, [newShopForm, createShopMutation, user?.id, t, refetchShops]);
 
   const onSubmit = useCallback(
     async (data: CreateGameFormData) => {
