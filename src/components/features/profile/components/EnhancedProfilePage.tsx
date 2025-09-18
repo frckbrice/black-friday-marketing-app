@@ -583,7 +583,7 @@ export const EnhancedProfilePage = () => {
           onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
         />
 
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-24'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 pt-16 sm:pt-24'>
           {/* Header with Back Button and Vendor Application */}
           <div className='mb-8 flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-4 sm:space-y-0'>
             <Button
@@ -672,36 +672,36 @@ export const EnhancedProfilePage = () => {
           </Card>
 
           {/* Statistics Grid */}
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-6 mb-8'>
+          <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 mb-6 sm:mb-8'>
             <Card className='hover:shadow-lg transition-shadow'>
-              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                <CardTitle className='text-sm font-medium'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2'>
+                <CardTitle className='text-xs sm:text-sm font-medium'>
                   {t('profile.totalTickets')}
                 </CardTitle>
-                <Gamepad2 className='h-4 w-4 text-blue-500' />
+                <Gamepad2 className='h-3 w-3 sm:h-4 sm:w-4 text-blue-500' />
               </CardHeader>
-              <CardContent>
-                <div className='text-2xl font-bold'>
+              <CardContent className='p-3 sm:p-6'>
+                <div className='text-lg sm:text-2xl font-bold'>
                   {statistics.totalTickets}
                 </div>
-                <p className='text-xs text-muted-foreground'>
+                <p className='text-xs text-muted-foreground hidden sm:block'>
                   {statistics.recentTickets} {t('profile.thisMonth')}
                 </p>
               </CardContent>
             </Card>
 
             <Card className='hover:shadow-lg transition-shadow'>
-              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                <CardTitle className='text-sm font-medium'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2'>
+                <CardTitle className='text-xs sm:text-sm font-medium'>
                   {t('profile.totalSpent')}
                 </CardTitle>
-                <DollarSign className='h-4 w-4 text-red-500' />
+                <DollarSign className='h-3 w-3 sm:h-4 sm:w-4 text-red-500' />
               </CardHeader>
-              <CardContent>
-                <div className='text-2xl font-bold'>
+              <CardContent className='p-3 sm:p-6'>
+                <div className='text-lg sm:text-2xl font-bold'>
                   {formatCurrency(statistics.totalSpent)}
                 </div>
-                <p className='text-xs text-muted-foreground'>
+                <p className='text-xs text-muted-foreground hidden sm:block'>
                   {t('profile.avgPerTicket')}:{' '}
                   {formatCurrency(statistics.avgTicketPrice)}
                 </p>
@@ -709,53 +709,53 @@ export const EnhancedProfilePage = () => {
             </Card>
 
             <Card className='hover:shadow-lg transition-shadow'>
-              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                <CardTitle className='text-sm font-medium'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2'>
+                <CardTitle className='text-xs sm:text-sm font-medium'>
                   {t('profile.totalWinnings')}
                 </CardTitle>
-                <Trophy className='h-4 w-4 text-yellow-500' />
+                <Trophy className='h-3 w-3 sm:h-4 sm:w-4 text-yellow-500' />
               </CardHeader>
-              <CardContent>
-                <div className='text-2xl font-bold text-green-600'>
+              <CardContent className='p-3 sm:p-6'>
+                <div className='text-lg sm:text-2xl font-bold text-green-600'>
                   {formatCurrency(statistics.totalWinnings)}
                 </div>
-                <p className='text-xs text-muted-foreground'>
+                <p className='text-xs text-muted-foreground hidden sm:block'>
                   {statistics.winningTickets} {t('profile.winningTickets')}
                 </p>
               </CardContent>
             </Card>
 
             <Card className='hover:shadow-lg transition-shadow'>
-              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                <CardTitle className='text-sm font-medium'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2'>
+                <CardTitle className='text-xs sm:text-sm font-medium'>
                   {t('profile.winRate')}
                 </CardTitle>
-                <TrendingUp className='h-4 w-4 text-green-500' />
+                <TrendingUp className='h-3 w-3 sm:h-4 sm:w-4 text-green-500' />
               </CardHeader>
-              <CardContent>
-                <div className='text-2xl font-bold'>
+              <CardContent className='p-3 sm:p-6'>
+                <div className='text-lg sm:text-2xl font-bold'>
                   {statistics.winRate.toFixed(1)}%
                 </div>
-                <p className='text-xs text-muted-foreground'>
+                <p className='text-xs text-muted-foreground hidden sm:block'>
                   {t('profile.successRate')}
                 </p>
               </CardContent>
             </Card>
 
             <Card className='hover:shadow-lg transition-shadow'>
-              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                <CardTitle className='text-sm font-medium'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2'>
+                <CardTitle className='text-xs sm:text-sm font-medium'>
                   {t('profile.netResult')}
                 </CardTitle>
-                <Gift className='h-4 w-4 text-purple-500' />
+                <Gift className='h-3 w-3 sm:h-4 sm:w-4 text-purple-500' />
               </CardHeader>
-              <CardContent>
+              <CardContent className='p-3 sm:p-6'>
                 <div
-                  className={`text-2xl font-bold ${statistics.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}
+                  className={`text-lg sm:text-2xl font-bold ${statistics.netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}
                 >
                   {formatCurrency(statistics.netProfit)}
                 </div>
-                <p className='text-xs text-muted-foreground'>
+                <p className='text-xs text-muted-foreground hidden sm:block'>
                   {statistics.netProfit >= 0
                     ? t('profile.profit')
                     : t('profile.loss')}
@@ -764,17 +764,17 @@ export const EnhancedProfilePage = () => {
             </Card>
 
             <Card className='hover:shadow-lg transition-shadow'>
-              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                <CardTitle className='text-sm font-medium'>
+              <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1 sm:pb-2'>
+                <CardTitle className='text-xs sm:text-sm font-medium'>
                   {t('profile.uniqueGames')}
                 </CardTitle>
-                <Star className='h-4 w-4 text-orange-500' />
+                <Star className='h-3 w-3 sm:h-4 sm:w-4 text-orange-500' />
               </CardHeader>
-              <CardContent>
-                <div className='text-2xl font-bold'>
+              <CardContent className='p-3 sm:p-6'>
+                <div className='text-lg sm:text-2xl font-bold'>
                   {statistics.uniqueGames}
                 </div>
-                <p className='text-xs text-muted-foreground'>
+                <p className='text-xs text-muted-foreground hidden sm:block'>
                   {t('profile.favoriteCategory')}: {statistics.favoriteCategory}
                 </p>
               </CardContent>
@@ -864,50 +864,55 @@ export const EnhancedProfilePage = () => {
                     </div>
                   ) : (
                     <div className='space-y-4'>
-                      <div className='overflow-x-auto'>
-                        <table className='w-full'>
-                          <thead>
-                            {table.getHeaderGroups().map(headerGroup => (
-                              <tr key={headerGroup.id}>
-                                {headerGroup.headers.map(header => (
-                                  <th
-                                    key={header.id}
-                                    className='text-left p-2 font-medium text-gray-900 dark:text-white border-b'
-                                  >
-                                    {header.isPlaceholder
-                                      ? null
-                                      : flexRender(
-                                          header.column.columnDef.header,
-                                          header.getContext()
-                                        )}
-                                  </th>
-                                ))}
-                              </tr>
-                            ))}
-                          </thead>
-                          <tbody>
-                            {table.getRowModel().rows.map(row => (
-                              <tr
-                                key={row.id}
-                                className='hover:bg-gray-50 dark:hover:bg-gray-800/50'
-                              >
-                                {row.getVisibleCells().map(cell => (
-                                  <td key={cell.id} className='p-2 border-b'>
-                                    {flexRender(
-                                      cell.column.columnDef.cell,
-                                      cell.getContext()
-                                    )}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                      <div className='overflow-x-auto -mx-4 sm:mx-0'>
+                        <div className='min-w-full px-4 sm:px-0'>
+                          <table className='w-full min-w-[600px]'>
+                            <thead>
+                              {table.getHeaderGroups().map(headerGroup => (
+                                <tr key={headerGroup.id}>
+                                  {headerGroup.headers.map(header => (
+                                    <th
+                                      key={header.id}
+                                      className='text-left p-2 sm:p-3 font-medium text-gray-900 dark:text-white border-b text-xs sm:text-sm'
+                                    >
+                                      {header.isPlaceholder
+                                        ? null
+                                        : flexRender(
+                                            header.column.columnDef.header,
+                                            header.getContext()
+                                          )}
+                                    </th>
+                                  ))}
+                                </tr>
+                              ))}
+                            </thead>
+                            <tbody>
+                              {table.getRowModel().rows.map(row => (
+                                <tr
+                                  key={row.id}
+                                  className='hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                                >
+                                  {row.getVisibleCells().map(cell => (
+                                    <td
+                                      key={cell.id}
+                                      className='p-2 sm:p-3 border-b text-xs sm:text-sm'
+                                    >
+                                      {flexRender(
+                                        cell.column.columnDef.cell,
+                                        cell.getContext()
+                                      )}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
 
                       {/* Pagination */}
-                      <div className='flex items-center justify-between'>
-                        <div className='text-sm text-gray-500 dark:text-gray-400'>
+                      <div className='flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0'>
+                        <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
                           {t('profile.showing')}{' '}
                           {table.getState().pagination.pageIndex *
                             table.getState().pagination.pageSize +
@@ -927,6 +932,7 @@ export const EnhancedProfilePage = () => {
                             size='sm'
                             onClick={() => table.previousPage()}
                             disabled={!table.getCanPreviousPage()}
+                            className='text-xs px-2 py-1'
                           >
                             {t('common.previous')}
                           </Button>
@@ -935,6 +941,7 @@ export const EnhancedProfilePage = () => {
                             size='sm'
                             onClick={() => table.nextPage()}
                             disabled={!table.getCanNextPage()}
+                            className='text-xs px-2 py-1'
                           >
                             {t('common.next')}
                           </Button>
@@ -1229,8 +1236,10 @@ export const EnhancedProfilePage = () => {
         </Dialog>
       </div>
 
-      {/* Footer */}
-      <Footer isDark={isDark} />
+      {/* Footer - Hidden on mobile */}
+      <div className='hidden sm:block'>
+        <Footer isDark={isDark} />
+      </div>
     </>
   );
 };
