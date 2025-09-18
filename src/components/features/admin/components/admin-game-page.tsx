@@ -29,7 +29,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { useDeleteGame, useGames, useUpdateGame } from '@/hooks/useApi';
+import {
+  useCreateGameAdmin,
+  useDeleteGame,
+  useGames,
+  useUpdateGame,
+} from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
@@ -110,7 +115,7 @@ export function AdminGamesPage() {
   // Extract games array from response
   const games = gamesResponse?.data || [];
 
-  const createGameMutation = useUpdateGame(); // TODO: Should use useCreateGame when available
+  const createGameMutation = useCreateGameAdmin();
   const updateGameMutation = useUpdateGame();
   const deleteGameMutation = useDeleteGame();
 
@@ -180,9 +185,7 @@ export function AdminGamesPage() {
 
   const handleCreateGame = async () => {
     try {
-      // TODO: Implement proper game creation
-      // For now, we'll use a placeholder approach
-      console.log('Create game with data:', formData);
+      await createGameMutation.mutateAsync(formData);
       setShowCreateModal(false);
       setFormData({
         title: '',
