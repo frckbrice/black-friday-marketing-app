@@ -64,24 +64,37 @@ const TopShops = dynamic(() => import('./TopShops'), {
   ssr: false,
 });
 
-const PersonalizedRecommendations = dynamic(
-  () => import('./PersonalizedRecommendations'),
-  {
-    loading: () => (
-      <div className='animate-pulse space-y-4'>
-        <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
-          {[...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
-            ></div>
-          ))}
-        </div>
-      </div>
-    ),
-    ssr: false,
-  }
+// Temporarily disable PersonalizedRecommendations to fix webpack error
+// const PersonalizedRecommendations = dynamic(
+//   () => import('./PersonalizedRecommendations'),
+//   {
+//     loading: () => (
+//       <div className='animate-pulse space-y-4'>
+//         <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+//         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+//           {[...Array(4)].map((_, i) => (
+//             <div
+//               key={i}
+//               className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+//             ></div>
+//           ))}
+//         </div>
+//       </div>
+//     ),
+//     ssr: false,
+//   }
+// );
+
+// Temporary fallback component
+const PersonalizedRecommendations = () => (
+  <div className='space-y-4'>
+    <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
+      Personalized Recommendations
+    </h2>
+    <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
+      Personalized recommendations are temporarily disabled.
+    </div>
+  </div>
 );
 
 // Import shop API hooks
