@@ -7,10 +7,7 @@ import { Suspense } from 'react';
 
 // Lazy load the games page component
 const AdminGamesPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-game-page').then(
-      mod => ({ default: mod.AdminGamesPage })
-    ),
+  () => import('@/components/features/admin/components/admin-game-page'),
   {
     loading: () => <LoadingSkeleton type='table' />,
     ssr: false,
