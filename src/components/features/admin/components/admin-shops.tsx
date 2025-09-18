@@ -11,13 +11,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { FileUpload } from '@/components/ui/file-upload';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -373,8 +373,8 @@ export function AdminShopsPage() {
                         validation={{
                           maxSize: 5 * 1024 * 1024, // 5MB
                           allowedTypes: ['image/'],
-                          maxWidth: 512,
-                          maxHeight: 512,
+                          maxWidth: 1024,
+                          maxHeight: 1024,
                         }}
                         onUploadSuccess={(url, file) => {
                           setFormData(prev => ({
@@ -406,8 +406,8 @@ export function AdminShopsPage() {
                         validation={{
                           maxSize: 15 * 1024 * 1024, // 15MB
                           allowedTypes: ['image/'],
-                          maxWidth: 1920,
-                          maxHeight: 1080,
+                          maxWidth: 2560,
+                          maxHeight: 1440,
                         }}
                         onUploadSuccess={(url, file) => {
                           setFormData(prev => ({
@@ -880,8 +880,8 @@ export function AdminShopsPage() {
                     validation={{
                       maxSize: 5 * 1024 * 1024, // 5MB
                       allowedTypes: ['image/'],
-                      maxWidth: 512,
-                      maxHeight: 512,
+                      maxWidth: 1024,
+                      maxHeight: 1024,
                     }}
                     onUploadSuccess={(url, file) => {
                       setFormData(prev => ({
@@ -913,8 +913,8 @@ export function AdminShopsPage() {
                     validation={{
                       maxSize: 15 * 1024 * 1024, // 15MB
                       allowedTypes: ['image/'],
-                      maxWidth: 1920,
-                      maxHeight: 1080,
+                      maxWidth: 2560,
+                      maxHeight: 1440,
                     }}
                     onUploadSuccess={(url, file) => {
                       setFormData(prev => ({
