@@ -28,7 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useDeleteGame, useGames, useUpdateGame } from '@/hooks/useApi';
-import { currencyService } from '@/lib/api/currencyService';
+import { formatCurrency } from '@/lib/utils/currency';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import type { LotteryGame } from '@/types';
 import {
@@ -325,7 +325,7 @@ export function AdminGamesPage() {
                             <div className='flex items-center'>
                               <DollarSign className='w-4 h-4 text-gray-400 mr-1' />
                               <span className='text-sm font-medium'>
-                                {currencyService.formatCurrency(
+                                {formatCurrency(
                                   game.currentParticipants * game.ticketPrice,
                                   game.currency
                                 )}
