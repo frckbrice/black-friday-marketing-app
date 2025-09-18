@@ -18,6 +18,8 @@
     "delete": "Delete",
     "edit": "Edit",
     "create": "Create",
+    "creating": "Creating...",
+    "updating": "Updating...",
     "back": "Back",
     "backToAdmin": "Back to Admin",
     "backToDashboard": "Back to Dashboard",
@@ -596,6 +598,10 @@
     "basicInformation": "Basic Information",
     "gameTitle": "Game Title",
     "gameTitlePlaceholder": "Enter game title",
+    "gameImage": "Game Image",
+    "gameImagePlaceholder": "Upload game main image",
+    "gameThumbnail": "Game Thumbnail",
+    "gameThumbnailPlaceholder": "Upload game thumbnail",
     "category": "Category",
     "selectCategory": "Select a category",
     "noCategoriesAvailable": "No categories available",
@@ -1457,9 +1463,7 @@
     "gameCreated": "Game created successfully"
   },
   "loading": {
-    "authenticating": "Authenticating..."
-  },
-  "loading": {
+    "authenticating": "Authenticating...",
     "loading": "Loading...",
     "pleaseWait": "Please wait while we load your content",
     "loadingShop": "Loading Shop",

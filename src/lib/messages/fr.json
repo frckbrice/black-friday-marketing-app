@@ -18,6 +18,8 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "create": "Créer",
+    "creating": "Création...",
+    "updating": "Mise à jour...",
     "back": "Retour",
     "backToAdmin": "Retour à l'Admin",
     "next": "Suivant",
@@ -614,6 +616,10 @@
       "deleteGameConfirmation": "Êtes-vous sûr de vouloir supprimer ce jeu ? Cette action ne peut pas être annulée.",
       "gameTitle": "Titre du Jeu",
       "gameTitlePlaceholder": "Entrez le titre du jeu",
+      "gameImage": "Image du Jeu",
+      "gameImagePlaceholder": "Télécharger l'image principale du jeu",
+      "gameThumbnail": "Miniature du Jeu",
+      "gameThumbnailPlaceholder": "Télécharger la miniature du jeu",
       "description": "Description",
       "descriptionPlaceholder": "Entrez la description du jeu",
       "category": "Catégorie",
@@ -660,9 +666,6 @@
     "productAdded": "Produit ajouté avec succès",
     "shopAdded": "Boutique ajoutée avec succès",
     "gameCreated": "Jeu créé avec succès"
-  },
-  "loading": {
-    "authenticating": "Authentification..."
   },
   "other": {
     "sessionDuration": "Durée de Session",
@@ -1658,6 +1661,7 @@
     "contactSupport": "Veuillez inclure cet ID d'erreur lorsque vous contactez le support : {{errorId}}"
   },
   "loading": {
+    "authenticating": "Authentification...",
     "loading": "Chargement...",
     "pleaseWait": "Veuillez patienter pendant que nous chargeons votre contenu",
     "loadingShop": "Chargement de la Boutique",
