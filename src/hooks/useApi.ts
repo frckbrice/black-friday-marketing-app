@@ -163,7 +163,7 @@ export const useCategories = (
   });
 };
 
-// Shops - Using shops API directly
+// Shops - Using Firebase directly
 export const useShops = (
   options?: Omit<UseQueryOptions<any[], ApiError>, 'queryKey' | 'queryFn'>
 ) => {
@@ -171,13 +171,12 @@ export const useShops = (
     queryKey: queryKeys.shops,
     queryFn: async () => {
       try {
-        // Fallback to API call
-        const response = await fetch('/api/shops');
-        if (response.ok) {
-          const result = await response.json();
-          // Extract data from API response structure
-          return result.data || result;
-        }
+        // Use Firebase service directly
+        const shops = await firestoreService.getShops();
+        console.log('✅ Shops fetched from Firebase:', shops.length);
+        return shops;
+      } catch (error) {
+        console.error('❌ Error fetching shops from Firebase:', error);
 
         // Development fallback to mock data
         if (process.env.NODE_ENV === 'development') {
@@ -202,9 +201,6 @@ export const useShops = (
           ];
         }
 
-        throw new Error('No shops available');
-      } catch (error) {
-        console.error('Error fetching shops:', error);
         throw error;
       }
     },
@@ -1111,16 +1107,16 @@ export const useCreateShop = (
   return useMutation({
     mutationFn: async (data: any) => {
       try {
-        // Use Firebase directly for shop creation
+        // Prepare shop data without timestamps (Firebase service will add them)
         const shopData = {
           ...data,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
           status: 'active',
         };
 
         const shopId = await firestoreService.createShop(shopData);
         console.log('✅ Shop created in Firebase:', shopId);
+
+        // Return the created shop with the ID
         return { id: shopId, ...shopData };
       } catch (error) {
         console.error('❌ Shop creation error:', error);

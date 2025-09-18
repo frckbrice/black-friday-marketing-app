@@ -240,9 +240,9 @@ export function AdminShopsPage() {
   const handleDeleteShop = async (shopId: string) => {
     try {
       await deleteShopMutation.mutateAsync(shopId);
-      toast.success('Shop deleted successfully');
+      // Toast is handled by the mutation's onSuccess callback
     } catch (error) {
-      toast.error('Failed to delete shop');
+      // Toast is handled by the mutation's onError callback
     }
   };
 
