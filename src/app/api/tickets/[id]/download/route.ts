@@ -3,6 +3,7 @@ import { adminFirestore } from '@/lib/firebase/admin';
 import { requireAuth } from '@/lib/utils/auth-helpers';
 import { LotteryTicket } from '@/types';
 import { logSecurityEvent } from '@/lib/security/middleware';
+import { formatCurrency } from '@/lib/utils/currency';
 import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 
@@ -149,10 +150,7 @@ export async function GET(
     pdf.setFont('helvetica', 'bold');
     pdf.text('Price:', leftMargin, yPosition);
     pdf.setFont('helvetica', 'normal');
-    const price = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: ticket.currency || 'USD',
-    }).format(ticket.price || 0);
+    const price = formatCurrency(ticket.price || 0, ticket.currency || 'USD');
     pdf.text(price, leftMargin + 25, yPosition);
     yPosition += 10;
 
