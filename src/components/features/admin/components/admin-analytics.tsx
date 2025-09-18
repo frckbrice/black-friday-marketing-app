@@ -99,7 +99,9 @@ export function AdminAnalyticsPage() {
       <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center'>
         <div className='text-center'>
           <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500 mx-auto mb-4'></div>
-          <p className='text-gray-600 dark:text-gray-300'>{t('common.loading')}</p>
+          <p className='text-gray-600 dark:text-gray-300'>
+            {t('common.loading')}
+          </p>
         </div>
       </div>
     );
@@ -199,7 +201,10 @@ export function AdminAnalyticsPage() {
                         Total Revenue
                       </p>
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                          {formatCurrency(analyticsData.overview.totalRevenue, 'USD')}
+                        {formatCurrency(
+                          analyticsData.overview.totalRevenue,
+                          'USD'
+                        )}
                       </p>
                       <div className='flex items-center mt-1'>
                         {analyticsData.overview.revenueGrowth > 0 ? (
@@ -337,10 +342,7 @@ export function AdminAnalyticsPage() {
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? formatCurrency(
-                                  Number(value),
-                                  'USD'
-                                )
+                              ? formatCurrency(Number(value), 'USD')
                               : value,
                             name === 'revenue' ? 'Revenue' : 'Tickets',
                           ]}
@@ -450,10 +452,7 @@ export function AdminAnalyticsPage() {
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? formatCurrency(
-                                  Number(value),
-                                  'USD'
-                                )
+                              ? formatCurrency(Number(value), 'USD')
                               : value,
                             name.toString().charAt(0).toUpperCase() +
                               name.toString().slice(1),
@@ -602,10 +601,7 @@ export function AdminAnalyticsPage() {
                           </div>
                           <div className='text-right'>
                             <p className='font-semibold text-gray-900 dark:text-white text-sm'>
-                              {formatCurrency(
-                                game.revenue,
-                                'USD'
-                              )}
+                              {formatCurrency(game.revenue, 'USD')}
                             </p>
                           </div>
                         </div>
@@ -662,10 +658,7 @@ export function AdminAnalyticsPage() {
                             </td>
                             <td className='py-3 px-4'>
                               <span className='font-semibold text-gray-900 dark:text-white'>
-                                {formatCurrency(
-                                  category.revenue,
-                                  'USD'
-                                )}
+                                {formatCurrency(category.revenue, 'USD')}
                               </span>
                             </td>
                             <td className='py-3 px-4'>

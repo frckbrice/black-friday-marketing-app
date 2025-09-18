@@ -64,10 +64,10 @@ export function AdminVendorApplicationsPage() {
   const loadVendorApplications = async () => {
     try {
       setLoadingApplications(true);
-      
+
       // Get Firebase auth token
       const token = await firebaseUser?.getIdToken();
-      
+
       const response = await fetch('/api/admin/vendor-applications', {
         headers: {
           'Content-Type': 'application/json',
@@ -81,7 +81,9 @@ export function AdminVendorApplicationsPage() {
         } else if (response.status === 403) {
           throw new Error('Access denied - Admin role required');
         } else {
-          throw new Error(`Failed to fetch vendor applications (${response.status})`);
+          throw new Error(
+            `Failed to fetch vendor applications (${response.status})`
+          );
         }
       }
 
@@ -94,7 +96,8 @@ export function AdminVendorApplicationsPage() {
       }
     } catch (error) {
       console.error('Error loading vendor applications:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error occurred';
       toast.error(`Error loading vendor applications: ${errorMessage}`);
     } finally {
       setLoadingApplications(false);
@@ -114,7 +117,7 @@ export function AdminVendorApplicationsPage() {
 
       // Get Firebase auth token
       const token = await firebaseUser?.getIdToken();
-      
+
       const response = await fetch('/api/admin/vendor-applications', {
         method: 'POST',
         headers: {
@@ -135,7 +138,9 @@ export function AdminVendorApplicationsPage() {
           throw new Error('Access denied - Admin role required');
         } else {
           const error = await response.json();
-          throw new Error(error.error || `Failed to approve application (${response.status})`);
+          throw new Error(
+            error.error || `Failed to approve application (${response.status})`
+          );
         }
       }
 
@@ -143,7 +148,8 @@ export function AdminVendorApplicationsPage() {
       loadVendorApplications(); // Reload the list
     } catch (error) {
       console.error('Error approving application:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error occurred';
       toast.error(`Failed to approve application: ${errorMessage}`);
     } finally {
       setProcessingAction(null);
@@ -163,7 +169,7 @@ export function AdminVendorApplicationsPage() {
 
       // Get Firebase auth token
       const token = await firebaseUser?.getIdToken();
-      
+
       const response = await fetch('/api/admin/vendor-applications', {
         method: 'POST',
         headers: {
@@ -185,7 +191,9 @@ export function AdminVendorApplicationsPage() {
           throw new Error('Access denied - Admin role required');
         } else {
           const error = await response.json();
-          throw new Error(error.error || `Failed to reject application (${response.status})`);
+          throw new Error(
+            error.error || `Failed to reject application (${response.status})`
+          );
         }
       }
 
@@ -193,7 +201,8 @@ export function AdminVendorApplicationsPage() {
       loadVendorApplications(); // Reload the list
     } catch (error) {
       console.error('Error rejecting application:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error occurred';
       toast.error(`Failed to reject application: ${errorMessage}`);
     } finally {
       setProcessingAction(null);
@@ -241,7 +250,9 @@ export function AdminVendorApplicationsPage() {
       <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
         <div className='text-center'>
           <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500 mx-auto mb-4'></div>
-          <p className='text-gray-600 dark:text-gray-300'>{t('common.loading')}</p>
+          <p className='text-gray-600 dark:text-gray-300'>
+            {t('common.loading')}
+          </p>
         </div>
       </div>
     );

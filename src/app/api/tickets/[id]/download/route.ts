@@ -25,16 +25,13 @@ export async function GET(
       .get();
 
     if (!ticketDoc.exists) {
-      return NextResponse.json(
-        { error: 'Ticket not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
     const ticket = { id: ticketDoc.id, ...ticketDoc.data() } as LotteryTicket;
 
     // Check if user has permission to download this ticket
-    const canDownload = 
+    const canDownload =
       ticket.userId === user.id || // Owner
       user.role === 'ADMIN'; // Admin
 
@@ -68,7 +65,7 @@ export async function GET(
       gameId: ticket.gameId,
       userId: ticket.userId,
       purchaseDate: ticket.purchaseDate,
-      isWinner: ticket.isWinner || false
+      isWinner: ticket.isWinner || false,
     });
 
     const qrCodeDataUrl = await QRCode.toDataURL(qrCodeData, {
@@ -76,8 +73,8 @@ export async function GET(
       margin: 2,
       color: {
         dark: '#000000',
-        light: '#FFFFFF'
-      }
+        light: '#FFFFFF',
+      },
     });
 
     // Create PDF
@@ -99,7 +96,9 @@ export async function GET(
     pdf.setTextColor(0, 0, 0);
     pdf.setFontSize(20);
     pdf.setFont('courier', 'bold');
-    pdf.text(`Ticket #: ${ticket.ticketNumber}`, pageWidth / 2, 55, { align: 'center' });
+    pdf.text(`Ticket #: ${ticket.ticketNumber}`, pageWidth / 2, 55, {
+      align: 'center',
+    });
 
     // Winner badge if applicable
     if (ticket.isWinner) {
@@ -115,7 +114,7 @@ export async function GET(
     pdf.setTextColor(0, 0, 0);
     pdf.setFontSize(12);
     pdf.setFont('helvetica', 'normal');
-    
+
     let yPosition = ticket.isWinner ? 90 : 75;
     const leftMargin = 20;
     const rightMargin = pageWidth - 20;
@@ -133,13 +132,16 @@ export async function GET(
     pdf.setFont('helvetica', 'bold');
     pdf.text('Purchase Date:', leftMargin, yPosition);
     pdf.setFont('helvetica', 'normal');
-    const purchaseDate = new Date(ticket.purchaseDate).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    const purchaseDate = new Date(ticket.purchaseDate).toLocaleDateString(
+      'en-US',
+      {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }
+    );
     pdf.text(purchaseDate, leftMargin + 40, yPosition);
     yPosition += 10;
 
@@ -149,7 +151,7 @@ export async function GET(
     pdf.setFont('helvetica', 'normal');
     const price = new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: ticket.currency || 'USD'
+      currency: ticket.currency || 'USD',
     }).format(ticket.price || 0);
     pdf.text(price, leftMargin + 25, yPosition);
     yPosition += 10;
@@ -168,7 +170,7 @@ export async function GET(
       pdf.text('Prize Amount:', leftMargin, yPosition);
       const prizeAmount = new Intl.NumberFormat('en-US', {
         style: 'currency',
-        currency: ticket.currency || 'USD'
+        currency: ticket.currency || 'USD',
       }).format(ticket.prizeAmount);
       pdf.text(prizeAmount, leftMargin + 40, yPosition);
       pdf.setTextColor(0, 0, 0);
@@ -184,13 +186,21 @@ export async function GET(
 
       if (ticket.alternativeNumbers.readable) {
         pdf.setFont('helvetica', 'normal');
-        pdf.text(`Readable: ${ticket.alternativeNumbers.readable}`, leftMargin + 5, yPosition);
+        pdf.text(
+          `Readable: ${ticket.alternativeNumbers.readable}`,
+          leftMargin + 5,
+          yPosition
+        );
         yPosition += 8;
       }
 
       if (ticket.alternativeNumbers.simple) {
         pdf.setFont('helvetica', 'normal');
-        pdf.text(`Simple: ${ticket.alternativeNumbers.simple}`, leftMargin + 5, yPosition);
+        pdf.text(
+          `Simple: ${ticket.alternativeNumbers.simple}`,
+          leftMargin + 5,
+          yPosition
+        );
         yPosition += 8;
       }
     }
@@ -199,20 +209,37 @@ export async function GET(
     const qrSize = 60;
     const qrX = pageWidth - qrSize - 20;
     const qrY = 80;
-    
+
     pdf.addImage(qrCodeDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
     pdf.setFontSize(10);
     pdf.setFont('helvetica', 'normal');
-    pdf.text('Scan to verify', qrX + qrSize/2, qrY + qrSize + 8, { align: 'center' });
+    pdf.text('Scan to verify', qrX + qrSize / 2, qrY + qrSize + 8, {
+      align: 'center',
+    });
 
     // Footer
     pdf.setDrawColor(200, 200, 200);
     pdf.line(20, pageHeight - 40, pageWidth - 20, pageHeight - 40);
     pdf.setFontSize(10);
     pdf.setTextColor(100, 100, 100);
-    pdf.text('This ticket is digitally generated and verified.', pageWidth / 2, pageHeight - 30, { align: 'center' });
-    pdf.text(`Generated on: ${new Date().toLocaleDateString()}`, pageWidth / 2, pageHeight - 20, { align: 'center' });
-    pdf.text('Keep this ticket safe for verification purposes.', pageWidth / 2, pageHeight - 10, { align: 'center' });
+    pdf.text(
+      'This ticket is digitally generated and verified.',
+      pageWidth / 2,
+      pageHeight - 30,
+      { align: 'center' }
+    );
+    pdf.text(
+      `Generated on: ${new Date().toLocaleDateString()}`,
+      pageWidth / 2,
+      pageHeight - 20,
+      { align: 'center' }
+    );
+    pdf.text(
+      'Keep this ticket safe for verification purposes.',
+      pageWidth / 2,
+      pageHeight - 10,
+      { align: 'center' }
+    );
 
     // Generate PDF buffer
     const pdfBuffer = pdf.output('arraybuffer');
@@ -238,7 +265,6 @@ export async function GET(
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       },
     });
-
   } catch (error) {
     logSecurityEvent(
       'ticket_download_error',
@@ -264,9 +290,10 @@ export async function GET(
     }
 
     return NextResponse.json(
-      { 
+      {
         error: 'Failed to generate ticket download',
-        details: process.env.NODE_ENV === 'development' ? String(error) : undefined
+        details:
+          process.env.NODE_ENV === 'development' ? String(error) : undefined,
       },
       { status: 500 }
     );

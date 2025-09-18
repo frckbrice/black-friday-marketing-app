@@ -237,7 +237,9 @@ export function MobileNavigation({
                   } disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
                   <LogOut className='w-4 h-4' />
-                  <span>{isLoggingOut ? t('auth.loggingOut') : t('common.logout')}</span>
+                  <span>
+                    {isLoggingOut ? t('auth.loggingOut') : t('common.logout')}
+                  </span>
                 </button>
               </>
             ) : (

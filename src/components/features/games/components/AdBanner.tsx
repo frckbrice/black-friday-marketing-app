@@ -100,26 +100,26 @@ const AdBanner = ({
         role='banner'
         aria-label={`Advertisement: ${title}`}
       >
-      {/* Sponsored Label */}
-      <div className='absolute top-2 left-2 z-20'>
-        <div className='bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-sm'>
-          {t('adBanner.ad')}
+        {/* Sponsored Label */}
+        <div className='absolute top-2 left-2 z-20'>
+          <div className='bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-sm'>
+            {t('adBanner.ad')}
+          </div>
         </div>
-      </div>
 
-      {/* Close Button */}
-      {onClose && (
-        <button
-          onClick={e => {
-            e.stopPropagation();
-            handleClose();
-          }}
-          className='absolute top-2 right-2 z-20 w-6 h-6 bg-black/20 hover:bg-black/40 text-white rounded-full flex items-center justify-center transition-colors'
-          aria-label={t('adBanner.closeAd')}
-        >
-          <X className='w-3 h-3' />
-        </button>
-      )}
+        {/* Close Button */}
+        {onClose && (
+          <button
+            onClick={e => {
+              e.stopPropagation();
+              handleClose();
+            }}
+            className='absolute top-2 right-2 z-20 w-6 h-6 bg-black/20 hover:bg-black/40 text-white rounded-full flex items-center justify-center transition-colors'
+            aria-label={t('adBanner.closeAd')}
+          >
+            <X className='w-3 h-3' />
+          </button>
+        )}
 
         {/* Image Section */}
         {imageUrl && !imageError && (
@@ -186,7 +186,9 @@ const AdBanner = ({
             </button>
 
             {type === 'horizontal' && (
-              <div className='text-xs text-gray-400'>{t('adBanner.sponsored')}</div>
+              <div className='text-xs text-gray-400'>
+                {t('adBanner.sponsored')}
+              </div>
             )}
           </div>
         </div>

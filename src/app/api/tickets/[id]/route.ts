@@ -186,10 +186,7 @@ export async function DELETE(
     const ticketDoc = await ticketRef.get();
 
     if (!ticketDoc.exists) {
-      return NextResponse.json(
-        { error: 'Ticket not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
     const ticket = { id: ticketDoc.id, ...ticketDoc.data() } as LotteryTicket;
@@ -206,9 +203,9 @@ export async function DELETE(
     // Prevent deletion of winning tickets that have been claimed
     if (ticket.isWinner && ticket.claimedAt) {
       return NextResponse.json(
-        { 
+        {
           error: 'Cannot delete claimed winning ticket',
-          code: 'CLAIMED_WINNER_TICKET'
+          code: 'CLAIMED_WINNER_TICKET',
         },
         { status: 400 }
       );
@@ -221,17 +218,20 @@ export async function DELETE(
           .collection('games')
           .doc(ticket.gameId)
           .get();
-        
+
         if (gameDoc.exists) {
           const gameData = gameDoc.data();
           const now = Date.now();
-          
+
           // Prevent deletion if game is completed or drawn
-          if (gameData?.status === 'completed' || gameData?.status === 'drawn') {
+          if (
+            gameData?.status === 'completed' ||
+            gameData?.status === 'drawn'
+          ) {
             return NextResponse.json(
-              { 
+              {
                 error: 'Cannot delete ticket from completed game',
-                code: 'COMPLETED_GAME_PROTECTION'
+                code: 'COMPLETED_GAME_PROTECTION',
               },
               { status: 400 }
             );
@@ -241,12 +241,13 @@ export async function DELETE(
           if (gameData?.endTime && gameData.endTime > now) {
             const timeUntilEnd = gameData.endTime - now;
             const oneHour = 60 * 60 * 1000; // 1 hour in milliseconds
-            
+
             if (timeUntilEnd < oneHour) {
               return NextResponse.json(
-                { 
-                  error: 'Cannot delete ticket from active game within 1 hour of end time',
-                  code: 'ACTIVE_GAME_PROTECTION'
+                {
+                  error:
+                    'Cannot delete ticket from active game within 1 hour of end time',
+                  code: 'ACTIVE_GAME_PROTECTION',
                 },
                 { status: 400 }
               );
@@ -265,7 +266,7 @@ export async function DELETE(
       deletedAt: FieldValue.serverTimestamp(),
       deletedBy: user.id,
       originalStatus: ticket.status,
-      status: 'deleted'
+      status: 'deleted',
     });
 
     // Log the deletion event
@@ -275,18 +276,17 @@ export async function DELETE(
       userRole: user.role,
       clientIP,
       processingTime: Date.now() - startTime,
-      originalStatus: ticket.status
+      originalStatus: ticket.status,
     });
 
     return NextResponse.json(
-      { 
+      {
         success: true,
         message: 'Ticket deleted successfully',
-        ticketId
+        ticketId,
       },
       { status: 200 }
     );
-
   } catch (error) {
     logSecurityEvent(
       'ticket_deletion_error',
@@ -312,9 +312,10 @@ export async function DELETE(
     }
 
     return NextResponse.json(
-      { 
+      {
         error: 'Failed to delete ticket',
-        details: process.env.NODE_ENV === 'development' ? String(error) : undefined
+        details:
+          process.env.NODE_ENV === 'development' ? String(error) : undefined,
       },
       { status: 500 }
     );

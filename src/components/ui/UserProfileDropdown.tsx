@@ -149,7 +149,9 @@ export function UserProfileDropdown() {
           className='text-red-600 dark:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed'
         >
           <LogOut className='mr-2 h-4 w-4' />
-          <span>{isLoggingOut ? t('auth.loggingOut') : t('navigation.logout')}</span>
+          <span>
+            {isLoggingOut ? t('auth.loggingOut') : t('navigation.logout')}
+          </span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

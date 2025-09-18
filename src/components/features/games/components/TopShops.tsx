@@ -53,7 +53,10 @@ export const TopShops = React.memo<TopShopsProps>(function TopShops({
 
       {/* Mobile: Horizontal scroll, Desktop: Grid */}
       <div className='block sm:hidden'>
-        <div className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4' style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+        <div
+          className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4'
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
           {shops.slice(0, 8).map(shop => (
             <div key={shop.id} className='flex-shrink-0 w-64'>
               <div className='group relative bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:transform hover:scale-[1.02] h-full'>

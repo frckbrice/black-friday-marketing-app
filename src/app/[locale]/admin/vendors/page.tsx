@@ -7,17 +7,20 @@ import { Suspense } from 'react';
 
 // Lazy load the vendors page component
 const AdminVendorsPage = dynamic(
-  () => import('@/components/features/admin/components/admin-vendors-page').then(mod => ({ default: mod.AdminVendorsPage })),
+  () =>
+    import('@/components/features/admin/components/admin-vendors-page').then(
+      mod => ({ default: mod.AdminVendorsPage })
+    ),
   {
-    loading: () => <LoadingSkeleton type="table" />,
-    ssr: false
+    loading: () => <LoadingSkeleton type='table' />,
+    ssr: false,
   }
 );
 
 export default function VendorsManagementPage() {
   return (
     <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type="table" />}>
+      <Suspense fallback={<LoadingSkeleton type='table' />}>
         <AdminVendorsPage />
       </Suspense>
     </AdminLayout>

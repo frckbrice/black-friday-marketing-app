@@ -11,7 +11,7 @@ import {
   Loader2,
   Search,
   Trophy,
-  Users
+  Users,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
@@ -30,47 +30,71 @@ import { VendorBanner } from './VendorBanner';
 // Lazy load heavy components to reduce initial bundle size and memory usage
 import dynamic from 'next/dynamic';
 
-const FeaturedProducts = dynamic(() => import('./FeaturedProducts').then(mod => ({ default: mod.FeaturedProducts })), {
-  loading: () => (
-    <div className='animate-pulse space-y-4'>
-      <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'></div>
-        ))}
+const FeaturedProducts = dynamic(
+  () =>
+    import('./FeaturedProducts').then(mod => ({
+      default: mod.FeaturedProducts,
+    })),
+  {
+    loading: () => (
+      <div className='animate-pulse space-y-4'>
+        <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+          {[...Array(4)].map((_, i) => (
+            <div
+              key={i}
+              className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+            ></div>
+          ))}
+        </div>
       </div>
-    </div>
-  ),
-  ssr: false
-});
+    ),
+    ssr: false,
+  }
+);
 
-const TopShops = dynamic(() => import('./TopShops').then(mod => ({ default: mod.TopShops })), {
-  loading: () => (
-    <div className='animate-pulse space-y-4'>
-      <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg'></div>
-        ))}
+const TopShops = dynamic(
+  () => import('./TopShops').then(mod => ({ default: mod.TopShops })),
+  {
+    loading: () => (
+      <div className='animate-pulse space-y-4'>
+        <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+          {[...Array(3)].map((_, i) => (
+            <div
+              key={i}
+              className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg'
+            ></div>
+          ))}
+        </div>
       </div>
-    </div>
-  ),
-  ssr: false
-});
+    ),
+    ssr: false,
+  }
+);
 
-const PersonalizedRecommendations = dynamic(() => import('./PersonalizedRecommendations').then(mod => ({ default: mod.PersonalizedRecommendations })), {
-  loading: () => (
-    <div className='animate-pulse space-y-4'>
-      <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'></div>
-        ))}
+const PersonalizedRecommendations = dynamic(
+  () =>
+    import('./PersonalizedRecommendations').then(mod => ({
+      default: mod.PersonalizedRecommendations,
+    })),
+  {
+    loading: () => (
+      <div className='animate-pulse space-y-4'>
+        <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+          {[...Array(4)].map((_, i) => (
+            <div
+              key={i}
+              className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+            ></div>
+          ))}
+        </div>
       </div>
-    </div>
-  ),
-  ssr: false
-});
+    ),
+    ssr: false,
+  }
+);
 
 // Import shop API hooks
 import {
@@ -133,8 +157,6 @@ const SearchInput = ({
   );
 };
 
-
-
 export function GamesPage({ locale }: { locale: string }) {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
@@ -144,9 +166,12 @@ export function GamesPage({ locale }: { locale: string }) {
   // PERFORMANCE: Use all hooks normally (safer for production)
   // But we'll lazy load the components that use this data
   const { data: topShops = [], isLoading: shopsLoading } = useTopShops(6);
-  const { data: featuredProducts = [], isLoading: featuredLoading } = useFeaturedProducts(8);
-  const { data: personalizedProducts = [], isLoading: personalizedLoading } = usePersonalizedProducts(user?.id || '', 8);
-  const { data: vendorBanners = [], isLoading: bannersLoading } = useVendorBanners(5);
+  const { data: featuredProducts = [], isLoading: featuredLoading } =
+    useFeaturedProducts(8);
+  const { data: personalizedProducts = [], isLoading: personalizedLoading } =
+    usePersonalizedProducts(user?.id || '', 8);
+  const { data: vendorBanners = [], isLoading: bannersLoading } =
+    useVendorBanners(5);
 
   // Mutations
   const followShopMutation = useFollowShop();
@@ -239,7 +264,7 @@ export function GamesPage({ locale }: { locale: string }) {
     if (!gamesData?.data) return {};
 
     const counts: Record<string, number> = {};
-    
+
     // Count games for each category
     gamesData.data.forEach((game: LotteryGame) => {
       if (game.categoryId) {
@@ -414,7 +439,10 @@ export function GamesPage({ locale }: { locale: string }) {
               </div>
               {/* Mobile: Horizontal scroll, Desktop: Grid */}
               <div className='block sm:hidden'>
-                <div className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4' style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                <div
+                  className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4'
+                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                >
                   {filteredGames.map((game: LotteryGame) => (
                     <div key={game.id} className='group flex-shrink-0 w-72'>
                       <GameCard game={game} />
@@ -462,32 +490,42 @@ export function GamesPage({ locale }: { locale: string }) {
 
         {/* Top Shops */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-          <Suspense fallback={
-            <div className='animate-pulse space-y-4'>
-              <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-              <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-                {[...Array(3)].map((_, i) => (
-                  <div key={i} className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg'></div>
-                ))}
+          <Suspense
+            fallback={
+              <div className='animate-pulse space-y-4'>
+                <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+                  {[...Array(3)].map((_, i) => (
+                    <div
+                      key={i}
+                      className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg'
+                    ></div>
+                  ))}
+                </div>
               </div>
-            </div>
-          }>
+            }
+          >
             <TopShops shops={topShops} loading={shopsLoading} />
           </Suspense>
         </div>
 
         {/* Featured Products */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-          <Suspense fallback={
-            <div className='animate-pulse space-y-4'>
-              <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-              <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'></div>
-                ))}
+          <Suspense
+            fallback={
+              <div className='animate-pulse space-y-4'>
+                <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+                  {[...Array(4)].map((_, i) => (
+                    <div
+                      key={i}
+                      className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+                    ></div>
+                  ))}
+                </div>
               </div>
-            </div>
-          }>
+            }
+          >
             <FeaturedProducts
               products={featuredProducts}
               locale={locale}
@@ -516,16 +554,21 @@ export function GamesPage({ locale }: { locale: string }) {
         {/* Personalized Recommendations */}
         {user && personalizedProducts.length > 0 && (
           <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-            <Suspense fallback={
-              <div className='animate-pulse space-y-4'>
-                <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
-                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
-                  {[...Array(4)].map((_, i) => (
-                    <div key={i} className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'></div>
-                  ))}
+            <Suspense
+              fallback={
+                <div className='animate-pulse space-y-4'>
+                  <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+                    {[...Array(4)].map((_, i) => (
+                      <div
+                        key={i}
+                        className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+                      ></div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            }>
+              }
+            >
               <PersonalizedRecommendations
                 products={personalizedProducts}
                 locale={locale}

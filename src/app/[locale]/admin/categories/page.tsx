@@ -6,16 +6,19 @@ import { Suspense } from 'react';
 
 // Lazy load the categories page component
 const AdminCategoriesPage = dynamic(
-  () => import('@/components/features/admin/components/admin-categories').then(mod => ({ default: mod.AdminCategoriesPage })),
+  () =>
+    import('@/components/features/admin/components/admin-categories').then(
+      mod => ({ default: mod.AdminCategoriesPage })
+    ),
   {
-    loading: () => <LoadingSkeleton type="table" />,
-    ssr: false
+    loading: () => <LoadingSkeleton type='table' />,
+    ssr: false,
   }
 );
 
 export default function CategoriesPageLayout() {
   return (
-    <Suspense fallback={<LoadingSkeleton type="table" />}>
+    <Suspense fallback={<LoadingSkeleton type='table' />}>
       <AdminCategoriesPage />
     </Suspense>
   );

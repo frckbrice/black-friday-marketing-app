@@ -69,7 +69,10 @@ export const PersonalizedRecommendations =
 
           {/* Mobile: Horizontal scroll, Desktop: Grid */}
           <div className='block sm:hidden'>
-            <div className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4' style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+            <div
+              className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4'
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
               {products.slice(0, 8).map(product => (
                 <div key={product.id} className='flex-shrink-0 w-72'>
                   <ProductCard

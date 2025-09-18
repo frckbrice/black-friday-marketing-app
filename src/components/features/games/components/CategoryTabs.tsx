@@ -453,8 +453,6 @@
 //         <div className='absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-orange-50 via-white to-transparent dark:from-gray-900 dark:via-gray-900 pointer-events-none' />
 //       </div>
 
-
-
 //       {/* Category Description */}
 //       {selectedCategory !== 'all' && (
 //         <div className='mt-6 text-center'>
@@ -575,10 +573,11 @@ export function CategoryTabs({
                 <button
                   key={category.id}
                   onClick={() => onCategoryChange(category.id)}
-                  className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] px-1 ${isSelected
+                  className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] px-1 ${
+                    isSelected
                       ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-md shadow-orange-500/25'
                       : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-sm border border-gray-200 dark:border-gray-700'
-                    }`}
+                  }`}
                   role='tab'
                   aria-selected={isSelected}
                 >
@@ -614,10 +613,11 @@ export function CategoryTabs({
                         {category.name}
                       </h3>
                       <div
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full ring-1 ring-orange-300 text-xs ${isSelected
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full ring-1 ring-orange-300 text-xs ${
+                          isSelected
                             ? 'bg-white/20 text-white/90'
                             : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
-                          }`}
+                        }`}
                       >
                         {count}
                       </div>
@@ -683,10 +683,11 @@ export function CategoryTabs({
               <button
                 key={category.id}
                 onClick={() => onCategoryChange(category.id)}
-                className={`flex-shrink-0 group relative overflow-hidden rounded-3xl transition-all duration-500 ease-out min-w-[160px] max-w-[180px] h-[180px] ${isSelected
+                className={`flex-shrink-0 group relative overflow-hidden rounded-3xl transition-all duration-500 ease-out min-w-[160px] max-w-[180px] h-[180px] ${
+                  isSelected
                     ? 'bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white shadow-2xl shadow-orange-500/30 transform scale-110 ring-4 ring-orange-300/50 dark:ring-orange-600/50'
                     : 'bg-gradient-to-br from-white to-gray-50/80 dark:from-gray-800 dark:to-gray-900/80 text-gray-700 dark:text-gray-300 hover:shadow-xl hover:shadow-orange-500/20 hover:scale-105 border border-gray-200/50 dark:border-gray-700/50 hover:border-orange-300/70 dark:hover:border-orange-600/70 backdrop-blur-sm'
-                  }`}
+                }`}
                 role='tab'
                 aria-selected={isSelected}
                 aria-controls={`category-${category.id}-panel`}
@@ -730,16 +731,17 @@ export function CategoryTabs({
                   {/* Icon Container */}
                   <div className='relative mb-4'>
                     <div
-                      className={`mx-auto rounded-2xl flex items-center justify-center w-20 h-20 transition-all duration-500 ${isSelected
+                      className={`mx-auto rounded-2xl flex items-center justify-center w-20 h-20 transition-all duration-500 ${
+                        isSelected
                           ? 'bg-white/25 backdrop-blur-md shadow-lg shadow-white/25 border border-white/30'
                           : 'bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 group-hover:shadow-lg group-hover:scale-105 border border-gray-200/50 dark:border-gray-600/50'
-                        }`}
+                      }`}
                     >
                       {/* Handle both emoji and image icons */}
                       {category.icon &&
-                        typeof category.icon === 'string' &&
-                        (category.icon.startsWith('http') ||
-                          category.icon.startsWith('/')) ? (
+                      typeof category.icon === 'string' &&
+                      (category.icon.startsWith('http') ||
+                        category.icon.startsWith('/')) ? (
                         <Image
                           src={category.icon}
                           alt={category.name}
@@ -749,10 +751,11 @@ export function CategoryTabs({
                         />
                       ) : (
                         <span
-                          className={`text-3xl transition-all duration-300 ${isSelected
+                          className={`text-3xl transition-all duration-300 ${
+                            isSelected
                               ? 'text-white drop-shadow-lg scale-110'
                               : 'text-gray-600 dark:text-gray-400 group-hover:text-orange-500 group-hover:scale-105'
-                            }`}
+                          }`}
                         >
                           {category.icon || '🎯'}
                         </span>
@@ -771,24 +774,28 @@ export function CategoryTabs({
                   {/* Category Name */}
                   <div className='flex-1'>
                     <h3
-                      className={`font-bold text-base mb-3 line-clamp-2 transition-colors duration-300 ${isSelected
+                      className={`font-bold text-base mb-3 line-clamp-2 transition-colors duration-300 ${
+                        isSelected
                           ? 'text-white drop-shadow-md'
                           : 'text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400'
-                        }`}
+                      }`}
                     >
                       {category.name}
                     </h3>
 
                     {/* Games Count */}
                     <div
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${isSelected
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
+                        isSelected
                           ? 'bg-white/20 text-white/95 backdrop-blur-sm border border-white/30'
                           : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-900/30 dark:group-hover:text-orange-300'
-                        }`}
+                      }`}
                     >
                       <span className='w-2 h-2 rounded-full bg-current opacity-60' />
                       {count}{' '}
-                      {count === 1 ? t('categories.game') : t('categories.games')}
+                      {count === 1
+                        ? t('categories.game')
+                        : t('categories.games')}
                     </div>
                   </div>
 
@@ -806,10 +813,11 @@ export function CategoryTabs({
 
                 {/* Enhanced Hover Effect */}
                 <div
-                  className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-all duration-500 ${isSelected
+                  className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-all duration-500 ${
+                    isSelected
                       ? 'bg-gradient-to-br from-white/10 via-transparent to-yellow-300/10'
                       : 'bg-gradient-to-br from-orange-500/10 via-red-500/10 to-pink-500/10'
-                    }`}
+                  }`}
                 />
 
                 {/* Lightning flash effect on hover */}
