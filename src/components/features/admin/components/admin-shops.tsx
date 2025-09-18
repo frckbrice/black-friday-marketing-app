@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { FileUpload } from '@/components/ui/file-upload';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,23 +32,20 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import {
   useCreateShop,
+  useDeleteShop,
   useShops,
   useUpdateShop,
-  useDeleteShop,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { Shop } from '@/types';
 import {
-  AlertCircle,
   ArrowLeft,
-  ArrowUpDown,
   Building2,
   ChevronLeft,
   ChevronRight,
   Edit2,
   Eye,
   EyeOff,
-  Filter,
   Globe,
   Mail,
   MoreVertical,
@@ -147,7 +145,7 @@ export function AdminShopsPage() {
         !searchTerm.trim() ||
         shopName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         shopDescription.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        shop.tags?.some(tag =>
+        shop.tags?.some((tag: string) =>
           tag.toLowerCase().includes(searchTerm.toLowerCase())
         );
 
@@ -361,6 +359,74 @@ export function AdminShopsPage() {
                       placeholder={t('admin.shops.descriptionPlaceholder')}
                       rows={3}
                     />
+                  </div>
+
+                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                    <div>
+                      <Label>{t('admin.shops.logoUpload')}</Label>
+                      <FileUpload
+                        key='logo-upload'
+                        directory='shops/logos'
+                        userId={user?.id}
+                        accept='image/*'
+                        placeholder={t('admin.shops.logoUploadPlaceholder')}
+                        validation={{
+                          maxSize: 5 * 1024 * 1024, // 5MB
+                          allowedTypes: ['image/'],
+                          maxWidth: 512,
+                          maxHeight: 512,
+                        }}
+                        onUploadSuccess={(url, file) => {
+                          setFormData(prev => ({
+                            ...prev,
+                            logoUrl: url,
+                          }));
+                        }}
+                        className='bg-lottery-700/50 border-lottery-600/50'
+                      />
+                      {formData.logoUrl && (
+                        <div className='mt-2'>
+                          <img
+                            src={formData.logoUrl}
+                            alt='Shop logo preview'
+                            className='w-16 h-16 object-cover rounded-lg'
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label>{t('admin.shops.bannerUpload')}</Label>
+                      <FileUpload
+                        key='banner-upload'
+                        directory='shops/banners'
+                        userId={user?.id}
+                        accept='image/*'
+                        placeholder={t('admin.shops.bannerUploadPlaceholder')}
+                        validation={{
+                          maxSize: 15 * 1024 * 1024, // 15MB
+                          allowedTypes: ['image/'],
+                          maxWidth: 1920,
+                          maxHeight: 1080,
+                        }}
+                        onUploadSuccess={(url, file) => {
+                          setFormData(prev => ({
+                            ...prev,
+                            bannerUrl: url,
+                          }));
+                        }}
+                        className='bg-lottery-700/50 border-lottery-600/50'
+                      />
+                      {formData.bannerUrl && (
+                        <div className='mt-2'>
+                          <img
+                            src={formData.bannerUrl}
+                            alt='Shop banner preview'
+                            className='w-full h-24 object-cover rounded-lg'
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
@@ -800,6 +866,74 @@ export function AdminShopsPage() {
                     setFormData({ ...formData, website: e.target.value })
                   }
                 />
+              </div>
+
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                <div>
+                  <Label>{t('admin.shops.logoUpload')}</Label>
+                  <FileUpload
+                    key='edit-logo-upload'
+                    directory='shops/logos'
+                    userId={user?.id}
+                    accept='image/*'
+                    placeholder={t('admin.shops.logoUploadPlaceholder')}
+                    validation={{
+                      maxSize: 5 * 1024 * 1024, // 5MB
+                      allowedTypes: ['image/'],
+                      maxWidth: 512,
+                      maxHeight: 512,
+                    }}
+                    onUploadSuccess={(url, file) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        logoUrl: url,
+                      }));
+                    }}
+                    className='bg-lottery-700/50 border-lottery-600/50'
+                  />
+                  {formData.logoUrl && (
+                    <div className='mt-2'>
+                      <img
+                        src={formData.logoUrl}
+                        alt='Shop logo preview'
+                        className='w-16 h-16 object-cover rounded-lg'
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <Label>{t('admin.shops.bannerUpload')}</Label>
+                  <FileUpload
+                    key='edit-banner-upload'
+                    directory='shops/banners'
+                    userId={user?.id}
+                    accept='image/*'
+                    placeholder={t('admin.shops.bannerUploadPlaceholder')}
+                    validation={{
+                      maxSize: 15 * 1024 * 1024, // 15MB
+                      allowedTypes: ['image/'],
+                      maxWidth: 1920,
+                      maxHeight: 1080,
+                    }}
+                    onUploadSuccess={(url, file) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        bannerUrl: url,
+                      }));
+                    }}
+                    className='bg-lottery-700/50 border-lottery-600/50'
+                  />
+                  {formData.bannerUrl && (
+                    <div className='mt-2'>
+                      <img
+                        src={formData.bannerUrl}
+                        alt='Shop banner preview'
+                        className='w-full h-24 object-cover rounded-lg'
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className='flex items-center space-x-2'>
