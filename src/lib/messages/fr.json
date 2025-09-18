@@ -596,7 +596,8 @@
       "deleteCategory": "Supprimer la Catégorie",
       "deleteCategoryConfirmation": "Êtes-vous sûr de vouloir supprimer cette catégorie ? Cette action ne peut pas être annulée.",
       "toggleStatus": "Basculer le Statut"
-    }
+    },
+    "manageShops": "Gérer les Boutiques"
   },
   "error": {
     "dataLoadingErrors": "Erreurs de Chargement des Données",

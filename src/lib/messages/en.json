@@ -1001,7 +1001,8 @@
       "deleteCategory": "Delete Category",
       "deleteCategoryConfirmation": "Are you sure you want to delete this category? This action cannot be undone.",
       "toggleStatus": "Toggle Status"
-    }
+    },
+    "manageShops": "Manage Shops"
   },
   "vendor": {
     "welcomeMessage": "Welcome to Vendor Dashboard",
