@@ -203,10 +203,14 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
           className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden'
           onClick={() => setShowDetailModal(true)}
         >
-          {game.images && game.images.length > 0 ? (
+          {(game.images && game.images.length > 0) || game.product?.image ? (
             <>
               <OptimizedImage
-                src={game.images[0].url || ''}
+                src={
+                  (game.images && game.images.length > 0)
+                    ? game.images[0].url
+                    : game.product?.image || ''
+                }
                 alt={safeCategory.name || 'Game Image'}
                 fill
                 className='w-full h-full transition-transform duration-300 hover:scale-105'
@@ -278,7 +282,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
               <div className='font-bold text-gray-900 dark:text-white'>
                 {formatCurrency
                   ? formatCurrency(game.ticketPrice, game.currency)
-                  : `$${game.ticketPrice.toFixed(2)}`}
+                  : `$${(game.ticketPrice || 0).toFixed(2)}`}
               </div>
             </div>
 

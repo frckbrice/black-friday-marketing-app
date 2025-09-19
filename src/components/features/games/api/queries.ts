@@ -1,13 +1,13 @@
+import { db } from '@/lib/firebase/config';
 import { GameCategory, LotteryGame } from '@/types';
 import { useQuery } from '@tanstack/react-query';
-import { db } from '@/lib/firebase/config';
 import {
   collection,
+  limit as firestoreLimit,
   getDocs,
+  orderBy,
   query,
   where,
-  orderBy,
-  limit as firestoreLimit,
 } from 'firebase/firestore';
 import {
   CATEGORIES_CACHE_TIME,
@@ -16,8 +16,7 @@ import {
   getMockCategories,
   getMockFeaturedGames,
   getMockGames,
-  QUERY_KEYS,
-  mergeAdminGamesWithMock,
+  QUERY_KEYS
 } from './data';
 import { GamesQueryParams, GamesResponse, GameStats } from './types';
 
@@ -84,9 +83,10 @@ export const useGames = (params: GamesQueryParams = {}) => {
     queryFn: async (): Promise<GamesResponse> => {
       const cacheKey = JSON.stringify(params);
 
-      // Try cache first for immediate response
+      // Check cache first for performance (with TTL)
       const cachedData = getCachedGames(cacheKey);
-      if (cachedData) {
+      if (cachedData && process.env.NODE_ENV === 'production') {
+        console.log('Using cache for games: ', cachedData.length, 'games');
         return {
           data: cachedData,
           total: cachedData.length,
@@ -96,14 +96,27 @@ export const useGames = (params: GamesQueryParams = {}) => {
         };
       }
 
+      console.log('No cache found, fetching from Firebase');
       try {
         // Fetch real admin-created games from Firebase
         let adminGames: LotteryGame[] = [];
 
         try {
+          // First try to get all games to see what's in the database
+          const allGamesQuery = query(collection(db, 'games'));
+          const allGamesSnapshot = await getDocs(allGamesQuery);
+          const allGames = allGamesSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+          })) as LotteryGame[];
+          
+          console.log('🔍 All games in database:', allGames);
+          console.log('🔍 Game statuses:', allGames.map(g => ({ id: g.id, status: g.status, title: g.title })));
+
+          // Now try the specific query
           let gamesQuery = query(
             collection(db, 'games'),
-            where('status', 'in', ['ACTIVE', 'PENDING']),
+            where('status', 'in', ['ACTIVE', 'PENDING', 'DRAFT']),
             orderBy('createdAt', 'desc')
           );
 
@@ -128,14 +141,37 @@ export const useGames = (params: GamesQueryParams = {}) => {
           );
         }
 
-        // Get mock games for development/demo purposes
-        const mockGames = getMockGames(params);
-
-        // Merge admin games with mock games, giving priority to admin games
-        const allGames = mergeAdminGamesWithMock(adminGames, mockGames, params);
+        // Only use mock games if no admin games exist
+        let allGames: LotteryGame[];
+        
+        if (adminGames.length > 0) {
+          // Use only admin games if they exist
+          console.log('🎯 Using admin games only:', adminGames.length);
+          allGames = adminGames;
+        } else {
+          // Fall back to mock games only if no admin games exist
+          console.log('🎭 No admin games found, using mock games');
+          allGames = getMockGames(params);
+        }
 
         // Cache the results for future use
         setCachedGames(cacheKey, allGames);
+        
+        // Pre-warm cache for common queries
+        if (params.category === 'all' && !params.search && !params.limit) {
+          // Cache popular category combinations
+          const popularQueries = [
+            { category: 'all', limit: 12 },
+            { category: 'all', limit: 6 },
+            { category: 'all', search: '', limit: 12 }
+          ];
+          
+          popularQueries.forEach(query => {
+            if (JSON.stringify(query) !== cacheKey) {
+              setCachedGames(JSON.stringify(query), allGames);
+            }
+          });
+        }
 
         return {
           data: allGames,

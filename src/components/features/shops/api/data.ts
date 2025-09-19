@@ -26,7 +26,7 @@ export const mockVendorBanners = [
     updatedAt: Date.now(),
   },
   {
-    id: 'banner-1',
+    id: 'banner-2',
     title: 'LeMougou',
     description: 'Up to 50% off on latest Sports and Fashion products',
     imageUrl: '/fr/images/mougou_banner.png',

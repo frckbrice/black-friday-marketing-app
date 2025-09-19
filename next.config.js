@@ -189,6 +189,7 @@ const nextConfig = {
     // trailingSlash: true,
     images: {
         unoptimized: true,
+        qualities: [25, 50, 75, 80, 90, 100],
     },
     // Enhanced compression and performance
     compress: true,

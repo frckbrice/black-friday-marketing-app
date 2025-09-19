@@ -7,7 +7,7 @@ import {
   uploadBytes,
   uploadBytesResumable,
 } from 'firebase/storage';
-import { storage } from './config';
+import { storage, auth } from './config';
 
 export interface UploadProgress {
   bytesTransferred: number;
@@ -131,7 +131,7 @@ export class FirebaseStorageService {
   }
 
   /**
-   * Upload file with progress tracking
+   * Upload file with progress tracking (with CORS fallback)
    */
   public uploadWithProgress(
     file: File,
@@ -151,44 +151,101 @@ export class FirebaseStorageService {
           const filePath = this.generateFilePath(directory, file.name, userId);
           const storageRef = ref(storage, filePath);
 
-          // Create upload task for progress tracking
-          const uploadTask = uploadBytesResumable(storageRef, file);
+          try {
+            // Try client-side upload with progress tracking
+            const uploadTask = uploadBytesResumable(storageRef, file);
 
-          uploadTask.on(
-            'state_changed',
-            snapshot => {
-              const progress =
-                (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-              const progressData: UploadProgress = {
-                bytesTransferred: snapshot.bytesTransferred,
-                totalBytes: snapshot.totalBytes,
-                progress,
-                state: snapshot.state as UploadProgress['state'],
-              };
+            uploadTask.on(
+              'state_changed',
+              snapshot => {
+                const progress =
+                  (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                const progressData: UploadProgress = {
+                  bytesTransferred: snapshot.bytesTransferred,
+                  totalBytes: snapshot.totalBytes,
+                  progress,
+                  state: snapshot.state as UploadProgress['state'],
+                };
 
+                if (onProgress) {
+                  onProgress(progressData);
+                }
+              },
+              async (clientError) => {
+                console.warn('Client-side upload with progress failed, trying server-side:', clientError);
+                
+                try {
+                  // Fallback to server-side upload
+                  if (onProgress) {
+                    onProgress({
+                      bytesTransferred: 0,
+                      totalBytes: file.size,
+                      progress: 0,
+                      state: 'running',
+                    });
+                  }
+
+                  const result = await this.uploadViaAPI(file, directory, userId);
+                  
+                  if (onProgress) {
+                    onProgress({
+                      bytesTransferred: file.size,
+                      totalBytes: file.size,
+                      progress: 100,
+                      state: 'success',
+                    });
+                  }
+
+                  resolve(result);
+                } catch (serverError) {
+                  reject(serverError);
+                }
+              },
+              async () => {
+                try {
+                  const url = await getDownloadURL(uploadTask.snapshot.ref);
+                  const metadata = await getMetadata(uploadTask.snapshot.ref);
+
+                  resolve({
+                    url,
+                    path: filePath,
+                    metadata,
+                  });
+                } catch (error) {
+                  reject(error);
+                }
+              }
+            );
+          } catch (clientError) {
+            console.warn('Client-side upload initialization failed, trying server-side:', clientError);
+            
+            // Fallback to server-side upload
+            try {
               if (onProgress) {
-                onProgress(progressData);
-              }
-            },
-            error => {
-              console.error('Upload error:', error);
-              reject(error);
-            },
-            async () => {
-              try {
-                const url = await getDownloadURL(uploadTask.snapshot.ref);
-                const metadata = await getMetadata(uploadTask.snapshot.ref);
-
-                resolve({
-                  url,
-                  path: filePath,
-                  metadata,
+                onProgress({
+                  bytesTransferred: 0,
+                  totalBytes: file.size,
+                  progress: 0,
+                  state: 'running',
                 });
-              } catch (error) {
-                reject(error);
               }
+
+              const result = await this.uploadViaAPI(file, directory, userId);
+              
+              if (onProgress) {
+                onProgress({
+                  bytesTransferred: file.size,
+                  totalBytes: file.size,
+                  progress: 100,
+                  state: 'success',
+                });
+              }
+
+              resolve(result);
+            } catch (serverError) {
+              reject(serverError);
             }
-          );
+          }
         } catch (error) {
           reject(error);
         }
@@ -199,7 +256,51 @@ export class FirebaseStorageService {
   }
 
   /**
-   * Simple upload without progress tracking
+   * Server-side upload via API route (handles CORS issues)
+   */
+  private async uploadViaAPI(
+    file: File,
+    directory: string,
+    userId?: string
+  ): Promise<UploadResult> {
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error('User must be authenticated for server-side upload');
+    }
+
+    const idToken = await user.getIdToken();
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('directory', directory);
+    if (userId) {
+      formData.append('userId', userId);
+    }
+
+    const response = await fetch('/api/upload', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${idToken}`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Server upload failed');
+    }
+
+    const result = await response.json();
+    
+    return {
+      url: result.url,
+      path: result.path,
+      metadata: result.metadata as FullMetadata,
+    };
+  }
+
+  /**
+   * Simple upload without progress tracking (with CORS fallback)
    */
   public async upload(
     file: File,
@@ -216,15 +317,23 @@ export class FirebaseStorageService {
       const filePath = this.generateFilePath(directory, file.name, userId);
       const storageRef = ref(storage, filePath);
 
-      const snapshot = await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(snapshot.ref);
-      const metadata = await getMetadata(snapshot.ref);
+      try {
+        // Try client-side upload first
+        const snapshot = await uploadBytes(storageRef, file);
+        const url = await getDownloadURL(snapshot.ref);
+        const metadata = await getMetadata(snapshot.ref);
 
-      return {
-        url,
-        path: filePath,
-        metadata,
-      };
+        return {
+          url,
+          path: filePath,
+          metadata,
+        };
+      } catch (clientError) {
+        console.warn('Client-side upload failed, trying server-side:', clientError);
+        
+        // Fallback to server-side upload
+        return await this.uploadViaAPI(file, directory, userId);
+      }
     } catch (error) {
       console.error('Upload error:', error);
       throw error;

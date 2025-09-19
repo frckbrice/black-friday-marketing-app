@@ -38,10 +38,7 @@ import {
   useShops,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import {
-  productService,
-  realtimeService,
-} from '@/lib/firebase/client-services';
+import { realtimeService } from '@/lib/firebase/client-services';
 import {
   useProductImageUpload,
   useShopBannerUpload,
@@ -106,6 +103,7 @@ const createGameSchema = (t: (key: string) => string) =>
         .max(10000, t('admin.validation.maxParticipants')),
       startDate: z.string().min(1, t('admin.validation.selectStartDate')),
       endDate: z.string().min(1, t('admin.validation.selectEndDate')),
+      imageUrl: z.string().optional(),
     })
     .refine(
       data => {
@@ -566,7 +564,11 @@ export const CreateGamePage = memo(() => {
         }
 
         const gameData = {
-          ...data,
+          title: data.title,
+          description: data.description,
+          ticketPrice: data.ticketPrice,
+          currency: data.currency,
+          maxParticipants: data.maxParticipants,
           createdBy: user.id,
           currentParticipants: 0,
           isPromoted: false,
@@ -579,7 +581,14 @@ export const CreateGamePage = memo(() => {
           type: 'daily' as const,
           isActive: false,
           rules: [],
-          images: [],
+          // Handle images: if imageUrl is provided, create images array, otherwise use product image
+          images: data.imageUrl ? [
+            {
+              url: data.imageUrl,
+              alt: data.title,
+              id: 'main'
+            }
+          ] : [],
           drawDate: endDate.getTime(),
           totalPrizePool: data.ticketPrice * data.maxParticipants,
           totalTickets: 0,
@@ -595,8 +604,11 @@ export const CreateGamePage = memo(() => {
             },
           ],
           category: selectedCategory,
-          product: selectedProduct,
+          categoryId: selectedCategory.id,
+          product: { ...selectedProduct, image: data.imageUrl || '' },
+          productId: selectedProduct.id,
           shop: selectedShop,
+          shopId: selectedShop.id,
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
@@ -667,14 +679,6 @@ export const CreateGamePage = memo(() => {
     );
   }
 
-  // Development logging (removed in production)
-  if (process.env.NODE_ENV === 'development') {
-    console.log('Data loaded:', {
-      categories: categories,
-      shops: shops?.length,
-      products: products?.length,
-    });
-  }
 
   return (
     <div className='min-h-screen bg-lottery-900 admin-create-game'>
@@ -1155,81 +1159,103 @@ export const CreateGamePage = memo(() => {
                                     />
                                   </div>
 
-                                  {/* Logo URL */}
-                                  <div>
-                                    <FormLabel className='text-lottery-200'>
-                                      {t('admin.logoUpload')}
-                                    </FormLabel>
-                                    <FileUpload
-                                      directory='shops/logos'
-                                      userId={user?.id}
-                                      accept='image/*'
-                                      placeholder={t(
-                                        'admin.logoUploadPlaceholder'
+                                  {/* Logo and Banner Uploads - Side by Side */}
+                                  <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
+                                    {/* Logo Upload */}
+                                    <div className='space-y-3'>
+                                      <FormLabel className='text-lottery-200'>
+                                        {t('admin.logoUpload')}
+                                      </FormLabel>
+                                      <FileUpload
+                                        folder='lottery-app/shops/logos'
+                                        accept='image/*'
+                                        placeholder={t(
+                                          'admin.logoUploadPlaceholder'
+                                        )}
+                                        validation={{
+                                          maxSize: 5 * 1024 * 1024, // 5MB
+                                          allowedTypes: ['image/'],
+                                          maxWidth: 512,
+                                          maxHeight: 512,
+                                        }}
+                                        onUploadSuccess={url => {
+                                          setNewShopForm({
+                                            ...newShopForm,
+                                            logoUrl: url,
+                                          });
+                                        }}
+                                        className='bg-lottery-700/50 border-lottery-600/50'
+                                        // Firebase fallback props
+                                        directory='shops/logos'
+                                        userId={user?.id}
+                                      />
+                                      {/* Logo Preview */}
+                                      {newShopForm.logoUrl && (
+                                        <div className='mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800'>
+                                          <p className='text-xs font-medium text-blue-800 dark:text-blue-200 mb-2'>🖼️ Logo Preview:</p>
+                                          <div className='flex items-center gap-3'>
+                                            <div className='relative w-16 h-16 rounded-lg border-2 border-blue-300 dark:border-blue-700 overflow-hidden bg-white dark:bg-gray-800'>
+                                              <img
+                                                src={newShopForm.logoUrl}
+                                                alt='Shop logo preview'
+                                                className='w-full h-full object-cover'
+                                              />
+                                            </div>
+                                            <div className='flex-1'>
+                                              <p className='text-xs text-blue-600 dark:text-blue-400 break-all'>URL: {newShopForm.logoUrl}</p>
+                                            </div>
+                                          </div>
+                                        </div>
                                       )}
-                                      validation={{
-                                        maxSize: 5 * 1024 * 1024, // 5MB
-                                        allowedTypes: ['image/'],
-                                        maxWidth: 512,
-                                        maxHeight: 512,
-                                      }}
-                                      onUploadSuccess={url => {
-                                        setNewShopForm({
-                                          ...newShopForm,
-                                          logoUrl: url,
-                                        });
-                                      }}
-                                      className='bg-lottery-700/50 border-lottery-600/50'
-                                    />
-                                    {newShopForm.logoUrl && (
-                                      <div className='mt-2'>
-                                        <img
-                                          src={newShopForm.logoUrl}
-                                          alt='Shop logo preview'
-                                          className='w-16 h-16 object-cover rounded-lg'
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
+                                    </div>
 
-                                  {/* Banner URL */}
-                                  <div>
-                                    <FormLabel className='text-lottery-200'>
-                                      {t('admin.bannerUpload')}
-                                    </FormLabel>
-                                    <FileUpload
-                                      directory='shops/banners'
-                                      userId={user?.id}
-                                      accept='image/*'
-                                      placeholder={t(
-                                        'admin.bannerUploadPlaceholder'
+                                    {/* Banner Upload */}
+                                    <div className='space-y-3'>
+                                      <FormLabel className='text-lottery-200'>
+                                        {t('admin.bannerUpload')}
+                                      </FormLabel>
+                                      <FileUpload
+                                        folder='lottery-app/shops/banners'
+                                        accept='image/*'
+                                        placeholder={t(
+                                          'admin.bannerUploadPlaceholder'
+                                        )}
+                                        validation={{
+                                          maxSize: 15 * 1024 * 1024, // 15MB
+                                          allowedTypes: ['image/'],
+                                          maxWidth: 1920,
+                                          maxHeight: 1080,
+                                        }}
+                                        onUploadSuccess={(url) => {
+                                          setNewShopForm({
+                                            ...newShopForm,
+                                            bannerUrl: url,
+                                          });
+                                        }}
+                                        directory='shops/banners'
+                                        userId={user?.id}
+                                        className='bg-lottery-700/50 border-lottery-600/50'
+                                      />
+                                      {/* Banner Preview */}
+                                      {newShopForm.bannerUrl && (
+                                        <div className='mt-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
+                                          <p className='text-xs font-medium text-green-800 dark:text-green-200 mb-2'>🖼️ Banner Preview:</p>
+                                          <div className='space-y-2'>
+                                            <div className='relative w-full h-20 rounded-lg border-2 border-green-300 dark:border-green-700 overflow-hidden bg-white dark:bg-gray-800'>
+                                              <img
+                                                src={newShopForm.bannerUrl}
+                                                alt='Shop banner preview'
+                                                className='w-full h-full object-cover'
+                                              />
+                                            </div>
+                                            <p className='text-xs text-green-600 dark:text-green-400 break-all'>URL: {newShopForm.bannerUrl}</p>
+                                          </div>
+                                        </div>
                                       )}
-                                      validation={{
-                                        maxSize: 15 * 1024 * 1024, // 15MB
-                                        allowedTypes: ['image/'],
-                                        maxWidth: 1920,
-                                        maxHeight: 1080,
-                                      }}
-                                      onUploadSuccess={url => {
-                                        setNewShopForm({
-                                          ...newShopForm,
-                                          bannerUrl: url,
-                                        });
-                                      }}
-                                      className='bg-lottery-700/50 border-lottery-600/50'
-                                    />
-                                    {newShopForm.bannerUrl && (
-                                      <div className='mt-2'>
-                                        <img
-                                          src={newShopForm.bannerUrl}
-                                          alt='Shop banner preview'
-                                          className='w-full h-24 object-cover rounded-lg'
-                                        />
-                                      </div>
-                                    )}
-                                    <FormDescription className='text-lottery-400 text-xs mt-1'>
-                                      {t('admin.bannerUploadDescription')}
-                                    </FormDescription>
+                                      <FormDescription className='text-lottery-400 text-xs mt-1'>
+                                        {t('admin.bannerUploadDescription')}
+                                      </FormDescription>
+                                    </div>
                                   </div>
 
                                   {/* Tags */}
@@ -1475,8 +1501,7 @@ export const CreateGamePage = memo(() => {
                                     {t('admin.productImageUpload')}
                                   </FormLabel>
                                   <FileUpload
-                                    directory='products/images'
-                                    userId={user?.id}
+                                    folder='lottery-app/products/images'
                                     accept='image/*'
                                     placeholder={t(
                                       'admin.productImageUploadPlaceholder'
@@ -1487,12 +1512,14 @@ export const CreateGamePage = memo(() => {
                                       maxWidth: 2048,
                                       maxHeight: 2048,
                                     }}
-                                    onUploadSuccess={url => {
+                                    onUploadSuccess={(url) => {
                                       setNewProductForm({
                                         ...newProductForm,
                                         image: url,
                                       });
                                     }}
+                                    directory='products/images'
+                                    userId={user?.id}
                                     className='bg-lottery-700/50 border-lottery-600/50'
                                   />
                                   {newProductForm.image && (

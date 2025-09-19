@@ -23,7 +23,7 @@ export const EnhancedImageZoom = ({
   fill = true,
   sizes,
   priority = false,
-  quality = 80,
+  quality = 75,
   onLoad,
   children,
 }: EnhancedImageZoomProps) => {

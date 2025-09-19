@@ -2,15 +2,20 @@
 
 import { Button } from '@/components/ui/Button';
 import {
-  useFileUpload,
-  UseFileUploadOptions,
+  useCloudinaryUpload
+} from '@/lib/hooks/useCloudinaryUpload';
+import {
+  useFileUpload
 } from '@/lib/hooks/useFirebaseStorage';
+import {
+  CLOUDINARY_FOLDERS,
+  CLOUDINARY_VALIDATION_RULES
+} from '@/lib/services/cloudinary-service';
 import { cn } from '@/lib/utils';
 import { File, FileText, Image, Upload, X } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
 
-interface FileUploadProps
-  extends Omit<UseFileUploadOptions, 'onSuccess' | 'onError'> {
+interface FileUploadProps {
   className?: string;
   accept?: string;
   multiple?: boolean;
@@ -23,6 +28,14 @@ interface FileUploadProps
   onFileSelect?: (file: File) => void;
   children?: React.ReactNode;
   disabled?: boolean;
+  // Cloudinary specific props
+  folder?: string;
+  validation?: any;
+  // Firebase Storage fallback props
+  directory?: string;
+  userId?: string;
+  // Upload service preference
+  uploadService?: 'cloudinary' | 'firebase' | 'auto';
 }
 
 interface FilePreview {
@@ -47,19 +60,78 @@ export function FileUpload({
   onFileSelect,
   children,
   disabled = false,
-  ...uploadOptions
+  // Cloudinary props
+  folder,
+  validation,
+  // Firebase Storage props (fallback)
+  directory,
+  userId,
+  // Upload service preference
+  uploadService = 'auto',
 }: FileUploadProps) {
   const [files, setFiles] = useState<FilePreview[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [currentUploadService, setCurrentUploadService] = useState<'cloudinary' | 'firebase'>('cloudinary');
 
-  const fileUpload = useFileUpload({
-    ...uploadOptions,
+  // Determine which upload service to use
+  const useCloudinary = uploadService === 'cloudinary' ||
+    (uploadService === 'auto' && process.env.NEXT_PUBLIC_CLOUDINARY_NAME);
+
+  // Cloudinary upload hook
+  const cloudinaryUpload = useCloudinaryUpload({
+    folder: folder || CLOUDINARY_FOLDERS.SHOP_LOGOS,
+    validation: validation || CLOUDINARY_VALIDATION_RULES.SHOP_LOGO,
+    onSuccess: result => {
+      const file = files.find(f => f.uploading)?.file;
+      if (file && onUploadSuccess) {
+        onUploadSuccess(result.secureUrl, file);
+      }
+      // Update the file preview with upload success
+      setFiles(prev =>
+        prev.map(f =>
+          f.uploading
+            ? { ...f, uploading: false, uploaded: true, url: result.secureUrl }
+            : f
+        )
+      );
+    },
+    onError: error => {
+      const file = files.find(f => f.uploading)?.file;
+      console.warn('Cloudinary upload failed, trying Firebase fallback:', error);
+
+      // If Cloudinary fails and we're on auto mode, try Firebase
+      if (uploadService === 'auto') {
+        setCurrentUploadService('firebase');
+        // Re-upload with Firebase
+        if (file) {
+          uploadFileWithService(file, 'firebase');
+        }
+      } else {
+        if (file && onUploadError) {
+          onUploadError(error, file);
+        }
+        setFiles(prev =>
+          prev.map(f =>
+            f.uploading ? { ...f, uploading: false, error: error.message } : f
+          )
+        );
+      }
+    },
+  });
+
+  // Firebase upload hook (fallback)
+  const firebaseUpload = useFileUpload({
+    directory: directory || 'shops/logos',
+    userId,
+    validation: validation || {
+      maxSize: 5 * 1024 * 1024,
+      allowedTypes: ['image/'],
+    },
     onSuccess: result => {
       const file = files.find(f => f.uploading)?.file;
       if (file && onUploadSuccess) {
         onUploadSuccess(result.url, file);
       }
-      // Update the file preview with upload success
       setFiles(prev =>
         prev.map(f =>
           f.uploading
@@ -73,7 +145,6 @@ export function FileUpload({
       if (file && onUploadError) {
         onUploadError(error, file);
       }
-      // Update the file preview with error
       setFiles(prev =>
         prev.map(f =>
           f.uploading ? { ...f, uploading: false, error: error.message } : f
@@ -81,6 +152,28 @@ export function FileUpload({
       );
     },
   });
+
+  // Helper function to upload with specific service
+  const uploadFileWithService = async (file: File, service: 'cloudinary' | 'firebase') => {
+    try {
+      if (service === 'cloudinary') {
+        await cloudinaryUpload.uploadFile(file);
+      } else {
+        await firebaseUpload.uploadFile(file);
+      }
+    } catch (error) {
+      console.error(`Error uploading file with ${service}:`, error);
+    }
+  };
+
+  // Get current upload progress
+  const getCurrentProgress = () => {
+    if (currentUploadService === 'cloudinary') {
+      return cloudinaryUpload.progress;
+    } else {
+      return firebaseUpload.progress;
+    }
+  };
 
   const handleFileSelect = useCallback(
     (selectedFiles: FileList | File[]) => {
@@ -116,7 +209,10 @@ export function FileUpload({
           );
 
           try {
-            await fileUpload.uploadFile(file);
+            // Use Cloudinary by default, with Firebase fallback
+            const serviceToUse = useCloudinary ? 'cloudinary' : 'firebase';
+            setCurrentUploadService(serviceToUse);
+            await uploadFileWithService(file, serviceToUse);
           } catch (error) {
             console.error('Error uploading file:', error);
             // Error is handled in the onError callback
@@ -124,7 +220,7 @@ export function FileUpload({
         });
       }
     },
-    [files, multiple, maxFiles, onFileSelect, disabled, fileUpload]
+    [files, multiple, maxFiles, onFileSelect, disabled, useCloudinary, uploadFileWithService]
   );
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -309,16 +405,19 @@ export function FileUpload({
               <div className='flex items-center space-x-2'>
                 {filePreview.uploading &&
                   showProgress &&
-                  fileUpload.progress && (
+                  getCurrentProgress() && (
                     <div className='w-20'>
                       <div className='w-full bg-gray-200 rounded-full h-1.5'>
                         <div
                           className='bg-orange-500 h-1.5 rounded-full transition-all duration-300'
-                          style={{ width: `${fileUpload.progress.progress}%` }}
+                        style={{ width: `${getCurrentProgress()?.progress || 0}%` }}
                         />
                       </div>
                       <p className='text-xs text-gray-500 mt-1 text-center'>
-                        {Math.round(fileUpload.progress.progress)}%
+                      {Math.round(getCurrentProgress()?.progress || 0)}%
+                    </p>
+                    <p className='text-xs text-blue-500 mt-1 text-center'>
+                      {currentUploadService === 'cloudinary' ? '☁️' : '🔥'}
                       </p>
                     </div>
                   )}

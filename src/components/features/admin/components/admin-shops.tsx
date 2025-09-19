@@ -20,6 +20,13 @@ import {
 import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -31,6 +38,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import {
+  useCategories,
   useCreateShop,
   useDeleteShop,
   useShops,
@@ -57,6 +65,7 @@ import {
   Users,
   Verified,
 } from 'lucide-react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -120,6 +129,10 @@ export function AdminShopsPage() {
     isLoading: loadingShops,
     error: shopsError,
   } = useShops();
+  const {
+    data: categories = [],
+    isLoading: loadingCategories,
+  } = useCategories();
   const createShopMutation = useCreateShop();
   const updateShopMutation = useUpdateShop();
   const deleteShopMutation = useDeleteShop();
@@ -225,12 +238,41 @@ export function AdminShopsPage() {
     if (!selectedShop) return;
 
     try {
+      // Transform data to match Firebase structure
+      const updateData = {
+        name: formData.name,
+        description: formData.description,
+        logoUrl: formData.logoUrl,
+        bannerUrl: formData.bannerUrl,
+        categories: formData.categories,
+        tags: formData.tags,
+        // Save contact info as direct properties (matching Firebase structure)
+        contactEmail: formData.contactEmail,
+        contactPhone: formData.contactPhone,
+        website: formData.website,
+        isVerified: formData.isVerified,
+        updatedAt: Date.now(),
+      };
+
       await updateShopMutation.mutateAsync({
         id: selectedShop.id,
-        data: formData,
+        data: updateData,
       });
       setShowEditModal(false);
       setSelectedShop(null);
+      // Reset form data to initial state
+      setFormData({
+        name: '',
+        description: '',
+        logoUrl: '',
+        bannerUrl: '',
+        categories: [],
+        tags: [],
+        contactEmail: '',
+        contactPhone: '',
+        website: '',
+        isVerified: false,
+      });
       toast.success('Shop updated successfully');
     } catch (error) {
       toast.error('Failed to update shop');
@@ -242,6 +284,7 @@ export function AdminShopsPage() {
       await deleteShopMutation.mutateAsync(shopId);
       // Toast is handled by the mutation's onSuccess callback
     } catch (error) {
+      console.error('Failed to delete shop', error);
       // Toast is handled by the mutation's onError callback
     }
   };
@@ -257,6 +300,7 @@ export function AdminShopsPage() {
       });
     } catch (error) {
       toast.error('Failed to update shop status');
+      console.error('Failed to update shop status', error);
     } finally {
       setLoadingShopId(null);
     }
@@ -269,11 +313,12 @@ export function AdminShopsPage() {
       description: shop.description || '',
       logoUrl: shop.logoUrl || '',
       bannerUrl: shop.bannerUrl || '',
-      categories: shop.categories || [],
-      tags: shop.tags || [],
-      contactEmail: shop.contactInfo?.email || '',
-      contactPhone: shop.contactInfo?.phone || '',
-      website: shop.contactInfo?.website || '',
+      categories: Array.isArray(shop.categories) ? shop.categories : [],
+      tags: Array.isArray((shop as any).tags) ? (shop as any).tags : [],
+      // Handle both structures: direct properties and nested contactInfo
+      contactEmail: (shop as any).contactEmail || shop.contactInfo?.email || '',
+      contactPhone: (shop as any).contactPhone || shop.contactInfo?.phone || '',
+      website: (shop as any).website || shop.contactInfo?.website || '',
       isVerified: shop.isVerified || false,
     });
     setShowEditModal(true);
@@ -286,6 +331,82 @@ export function AdminShopsPage() {
       </div>
     );
   }
+
+  // Component to render image previews
+  const ImagePreviews = () => {
+    if ((!formData.logoUrl || formData.logoUrl.trim() === '') && (!formData.bannerUrl || formData.bannerUrl.trim() === '')) {
+      console.warn('No logo or banner url');
+      return null;
+    }
+
+    console.log("logo", formData.logoUrl, "banner", formData.bannerUrl);
+
+    return (
+      <div className='mt-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700'>
+        <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-4'>Image Previews</h4>
+        <div className='flex flex-col md:flex-row gap-6'>
+          {/* Logo Preview */}
+          {formData.logoUrl && (
+            <div className='flex-1 space-y-3'>
+              <div className='flex items-center justify-between'>
+                <h5 className='text-xs font-medium text-gray-700 dark:text-gray-300'>Logo Preview</h5>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => setFormData(prev => ({ ...prev, logoUrl: '' }))}
+                  className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
+                >
+                  <Trash2 className='h-3 w-3 mr-1' />
+                  Remove
+                </Button>
+              </div>
+              <div className='relative w-full h-32 rounded-lg border-2 border-blue-300 dark:border-blue-700 overflow-hidden bg-white dark:bg-gray-700'>
+                <Image
+                  src={formData.logoUrl}
+                  alt='Shop logo preview'
+                  fill
+                  className='object-contain p-2'
+                />
+              </div>
+              <p className='text-xs text-gray-500 dark:text-gray-400 break-all'>
+                {formData.logoUrl}
+              </p>
+            </div>
+          )}
+
+          {/* Banner Preview */}
+          {formData.bannerUrl && (
+            <div className='flex-1 space-y-3'>
+              <div className='flex items-center justify-between'>
+                <h5 className='text-xs font-medium text-gray-700 dark:text-gray-300'>Banner Preview</h5>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => setFormData(prev => ({ ...prev, bannerUrl: '' }))}
+                  className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
+                >
+                  <Trash2 className='h-3 w-3 mr-1' />
+                  Remove
+                </Button>
+              </div>
+              <div className='relative w-full h-32 rounded-lg border-2 border-green-300 dark:border-green-700 overflow-hidden bg-white dark:bg-gray-700'>
+                <Image
+                  src={formData.bannerUrl}
+                  alt='Shop banner preview'
+                  fill
+                  className='object-cover'
+                />
+              </div>
+              <p className='text-xs text-gray-500 dark:text-gray-400 break-all'>
+                {formData.bannerUrl}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
 
   if (!user || user.role !== 'ADMIN') {
     return null;
@@ -361,73 +482,68 @@ export function AdminShopsPage() {
                     />
                   </div>
 
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                    <div>
-                      <Label>{t('admin.shops.logoUpload')}</Label>
-                      <FileUpload
-                        key='logo-upload'
-                        directory='shops/logos'
-                        userId={user?.id}
-                        accept='image/*'
-                        placeholder={t('admin.shops.logoUploadPlaceholder')}
-                        validation={{
-                          maxSize: 5 * 1024 * 1024, // 5MB
-                          allowedTypes: ['image/'],
-                          maxWidth: 1024,
-                          maxHeight: 1024,
-                        }}
-                        onUploadSuccess={(url, file) => {
-                          setFormData(prev => ({
-                            ...prev,
-                            logoUrl: url,
-                          }));
-                        }}
-                        className='bg-lottery-700/50 border-lottery-600/50'
-                      />
-                      {formData.logoUrl && (
-                        <div className='mt-2'>
-                          <img
-                            src={formData.logoUrl}
-                            alt='Shop logo preview'
-                            className='w-16 h-16 object-cover rounded-lg'
-                          />
-                        </div>
-                      )}
+                  {/* Logo and Banner Upload Section */}
+                  <div className='space-y-6'>
+                    <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
+                      {/* Logo Upload */}
+                      <div className='space-y-3'>
+                        <Label className='text-sm font-medium'>{t('admin.shops.logoUpload')}</Label>
+                        <FileUpload
+                          key='logo-upload'
+                          folder='lottery-app/shops/logos'
+                          accept='image/*'
+                          placeholder={t('admin.shops.logoUploadPlaceholder')}
+                          validation={{
+                            maxSize: 5 * 1024 * 1024, // 5MB
+                            allowedTypes: ['image/'],
+                            maxWidth: 1024,
+                            maxHeight: 1024,
+                          }}
+                          onUploadSuccess={(url) => {
+                            setFormData(prev => ({
+                              ...prev,
+                              logoUrl: url,
+                            }));
+                          }}
+                          className='bg-lottery-700/50 border-lottery-600/50'
+                          // Firebase fallback props
+                          directory='shops/logos'
+                          userId={user?.id}
+                        />
+                      </div>
+
+                      {/* Banner Upload */}
+                      <div className='space-y-3'>
+                        <Label className='text-sm font-medium'>{t('admin.shops.bannerUpload')}</Label>
+                        <FileUpload
+                          key='banner-upload'
+                          folder='lottery-app/shops/banners'
+                          accept='image/*'
+                          placeholder={t('admin.shops.bannerUploadPlaceholder')}
+                          validation={{
+                            maxSize: 15 * 1024 * 1024, // 15MB
+                            allowedTypes: ['image/'],
+                            maxWidth: 2560,
+                            maxHeight: 1440,
+                          }}
+                          onUploadSuccess={(url) => {
+                            setFormData(prev => ({
+                              ...prev,
+                              bannerUrl: url,
+                            }));
+                          }}
+                          className='bg-lottery-700/50 border-lottery-600/50'
+                          // Firebase fallback props
+                          directory='shops/banners'
+                          userId={user?.id}
+                        />
+                      </div>
                     </div>
 
-                    <div>
-                      <Label>{t('admin.shops.bannerUpload')}</Label>
-                      <FileUpload
-                        key='banner-upload'
-                        directory='shops/banners'
-                        userId={user?.id}
-                        accept='image/*'
-                        placeholder={t('admin.shops.bannerUploadPlaceholder')}
-                        validation={{
-                          maxSize: 15 * 1024 * 1024, // 15MB
-                          allowedTypes: ['image/'],
-                          maxWidth: 2560,
-                          maxHeight: 1440,
-                        }}
-                        onUploadSuccess={(url, file) => {
-                          setFormData(prev => ({
-                            ...prev,
-                            bannerUrl: url,
-                          }));
-                        }}
-                        className='bg-lottery-700/50 border-lottery-600/50'
-                      />
-                      {formData.bannerUrl && (
-                        <div className='mt-2'>
-                          <img
-                            src={formData.bannerUrl}
-                            alt='Shop banner preview'
-                            className='w-full h-24 object-cover rounded-lg'
-                          />
-                        </div>
-                      )}
-                    </div>
+                    {/* Aligned Image Previews */}
+                    <ImagePreviews />
                   </div>
+
 
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                     <div>
@@ -478,6 +594,75 @@ export function AdminShopsPage() {
                     />
                   </div>
 
+                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                    <div>
+                      <Label htmlFor='categories'>{t('admin.shops.categories')}</Label>
+                      <Select
+                        value={formData.categories.length > 0 ? formData.categories[0] : ''}
+                        onValueChange={(value) => {
+                          if (value && !formData.categories.includes(value)) {
+                            setFormData({ ...formData, categories: [...formData.categories, value] });
+                          }
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={t('admin.shops.categoriesPlaceholder')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={category.name}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {formData.categories.length > 0 && (
+                        <div className='mt-2 flex flex-wrap gap-1'>
+                          {formData.categories.map((category, index) => (
+                            <span
+                              key={index}
+                              className='inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-md'
+                            >
+                              {category}
+                              <button
+                                type='button'
+                                onClick={() => {
+                                  const newCategories = formData.categories.filter((_, i) => i !== index);
+                                  setFormData({ ...formData, categories: newCategories });
+                                }}
+                                className='ml-1 text-blue-600 hover:text-blue-800'
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <p className='text-xs text-gray-500 mt-1'>
+                        {t('admin.shops.categoriesHint')}
+                      </p>
+                    </div>
+
+                    <div>
+                      <Label htmlFor='tags'>{t('admin.shops.tags')}</Label>
+                      <Input
+                        id='tags'
+                        value={formData.tags.join(', ')}
+                        onChange={e => {
+                          const tags = e.target.value
+                            .split(',')
+                            .map(tag => tag.trim())
+                            .filter(Boolean);
+                          setFormData({ ...formData, tags });
+                        }}
+                        placeholder={t('admin.shops.tagsPlaceholder')}
+                      />
+                      <p className='text-xs text-gray-500 mt-1'>
+                        {t('admin.shops.tagsHint')}
+                      </p>
+                    </div>
+                  </div>
+
                   <div className='flex items-center space-x-2'>
                     <Switch
                       id='isVerified'
@@ -500,9 +685,7 @@ export function AdminShopsPage() {
                     </Button>
                     <Button
                       onClick={handleCreateShop}
-                      disabled={
-                        !formData.name ||
-                        !formData.contactEmail ||
+                      disabled={ 
                         createShopMutation.isPending
                       }
                     >
@@ -568,11 +751,11 @@ export function AdminShopsPage() {
                 onChange={e => setSortBy(e.target.value as any)}
                 className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
               >
-                <option value='createdAt'>{t('admin.sortBy.createdAt')}</option>
-                <option value='name'>{t('admin.sortBy.name')}</option>
-                <option value='rating'>{t('admin.sortBy.rating')}</option>
+                <option value='createdAt'>{t('admin.sortByOptions.createdAt')}</option>
+                <option value='name'>{t('admin.sortByOptions.name')}</option>
+                <option value='rating'>{t('admin.sortByOptions.rating')}</option>
                 <option value='followersCount'>
-                  {t('admin.sortBy.followers')}
+                  {t('admin.sortByOptions.followers')}
                 </option>
               </select>
             </div>
@@ -625,10 +808,11 @@ export function AdminShopsPage() {
                       <TableCell>
                         <div className='flex items-center gap-3'>
                           {shop.logoUrl && (
-                            <img
+                            <Image
                               src={shop.logoUrl}
                               alt={shop.name}
                               className='h-10 w-10 rounded-lg object-cover'
+                              fill
                             />
                           )}
                           <div>
@@ -870,69 +1054,187 @@ export function AdminShopsPage() {
 
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
-                  <Label>{t('admin.shops.logoUpload')}</Label>
-                  <FileUpload
-                    key='edit-logo-upload'
-                    directory='shops/logos'
-                    userId={user?.id}
-                    accept='image/*'
-                    placeholder={t('admin.shops.logoUploadPlaceholder')}
-                    validation={{
-                      maxSize: 5 * 1024 * 1024, // 5MB
-                      allowedTypes: ['image/'],
-                      maxWidth: 1024,
-                      maxHeight: 1024,
+                  <Label htmlFor='edit-categories'>{t('admin.shops.categories')}</Label>
+                  <Select
+                    value={formData.categories.length > 0 ? formData.categories[0] : ''}
+                    onValueChange={(value) => {
+                      if (value && !formData.categories.includes(value)) {
+                        setFormData({ ...formData, categories: [...formData.categories, value] });
+                      }
                     }}
-                    onUploadSuccess={(url, file) => {
-                      setFormData(prev => ({
-                        ...prev,
-                        logoUrl: url,
-                      }));
-                    }}
-                    className='bg-lottery-700/50 border-lottery-600/50'
-                  />
-                  {formData.logoUrl && (
-                    <div className='mt-2'>
-                      <img
-                        src={formData.logoUrl}
-                        alt='Shop logo preview'
-                        className='w-16 h-16 object-cover rounded-lg'
-                      />
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={t('admin.shops.categoriesPlaceholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category.id} value={category.name}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {formData.categories.length > 0 && (
+                    <div className='mt-2 flex flex-wrap gap-1'>
+                      {formData.categories.map((category, index) => (
+                        <span
+                          key={index}
+                          className='inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-md'
+                        >
+                          {category}
+                          <button
+                            type='button'
+                            onClick={() => {
+                              const newCategories = formData.categories.filter((_, i) => i !== index);
+                              setFormData({ ...formData, categories: newCategories });
+                            }}
+                            className='ml-1 text-blue-600 hover:text-blue-800'
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
                     </div>
                   )}
+                  <p className='text-xs text-gray-500 mt-1'>
+                    {t('admin.shops.categoriesHint')}
+                  </p>
                 </div>
 
                 <div>
-                  <Label>{t('admin.shops.bannerUpload')}</Label>
-                  <FileUpload
-                    key='edit-banner-upload'
-                    directory='shops/banners'
-                    userId={user?.id}
-                    accept='image/*'
-                    placeholder={t('admin.shops.bannerUploadPlaceholder')}
-                    validation={{
-                      maxSize: 15 * 1024 * 1024, // 15MB
-                      allowedTypes: ['image/'],
-                      maxWidth: 2560,
-                      maxHeight: 1440,
+                  <Label htmlFor='edit-tags'>{t('admin.shops.tags')}</Label>
+                  <Input
+                    id='edit-tags'
+                    value={formData.tags.join(', ')}
+                    onChange={e => {
+                      const tags = e.target.value
+                        .split(',')
+                        .map(tag => tag.trim())
+                        .filter(Boolean);
+                      setFormData({ ...formData, tags });
                     }}
-                    onUploadSuccess={(url, file) => {
-                      setFormData(prev => ({
-                        ...prev,
-                        bannerUrl: url,
-                      }));
-                    }}
-                    className='bg-lottery-700/50 border-lottery-600/50'
+                    placeholder={t('admin.shops.tagsPlaceholder')}
                   />
-                  {formData.bannerUrl && (
-                    <div className='mt-2'>
-                      <img
-                        src={formData.bannerUrl}
-                        alt='Shop banner preview'
-                        className='w-full h-24 object-cover rounded-lg'
-                      />
-                    </div>
-                  )}
+                  <p className='text-xs text-gray-500 mt-1'>
+                    {t('admin.shops.tagsHint')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Logo and Banner Upload Section */}
+              <div className='space-y-6'>
+                <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
+                  {/* Logo Upload */}
+                  <div className='space-y-3'>
+                    <Label className='text-sm font-medium'>{t('admin.shops.logoUpload')}</Label>
+                    <FileUpload
+                      key='edit-logo-upload'
+                      folder='lottery-app/shops/logos'
+                      accept='image/*'
+                      placeholder={t('admin.shops.logoUploadPlaceholder')}
+                      validation={{
+                        maxSize: 5 * 1024 * 1024, // 5MB
+                        allowedTypes: ['image/'],
+                        maxWidth: 1024,
+                        maxHeight: 1024,
+                      }}
+                      onUploadSuccess={(url) => {
+                        setFormData(prev => ({
+                          ...prev,
+                          logoUrl: url,
+                        }));
+                      }}
+                      className='bg-lottery-700/50 border-lottery-600/50'
+                      // Firebase fallback props
+                      directory='shops/logos'
+                      userId={user?.id}
+                    />
+                    {/* Logo Preview */}
+                    {formData.logoUrl && (
+                      <div className='mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800'>
+                        <div className='flex items-center justify-between mb-2'>
+                          <p className='text-xs font-medium text-blue-800 dark:text-blue-200'>🖼️ Logo Preview:</p>
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            onClick={() => setFormData(prev => ({ ...prev, logoUrl: '' }))}
+                            className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
+                          >
+                            <Trash2 className='h-3 w-3 mr-1' />
+                            Remove
+                          </Button>
+                        </div>
+                        <div className='flex items-center gap-3'>
+                          <div className='relative w-16 h-16 rounded-lg border-2 border-blue-300 dark:border-blue-700 overflow-hidden bg-white dark:bg-gray-800'>
+                            <Image
+                              src={formData.logoUrl}
+                              alt='Shop logo preview'
+                              fill
+                              className='object-cover'
+                            />
+                          </div>
+                          <div className='flex-1'>
+                            <p className='text-xs text-blue-600 dark:text-blue-400 break-all'>URL: {formData.logoUrl}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Banner Upload */}
+                  <div className='space-y-3'>
+                    <Label className='text-sm font-medium'>{t('admin.shops.bannerUpload')}</Label>
+                    <FileUpload
+                      key='edit-banner-upload'
+                      folder='lottery-app/shops/banners'
+                      accept='image/*'
+                      placeholder={t('admin.shops.bannerUploadPlaceholder')}
+                      validation={{
+                        maxSize: 15 * 1024 * 1024, // 15MB
+                        allowedTypes: ['image/'],
+                        maxWidth: 2560,
+                        maxHeight: 1440,
+                      }}
+                      onUploadSuccess={(url) => {
+                        setFormData(prev => ({
+                          ...prev,
+                          bannerUrl: url,
+                        }));
+                      }}
+                      className='bg-lottery-700/50 border-lottery-600/50'
+                      // Firebase fallback props
+                      directory='shops/banners'
+                      userId={user?.id}
+                    />
+                    {/* Banner Preview */}
+                    {formData.bannerUrl && (
+                      <div className='mt-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
+                        <div className='flex items-center justify-between mb-2'>
+                          <p className='text-xs font-medium text-green-800 dark:text-green-200'>🖼️ Banner Preview:</p>
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            onClick={() => setFormData(prev => ({ ...prev, bannerUrl: '' }))}
+                            className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
+                          >
+                            <Trash2 className='h-3 w-3 mr-1' />
+                            Remove
+                          </Button>
+                        </div>
+                        <div className='space-y-2'>
+                          <div className='relative w-full h-20 rounded-lg border-2 border-green-300 dark:border-green-700 overflow-hidden bg-white dark:bg-gray-800'>
+                            <Image
+                              src={formData.bannerUrl}
+                              alt='Shop banner preview'
+                              fill
+                              className='object-cover'
+                            />
+                          </div>
+                          <p className='text-xs text-green-600 dark:text-green-400 break-all'>URL: {formData.bannerUrl}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -959,8 +1261,7 @@ export function AdminShopsPage() {
                 <Button
                   onClick={handleEditShop}
                   disabled={
-                    !formData.name ||
-                    !formData.contactEmail ||
+                    !formData.name.trim() ||
                     updateShopMutation.isPending
                   }
                 >

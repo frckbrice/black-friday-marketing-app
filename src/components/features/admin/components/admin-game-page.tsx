@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -17,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  useCreateGameAdmin,
+  useCategories,
   useDeleteGame,
   useGames,
   useUpdateGame,
@@ -39,8 +39,21 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
 import {
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type ColumnFiltersState,
+  type SortingState,
+  type VisibilityState,
+} from '@tanstack/react-table';
+import {
   ArrowLeft,
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   DollarSign,
@@ -68,6 +81,8 @@ interface CreateGameData {
   maxParticipants: number;
   endDate: string;
   isActive: boolean;
+  imageUrl?: string;
+  thumbnailUrl?: string;
 }
 
 export function AdminGamesPage() {
@@ -76,21 +91,14 @@ export function AdminGamesPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [selectedGame, setSelectedGame] = useState<LotteryGame | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
 
-  // State for improved UX
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<
-    'all' | 'active' | 'inactive' | 'ended'
-  >('all');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<
-    'title' | 'participants' | 'revenue' | 'createdAt'
-  >('createdAt');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
+  // TanStack Table state
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = useState({});
+  const [globalFilter, setGlobalFilter] = useState('');
   const [loadingGameId, setLoadingGameId] = useState<string | null>(null);
 
   // Form data
@@ -103,6 +111,8 @@ export function AdminGamesPage() {
     maxParticipants: 100,
     endDate: '',
     isActive: true,
+    imageUrl: '',
+    thumbnailUrl: '',
   });
 
   // API hooks
@@ -115,7 +125,11 @@ export function AdminGamesPage() {
   // Extract games array from response
   const games = gamesResponse?.data || [];
 
-  const createGameMutation = useCreateGameAdmin();
+  const {
+    data: categories = [],
+    isLoading: loadingCategories,
+  } = useCategories();
+
   const updateGameMutation = useUpdateGame();
   const deleteGameMutation = useDeleteGame();
 
@@ -123,70 +137,329 @@ export function AdminGamesPage() {
     setMounted(true);
   }, []);
 
-  // Filter and sort games
-  const filteredGames = useMemo(() => {
-    if (!Array.isArray(games)) return [];
-
-    let filtered = games.filter((game: LotteryGame) => {
-      const matchesSearch = game.title
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
-      const matchesStatus =
-        statusFilter === 'all' ||
-        (statusFilter === 'active' && game.isActive) ||
-        (statusFilter === 'inactive' && !game.isActive) ||
-        (statusFilter === 'ended' && new Date(game.endDate) < new Date());
-      const matchesCategory =
-        categoryFilter === 'all' || String(game.category) === categoryFilter;
-
-      return matchesSearch && matchesStatus && matchesCategory;
-    });
-
-    // Sort games
-    filtered.sort((a: LotteryGame, b: LotteryGame) => {
-      let aValue: any, bValue: any;
-
-      switch (sortBy) {
-        case 'title':
-          aValue = a.title.toLowerCase();
-          bValue = b.title.toLowerCase();
-          break;
-        case 'participants':
-          aValue = a.currentParticipants || 0;
-          bValue = b.currentParticipants || 0;
-          break;
-        case 'revenue':
-          aValue = (a.currentParticipants || 0) * (a.ticketPrice || 0);
-          bValue = (b.currentParticipants || 0) * (b.ticketPrice || 0);
-          break;
-        case 'createdAt':
-        default:
-          aValue = new Date(a.createdAt || 0).getTime();
-          bValue = new Date(b.createdAt || 0).getTime();
-          break;
-      }
-
-      if (sortOrder === 'asc') {
-        return aValue > bValue ? 1 : -1;
-      } else {
-        return aValue < bValue ? 1 : -1;
-      }
-    });
-
-    return filtered;
-  }, [games, searchTerm, statusFilter, categoryFilter, sortBy, sortOrder]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredGames.length / itemsPerPage);
-  const paginatedGames = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredGames.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredGames, currentPage, itemsPerPage]);
-
-  const handleCreateGame = async () => {
+  // Helper function to get time remaining
+  const getTimeRemaining = (endDate: string | number) => {
     try {
-      await createGameMutation.mutateAsync(formData);
-      setShowCreateModal(false);
+      const now = new Date();
+      let end: Date;
+
+      // Handle different date formats
+      if (typeof endDate === 'number') {
+        // If it's a timestamp
+        end = new Date(endDate);
+      } else if (typeof endDate === 'string') {
+        // If it's a string, try to parse it
+        end = new Date(endDate);
+        // If parsing failed, try as timestamp
+        if (isNaN(end.getTime())) {
+          const timestamp = parseInt(endDate);
+          if (!isNaN(timestamp)) {
+            end = new Date(timestamp);
+          } else {
+            return 'Invalid date';
+          }
+        }
+      } else {
+        return 'Invalid date';
+      }
+
+      // Check if the date is valid
+      if (isNaN(end.getTime())) {
+        return 'Invalid date';
+      }
+
+      const diff = end.getTime() - now.getTime();
+      if (diff <= 0) return 'Ended';
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+      if (days > 0) return `${days}d ${hours}h`;
+      if (hours > 0) return `${hours}h ${minutes}m`;
+      return `${minutes}m`;
+    } catch (error) {
+      console.error('Error calculating time remaining:', error, 'endDate:', endDate);
+      return 'Invalid date';
+    }
+  };
+
+  // Define table columns
+  const columns = useMemo<ColumnDef<LotteryGame>[]>(
+    () => [
+      {
+        accessorKey: 'title',
+        header: ({ column }) => (
+          <Button
+            variant='ghost'
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+            className='h-auto p-0 hover:bg-transparent'
+          >
+            {t('admin.games.gameInfo')}
+            <ChevronDown className='ml-2 h-4 w-4' />
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const game = row.original;
+          return (
+            <div className='flex items-center gap-3'>
+              {game.imageUrl ? (
+                <img
+                  src={game.imageUrl}
+                  alt={game.title}
+                  className='h-10 w-10 rounded-lg object-cover'
+                />
+              ) : (
+                <div className='h-10 w-10 rounded-lg bg-orange-100 dark:bg-orange-900 flex items-center justify-center'>
+                  <Gamepad2 className='h-5 w-5 text-orange-600' />
+                </div>
+              )}
+              <div>
+                <div className='font-medium text-gray-900 dark:text-white'>
+                  {game.title}
+                </div>
+                <div className='text-sm text-gray-500 truncate max-w-[200px]'>
+                  {game.description}
+                </div>
+                <div className='text-xs text-gray-400'>
+                  {typeof game.category === 'object' && game.category?.name
+                    ? game.category.name
+                    : typeof game.category === 'string'
+                      ? game.category
+                      : 'No category'}
+                </div>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: 'participants',
+        header: ({ column }) => (
+          <Button
+            variant='ghost'
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+            className='h-auto p-0 hover:bg-transparent'
+          >
+            {t('admin.games.participants')}
+            <ChevronDown className='ml-2 h-4 w-4' />
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const game = row.original;
+          return (
+            <div className='space-y-1'>
+              <div className='flex items-center gap-1 text-sm'>
+                <Users className='h-3 w-3' />
+                <span>{game.currentParticipants || 0}</span>
+                <span className='text-gray-400'>/ {game.maxParticipants}</span>
+              </div>
+              <div className='text-xs text-gray-500'>
+                {formatCurrency(
+                  game.ticketPrice || 0,
+                  String(game.currency || 'XAF')
+                )}{' '}
+                per ticket
+              </div>
+            </div>
+          );
+        },
+        sortingFn: (rowA, rowB) => {
+          const a = rowA.original.currentParticipants || 0;
+          const b = rowB.original.currentParticipants || 0;
+          return a - b;
+        },
+      },
+      {
+        accessorKey: 'revenue',
+        header: ({ column }) => (
+          <Button
+            variant='ghost'
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+            className='h-auto p-0 hover:bg-transparent'
+          >
+            {t('admin.games.revenue')}
+            <ChevronDown className='ml-2 h-4 w-4' />
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const game = row.original;
+          const revenue =
+            (game.currentParticipants || 0) * (game.ticketPrice || 0);
+          return (
+            <div className='flex items-center gap-1 text-sm font-medium'>
+              <DollarSign className='h-3 w-3 text-green-500' />
+              <span>
+                {formatCurrency(revenue, String(game.currency || 'XAF'))}
+              </span>
+            </div>
+          );
+        },
+        sortingFn: (rowA, rowB) => {
+          const a =
+            (rowA.original.currentParticipants || 0) *
+            (rowA.original.ticketPrice || 0);
+          const b =
+            (rowB.original.currentParticipants || 0) *
+            (rowB.original.ticketPrice || 0);
+          return a - b;
+        },
+      },
+      {
+        accessorKey: 'isActive',
+        header: t('admin.status'),
+        cell: ({ row }) => {
+          const game = row.original;
+          return (
+            <Badge
+              variant={
+                game.isActive
+                  ? 'default'
+                  : new Date(game.endDate) < new Date()
+                    ? 'destructive'
+                    : 'secondary'
+              }
+            >
+              {game.isActive ? t('admin.active') : t('admin.inactive')}
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: 'endDate',
+        header: t('admin.games.timeRemaining'),
+        cell: ({ row }) => {
+          const game = row.original;
+          return (
+            <div className='flex items-center gap-1 text-sm'>
+              <Calendar className='h-3 w-3' />
+              <span>{getTimeRemaining(game.endDate)}</span>
+            </div>
+          );
+        },
+      },
+      {
+        id: 'actions',
+        header: () => <div className='text-right'>{t('admin.actions')}</div>,
+        cell: ({ row }) => {
+          const game = row.original;
+          return (
+            <div className='flex justify-end'>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant='ghost' size='sm'>
+                    <MoreVertical className='h-4 w-4' />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end'>
+                  <DropdownMenuItem onClick={() => openEditModal(game)}>
+                    <Edit2 className='h-4 w-4 mr-2' />
+                    {t('admin.edit')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleToggleStatus(game)}
+                    disabled={loadingGameId === game.id}
+                  >
+                    {game.isActive ? (
+                      <>
+                        <EyeOff className='h-4 w-4 mr-2' />
+                        {t('admin.deactivate')}
+                      </>
+                    ) : (
+                      <>
+                        <Eye className='h-4 w-4 mr-2' />
+                        {t('admin.activate')}
+                      </>
+                    )}
+                  </DropdownMenuItem>
+                  <ConfirmationDialog
+                    trigger={
+                      <DropdownMenuItem
+                        onSelect={e => e.preventDefault()}
+                        className='text-red-600 focus:text-red-600'
+                      >
+                        <Trash2 className='h-4 w-4 mr-2' />
+                        {t('admin.delete')}
+                      </DropdownMenuItem>
+                    }
+                    title={t('admin.games.deleteGame')}
+                    description={t('admin.games.deleteGameConfirmation', {
+                      title: game.title,
+                    })}
+                    confirmText={t('admin.delete')}
+                    onConfirm={() => handleDeleteGame(game.id)}
+                  />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
+      },
+    ],
+    [t, loadingGameId]
+  );
+
+  // Initialize table
+  const table = useReactTable({
+    data: games || [],
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: 'includesString',
+    state: {
+      sorting,
+      columnFilters,
+      columnVisibility,
+      rowSelection,
+      globalFilter,
+    },
+    initialState: {
+      pagination: {
+        pageSize: 10,
+      },
+    },
+  });
+
+  // Auth protection
+  useEffect(() => {
+    if (!loading && (!user || user.role !== 'ADMIN')) {
+      router.replace('/');
+    }
+  }, [user, loading, router]);
+
+
+  const handleEditGame = async () => {
+    if (!selectedGame) return;
+
+    try {
+      // Find the complete category object from the categories list
+      const selectedCategory = categories.find(cat => cat.name === formData.category);
+      
+      // Prepare update data with complete category object (if category was changed)
+      const updateData = {
+        ...formData,
+        // If category was changed, include the complete category object
+        ...(selectedCategory && {
+          category: selectedCategory,
+          categoryId: selectedCategory.id,
+        }),
+        updatedAt: Date.now(),
+      };
+
+      await updateGameMutation.mutateAsync({
+        id: selectedGame.id,
+        data: updateData,
+      });
+      setShowEditModal(false);
+      setSelectedGame(null);
+      // Reset form data to initial state
       setFormData({
         title: '',
         description: '',
@@ -196,23 +469,9 @@ export function AdminGamesPage() {
         maxParticipants: 100,
         endDate: '',
         isActive: true,
+        imageUrl: '',
+        thumbnailUrl: '',
       });
-      toast.success('Game created successfully');
-    } catch (error) {
-      toast.error('Failed to create game');
-    }
-  };
-
-  const handleEditGame = async () => {
-    if (!selectedGame) return;
-
-    try {
-      await updateGameMutation.mutateAsync({
-        id: selectedGame.id,
-        data: formData,
-      });
-      setShowEditModal(false);
-      setSelectedGame(null);
       toast.success('Game updated successfully');
     } catch (error) {
       toast.error('Failed to update game');
@@ -249,32 +508,22 @@ export function AdminGamesPage() {
     setFormData({
       title: game.title || '',
       description: game.description || '',
-      category: String(game.category || ''),
+      category: typeof game.category === 'object' && game.category?.name
+        ? game.category.name
+        : typeof game.category === 'string'
+          ? game.category
+          : '',
       ticketPrice: game.ticketPrice || 0,
       currency: game.currency || 'XAF',
       maxParticipants: game.maxParticipants || 100,
       endDate: game.endDate
         ? new Date(game.endDate).toISOString().split('T')[0]
         : '',
-      isActive: game.isActive || false,
+      isActive: game.isActive !== undefined ? game.isActive : true,
+      imageUrl: game.imageUrl || '',
+      thumbnailUrl: game.thumbnailUrl || '',
     });
     setShowEditModal(true);
-  };
-
-  const getTimeRemaining = (endDate: string) => {
-    const now = new Date();
-    const end = new Date(endDate);
-    const diff = end.getTime() - now.getTime();
-
-    if (diff <= 0) return 'Ended';
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
-    if (days > 0) return `${days}d ${hours}h`;
-    if (hours > 0) return `${hours}h ${minutes}m`;
-    return `${minutes}m`;
   };
 
   if (!mounted || loading) {
@@ -317,232 +566,28 @@ export function AdminGamesPage() {
               </p>
             </div>
 
-            <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
-              <DialogTrigger asChild>
-                <Button className='flex items-center gap-2'>
-                  <Plus className='h-4 w-4' />
-                  {t('admin.games.createGame')}
-                </Button>
-              </DialogTrigger>
-              <DialogContent className='max-w-2xl max-h-[90vh] overflow-y-auto'>
-                <DialogHeader>
-                  <DialogTitle>{t('admin.games.createNewGame')}</DialogTitle>
-                </DialogHeader>
-                <div className='space-y-4'>
-                  <div>
-                    <Label htmlFor='title'>
-                      {t('admin.games.gameTitle')} *
-                    </Label>
-                    <Input
-                      id='title'
-                      value={formData.title}
-                      onChange={e =>
-                        setFormData({ ...formData, title: e.target.value })
-                      }
-                      placeholder={t('admin.games.gameTitlePlaceholder')}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor='description'>
-                      {t('admin.games.description')}
-                    </Label>
-                    <Textarea
-                      id='description'
-                      value={formData.description}
-                      onChange={e =>
-                        setFormData({
-                          ...formData,
-                          description: e.target.value,
-                        })
-                      }
-                      placeholder={t('admin.games.descriptionPlaceholder')}
-                      rows={3}
-                    />
-                  </div>
-
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                    <div>
-                      <Label htmlFor='category'>
-                        {t('admin.games.category')} *
-                      </Label>
-                      <Input
-                        id='category'
-                        value={formData.category}
-                        onChange={e =>
-                          setFormData({ ...formData, category: e.target.value })
-                        }
-                        placeholder={t('admin.games.categoryPlaceholder')}
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor='currency'>
-                        {t('admin.games.currency')}
-                      </Label>
-                      <select
-                        id='currency'
-                        value={formData.currency}
-                        onChange={e =>
-                          setFormData({ ...formData, currency: e.target.value })
-                        }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
-                      >
-                        <option value='XAF'>XAF (FCFA)</option>
-                        <option value='USD'>USD ($)</option>
-                        <option value='EUR'>EUR (€)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                    <div>
-                      <Label htmlFor='ticketPrice'>
-                        {t('admin.games.ticketPrice')} *
-                      </Label>
-                      <Input
-                        id='ticketPrice'
-                        type='number'
-                        value={formData.ticketPrice}
-                        onChange={e =>
-                          setFormData({
-                            ...formData,
-                            ticketPrice: parseFloat(e.target.value) || 0,
-                          })
-                        }
-                        placeholder='0'
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor='maxParticipants'>
-                        {t('admin.games.maxParticipants')}
-                      </Label>
-                      <Input
-                        id='maxParticipants'
-                        type='number'
-                        value={formData.maxParticipants}
-                        onChange={e =>
-                          setFormData({
-                            ...formData,
-                            maxParticipants: parseInt(e.target.value) || 100,
-                          })
-                        }
-                        placeholder='100'
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor='endDate'>
-                      {t('admin.games.endDate')} *
-                    </Label>
-                    <Input
-                      id='endDate'
-                      type='datetime-local'
-                      value={formData.endDate}
-                      onChange={e =>
-                        setFormData({ ...formData, endDate: e.target.value })
-                      }
-                    />
-                  </div>
-
-                  <div className='flex items-center space-x-2'>
-                    <Switch
-                      id='isActive'
-                      checked={formData.isActive}
-                      onCheckedChange={checked =>
-                        setFormData({ ...formData, isActive: checked })
-                      }
-                    />
-                    <Label htmlFor='isActive'>
-                      {t('admin.games.isActive')}
-                    </Label>
-                  </div>
-                </div>
-
-                <div className='flex justify-end gap-2 pt-4'>
-                  <Button
-                    variant='outline'
-                    onClick={() => setShowCreateModal(false)}
-                  >
-                    {t('common.cancel')}
-                  </Button>
-                  <Button onClick={handleCreateGame}>
-                    {t('admin.games.createGame')}
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button 
+              className='flex items-center gap-2'
+              onClick={() => router.push('/admin/create-game')}
+            >
+              <Plus className='h-4 w-4' />
+              {t('admin.games.createGame')}
+            </Button>
           </div>
         </div>
 
-        {/* Filters */}
-        <Card className='mb-6'>
-          <div className='p-6'>
-            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
-              <div>
-                <Label>{t('common.search')}</Label>
-                <div className='relative'>
-                  <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4' />
-                  <Input
-                    placeholder={t('admin.games.searchPlaceholder')}
-                    value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
-                    className='pl-10'
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label>{t('admin.status')}</Label>
-                <select
-                  value={statusFilter}
-                  onChange={e => setStatusFilter(e.target.value as any)}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
-                >
-                  <option value='all'>{t('admin.allGames')}</option>
-                  <option value='active'>{t('admin.active')}</option>
-                  <option value='inactive'>{t('admin.inactive')}</option>
-                  <option value='ended'>{t('admin.ended')}</option>
-                </select>
-              </div>
-
-              <div>
-                <Label>{t('admin.games.category')}</Label>
-                <select
-                  value={categoryFilter}
-                  onChange={e => setCategoryFilter(e.target.value)}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
-                >
-                  <option value='all'>{t('admin.allCategories')}</option>
-                  {Array.isArray(games) &&
-                    Array.from(
-                      new Set(games.map((g: LotteryGame) => String(g.category)))
-                    ).map((category: string) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div>
-                <Label>{t('admin.sortBy')}</Label>
-                <select
-                  value={sortBy}
-                  onChange={e => setSortBy(e.target.value as any)}
-                  className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
-                >
-                  <option value='createdAt'>
-                    {t('admin.sortBy.createdAt')}
-                  </option>
-                  <option value='title'>{t('admin.sortBy.title')}</option>
-                  <option value='participants'>
-                    {t('admin.sortBy.participants')}
-                  </option>
-                  <option value='revenue'>{t('admin.sortBy.revenue')}</option>
-                </select>
+        {/* Search and Filters */}
+        <Card className='p-6 mb-6'>
+          <div className='flex items-center justify-between'>
+            <div className='flex flex-1 items-center space-x-2'>
+              <div className='relative w-full max-w-sm'>
+                <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400' />
+                <Input
+                  placeholder={t('admin.games.searchPlaceholder')}
+                  value={globalFilter ?? ''}
+                  onChange={e => setGlobalFilter(e.target.value)}
+                  className='pl-10 max-w-sm'
+                />
               </div>
             </div>
           </div>
@@ -553,33 +598,54 @@ export function AdminGamesPage() {
           <div className='overflow-x-auto'>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className='w-[250px]'>
-                    {t('admin.games.gameInfo')}
-                  </TableHead>
-                  <TableHead>{t('admin.games.participants')}</TableHead>
-                  <TableHead>{t('admin.games.revenue')}</TableHead>
-                  <TableHead>{t('admin.status')}</TableHead>
-                  <TableHead>{t('admin.games.timeRemaining')}</TableHead>
-                  <TableHead className='text-right'>
-                    {t('admin.actions')}
-                  </TableHead>
-                </TableRow>
+                {table.getHeaderGroups().map(headerGroup => (
+                  <TableRow key={headerGroup.id}>
+                    {headerGroup.headers.map(header => (
+                      <TableHead key={header.id} className='px-4 py-3'>
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
               </TableHeader>
               <TableBody>
                 {loadingGames ? (
                   Array.from({ length: 5 }).map((_, index) => (
                     <TableRow key={index}>
-                      <TableCell colSpan={6}>
+                      <TableCell colSpan={columns.length}>
                         <div className='animate-pulse'>
                           <div className='h-4 bg-gray-200 rounded w-3/4'></div>
                         </div>
                       </TableCell>
                     </TableRow>
                   ))
-                ) : paginatedGames.length === 0 ? (
+                ) : table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map(row => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && 'selected'}
+                    >
+                      {row.getVisibleCells().map(cell => (
+                        <TableCell key={cell.id} className='px-4 py-3'>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className='text-center py-8'>
+                        <TableCell
+                          colSpan={columns.length}
+                          className='h-24 text-center'
+                        >
                       <div className='flex flex-col items-center gap-2'>
                         <Gamepad2 className='h-8 w-8 text-gray-400' />
                         <p className='text-gray-500'>
@@ -587,168 +653,68 @@ export function AdminGamesPage() {
                         </p>
                       </div>
                     </TableCell>
-                  </TableRow>
-                ) : (
-                  paginatedGames.map((game: LotteryGame) => (
-                    <TableRow key={game.id}>
-                      <TableCell>
-                        <div className='flex items-center gap-3'>
-                          <div className='h-10 w-10 rounded-lg bg-orange-100 dark:bg-orange-900 flex items-center justify-center'>
-                            <Gamepad2 className='h-5 w-5 text-orange-600' />
-                          </div>
-                          <div>
-                            <div className='font-medium text-gray-900 dark:text-white'>
-                              {game.title}
-                            </div>
-                            <div className='text-sm text-gray-500 truncate max-w-[200px]'>
-                              {game.description}
-                            </div>
-                            <div className='text-xs text-gray-400'>
-                              {String(game.category)}
-                            </div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className='space-y-1'>
-                          <div className='flex items-center gap-1 text-sm'>
-                            <Users className='h-3 w-3' />
-                            <span>{game.currentParticipants || 0}</span>
-                            <span className='text-gray-400'>
-                              / {game.maxParticipants}
-                            </span>
-                          </div>
-                          <div className='text-xs text-gray-500'>
-                            {formatCurrency(
-                              game.ticketPrice || 0,
-                              String(game.currency || 'XAF')
-                            )}{' '}
-                            per ticket
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className='flex items-center gap-1 text-sm font-medium'>
-                          <DollarSign className='h-3 w-3 text-green-500' />
-                          <span>
-                            {formatCurrency(
-                              (game.currentParticipants || 0) *
-                                (game.ticketPrice || 0),
-                              String(game.currency || 'XAF')
-                            )}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            game.isActive
-                              ? 'default'
-                              : new Date(game.endDate) < new Date()
-                                ? 'destructive'
-                                : 'secondary'
-                          }
-                        >
-                          {game.isActive
-                            ? t('admin.active')
-                            : t('admin.inactive')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className='flex items-center gap-1 text-sm'>
-                          <Calendar className='h-3 w-3' />
-                          <span>{getTimeRemaining(String(game.endDate))}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className='text-right'>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant='ghost' size='sm'>
-                              <MoreVertical className='h-4 w-4' />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align='end'>
-                            <DropdownMenuItem
-                              onClick={() => openEditModal(game)}
-                            >
-                              <Edit2 className='h-4 w-4 mr-2' />
-                              {t('admin.edit')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleToggleStatus(game)}
-                              disabled={loadingGameId === game.id}
-                            >
-                              {game.isActive ? (
-                                <>
-                                  <EyeOff className='h-4 w-4 mr-2' />
-                                  {t('admin.deactivate')}
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className='h-4 w-4 mr-2' />
-                                  {t('admin.activate')}
-                                </>
-                              )}
-                            </DropdownMenuItem>
-                            <ConfirmationDialog
-                              trigger={
-                                <DropdownMenuItem
-                                  onSelect={e => e.preventDefault()}
-                                  className='text-red-600 focus:text-red-600'
-                                >
-                                  <Trash2 className='h-4 w-4 mr-2' />
-                                  {t('admin.delete')}
-                                </DropdownMenuItem>
-                              }
-                              title={t('admin.games.deleteGame')}
-                              description={t(
-                                'admin.games.deleteGameConfirmation',
-                                { title: game.title }
-                              )}
-                              confirmText={t('admin.delete')}
-                              onConfirm={() => handleDeleteGame(game.id)}
-                            />
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                      </TableRow>
                 )}
               </TableBody>
             </Table>
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className='flex items-center justify-between px-6 py-4 border-t'>
-              <div className='text-sm text-gray-500'>
-                {t('admin.showing')} {(currentPage - 1) * itemsPerPage + 1}{' '}
-                {t('admin.to')}{' '}
-                {Math.min(currentPage * itemsPerPage, filteredGames.length)}{' '}
-                {t('admin.of')} {filteredGames.length} {t('admin.games.games')}
+          <div className='flex items-center justify-between px-6 py-4 border-t'>
+            <div className='flex-1 text-sm text-muted-foreground'>
+              {table.getFilteredSelectedRowModel().rows.length} of{' '}
+              {table.getFilteredRowModel().rows.length} row(s) selected.
+            </div>
+            <div className='flex items-center space-x-6 lg:space-x-8'>
+              <div className='flex items-center space-x-2'>
+                <p className='text-sm font-medium'>
+                  {t('admin.showing')}{' '}
+                  {table.getState().pagination.pageIndex + 1} {t('admin.of')}{' '}
+                  {table.getPageCount()}
+                </p>
               </div>
-              <div className='flex items-center gap-2'>
+              <div className='flex items-center space-x-2'>
                 <Button
                   variant='outline'
-                  size='sm'
-                  onClick={() => setCurrentPage(currentPage - 1)}
-                  disabled={currentPage === 1}
+                  className='h-8 w-8 p-0'
+                  onClick={() => table.setPageIndex(0)}
+                  disabled={!table.getCanPreviousPage()}
                 >
+                  <span className='sr-only'>Go to first page</span>
                   <ChevronLeft className='h-4 w-4' />
-                  {t('common.previous')}
+                  <ChevronLeft className='h-4 w-4 -ml-2' />
                 </Button>
                 <Button
                   variant='outline'
-                  size='sm'
-                  onClick={() => setCurrentPage(currentPage + 1)}
-                  disabled={currentPage === totalPages}
+                  className='h-8 w-8 p-0'
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
                 >
-                  {t('common.next')}
+                  <span className='sr-only'>Go to previous page</span>
+                  <ChevronLeft className='h-4 w-4' />
+                </Button>
+                <Button
+                  variant='outline'
+                  className='h-8 w-8 p-0'
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
+                >
+                  <span className='sr-only'>Go to next page</span>
                   <ChevronRight className='h-4 w-4' />
+                </Button>
+                <Button
+                  variant='outline'
+                  className='h-8 w-8 p-0'
+                  onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                  disabled={!table.getCanNextPage()}
+                >
+                  <span className='sr-only'>Go to last page</span>
+                  <ChevronRight className='h-4 w-4' />
+                  <ChevronRight className='h-4 w-4 -ml-2' />
                 </Button>
               </div>
             </div>
-          )}
+          </div>
         </Card>
 
         {/* Edit Modal */}
@@ -758,6 +724,94 @@ export function AdminGamesPage() {
               <DialogTitle>{t('admin.games.editGame')}</DialogTitle>
             </DialogHeader>
             <div className='space-y-4'>
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+                {/* Game Image Upload */}
+                <div className='space-y-3'>
+                  <Label>{t('admin.games.gameImage')}</Label>
+                  <FileUpload
+                    key='edit-game-image-upload'
+                    folder='lottery-app/games/images'
+                    accept='image/*'
+                    placeholder={t('admin.games.gameImagePlaceholder')}
+                    validation={{
+                      maxSize: 10 * 1024 * 1024, // 10MB
+                      allowedTypes: ['image/'],
+                      maxWidth: 1920,
+                      maxHeight: 1080,
+                    }}
+                    onUploadSuccess={(url) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        imageUrl: url,
+                      }));
+                    }}
+                    className='bg-lottery-700/50 border-lottery-600/50'
+                    // Firebase fallback props
+                    directory='games/images'
+                    userId={user?.id}
+                  />
+                  {/* Game Image Preview */}
+                  {/* {formData.imageUrl && (
+                    <div className='mt-3 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800'>
+                      <p className='text-xs font-medium text-purple-800 dark:text-purple-200 mb-2'>🎮 Game Image Preview:</p>
+                      <div className='space-y-2'>
+                        <div className='relative w-full h-24 rounded-lg border-2 border-purple-300 dark:border-purple-700 overflow-hidden bg-white dark:bg-gray-800'>
+                          <img
+                            src={formData.imageUrl}
+                            alt='Game image preview'
+                            className='w-full h-full object-cover'
+                          />
+                        </div>
+                        <p className='text-xs text-purple-600 dark:text-purple-400 break-all'>URL: {formData.imageUrl}</p>
+                      </div>
+                    </div>
+                  )} */}
+                </div>
+
+                {/* Game Thumbnail Upload */}
+                <div className='space-y-3'>
+                  <Label>{t('admin.games.gameThumbnail')}</Label>
+                  <FileUpload
+                    key='edit-game-thumbnail-upload'
+                    folder='lottery-app/games/thumbnails'
+                    accept='image/*'
+                    placeholder={t('admin.games.gameThumbnailPlaceholder')}
+                    validation={{
+                      maxSize: 5 * 1024 * 1024, // 5MB
+                      allowedTypes: ['image/'],
+                      maxWidth: 800,
+                      maxHeight: 600,
+                    }}
+                    onUploadSuccess={(url) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        thumbnailUrl: url,
+                      }));
+                    }}
+                    className='bg-lottery-700/50 border-lottery-600/50'
+                    // Firebase fallback props
+                    directory='games/thumbnails'
+                    userId={user?.id}
+                  />
+                  {/* Game Thumbnail Preview */}
+                  {formData.thumbnailUrl && (
+                    <div className='mt-3 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800'>
+                      <p className='text-xs font-medium text-orange-800 dark:text-orange-200 mb-2'>🖼️ Thumbnail Preview:</p>
+                      <div className='space-y-2'>
+                        <div className='relative w-full h-20 rounded-lg border-2 border-orange-300 dark:border-orange-700 overflow-hidden bg-white dark:bg-gray-800'>
+                          <img
+                            src={formData.thumbnailUrl}
+                            alt='Game thumbnail preview'
+                            className='w-full h-full object-cover'
+                          />
+                        </div>
+                        <p className='text-xs text-orange-600 dark:text-orange-400 break-all'>URL: {formData.thumbnailUrl}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div>
                 <Label htmlFor='edit-title'>
                   {t('admin.games.gameTitle')} *
@@ -780,10 +834,7 @@ export function AdminGamesPage() {
                   id='edit-description'
                   value={formData.description}
                   onChange={e =>
-                    setFormData({
-                      ...formData,
-                      description: e.target.value,
-                    })
+                    setFormData({ ...formData, description: e.target.value })
                   }
                   placeholder={t('admin.games.descriptionPlaceholder')}
                   rows={3}
@@ -795,14 +846,31 @@ export function AdminGamesPage() {
                   <Label htmlFor='edit-category'>
                     {t('admin.games.category')} *
                   </Label>
-                  <Input
+                  <select
                     id='edit-category'
                     value={formData.category}
                     onChange={e =>
                       setFormData({ ...formData, category: e.target.value })
                     }
-                    placeholder={t('admin.games.categoryPlaceholder')}
-                  />
+                    className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
+                    disabled={loadingCategories}
+                  >
+                    <option value=''>
+                      {loadingCategories
+                        ? t('common.loading')
+                        : t('admin.games.categoryPlaceholder')}
+                    </option>
+                    {categories.map(category => (
+                      <option key={category.id} value={category.name}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  {categories.length === 0 && !loadingCategories && (
+                    <p className='text-sm text-gray-500 mt-1'>
+                      {t('admin.games.noCategoriesAvailable')}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -894,8 +962,15 @@ export function AdminGamesPage() {
               <Button variant='outline' onClick={() => setShowEditModal(false)}>
                 {t('common.cancel')}
               </Button>
-              <Button onClick={handleEditGame}>
-                {t('admin.games.updateGame')}
+              <Button
+                onClick={handleEditGame}
+                disabled={
+                  updateGameMutation.isPending
+                }
+              >
+                {updateGameMutation.isPending
+                  ? t('common.updating')
+                  : t('admin.games.updateGame')}
               </Button>
             </div>
           </DialogContent>

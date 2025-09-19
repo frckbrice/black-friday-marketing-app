@@ -1,13 +1,13 @@
 'use client';
 
 import { firestoreService } from '@/lib/firebase/client-services';
-import type { PaginatedResponse } from '@/types';
+import type { PaginatedResponse, Product, Shop } from '@/types';
 import {
-  useMutation,
-  UseMutationOptions,
-  useQuery,
-  useQueryClient,
-  UseQueryOptions,
+    useMutation,
+    UseMutationOptions,
+    useQuery,
+    useQueryClient,
+    UseQueryOptions,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -173,7 +173,6 @@ export const useShops = (
       try {
         // Use Firebase service directly
         const shops = await firestoreService.getShops();
-        console.log('✅ Shops fetched from Firebase:', shops.length);
         return shops;
       } catch (error) {
         console.error('❌ Error fetching shops from Firebase:', error);
@@ -212,21 +211,7 @@ export const useShops = (
   });
 };
 
-export const useTopShops = (
-  limit: number = 6,
-  options?: UseQueryOptions<any[], ApiError>
-) => {
-  return useQuery({
-    queryKey: queryKeys.topShops(limit),
-    queryFn: async () => {
-      //TODO: For now, return empty array - will be implemented with shops API
-      return [];
-    },
-    retry: 3,
-    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
-    ...options,
-  });
-};
+// This will be replaced with the proper implementation below
 
 // Individual Shop Hook
 export const useShop = (
@@ -674,12 +659,45 @@ export const useUpdateCategory = (
         ...data,
         updatedAt: Date.now(),
       }),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
+    onMutate: async ({ id, data }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: queryKeys.categories });
+
+      // Snapshot the previous value
+      const previousCategories = queryClient.getQueryData(queryKeys.categories);
+
+      // Optimistically update the category
+      queryClient.setQueryData(
+        queryKeys.categories,
+        (old: any[] | undefined) => {
+          if (!old) return old;
+          return old.map(category =>
+            category.id === id
+              ? { ...category, ...data, updatedAt: Date.now() }
+              : category
+          );
+        }
+      );
+
+      // Return a context object with the snapshotted value
+      return { previousCategories };
+    },
+    onError: (error, _variables, context: any) => {
+      // Revert the optimistic update on error
+      if (context?.previousCategories) {
+        queryClient.setQueryData(
+          queryKeys.categories,
+          context.previousCategories
+        );
+      }
+      toast.error(error.message || 'Failed to update category');
+    },
+    onSuccess: () => {
       toast.success('Category updated successfully');
     },
-    onError: error => {
-      toast.error(error.message || 'Failed to update category');
+    onSettled: () => {
+      // Always refetch to ensure consistency
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
     },
     ...options,
   });
@@ -692,9 +710,7 @@ export const useDeleteCategory = (
 
   return useMutation({
     mutationFn: async (id: string) => {
-      console.log('🗑️ Deleting category:', id);
       const result = await firestoreService.deleteCategory(id);
-      console.log('✅ Category deleted successfully');
       return result;
     },
     onMutate: async (deletedCategoryId: string) => {
@@ -758,6 +774,16 @@ export const useCreateGameAdmin = (
       queryClient.invalidateQueries({ queryKey: ['games'] });
       queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
+      
+      // Clear local cache for games API
+      if (typeof window !== 'undefined') {
+        // Clear localStorage cache for games
+        const cacheKeys = Object.keys(localStorage).filter(key => 
+          key.startsWith('games-cache-')
+        );
+        cacheKeys.forEach(key => localStorage.removeItem(key));
+      }
+      
       toast.success('Game created successfully');
     },
     onError: error => {
@@ -784,6 +810,15 @@ export const useUpdateGame = (
       queryClient.invalidateQueries({ queryKey: ['games'] });
       queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.game(variables.id) });
+      
+      // Clear local cache for games API
+      if (typeof window !== 'undefined') {
+        const cacheKeys = Object.keys(localStorage).filter(key => 
+          key.startsWith('games-cache-')
+        );
+        cacheKeys.forEach(key => localStorage.removeItem(key));
+      }
+      
       toast.success('Game updated successfully');
     },
     onError: error => {
@@ -806,6 +841,15 @@ export const useDeleteGame = (
       queryClient.invalidateQueries({ queryKey: ['games'] });
       queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
+      
+      // Clear local cache for games API
+      if (typeof window !== 'undefined') {
+        const cacheKeys = Object.keys(localStorage).filter(key => 
+          key.startsWith('games-cache-')
+        );
+        cacheKeys.forEach(key => localStorage.removeItem(key));
+      }
+      
       toast.success('Game deleted successfully');
     },
     onError: error => {
@@ -1116,7 +1160,6 @@ export const useCreateShop = (
         };
 
         const shopId = await firestoreService.createShop(shopData);
-        console.log('✅ Shop created in Firebase:', shopId);
 
         // Return the created shop with the ID
         return { id: shopId, ...shopData };
@@ -1169,9 +1212,7 @@ export const useUpdateShop = (
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
       try {
-        console.log('🔄 Updating shop:', id);
         await firestoreService.updateShop(id, data);
-        console.log('✅ Shop updated successfully');
         return { id, ...data };
       } catch (error) {
         console.error('❌ Shop update error:', error);
@@ -1415,6 +1456,45 @@ export const useUpdateProduct = (
       queryClient.invalidateQueries({ queryKey: ['products', 'featured'] });
       queryClient.invalidateQueries({ queryKey: ['products', 'personalized'] });
     },
+    ...options,
+  });
+};
+
+// Games page data hooks
+export const useTopShops = (
+  limit: number = 6,
+  options?: UseQueryOptions<Shop[], ApiError>
+) => {
+  return useQuery({
+    queryKey: ['shops', 'top', limit],
+    queryFn: () => firestoreService.getTopShops(limit),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    ...options,
+  });
+};
+
+export const useFeaturedProducts = (
+  limit: number = 8,
+  options?: UseQueryOptions<Product[], ApiError>
+) => {
+  return useQuery({
+    queryKey: ['products', 'featured', limit],
+    queryFn: () => firestoreService.getFeaturedProducts(limit),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    ...options,
+  });
+};
+
+export const useRecommendedProducts = (
+  userId?: string,
+  limit: number = 6,
+  options?: UseQueryOptions<Product[], ApiError>
+) => {
+  return useQuery({
+    queryKey: ['products', 'recommended', userId, limit],
+    queryFn: () => firestoreService.getRecommendedProducts(userId, limit),
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    enabled: !!userId, // Only fetch if user is logged in
     ...options,
   });
 };

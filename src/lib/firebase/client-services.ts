@@ -33,6 +33,8 @@ import type {
   LotteryGame,
   LotteryTicket,
   Payment,
+  Product,
+  Shop,
   User,
   UserRole,
   UserStatus,
@@ -628,10 +630,7 @@ export const firestoreService = {
   },
 
   async deleteCategory(categoryId: string): Promise<void> {
-    await updateDoc(doc(db, 'categories', categoryId), {
-      isActive: false,
-      updatedAt: createTimestamp(),
-    });
+    await deleteDoc(doc(db, 'categories', categoryId));
   },
 
   // Game operations
@@ -971,6 +970,136 @@ export const firestoreService = {
 
   async deleteShop(shopId: string): Promise<void> {
     await deleteDoc(doc(db, 'shops', shopId));
+  },
+
+  // Get top shops for games page
+  async getTopShops(limitCount: number = 6): Promise<Shop[]> {
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'shops'),
+          where('status', '==', 'active'),
+          orderBy('rating', 'desc'),
+          orderBy('followersCount', 'desc'),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Shop>(querySnapshot);
+    } catch (error) {
+      console.error('Error fetching top shops:', error);
+      // Fallback to regular shops if orderBy fails
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'shops'),
+          where('status', '==', 'active'),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Shop>(querySnapshot);
+    }
+  },
+
+  // Get featured products for games page
+  async getFeaturedProducts(limitCount: number = 8): Promise<Product[]> {
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isFeatured', '==', true),
+          where('isAvailable', '==', true),
+          orderBy('createdAt', 'desc'),
+          limit(limitCount)
+        )
+      );
+      const featured = mapFirestoreDocs<Product>(querySnapshot);
+      
+      // If not enough featured products, add some regular products
+      if (featured.length < limitCount) {
+        const regularQuery = await getDocs(
+          query(
+            collection(db, 'products'),
+            where('isAvailable', '==', true),
+            orderBy('createdAt', 'desc'),
+            limit(limitCount)
+          )
+        );
+        const regular = mapFirestoreDocs<Product>(regularQuery);
+        
+        // Combine and remove duplicates
+        const combined = [...featured];
+        regular.forEach((product: Product) => {
+          if (!combined.find((p: Product) => p.id === product.id)) {
+            combined.push(product);
+          }
+        });
+        
+        return combined.slice(0, limitCount);
+      }
+      
+      return featured;
+    } catch (error) {
+      console.error('Error fetching featured products:', error);
+      // Fallback to regular products
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isAvailable', '==', true),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Product>(querySnapshot);
+    }
+  },
+
+  // Get recommended products (simple version for now)
+  async getRecommendedProducts(userId?: string, limitCount: number = 6): Promise<Product[]> {
+    try {
+      // For now, return trending or new products
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isAvailable', '==', true),
+          orderBy('viewCount', 'desc'),
+          limit(limitCount)
+        )
+      );
+      const trending = mapFirestoreDocs<Product>(querySnapshot);
+      
+      if (trending.length < limitCount) {
+        // Add new products if not enough trending
+        const newQuery = await getDocs(
+          query(
+            collection(db, 'products'),
+            where('isAvailable', '==', true),
+            orderBy('createdAt', 'desc'),
+            limit(limitCount)
+          )
+        );
+        const newProducts = mapFirestoreDocs<Product>(newQuery);
+        
+        const combined = [...trending];
+        newProducts.forEach((product: Product) => {
+          if (!combined.find((p: Product) => p.id === product.id)) {
+            combined.push(product);
+          }
+        });
+        
+        return combined.slice(0, limitCount);
+      }
+      
+      return trending;
+    } catch (error) {
+      console.error('Error fetching recommended products:', error);
+      // Fallback to regular products
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isAvailable', '==', true),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Product>(querySnapshot);
+    }
   },
 
   async getProducts(params?: {

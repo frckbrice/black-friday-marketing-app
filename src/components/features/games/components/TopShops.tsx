@@ -128,7 +128,7 @@ const TopShops = React.memo<TopShopsProps>(function TopShops({
                     <div className='text-center p-2 bg-gray-50 dark:bg-gray-700 rounded-lg'>
                       <div className='text-xs font-semibold text-gray-900 dark:text-white flex items-center justify-center'>
                         <Star className='w-3 h-3 text-yellow-500 mr-1 fill-current' />
-                        {shop.rating.toFixed(1)}
+                        {(shop.rating || 0).toFixed(1)}
                       </div>
                       <div className='text-xs text-gray-500 dark:text-gray-400'>
                         ({shop.reviewsCount})
@@ -251,7 +251,7 @@ const TopShops = React.memo<TopShopsProps>(function TopShops({
                 <div className='text-center p-2 bg-gray-50 dark:bg-gray-700 rounded-lg'>
                   <div className='text-xs sm:text-sm font-semibold text-gray-900 dark:text-white flex items-center justify-center'>
                     <Star className='w-3 h-3 text-yellow-500 mr-1 fill-current' />
-                    {shop.rating.toFixed(1)}
+                    {(shop.rating || 0).toFixed(1)}
                   </div>
                   <div className='text-xs text-gray-500 dark:text-gray-400'>
                     ({shop.reviewsCount})

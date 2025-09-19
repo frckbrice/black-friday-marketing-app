@@ -1052,6 +1052,8 @@
     "games": "jeux"
   },
   "marketplace": {
+    "products": "Produits",
+    "customerReviews": "Avis Clients",
     "vendorPromotion": "Promo Vendeur",
     "featured": "En Vedette",
     "shopNow": "Acheter Maintenant",
@@ -1062,7 +1064,6 @@
     "viewAll": "Voir Tout",
     "scrollLeft": "Défiler à gauche",
     "scrollRight": "Défiler à droite",
-    "products": "Produits",
     "following": "Suivi",
     "follow": "Suivre",
     "followShop": "Suivre la Boutique",

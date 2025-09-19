@@ -323,7 +323,7 @@ export function GamesPage({ locale }: { locale: string }) {
               />
               <StatsCard
                 icon={<Gift className='w-6 h-6' />}
-                number={`$${(stats.totalPrizeValue / 1000).toFixed(0)}K`}
+                number={`$${((stats.totalPrizeValue || 0) / 1000).toFixed(0)}K`}
                 label={t('games.stats.prizeValue')}
                 trend='+45%'
                 trendValue={45}

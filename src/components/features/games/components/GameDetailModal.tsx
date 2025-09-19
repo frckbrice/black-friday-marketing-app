@@ -51,7 +51,7 @@ export function GameDetailModal({
   // Early return if no game
   if (!game || !isOpen) return null;
 
-  const mainImage = game.images?.[0]?.url;
+  const mainImage = game.images?.[0]?.url || game.product?.image;
   const isSponsored = false; // Sponsor functionality not implemented yet
 
   // Ensure game has required properties with fallbacks
@@ -108,7 +108,7 @@ export function GameDetailModal({
           <div className='lg:w-1/2 p-6 bg-gray-50 dark:bg-gray-800'>
             <div className='relative'>
               {/* Image Container */}
-              <div className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden'>
+              <div className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden' style={{ minHeight: '300px' }}>
                 {mainImage ? (
                   <EnhancedImageZoom
                     src={mainImage}
@@ -274,7 +274,6 @@ export function GameDetailModal({
               <Button
                 onClick={() => {
                   // TODO: Implement play game functionality
-                  console.log('Play game:', game.id);
                 }}
                 className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-3 px-6 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105'
               >

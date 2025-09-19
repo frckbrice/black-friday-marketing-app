@@ -463,7 +463,7 @@ export const firestoreService = {
   },
 
   async deleteCategory(categoryId: string): Promise<void> {
-    await softDeleteDocument('categories', categoryId, 'isActive', 'false');
+    await deleteDoc(doc(db, 'categories', categoryId));
   },
 
   // Game operations

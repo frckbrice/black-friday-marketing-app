@@ -1380,6 +1380,8 @@
     "scrollRight": "Scroll categories right"
   },
   "marketplace": {
+    "products": "Products",
+    "customerReviews": "Customer Reviews",
     "vendorPromotion": "Vendor Promo",
     "featured": "Featured",
     "shopNow": "Shop Now",
@@ -1400,6 +1402,8 @@
     },
     "discoverAmazingVendors": "Discover amazing vendors and their products",
     "viewAll": "View All",
+    "products": "Products",
+    "customerReviews": "Customer Reviews",
     "following": "Following",
     "follow": "Follow",
     "followShop": "Follow Shop",

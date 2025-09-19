@@ -4,6 +4,7 @@ import {
   DollarSign,
   FileText,
   Gamepad2,
+  Package,
   QrCode,
   Settings,
   Shield,
@@ -258,6 +259,16 @@ export const DEFAULT_NAV_ITEMS: NavItem[] = [
       { title: 'All Users', href: '/admin/users', icon: Users },
       { title: 'Vendors', href: '/admin/vendors', icon: ShoppingBag },
       { title: 'Admins', href: '/admin/admins', icon: Shield },
+    ],
+  },
+  {
+    title: 'Marketplace',
+    href: '/admin/marketplace',
+    icon: ShoppingBag,
+    children: [
+      { title: 'Overview', href: '/admin/marketplace', icon: TrendingUp },
+      { title: 'Shops', href: '/admin/shops', icon: Building2 },
+      { title: 'Products', href: '/admin/products', icon: Package },
     ],
   },
   {

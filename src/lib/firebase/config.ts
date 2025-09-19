@@ -264,7 +264,7 @@ export const initNetworkStatusMonitor = () => {
   if (typeof window !== 'undefined') {
     const handleOnline = () => {
       console.log('✅ Online - syncing data...');
-      //TODO: You can add automatic sync logic here
+      //TODO: We can add automatic sync logic here for background sync
     };
 
     const handleOffline = () => {

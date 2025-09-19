@@ -189,7 +189,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
               className='w-full h-full transition-transform duration-300 hover:scale-105'
               sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
               priority={product.isFeatured}
-              quality={80}
+              quality={75}
               onLoad={() => setImageLoaded(true)}
             />
           ) : (
@@ -286,7 +286,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
             </div>
             <div className='font-semibold text-sm text-gray-900 dark:text-white flex items-center justify-center'>
               <Star className='w-3 h-3 text-yellow-500 mr-1 fill-current' />
-              {product.rating.toFixed(1)}
+              {(product.rating || 0).toFixed(1)}
             </div>
           </div>
         </div>

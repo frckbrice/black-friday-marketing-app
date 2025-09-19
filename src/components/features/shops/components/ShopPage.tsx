@@ -467,6 +467,18 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     router.push(`/shops/${shop.id}/chat`);
   }, [shop, router]);
 
+  const handleGoBack = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // Check if there's history to go back to
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      // Fallback to shops page if no history
+      router.push('/shops');
+    }
+  }, [router]);
+
   // Memoized filtered and sorted products for performance
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = products.filter(product => {
@@ -564,8 +576,6 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   // Use memoized filtered products
   const displayProducts = filteredAndSortedProducts;
 
-  console.log('displayProducts', displayProducts);
-  console.log('shop', shop);
 
   if (shopError) {
     return (
@@ -577,7 +587,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
           <p className='text-gray-600 dark:text-gray-400 mb-6'>
             {t('error.shopNotFoundDescription')}
           </p>
-          <Button onClick={() => router.back()}>
+          <Button onClick={handleGoBack}>
             <ArrowLeft className='w-4 h-4 mr-2' />
             {t('common.goBack')}
           </Button>
@@ -617,8 +627,9 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
           <Button
             variant='ghost'
             size='sm'
-            onClick={() => router.back()}
-            className='mr-4'
+            onClick={handleGoBack}
+            className='mr-4 relative z-50 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800'
+            type='button'
           >
             <ArrowLeft className='w-4 h-4 mr-2' />
             {t('common.back')}
