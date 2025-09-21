@@ -401,23 +401,63 @@ export const authService = {
   },
 
   async sendPhoneVerificationCode(phoneNumber: string): Promise<void> {
-    // For now, we'll simulate phone verification
-    //TODO:  In production, you'd integrate with a service like Twilio or Firebase Phone Auth
-    console.log(`Sending verification code to ${phoneNumber}`);
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    try {
+      // Use server API for SMS sending via NOKASH SMS service
+      const response = await fetch('/api/notifications/send-sms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumber,
+          type: 'verification',
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send verification code');
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to send verification code');
+      }
+    } catch (error) {
+      console.error('Error sending phone verification:', error);
+      throw new Error('Failed to send verification code. Please try again.');
+    }
   },
 
   async verifyPhoneCode(phoneNumber: string, code: string): Promise<void> {
-    // For now, we'll simulate phone verification
-    //TODO:  In production, you'd verify the code with your phone service
-    console.log(`Verifying code ${code} for ${phoneNumber}`);
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // For demo purposes, accept any 6-digit code
+    // Validate code format
     if (code.length !== 6 || !/^\d{6}$/.test(code)) {
-      throw new Error('Invalid verification code');
+      throw new Error('Please enter a valid 6-digit verification code');
+    }
+
+    try {
+      // Use server API for code verification
+      const response = await fetch('/api/auth/verify-phone', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumber,
+          verificationCode: code,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to verify code');
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.error || 'Invalid verification code');
+      }
+    } catch (error) {
+      console.error('Error verifying phone code:', error);
+      throw new Error('Invalid verification code. Please try again.');
     }
   },
 };
@@ -1012,7 +1052,7 @@ export const firestoreService = {
         )
       );
       const featured = mapFirestoreDocs<Product>(querySnapshot);
-      
+
       // If not enough featured products, add some regular products
       if (featured.length < limitCount) {
         const regularQuery = await getDocs(
@@ -1024,7 +1064,7 @@ export const firestoreService = {
           )
         );
         const regular = mapFirestoreDocs<Product>(regularQuery);
-        
+
         // Combine and remove duplicates
         const combined = [...featured];
         regular.forEach((product: Product) => {
@@ -1032,10 +1072,10 @@ export const firestoreService = {
             combined.push(product);
           }
         });
-        
+
         return combined.slice(0, limitCount);
       }
-      
+
       return featured;
     } catch (error) {
       console.error('Error fetching featured products:', error);
@@ -1052,7 +1092,10 @@ export const firestoreService = {
   },
 
   // Get recommended products (simple version for now)
-  async getRecommendedProducts(userId?: string, limitCount: number = 6): Promise<Product[]> {
+  async getRecommendedProducts(
+    userId?: string,
+    limitCount: number = 6
+  ): Promise<Product[]> {
     try {
       // For now, return trending or new products
       const querySnapshot = await getDocs(
@@ -1064,7 +1107,7 @@ export const firestoreService = {
         )
       );
       const trending = mapFirestoreDocs<Product>(querySnapshot);
-      
+
       if (trending.length < limitCount) {
         // Add new products if not enough trending
         const newQuery = await getDocs(
@@ -1076,17 +1119,17 @@ export const firestoreService = {
           )
         );
         const newProducts = mapFirestoreDocs<Product>(newQuery);
-        
+
         const combined = [...trending];
         newProducts.forEach((product: Product) => {
           if (!combined.find((p: Product) => p.id === product.id)) {
             combined.push(product);
           }
         });
-        
+
         return combined.slice(0, limitCount);
       }
-      
+
       return trending;
     } catch (error) {
       console.error('Error fetching recommended products:', error);
@@ -1362,20 +1405,22 @@ export const productService = {
 };
 
 // Realtime Database services
+// Temporarily disabled due to database issues
 export const realtimeService = {
   // Game counter operations
   async getGameCounter(gameId: string) {
-    const counterRef = ref(database, `gameCounters/${gameId}`);
-    const snapshot = await get(counterRef);
-    return snapshot.val();
+    // const counterRef = ref(database, `gameCounters/${gameId}`);
+    // const snapshot = await get(counterRef);
+    // return snapshot.val();
+    return null;
   },
 
   async updateGameCounter(gameId: string, data: any) {
-    const counterRef = ref(database, `gameCounters/${gameId}`);
-    await set(counterRef, {
-      ...data,
-      lastUpdate: createDateTimestamp(),
-    });
+    // const counterRef = ref(database, `gameCounters/${gameId}`);
+    // await set(counterRef, {
+    //   ...data,
+    //   lastUpdate: createDateTimestamp(),
+    // });
   },
 
   onGameCounterChange(gameId: string, callback: (data: any) => void) {

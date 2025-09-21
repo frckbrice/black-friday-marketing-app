@@ -20,6 +20,13 @@ import {
 import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -68,7 +75,7 @@ import {
   Search,
   ShoppingBag,
   Star,
-  Trash2
+  Trash2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -89,6 +96,11 @@ interface CreateProductData {
   isFeatured: boolean;
   isNew: boolean;
   stockQuantity?: number;
+  // Lottery/Gaming Features
+  isLotteryEnabled: boolean;
+  lotteryPrice?: number;
+  // Product status
+  status: 'ACTIVE' | 'INACTIVE' | 'OUT_OF_STOCK';
 }
 
 export function AdminProductsPage() {
@@ -123,6 +135,11 @@ export function AdminProductsPage() {
     isFeatured: false,
     isNew: false,
     stockQuantity: 0,
+    // Lottery/Gaming Features
+    isLotteryEnabled: false,
+    lotteryPrice: 0,
+    // Product status
+    status: 'ACTIVE',
   });
 
   // API hooks
@@ -131,10 +148,8 @@ export function AdminProductsPage() {
     isLoading: loadingProducts,
     error: productsError,
   } = useProducts();
-  const {
-    data: categories = [],
-    isLoading: loadingCategories,
-  } = useCategories();
+  const { data: categories = [], isLoading: loadingCategories } =
+    useCategories();
   const createProductMutation = useCreateProduct();
   const updateProductMutation = useUpdateProduct();
   const deleteProductMutation = useDeleteProduct();
@@ -431,9 +446,9 @@ export function AdminProductsPage() {
       await createProductMutation.mutateAsync(formData);
       setShowCreateModal(false);
       resetFormData();
-      toast.success('Product created successfully');
+      toast.success(t('admin.products.productCreatedSuccessfully'));
     } catch (error) {
-      toast.error('Failed to create product');
+      toast.error(t('admin.products.failedToCreateProduct'));
     }
   };
 
@@ -448,9 +463,9 @@ export function AdminProductsPage() {
       setShowEditModal(false);
       setSelectedProduct(null);
       resetFormData();
-      toast.success('Product updated successfully');
+      toast.success(t('admin.products.productUpdatedSuccessfully'));
     } catch (error) {
-      toast.error('Failed to update product');
+      toast.error(t('admin.products.failedToUpdateProduct'));
     }
   };
 
@@ -472,7 +487,7 @@ export function AdminProductsPage() {
         data: { isAvailable: newAvailability },
       });
     } catch (error) {
-      toast.error('Failed to update product availability');
+      toast.error(t('admin.products.failedToUpdateProductAvailability'));
     } finally {
       setLoadingProductId(null);
     }
@@ -493,6 +508,11 @@ export function AdminProductsPage() {
       isFeatured: false,
       isNew: false,
       stockQuantity: 0,
+      // Lottery/Gaming Features
+      isLotteryEnabled: false,
+      lotteryPrice: 0,
+      // Product status
+      status: 'ACTIVE',
     });
   };
 
@@ -513,10 +533,16 @@ export function AdminProductsPage() {
       images: Array.isArray(product.images) ? product.images : [],
       category: product.category || '',
       tags: Array.isArray(product.tags) ? product.tags : [],
-      isAvailable: product.isAvailable !== undefined ? product.isAvailable : true,
+      isAvailable:
+        product.isAvailable !== undefined ? product.isAvailable : true,
       isFeatured: product.isFeatured || false,
       isNew: product.isNew || false,
       stockQuantity: product.stockQuantity || 0,
+      // Lottery/Gaming Features
+      isLotteryEnabled: product.isLotteryEnabled || false,
+      lotteryPrice: product.lotteryPrice || 0,
+      // Product status
+      status: product.status || 'ACTIVE',
     });
     setShowEditModal(true);
   };
@@ -645,7 +671,7 @@ export function AdminProductsPage() {
                         maxWidth: 1920,
                         maxHeight: 1080,
                       }}
-                      onUploadSuccess={(url) => handleImageUpload(url)}
+                      onUploadSuccess={url => handleImageUpload(url)}
                       directory='products/images'
                       userId={user?.id}
                       className='bg-lottery-700/50 border-lottery-600/50'
@@ -653,7 +679,9 @@ export function AdminProductsPage() {
                     {/* Product Images Preview */}
                     {formData.images.length > 0 && (
                       <div className='mt-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800'>
-                        <p className='text-xs font-medium text-indigo-800 dark:text-indigo-200 mb-3'>📸 Product Images ({formData.images.length}):</p>
+                        <p className='text-xs font-medium text-indigo-800 dark:text-indigo-200 mb-3'>
+                          📸 Product Images ({formData.images.length}):
+                        </p>
                         <div className='grid grid-cols-3 gap-2'>
                           {formData.images.map((image, index) => (
                             <div key={index} className='relative'>
@@ -797,6 +825,89 @@ export function AdminProductsPage() {
                     />
                   </div>
 
+                  {/* Product Status */}
+                  <div>
+                    <Label htmlFor='status'>{t('admin.products.status')}</Label>
+                    <Select
+                      value={formData.status}
+                      onValueChange={value =>
+                        setFormData({
+                          ...formData,
+                          status: value as
+                            | 'ACTIVE'
+                            | 'INACTIVE'
+                            | 'OUT_OF_STOCK',
+                        })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={t('admin.products.selectStatus')}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='ACTIVE'>
+                          {t('admin.products.statusActive')}
+                        </SelectItem>
+                        <SelectItem value='INACTIVE'>
+                          {t('admin.products.statusInactive')}
+                        </SelectItem>
+                        <SelectItem value='OUT_OF_STOCK'>
+                          {t('admin.products.statusOutOfStock')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Lottery Settings */}
+                  <div className='space-y-4 p-4 border rounded-lg bg-orange-50 dark:bg-orange-900/20'>
+                    <h4 className='text-sm font-medium text-orange-800 dark:text-orange-200'>
+                      🎲 {t('admin.products.lotterySettings')}
+                    </h4>
+
+                    <div className='flex items-center space-x-2'>
+                      <Switch
+                        id='isLotteryEnabled'
+                        checked={formData.isLotteryEnabled}
+                        onCheckedChange={checked =>
+                          setFormData({
+                            ...formData,
+                            isLotteryEnabled: checked,
+                          })
+                        }
+                      />
+                      <Label htmlFor='isLotteryEnabled'>
+                        {t('admin.products.enableLottery')}
+                      </Label>
+                    </div>
+
+                    {formData.isLotteryEnabled && (
+                      <div>
+                        <Label htmlFor='lotteryPrice'>
+                          {t('admin.products.lotteryPrice')} *
+                        </Label>
+                        <Input
+                          id='lotteryPrice'
+                          type='number'
+                          min='0'
+                          step='0.01'
+                          value={formData.lotteryPrice}
+                          onChange={e =>
+                            setFormData({
+                              ...formData,
+                              lotteryPrice: parseFloat(e.target.value) || 0,
+                            })
+                          }
+                          placeholder='0'
+                        />
+                        <p className='text-xs text-orange-600 dark:text-orange-400 mt-1'>
+                          {t('admin.products.lotteryPriceHint')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Marketing Features */}
                   <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
                     <div className='flex items-center space-x-2'>
                       <Switch
@@ -820,8 +931,11 @@ export function AdminProductsPage() {
                         }
                       />
                       <Label htmlFor='isFeatured'>
-                        {t('admin.products.featured')}
+                        ⭐ {t('admin.products.featured')}
                       </Label>
+                      <p className='text-xs text-gray-500'>
+                        ({t('admin.products.featuredHint')})
+                      </p>
                     </div>
 
                     <div className='flex items-center space-x-2'>
@@ -832,7 +946,9 @@ export function AdminProductsPage() {
                           setFormData({ ...formData, isNew: checked })
                         }
                       />
-                      <Label htmlFor='isNew'>{t('admin.products.new')}</Label>
+                      <Label htmlFor='isNew'>
+                        🆕 {t('admin.products.new')}
+                      </Label>
                     </div>
                   </div>
                 </div>
@@ -850,6 +966,10 @@ export function AdminProductsPage() {
                       !formData.name ||
                       !formData.category ||
                       !formData.price ||
+                      formData.images.length === 0 ||
+                      (formData.isLotteryEnabled &&
+                        (!formData.lotteryPrice ||
+                          formData.lotteryPrice <= 0)) ||
                       createProductMutation.isPending
                     }
                   >
@@ -892,9 +1012,9 @@ export function AdminProductsPage() {
                         {header.isPlaceholder
                           ? null
                           : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
                       </TableHead>
                     ))}
                   </TableRow>
@@ -1053,7 +1173,7 @@ export function AdminProductsPage() {
                     maxWidth: 1920,
                     maxHeight: 1080,
                   }}
-                  onUploadSuccess={(url) => handleImageUpload(url, true)}
+                  onUploadSuccess={url => handleImageUpload(url, true)}
                   directory='products/images'
                   userId={user?.id}
                   className='bg-lottery-700/50 border-lottery-600/50'
@@ -1061,7 +1181,9 @@ export function AdminProductsPage() {
                 {/* Product Images Preview */}
                 {formData.images.length > 0 && (
                   <div className='mt-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800'>
-                    <p className='text-xs font-medium text-indigo-800 dark:text-indigo-200 mb-3'>📸 Product Images ({formData.images.length}):</p>
+                    <p className='text-xs font-medium text-indigo-800 dark:text-indigo-200 mb-3'>
+                      📸 Product Images ({formData.images.length}):
+                    </p>
                     <div className='grid grid-cols-3 gap-2'>
                       {formData.images.map((image, index) => (
                         <div key={index} className='relative'>
@@ -1205,6 +1327,85 @@ export function AdminProductsPage() {
                 />
               </div>
 
+              {/* Product Status */}
+              <div>
+                <Label htmlFor='edit-status'>
+                  {t('admin.products.status')}
+                </Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={value =>
+                    setFormData({
+                      ...formData,
+                      status: value as 'ACTIVE' | 'INACTIVE' | 'OUT_OF_STOCK',
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue
+                      placeholder={t('admin.products.selectStatus')}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='ACTIVE'>
+                      {t('admin.products.statusActive')}
+                    </SelectItem>
+                    <SelectItem value='INACTIVE'>
+                      {t('admin.products.statusInactive')}
+                    </SelectItem>
+                    <SelectItem value='OUT_OF_STOCK'>
+                      {t('admin.products.statusOutOfStock')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Lottery Settings */}
+              <div className='space-y-4 p-4 border rounded-lg bg-orange-50 dark:bg-orange-900/20'>
+                <h4 className='text-sm font-medium text-orange-800 dark:text-orange-200'>
+                  🎲 {t('admin.products.lotterySettings')}
+                </h4>
+
+                <div className='flex items-center space-x-2'>
+                  <Switch
+                    id='edit-isLotteryEnabled'
+                    checked={formData.isLotteryEnabled}
+                    onCheckedChange={checked =>
+                      setFormData({ ...formData, isLotteryEnabled: checked })
+                    }
+                  />
+                  <Label htmlFor='edit-isLotteryEnabled'>
+                    {t('admin.products.enableLottery')}
+                  </Label>
+                </div>
+
+                {formData.isLotteryEnabled && (
+                  <div>
+                    <Label htmlFor='edit-lotteryPrice'>
+                      {t('admin.products.lotteryPrice')} *
+                    </Label>
+                    <Input
+                      id='edit-lotteryPrice'
+                      type='number'
+                      min='0'
+                      step='0.01'
+                      value={formData.lotteryPrice}
+                      onChange={e =>
+                        setFormData({
+                          ...formData,
+                          lotteryPrice: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      placeholder='0'
+                    />
+                    <p className='text-xs text-orange-600 dark:text-orange-400 mt-1'>
+                      {t('admin.products.lotteryPriceHint')}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Marketing Features */}
               <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
                 <div className='flex items-center space-x-2'>
                   <Switch
@@ -1228,8 +1429,11 @@ export function AdminProductsPage() {
                     }
                   />
                   <Label htmlFor='edit-isFeatured'>
-                    {t('admin.products.featured')}
+                    ⭐ {t('admin.products.featured')}
                   </Label>
+                  <p className='text-xs text-gray-500'>
+                    ({t('admin.products.featuredHint')})
+                  </p>
                 </div>
 
                 <div className='flex items-center space-x-2'>
@@ -1240,7 +1444,9 @@ export function AdminProductsPage() {
                       setFormData({ ...formData, isNew: checked })
                     }
                   />
-                  <Label htmlFor='edit-isNew'>{t('admin.products.new')}</Label>
+                  <Label htmlFor='edit-isNew'>
+                    🆕 {t('admin.products.new')}
+                  </Label>
                 </div>
               </div>
             </div>
@@ -1251,9 +1457,7 @@ export function AdminProductsPage() {
               </Button>
               <Button
                 onClick={handleEditProduct}
-                disabled={
-                  updateProductMutation.isPending
-                }
+                disabled={updateProductMutation.isPending}
               >
                 {updateProductMutation.isPending
                   ? t('common.updating')

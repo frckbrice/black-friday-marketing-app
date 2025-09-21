@@ -118,13 +118,16 @@ const mockUseVendorGames = jest.fn(() => ({
 }));
 
 jest.mock('@/hooks/useApi', () => ({
-  useVendorGames: mockUseVendorGames,
+  useVendorGames: jest.fn(),
 }));
 
 describe('VendorGames', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseVendorGames.mockReturnValue({
+
+    // Get the mocked function
+    const { useVendorGames } = require('@/hooks/useApi');
+    useVendorGames.mockReturnValue({
       data: mockGamesData,
       isLoading: false,
       refetch: jest.fn(),

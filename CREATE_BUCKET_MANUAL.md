@@ -7,7 +7,7 @@ Since you're already authenticated with Firebase CLI, here are the exact command
 1. **Go to Firebase Console**: https://console.firebase.google.com/project/lottery-app-91c88
 2. **Navigate to Storage**: Click on "Storage" in the left sidebar
 3. **Click "Get Started"**
-4. **Choose Security Rules**: Select "Start in production mode" 
+4. **Choose Security Rules**: Select "Start in production mode"
 5. **Choose Location**: Select "us-central1" (or your preferred region)
 6. **Click "Done"**
 
@@ -68,6 +68,7 @@ rm test.txt
 Once the bucket is created:
 
 1. **Deploy Storage Rules**:
+
    ```bash
    firebase deploy --only storage
    ```
@@ -81,11 +82,13 @@ Once the bucket is created:
 If you still get CORS errors after creating the bucket:
 
 1. **Apply CORS manually**:
+
    ```bash
    ~/google-cloud-sdk/bin/gsutil cors set cors.json gs://lottery-app-91c88.firebasestorage.app
    ```
 
 2. **Check CORS configuration**:
+
    ```bash
    ~/google-cloud-sdk/bin/gsutil cors get gs://lottery-app-91c88.firebasestorage.app
    ```

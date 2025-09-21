@@ -163,6 +163,7 @@ export const useTopShops = (limit: number = 6) => {
       // Try cache first for immediate response
       const cachedData = getCachedShops(cacheKey);
       if (cachedData) {
+        if (isDev) console.log('🔄 Using cache for top shops:', cachedData);
         return cachedData;
       }
 
@@ -216,6 +217,7 @@ export const useTopShops = (limit: number = 6) => {
         // Cache the results for future use
         setCachedShops(cacheKey, uniqueShops);
 
+        if (isDev) console.log('🔄 Returning unique shops:', uniqueShops);
         return uniqueShops;
       } catch (error) {
         console.error('❌ Top shops query error:', error);
@@ -431,6 +433,11 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
       await simulateDelay();
 
       try {
+        // Import recommendation service
+        const { RecommendationService } = await import(
+          '@/lib/services/recommendationService'
+        );
+
         // Fetch admin-created products from Firebase
         let adminProducts: Product[] = [];
 
@@ -438,8 +445,9 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
           const productsQuery = query(
             collection(db, 'products'),
             where('status', '==', 'ACTIVE'),
+            where('isAvailable', '==', true),
             orderBy('createdAt', 'desc'),
-            firestoreLimit(limit * 2) // Get more to allow for filtering
+            firestoreLimit(limit * 3) // Get more to allow for filtering and recommendations
           );
 
           const productsSnapshot = await getDocs(productsQuery);
@@ -459,34 +467,63 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
           );
         }
 
-        // Mock personalized algorithm - mix of new, popular, and liked categories
-        const newProducts = mockProducts.filter(p => p.isNew);
-        const popularProducts = mockProducts
-          .sort((a, b) => b.playedCount - a.playedCount)
-          .slice(0, 4);
+        // Merge admin products with mock products for larger dataset
+        const allProducts = [...adminProducts, ...mockProducts];
 
-        const mockCombined = [...newProducts, ...popularProducts];
-        const mockUnique = mockCombined.filter(
+        // Remove duplicates
+        const uniqueProducts = allProducts.filter(
           (product, index, self) =>
             index === self.findIndex(p => p.id === product.id)
         );
 
-        // Merge admin products with mock products
-        const allProducts = [...adminProducts, ...mockUnique];
+        // Get user activity for personalization
+        const userActivity = RecommendationService.getUserActivity(userId);
 
-        // Remove duplicates and limit results
-        const uniqueProducts = allProducts
-          .filter(
-            (product, index, self) =>
-              index === self.findIndex(p => p.id === product.id)
-          )
-          .slice(0, limit);
+        // Generate personalized recommendations using the recommendation service
+        const recommendations =
+          await RecommendationService.generateRecommendations(
+            userId,
+            uniqueProducts,
+            userActivity,
+            {
+              algorithm: 'hybrid',
+              maxRecommendations: limit,
+              diversityThreshold: 0.7, // Higher diversity for "you may like"
+              excludeViewedRecently: true,
+              excludePurchased: false, // Still show purchased items in "may like"
+            }
+          );
 
-        return uniqueProducts;
+        // Convert recommendation results back to products
+        const recommendedProducts = recommendations
+          .map(rec => uniqueProducts.find(p => p.id === rec.productId))
+          .filter(Boolean) as Product[];
+
+        console.log(
+          '🎯 Generated personalized recommendations:',
+          recommendedProducts.length,
+          'for user:',
+          userId
+        );
+
+        // If we don't have enough recommendations, fall back to popular products
+        if (recommendedProducts.length < limit) {
+          const popularProducts = mockProducts
+            .filter(p => !recommendedProducts.some(rp => rp.id === p.id))
+            .sort(
+              (a, b) =>
+                b.playedCount + b.likeCount - (a.playedCount + a.likeCount)
+            )
+            .slice(0, limit - recommendedProducts.length);
+
+          recommendedProducts.push(...popularProducts);
+        }
+
+        return recommendedProducts.slice(0, limit);
       } catch (error) {
         console.error('❌ Personalized products query error:', error);
 
-        // Fallback to mock data
+        // Fallback to simple algorithm
         const newProducts = mockProducts.filter(p => p.isNew);
         const popularProducts = mockProducts
           .sort((a, b) => b.playedCount - a.playedCount)

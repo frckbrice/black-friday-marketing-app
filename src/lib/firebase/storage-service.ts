@@ -171,9 +171,12 @@ export class FirebaseStorageService {
                   onProgress(progressData);
                 }
               },
-              async (clientError) => {
-                console.warn('Client-side upload with progress failed, trying server-side:', clientError);
-                
+              async clientError => {
+                console.warn(
+                  'Client-side upload with progress failed, trying server-side:',
+                  clientError
+                );
+
                 try {
                   // Fallback to server-side upload
                   if (onProgress) {
@@ -185,8 +188,12 @@ export class FirebaseStorageService {
                     });
                   }
 
-                  const result = await this.uploadViaAPI(file, directory, userId);
-                  
+                  const result = await this.uploadViaAPI(
+                    file,
+                    directory,
+                    userId
+                  );
+
                   if (onProgress) {
                     onProgress({
                       bytesTransferred: file.size,
@@ -217,8 +224,11 @@ export class FirebaseStorageService {
               }
             );
           } catch (clientError) {
-            console.warn('Client-side upload initialization failed, trying server-side:', clientError);
-            
+            console.warn(
+              'Client-side upload initialization failed, trying server-side:',
+              clientError
+            );
+
             // Fallback to server-side upload
             try {
               if (onProgress) {
@@ -231,7 +241,7 @@ export class FirebaseStorageService {
               }
 
               const result = await this.uploadViaAPI(file, directory, userId);
-              
+
               if (onProgress) {
                 onProgress({
                   bytesTransferred: file.size,
@@ -269,7 +279,7 @@ export class FirebaseStorageService {
     }
 
     const idToken = await user.getIdToken();
-    
+
     const formData = new FormData();
     formData.append('file', file);
     formData.append('directory', directory);
@@ -280,7 +290,7 @@ export class FirebaseStorageService {
     const response = await fetch('/api/upload', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${idToken}`,
+        Authorization: `Bearer ${idToken}`,
       },
       body: formData,
     });
@@ -291,7 +301,7 @@ export class FirebaseStorageService {
     }
 
     const result = await response.json();
-    
+
     return {
       url: result.url,
       path: result.path,
@@ -329,8 +339,11 @@ export class FirebaseStorageService {
           metadata,
         };
       } catch (clientError) {
-        console.warn('Client-side upload failed, trying server-side:', clientError);
-        
+        console.warn(
+          'Client-side upload failed, trying server-side:',
+          clientError
+        );
+
         // Fallback to server-side upload
         return await this.uploadViaAPI(file, directory, userId);
       }

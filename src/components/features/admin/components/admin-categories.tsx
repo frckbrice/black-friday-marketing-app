@@ -465,7 +465,9 @@ export function AdminCategoriesPage() {
 
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                       <div>
-                        <Label htmlFor='sortOrder'>Sort Order</Label>
+                        <Label htmlFor='sortOrder'>
+                          {t('admin.categories.sortOrder')}
+                        </Label>
                         <Input
                           id='sortOrder'
                           type='number'
@@ -486,7 +488,7 @@ export function AdminCategoriesPage() {
                             setFormData({ ...formData, isActive: checked })
                           }
                         />
-                        <Label>Active</Label>
+                        <Label>{t('admin.categories.active')}</Label>
                       </div>
                     </div>
 
@@ -495,7 +497,7 @@ export function AdminCategoriesPage() {
                         variant='outline'
                         onClick={() => setShowCreateModal(false)}
                       >
-                        Cancel
+                        {t('common.cancel')}
                       </Button>
                       <Button
                         onClick={handleCreate}
@@ -563,7 +565,7 @@ export function AdminCategoriesPage() {
               <div className='relative flex-1 max-w-md'>
                 <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
                 <Input
-                  placeholder='Search categories...'
+                  placeholder={t('admin.categories.searchPlaceholder')}
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   className='pl-10'
@@ -582,9 +584,11 @@ export function AdminCategoriesPage() {
                   }
                   className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white'
                 >
-                  <option value='all'>All Status</option>
-                  <option value='active'>Active</option>
-                  <option value='inactive'>Inactive</option>
+                  <option value='all'>{t('admin.categories.allStatus')}</option>
+                  <option value='active'>{t('admin.categories.active')}</option>
+                  <option value='inactive'>
+                    {t('admin.categories.inactive')}
+                  </option>
                 </select>
               </div>
             </div>
@@ -596,7 +600,7 @@ export function AdminCategoriesPage() {
                 onClick={resetFilters}
                 className='text-gray-600 dark:text-gray-400'
               >
-                Reset Filters
+                {t('admin.categories.resetFilters')}
               </Button>
               <span className='text-sm text-gray-500 dark:text-gray-400'>
                 {filteredCategories.length} of {categories.length} categories
@@ -629,11 +633,11 @@ export function AdminCategoriesPage() {
               </svg>
             </div>
             <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
-              Error Loading Categories
+              {t('admin.categories.errorLoadingCategories')}
             </h3>
             <p className='text-gray-600 dark:text-gray-400 mb-4'>
               {categoriesError.message ||
-                'Failed to load categories. Please try again.'}
+                t('admin.categories.failedToLoadCategories')}
             </p>
             <Button onClick={() => window.location.reload()}>Retry</Button>
           </Card>
@@ -642,19 +646,19 @@ export function AdminCategoriesPage() {
             <Grid3X3 className='w-16 h-16 text-gray-400 mx-auto mb-4' />
             <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
               {searchTerm || statusFilter !== 'all'
-                ? 'No categories match your filters'
-                : 'No categories found'}
+                ? t('admin.categories.noCategoriesMatchFilters')
+                : t('admin.categories.noCategoriesFound')}
             </h3>
             <p className='text-gray-600 dark:text-gray-400 mb-4'>
               {searchTerm || statusFilter !== 'all'
-                ? 'Try adjusting your search or filter criteria.'
-                : 'Create your first category to organize games.'}
+                ? t('admin.categories.tryAdjustingFilters')
+                : t('admin.categories.createFirstCategoryToOrganize')}
             </p>
 
             {!searchTerm && statusFilter === 'all' && (
               <Button onClick={() => setShowCreateModal(true)}>
                 <Plus className='w-4 h-4 mr-2' />
-                Create Category
+                {t('admin.categories.createCategory')}
               </Button>
             )}
           </Card>

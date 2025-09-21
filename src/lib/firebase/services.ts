@@ -40,7 +40,8 @@ import type {
   Winner,
 } from '../../types';
 import { ROLE_CONFIG } from '../constants';
-import { auth, database, db } from './config';
+import { auth, db } from './config';
+import { database } from './config';
 
 // Default user preferences and settings
 const DEFAULT_USER_PREFERENCES = {

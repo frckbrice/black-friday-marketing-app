@@ -29,7 +29,7 @@ export interface FileValidation {
 export class CloudinaryService {
   private static instance: CloudinaryService;
   private cloudName: string;
-  
+
   constructor() {
     this.cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_NAME || '';
     if (!this.cloudName) {
@@ -171,7 +171,10 @@ export class CloudinaryService {
         }
 
         // Get upload signature from server
-        const uploadConfig = await this.getUploadSignature(folder, resourceType);
+        const uploadConfig = await this.getUploadSignature(
+          folder,
+          resourceType
+        );
 
         // Create form data
         const formData = new FormData();
@@ -185,7 +188,7 @@ export class CloudinaryService {
         const xhr = new XMLHttpRequest();
 
         // Track upload progress
-        xhr.upload.addEventListener('progress', (event) => {
+        xhr.upload.addEventListener('progress', event => {
           if (event.lengthComputable && onProgress) {
             const progress = (event.loaded / event.total) * 100;
             onProgress({
@@ -202,7 +205,7 @@ export class CloudinaryService {
           if (xhr.status === 200) {
             try {
               const result = JSON.parse(xhr.responseText);
-              
+
               if (onProgress) {
                 onProgress({
                   bytesTransferred: file.size,
@@ -245,9 +248,11 @@ export class CloudinaryService {
         });
 
         // Start upload
-        xhr.open('POST', `https://api.cloudinary.com/v1_1/${this.cloudName}/${resourceType}/upload`);
+        xhr.open(
+          'POST',
+          `https://api.cloudinary.com/v1_1/${this.cloudName}/${resourceType}/upload`
+        );
         xhr.send(formData);
-
       } catch (error) {
         reject(error);
       }
@@ -332,13 +337,13 @@ export class CloudinaryService {
     }
   ): string {
     const baseUrl = `https://res.cloudinary.com/${this.cloudName}/image/upload`;
-    
+
     if (!transformations) {
       return `${baseUrl}/${publicId}`;
     }
 
     const params: string[] = [];
-    
+
     if (transformations.width) params.push(`w_${transformations.width}`);
     if (transformations.height) params.push(`h_${transformations.height}`);
     if (transformations.crop) params.push(`c_${transformations.crop}`);

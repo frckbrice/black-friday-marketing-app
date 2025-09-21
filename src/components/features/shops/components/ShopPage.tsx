@@ -467,17 +467,20 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     router.push(`/shops/${shop.id}/chat`);
   }, [shop, router]);
 
-  const handleGoBack = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    // Check if there's history to go back to
-    if (window.history.length > 1) {
-      router.back();
-    } else {
-      // Fallback to shops page if no history
-      router.push('/shops');
-    }
-  }, [router]);
+  const handleGoBack = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      // Check if there's history to go back to
+      if (window.history.length > 1) {
+        router.back();
+      } else {
+        // Fallback to shops page if no history
+        router.push('/shops');
+      }
+    },
+    [router]
+  );
 
   // Memoized filtered and sorted products for performance
   const filteredAndSortedProducts = useMemo(() => {
@@ -575,7 +578,6 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
 
   // Use memoized filtered products
   const displayProducts = filteredAndSortedProducts;
-
 
   if (shopError) {
     return (
@@ -1219,3 +1221,5 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     </div>
   );
 }
+
+export default ShopPage;

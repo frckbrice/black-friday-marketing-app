@@ -149,3 +149,5 @@ export const ChatButton: React.FC<ChatButtonProps> = ({
     </Button>
   );
 };
+
+export default ChatButton;

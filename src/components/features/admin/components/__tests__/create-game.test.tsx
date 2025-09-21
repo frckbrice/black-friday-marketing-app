@@ -8,10 +8,14 @@ import {
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { firestoreService } from '@/lib/firebase/client-services';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CreateGamePage } from '../create-game';
+
+// Set up environment variables for Cloudinary
+process.env.NEXT_PUBLIC_CLOUDINARY_NAME = 'test-cloud';
+process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY = 'test-key';
+process.env.NEXT_PUBLIC_CLOUDINARY_API_SECRET = 'test-secret';
 
 // Mock dependencies
 jest.mock('@/lib/contexts/AuthContext');

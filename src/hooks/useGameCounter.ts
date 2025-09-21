@@ -44,7 +44,7 @@ export function useGameCounter(gameId: string) {
   const incrementParticipants = async () => {
     try {
       const currentCounter = await realtimeService.getGameCounter(gameId);
-      const newParticipants = (currentCounter?.participants || 0) + 1;
+      const newParticipants = ((currentCounter as any)?.participants || 0) + 1;
       await realtimeService.updateGameCounter(gameId, {
         participants: newParticipants,
       });

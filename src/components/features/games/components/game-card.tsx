@@ -207,7 +207,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
             <>
               <OptimizedImage
                 src={
-                  (game.images && game.images.length > 0)
+                  game.images && game.images.length > 0
                     ? game.images[0].url
                     : game.product?.image || ''
                 }

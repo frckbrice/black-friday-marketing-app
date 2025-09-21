@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { 
-  cloudinaryService, 
-  UploadProgress, 
-  UploadResult, 
-  FileValidation 
+import {
+  cloudinaryService,
+  UploadProgress,
+  UploadResult,
+  FileValidation,
 } from '@/lib/services/cloudinary-service';
 
 export interface UseCloudinaryUploadOptions {
@@ -22,64 +22,70 @@ export function useCloudinaryUpload(options: UseCloudinaryUploadOptions) {
   const [error, setError] = useState<Error | null>(null);
   const [result, setResult] = useState<UploadResult | null>(null);
 
-  const uploadFile = useCallback(async (file: File) => {
-    try {
-      setUploading(true);
-      setError(null);
-      setProgress(null);
-      setResult(null);
+  const uploadFile = useCallback(
+    async (file: File) => {
+      try {
+        setUploading(true);
+        setError(null);
+        setProgress(null);
+        setResult(null);
 
-      const uploadResult = await cloudinaryService.uploadWithProgress(
-        file,
-        options.folder,
-        (progressData) => {
-          setProgress(progressData);
-          options.onProgress?.(progressData);
-        },
-        options.validation
-      );
+        const uploadResult = await cloudinaryService.uploadWithProgress(
+          file,
+          options.folder,
+          progressData => {
+            setProgress(progressData);
+            options.onProgress?.(progressData);
+          },
+          options.validation
+        );
 
-      setResult(uploadResult);
-      options.onSuccess?.(uploadResult);
-      
-      return uploadResult;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Upload failed');
-      setError(error);
-      options.onError?.(error);
-      throw error;
-    } finally {
-      setUploading(false);
-    }
-  }, [options]);
+        setResult(uploadResult);
+        options.onSuccess?.(uploadResult);
 
-  const uploadMultiple = useCallback(async (files: File[]) => {
-    try {
-      setUploading(true);
-      setError(null);
-      setProgress(null);
-      setResult(null);
+        return uploadResult;
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error('Upload failed');
+        setError(error);
+        options.onError?.(error);
+        throw error;
+      } finally {
+        setUploading(false);
+      }
+    },
+    [options]
+  );
 
-      const results = await cloudinaryService.uploadMultiple(
-        files,
-        options.folder,
-        options.validation,
-        (fileIndex, progressData) => {
-          setProgress(progressData);
-          options.onProgress?.(progressData);
-        }
-      );
+  const uploadMultiple = useCallback(
+    async (files: File[]) => {
+      try {
+        setUploading(true);
+        setError(null);
+        setProgress(null);
+        setResult(null);
 
-      return results;
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error('Upload failed');
-      setError(error);
-      options.onError?.(error);
-      throw error;
-    } finally {
-      setUploading(false);
-    }
-  }, [options]);
+        const results = await cloudinaryService.uploadMultiple(
+          files,
+          options.folder,
+          options.validation,
+          (fileIndex, progressData) => {
+            setProgress(progressData);
+            options.onProgress?.(progressData);
+          }
+        );
+
+        return results;
+      } catch (err) {
+        const error = err instanceof Error ? err : new Error('Upload failed');
+        setError(error);
+        options.onError?.(error);
+        throw error;
+      } finally {
+        setUploading(false);
+      }
+    },
+    [options]
+  );
 
   const reset = useCallback(() => {
     setUploading(false);

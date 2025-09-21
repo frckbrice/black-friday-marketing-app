@@ -164,7 +164,7 @@ const DataStatusCard = memo<{
           }`}
         />
         <span className='text-lottery-300'>
-          {t('admin.categories')}: {categories?.length || 0}
+          {t('admin.categoriesLabel')}: {categories?.length || 0}
         </span>
       </div>
       <div className='flex items-center space-x-2'>
@@ -174,7 +174,7 @@ const DataStatusCard = memo<{
           }`}
         />
         <span className='text-lottery-300'>
-          {t('admin.shops')}: {shops?.length || 0}
+          {t('admin.shopsLabel')}: {shops?.length || 0}
         </span>
       </div>
       <div className='flex items-center space-x-2'>
@@ -184,7 +184,7 @@ const DataStatusCard = memo<{
           }`}
         />
         <span className='text-lottery-300'>
-          {t('admin.products')}: {products?.length || 0}
+          {t('admin.productsLabel')}: {products?.length || 0}
         </span>
       </div>
     </div>
@@ -582,13 +582,15 @@ export const CreateGamePage = memo(() => {
           isActive: false,
           rules: [],
           // Handle images: if imageUrl is provided, create images array, otherwise use product image
-          images: data.imageUrl ? [
-            {
-              url: data.imageUrl,
-              alt: data.title,
-              id: 'main'
-            }
-          ] : [],
+          images: data.imageUrl
+            ? [
+                {
+                  url: data.imageUrl,
+                  alt: data.title,
+                  id: 'main',
+                },
+              ]
+            : [],
           drawDate: endDate.getTime(),
           totalPrizePool: data.ticketPrice * data.maxParticipants,
           totalTickets: 0,
@@ -678,7 +680,6 @@ export const CreateGamePage = memo(() => {
       </div>
     );
   }
-
 
   return (
     <div className='min-h-screen bg-lottery-900 admin-create-game'>
@@ -778,19 +779,19 @@ export const CreateGamePage = memo(() => {
             <ul className='text-red-300 text-sm space-y-1'>
               {isCategoriesError && (
                 <li>
-                  • {t('admin.categories')}:{' '}
+                  • {t('admin.categoriesLabel')}:{' '}
                   {categoriesError?.message || t('error.failedToLoad')}
                 </li>
               )}
               {isShopsError && (
                 <li>
-                  • {t('admin.shops')}:{' '}
+                  • {t('admin.shopsLabel')}:{' '}
                   {shopsError?.message || t('error.failedToLoad')}
                 </li>
               )}
               {isProductsError && (
                 <li>
-                  • {t('admin.products')}:{' '}
+                  • {t('admin.productsLabel')}:{' '}
                   {productsError?.message || t('error.failedToLoad')}
                 </li>
               )}
@@ -1019,7 +1020,7 @@ export const CreateGamePage = memo(() => {
                                   {/* Categories - Multi-Select */}
                                   <div>
                                     <FormLabel className='text-lottery-200'>
-                                      {t('admin.categories')} *
+                                      {t('admin.categoriesLabel')} *
                                     </FormLabel>
                                     <Select
                                       value={''}
@@ -1192,7 +1193,9 @@ export const CreateGamePage = memo(() => {
                                       {/* Logo Preview */}
                                       {newShopForm.logoUrl && (
                                         <div className='mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800'>
-                                          <p className='text-xs font-medium text-blue-800 dark:text-blue-200 mb-2'>🖼️ Logo Preview:</p>
+                                          <p className='text-xs font-medium text-blue-800 dark:text-blue-200 mb-2'>
+                                            🖼️ Logo Preview:
+                                          </p>
                                           <div className='flex items-center gap-3'>
                                             <div className='relative w-16 h-16 rounded-lg border-2 border-blue-300 dark:border-blue-700 overflow-hidden bg-white dark:bg-gray-800'>
                                               <img
@@ -1202,7 +1205,9 @@ export const CreateGamePage = memo(() => {
                                               />
                                             </div>
                                             <div className='flex-1'>
-                                              <p className='text-xs text-blue-600 dark:text-blue-400 break-all'>URL: {newShopForm.logoUrl}</p>
+                                              <p className='text-xs text-blue-600 dark:text-blue-400 break-all'>
+                                                URL: {newShopForm.logoUrl}
+                                              </p>
                                             </div>
                                           </div>
                                         </div>
@@ -1226,7 +1231,7 @@ export const CreateGamePage = memo(() => {
                                           maxWidth: 1920,
                                           maxHeight: 1080,
                                         }}
-                                        onUploadSuccess={(url) => {
+                                        onUploadSuccess={url => {
                                           setNewShopForm({
                                             ...newShopForm,
                                             bannerUrl: url,
@@ -1239,7 +1244,9 @@ export const CreateGamePage = memo(() => {
                                       {/* Banner Preview */}
                                       {newShopForm.bannerUrl && (
                                         <div className='mt-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
-                                          <p className='text-xs font-medium text-green-800 dark:text-green-200 mb-2'>🖼️ Banner Preview:</p>
+                                          <p className='text-xs font-medium text-green-800 dark:text-green-200 mb-2'>
+                                            🖼️ Banner Preview:
+                                          </p>
                                           <div className='space-y-2'>
                                             <div className='relative w-full h-20 rounded-lg border-2 border-green-300 dark:border-green-700 overflow-hidden bg-white dark:bg-gray-800'>
                                               <img
@@ -1248,7 +1255,9 @@ export const CreateGamePage = memo(() => {
                                                 className='w-full h-full object-cover'
                                               />
                                             </div>
-                                            <p className='text-xs text-green-600 dark:text-green-400 break-all'>URL: {newShopForm.bannerUrl}</p>
+                                            <p className='text-xs text-green-600 dark:text-green-400 break-all'>
+                                              URL: {newShopForm.bannerUrl}
+                                            </p>
                                           </div>
                                         </div>
                                       )}
@@ -1512,7 +1521,7 @@ export const CreateGamePage = memo(() => {
                                       maxWidth: 2048,
                                       maxHeight: 2048,
                                     }}
-                                    onUploadSuccess={(url) => {
+                                    onUploadSuccess={url => {
                                       setNewProductForm({
                                         ...newProductForm,
                                         image: url,

@@ -820,3 +820,5 @@ export function ShopChat({ shopId }: ShopChatProps) {
     </EnhancedErrorBoundary>
   );
 }
+
+export default ShopChat;

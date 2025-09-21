@@ -108,7 +108,10 @@ export function GameDetailModal({
           <div className='lg:w-1/2 p-6 bg-gray-50 dark:bg-gray-800'>
             <div className='relative'>
               {/* Image Container */}
-              <div className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden' style={{ minHeight: '300px' }}>
+              <div
+                className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden'
+                style={{ minHeight: '300px' }}
+              >
                 {mainImage ? (
                   <EnhancedImageZoom
                     src={mainImage}

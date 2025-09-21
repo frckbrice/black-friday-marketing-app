@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuth } from 'firebase-admin/auth';
-import { getApps, initializeApp as initializeAdminApp, cert } from 'firebase-admin/app';
+import {
+  getApps,
+  initializeApp as initializeAdminApp,
+  cert,
+} from 'firebase-admin/app';
 import { getStorage as getAdminStorage } from 'firebase-admin/storage';
 
 // Initialize Firebase Admin (server-side)
@@ -56,7 +60,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (!directory) {
-      return NextResponse.json({ error: 'No directory provided' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'No directory provided' },
+        { status: 400 }
+      );
     }
 
     // Validate user authorization
@@ -115,7 +122,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Upload error:', error);
     return NextResponse.json(
-      { error: 'Upload failed', details: error instanceof Error ? error.message : 'Unknown error' },
+      {
+        error: 'Upload failed',
+        details: error instanceof Error ? error.message : 'Unknown error',
+      },
       { status: 500 }
     );
   }

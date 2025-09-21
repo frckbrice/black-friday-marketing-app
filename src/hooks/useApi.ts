@@ -3,11 +3,11 @@
 import { firestoreService } from '@/lib/firebase/client-services';
 import type { PaginatedResponse, Product, Shop } from '@/types';
 import {
-    useMutation,
-    UseMutationOptions,
-    useQuery,
-    useQueryClient,
-    UseQueryOptions,
+  useMutation,
+  UseMutationOptions,
+  useQuery,
+  useQueryClient,
+  UseQueryOptions,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -774,16 +774,16 @@ export const useCreateGameAdmin = (
       queryClient.invalidateQueries({ queryKey: ['games'] });
       queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
-      
+
       // Clear local cache for games API
       if (typeof window !== 'undefined') {
         // Clear localStorage cache for games
-        const cacheKeys = Object.keys(localStorage).filter(key => 
+        const cacheKeys = Object.keys(localStorage).filter(key =>
           key.startsWith('games-cache-')
         );
         cacheKeys.forEach(key => localStorage.removeItem(key));
       }
-      
+
       toast.success('Game created successfully');
     },
     onError: error => {
@@ -810,15 +810,15 @@ export const useUpdateGame = (
       queryClient.invalidateQueries({ queryKey: ['games'] });
       queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.game(variables.id) });
-      
+
       // Clear local cache for games API
       if (typeof window !== 'undefined') {
-        const cacheKeys = Object.keys(localStorage).filter(key => 
+        const cacheKeys = Object.keys(localStorage).filter(key =>
           key.startsWith('games-cache-')
         );
         cacheKeys.forEach(key => localStorage.removeItem(key));
       }
-      
+
       toast.success('Game updated successfully');
     },
     onError: error => {
@@ -841,15 +841,15 @@ export const useDeleteGame = (
       queryClient.invalidateQueries({ queryKey: ['games'] });
       queryClient.invalidateQueries({ queryKey: ['games', 'params'] });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
-      
+
       // Clear local cache for games API
       if (typeof window !== 'undefined') {
-        const cacheKeys = Object.keys(localStorage).filter(key => 
+        const cacheKeys = Object.keys(localStorage).filter(key =>
           key.startsWith('games-cache-')
         );
         cacheKeys.forEach(key => localStorage.removeItem(key));
       }
-      
+
       toast.success('Game deleted successfully');
     },
     onError: error => {

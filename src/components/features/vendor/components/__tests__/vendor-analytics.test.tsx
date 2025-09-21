@@ -34,42 +34,40 @@ jest.mock('@/lib/api/vendorService', () => ({
 }));
 
 // Mock recharts components to avoid chart rendering issues in tests
-jest.mock('recharts', () => ({
-  BarChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='bar-chart'>{children}</div>
-  ),
-  Bar: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='bar'>{children}</div>
-  ),
-  XAxis: () => <div data-testid='x-axis' />,
-  YAxis: () => <div data-testid='y-axis' />,
-  CartesianGrid: () => <div data-testid='cartesian-grid' />,
-  Tooltip: () => <div data-testid='tooltip' />,
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='responsive-container'>{children}</div>
-  ),
-  LineChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='line-chart'>{children}</div>
-  ),
-  Line: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='line'>{children}</div>
-  ),
-  PieChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='pie-chart'>{children}</div>
-  ),
-  Pie: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='pie'>{children}</div>
-  ),
-  Cell: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='cell'>{children}</div>
-  ),
-  AreaChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='area-chart'>{children}</div>
-  ),
-  Area: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='area'>{children}</div>
-  ),
-}));
+jest.mock('recharts', () => {
+  const React = require('react');
+  return {
+    BarChart: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'bar-chart' }, children),
+    Bar: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'bar' }, children),
+    XAxis: () => React.createElement('div', { 'data-testid': 'x-axis' }),
+    YAxis: () => React.createElement('div', { 'data-testid': 'y-axis' }),
+    CartesianGrid: () =>
+      React.createElement('div', { 'data-testid': 'cartesian-grid' }),
+    Tooltip: () => React.createElement('div', { 'data-testid': 'tooltip' }),
+    ResponsiveContainer: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(
+        'div',
+        { 'data-testid': 'responsive-container' },
+        children
+      ),
+    LineChart: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'line-chart' }, children),
+    Line: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'line' }, children),
+    PieChart: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'pie-chart' }, children),
+    Pie: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'pie' }, children),
+    Cell: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'cell' }, children),
+    AreaChart: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'area-chart' }, children),
+    Area: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'area' }, children),
+  };
+});
 
 describe('VendorAnalytics', () => {
   beforeEach(() => {

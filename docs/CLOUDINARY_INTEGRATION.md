@@ -56,23 +56,23 @@ CLOUDINARY_URL="cloudinary://555954872854489:dpfGVF78GQZKMTCkD7HvD5nAe6A@dmlcp00
 
 ```tsx
 <FileUpload
-  folder="lottery-app/shops/logos"
-  accept="image/*"
+  folder='lottery-app/shops/logos'
+  accept='image/*'
   validation={{
     maxSize: 5 * 1024 * 1024, // 5MB
     allowedTypes: ['image/'],
     maxWidth: 1024,
     maxHeight: 1024,
   }}
-  onUploadSuccess={(url) => {
+  onUploadSuccess={url => {
     console.log('Upload successful:', url);
     // Handle successful upload
   }}
-  onUploadError={(error) => {
+  onUploadError={error => {
     console.error('Upload failed:', error);
   }}
   // Firebase fallback props
-  directory="shops/logos"
+  directory='shops/logos'
   userId={user?.id}
 />
 ```
@@ -179,7 +179,7 @@ const optimizedUrl = cloudinaryService.getOptimizedUrl(publicId, {
   crop: 'fill',
   quality: 'auto',
   format: 'auto',
-  gravity: 'face'
+  gravity: 'face',
 });
 ```
 
@@ -266,7 +266,7 @@ const optimizedUrl = cloudinaryService.getOptimizedUrl(publicId, {
 ### Additional Areas to Integrate
 
 1. **Admin Games Page**: Game image uploads
-2. **Admin Products Page**: Product image uploads  
+2. **Admin Products Page**: Product image uploads
 3. **Vendor Dashboard**: Vendor-specific uploads
 4. **User Profiles**: Avatar uploads
 5. **Vendor Application**: Document uploads
@@ -291,6 +291,7 @@ const optimizedUrl = cloudinaryService.getOptimizedUrl(publicId, {
 ### Debug Mode
 
 Enable debug logging by setting:
+
 ```env
 NODE_ENV=development
 ```
@@ -308,6 +309,7 @@ This will show detailed upload progress and error information in the browser con
 ## Summary
 
 ✅ **Cloudinary Integration Complete**
+
 - Primary upload service with Firebase fallback
 - Secure, optimized, and scalable image uploads
 - Seamless user experience with progress tracking

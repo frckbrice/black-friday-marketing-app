@@ -3,6 +3,7 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    '^@/features/(.*)/api$': '<rootDir>/src/features/$1/api/index.ts',
   },
   transform: {
     '^.+\\.(ts|tsx)$': ['babel-jest', { configFile: './babel.config.test.js' }],

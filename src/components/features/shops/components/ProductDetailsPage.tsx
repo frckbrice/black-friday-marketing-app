@@ -348,7 +348,10 @@ export function ProductDetailsPage({
           {/* Images */}
           <div className='space-y-4'>
             {/* Main Image */}
-            <div className='relative aspect-square bg-white dark:bg-gray-800 rounded-2xl overflow-hidden' style={{ minHeight: '400px' }}>
+            <div
+              className='relative aspect-square bg-white dark:bg-gray-800 rounded-2xl overflow-hidden'
+              style={{ minHeight: '400px' }}
+            >
               {/* Zoom Controls */}
               <div className='absolute top-4 right-4 z-10 flex space-x-2'>
                 <button
@@ -1022,3 +1025,5 @@ export function ProductDetailsPage({
     </div>
   );
 }
+
+export default ProductDetailsPage;

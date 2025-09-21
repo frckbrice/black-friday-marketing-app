@@ -16,7 +16,7 @@ import {
   getMockCategories,
   getMockFeaturedGames,
   getMockGames,
-  QUERY_KEYS
+  QUERY_KEYS,
 } from './data';
 import { GamesQueryParams, GamesResponse, GameStats } from './types';
 
@@ -109,9 +109,12 @@ export const useGames = (params: GamesQueryParams = {}) => {
             id: doc.id,
             ...doc.data(),
           })) as LotteryGame[];
-          
+
           console.log('🔍 All games in database:', allGames);
-          console.log('🔍 Game statuses:', allGames.map(g => ({ id: g.id, status: g.status, title: g.title })));
+          console.log(
+            '🔍 Game statuses:',
+            allGames.map(g => ({ id: g.id, status: g.status, title: g.title }))
+          );
 
           // Now try the specific query
           let gamesQuery = query(
@@ -143,7 +146,7 @@ export const useGames = (params: GamesQueryParams = {}) => {
 
         // Only use mock games if no admin games exist
         let allGames: LotteryGame[];
-        
+
         if (adminGames.length > 0) {
           // Use only admin games if they exist
           console.log('🎯 Using admin games only:', adminGames.length);
@@ -156,16 +159,16 @@ export const useGames = (params: GamesQueryParams = {}) => {
 
         // Cache the results for future use
         setCachedGames(cacheKey, allGames);
-        
+
         // Pre-warm cache for common queries
         if (params.category === 'all' && !params.search && !params.limit) {
           // Cache popular category combinations
           const popularQueries = [
             { category: 'all', limit: 12 },
             { category: 'all', limit: 6 },
-            { category: 'all', search: '', limit: 12 }
+            { category: 'all', search: '', limit: 12 },
           ];
-          
+
           popularQueries.forEach(query => {
             if (JSON.stringify(query) !== cacheKey) {
               setCachedGames(JSON.stringify(query), allGames);

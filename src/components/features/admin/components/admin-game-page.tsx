@@ -35,6 +35,7 @@ import {
   useGames,
   useUpdateGame,
 } from '@/hooks/useApi';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
@@ -125,10 +126,10 @@ export function AdminGamesPage() {
   // Extract games array from response
   const games = gamesResponse?.data || [];
 
-  const {
-    data: categories = [],
-    isLoading: loadingCategories,
-  } = useCategories();
+  console.log('games from admin game page', games);
+
+  const { data: categories = [], isLoading: loadingCategories } =
+    useCategories();
 
   const updateGameMutation = useUpdateGame();
   const deleteGameMutation = useDeleteGame();
@@ -172,14 +173,21 @@ export function AdminGamesPage() {
       if (diff <= 0) return 'Ended';
 
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const hours = Math.floor(
+        (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+      );
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
       if (days > 0) return `${days}d ${hours}h`;
       if (hours > 0) return `${hours}h ${minutes}m`;
       return `${minutes}m`;
     } catch (error) {
-      console.error('Error calculating time remaining:', error, 'endDate:', endDate);
+      console.error(
+        'Error calculating time remaining:',
+        error,
+        'endDate:',
+        endDate
+      );
       return 'Invalid date';
     }
   };
@@ -310,18 +318,37 @@ export function AdminGamesPage() {
         header: t('admin.status'),
         cell: ({ row }) => {
           const game = row.original;
+          const isLoading = loadingGameId === game.id;
+
           return (
-            <Badge
-              variant={
-                game.isActive
-                  ? 'default'
-                  : new Date(game.endDate) < new Date()
-                    ? 'destructive'
-                    : 'secondary'
-              }
-            >
-              {game.isActive ? t('admin.active') : t('admin.inactive')}
-            </Badge>
+            <div className='flex items-center gap-2'>
+              <Switch
+                checked={game.isActive}
+                onCheckedChange={() => handleToggleStatus(game)}
+                disabled={isLoading}
+                className='data-[state=checked]:bg-green-600'
+              />
+              <Badge
+                variant={
+                  game.isActive
+                    ? 'default'
+                    : new Date(game.endDate) < new Date()
+                      ? 'destructive'
+                      : 'secondary'
+                }
+              >
+                {isLoading ? (
+                  <div className='flex items-center gap-1'>
+                    <div className='h-3 w-3 animate-spin rounded-full border border-current border-r-transparent' />
+                    {t('common.updating')}
+                  </div>
+                ) : game.isActive ? (
+                  t('admin.active')
+                ) : (
+                  t('admin.inactive')
+                )}
+              </Badge>
+            </div>
           );
         },
       },
@@ -434,14 +461,15 @@ export function AdminGamesPage() {
     }
   }, [user, loading, router]);
 
-
   const handleEditGame = async () => {
     if (!selectedGame) return;
 
     try {
       // Find the complete category object from the categories list
-      const selectedCategory = categories.find(cat => cat.name === formData.category);
-      
+      const selectedCategory = categories.find(
+        cat => cat.name === formData.category
+      );
+
       // Prepare update data with complete category object (if category was changed)
       const updateData = {
         ...formData,
@@ -487,16 +515,47 @@ export function AdminGamesPage() {
     }
   };
 
+  const queryClient = useQueryClient();
+
   const handleToggleStatus = async (game: LotteryGame) => {
-    setLoadingGameId(game.id);
     const newStatus = !game.isActive;
+    setLoadingGameId(game.id);
+
+    // Optimistic update
+    const previousData = gamesResponse;
+    const queryKey = ['games', undefined]; // Match the useGames query key structure
+
+    // Immediately update the UI
+    queryClient.setQueryData(queryKey, (old: any) => {
+      if (old?.data) {
+        return {
+          ...old,
+          data: old.data.map((g: LotteryGame) =>
+            g.id === game.id
+              ? { ...g, isActive: newStatus, updatedAt: Date.now() }
+              : g
+          ),
+        };
+      }
+      return old;
+    });
 
     try {
+      // Make the actual API call
       await updateGameMutation.mutateAsync({
         id: game.id,
-        data: { isActive: newStatus },
+        data: {
+          isActive: newStatus,
+          status: newStatus ? 'ACTIVE' : 'INACTIVE',
+        },
       });
+
+      toast.success(
+        `Game ${newStatus ? 'activated' : 'deactivated'} successfully`
+      );
     } catch (error) {
+      // Revert optimistic update on error
+      queryClient.setQueryData(queryKey, previousData);
       toast.error('Failed to update game status');
     } finally {
       setLoadingGameId(null);
@@ -508,11 +567,12 @@ export function AdminGamesPage() {
     setFormData({
       title: game.title || '',
       description: game.description || '',
-      category: typeof game.category === 'object' && game.category?.name
-        ? game.category.name
-        : typeof game.category === 'string'
-          ? game.category
-          : '',
+      category:
+        typeof game.category === 'object' && game.category?.name
+          ? game.category.name
+          : typeof game.category === 'string'
+            ? game.category
+            : '',
       ticketPrice: game.ticketPrice || 0,
       currency: game.currency || 'XAF',
       maxParticipants: game.maxParticipants || 100,
@@ -566,7 +626,7 @@ export function AdminGamesPage() {
               </p>
             </div>
 
-            <Button 
+            <Button
               className='flex items-center gap-2'
               onClick={() => router.push('/admin/create-game')}
             >
@@ -605,9 +665,9 @@ export function AdminGamesPage() {
                         {header.isPlaceholder
                           ? null
                           : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
                       </TableHead>
                     ))}
                   </TableRow>
@@ -642,10 +702,10 @@ export function AdminGamesPage() {
                   ))
                 ) : (
                   <TableRow>
-                        <TableCell
-                          colSpan={columns.length}
-                          className='h-24 text-center'
-                        >
+                    <TableCell
+                      colSpan={columns.length}
+                      className='h-24 text-center'
+                    >
                       <div className='flex flex-col items-center gap-2'>
                         <Gamepad2 className='h-8 w-8 text-gray-400' />
                         <p className='text-gray-500'>
@@ -653,7 +713,7 @@ export function AdminGamesPage() {
                         </p>
                       </div>
                     </TableCell>
-                      </TableRow>
+                  </TableRow>
                 )}
               </TableBody>
             </Table>
@@ -739,7 +799,7 @@ export function AdminGamesPage() {
                       maxWidth: 1920,
                       maxHeight: 1080,
                     }}
-                    onUploadSuccess={(url) => {
+                    onUploadSuccess={url => {
                       setFormData(prev => ({
                         ...prev,
                         imageUrl: url,
@@ -751,9 +811,11 @@ export function AdminGamesPage() {
                     userId={user?.id}
                   />
                   {/* Game Image Preview */}
-                  {/* {formData.imageUrl && (
+                  {formData.imageUrl && (
                     <div className='mt-3 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800'>
-                      <p className='text-xs font-medium text-purple-800 dark:text-purple-200 mb-2'>🎮 Game Image Preview:</p>
+                      <p className='text-xs font-medium text-purple-800 dark:text-purple-200 mb-2'>
+                        🎮 Game Image Preview:
+                      </p>
                       <div className='space-y-2'>
                         <div className='relative w-full h-24 rounded-lg border-2 border-purple-300 dark:border-purple-700 overflow-hidden bg-white dark:bg-gray-800'>
                           <img
@@ -762,10 +824,12 @@ export function AdminGamesPage() {
                             className='w-full h-full object-cover'
                           />
                         </div>
-                        <p className='text-xs text-purple-600 dark:text-purple-400 break-all'>URL: {formData.imageUrl}</p>
+                        <p className='text-xs text-purple-600 dark:text-purple-400 break-all'>
+                          URL: {formData.imageUrl}
+                        </p>
                       </div>
                     </div>
-                  )} */}
+                  )}
                 </div>
 
                 {/* Game Thumbnail Upload */}
@@ -782,7 +846,7 @@ export function AdminGamesPage() {
                       maxWidth: 800,
                       maxHeight: 600,
                     }}
-                    onUploadSuccess={(url) => {
+                    onUploadSuccess={url => {
                       setFormData(prev => ({
                         ...prev,
                         thumbnailUrl: url,
@@ -796,7 +860,9 @@ export function AdminGamesPage() {
                   {/* Game Thumbnail Preview */}
                   {formData.thumbnailUrl && (
                     <div className='mt-3 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800'>
-                      <p className='text-xs font-medium text-orange-800 dark:text-orange-200 mb-2'>🖼️ Thumbnail Preview:</p>
+                      <p className='text-xs font-medium text-orange-800 dark:text-orange-200 mb-2'>
+                        🖼️ Thumbnail Preview:
+                      </p>
                       <div className='space-y-2'>
                         <div className='relative w-full h-20 rounded-lg border-2 border-orange-300 dark:border-orange-700 overflow-hidden bg-white dark:bg-gray-800'>
                           <img
@@ -805,7 +871,9 @@ export function AdminGamesPage() {
                             className='w-full h-full object-cover'
                           />
                         </div>
-                        <p className='text-xs text-orange-600 dark:text-orange-400 break-all'>URL: {formData.thumbnailUrl}</p>
+                        <p className='text-xs text-orange-600 dark:text-orange-400 break-all'>
+                          URL: {formData.thumbnailUrl}
+                        </p>
                       </div>
                     </div>
                   )}
@@ -964,9 +1032,7 @@ export function AdminGamesPage() {
               </Button>
               <Button
                 onClick={handleEditGame}
-                disabled={
-                  updateGameMutation.isPending
-                }
+                disabled={updateGameMutation.isPending}
               >
                 {updateGameMutation.isPending
                   ? t('common.updating')

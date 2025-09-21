@@ -21,7 +21,7 @@ interface AdBannerProps {
   className?: string;
 }
 
-const AdBanner = ({
+export const AdBanner = ({
   type,
   title,
   description,

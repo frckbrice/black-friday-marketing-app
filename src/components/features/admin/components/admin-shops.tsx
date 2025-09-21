@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { ShopBannerUpload } from '@/components/ui/shop-banner-upload';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -45,7 +46,7 @@ import {
   useUpdateShop,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { Shop } from '@/types';
+import { Shop, ShopBanner } from '@/types';
 import {
   ArrowLeft,
   Building2,
@@ -70,6 +71,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { BannerManager } from './BannerManager';
 
 interface CreateShopData {
   name: string;
@@ -82,6 +84,21 @@ interface CreateShopData {
   contactPhone?: string;
   website?: string;
   isVerified: boolean;
+  isTopShop: boolean; // Admin marketing feature
+  status: 'active' | 'inactive' | 'suspended' | 'banned';
+  ownerId?: string; // Shop owner reference
+  banners?: ShopBanner[];
+}
+
+interface BannerFormData {
+  id: string;
+  imageUrl: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  isActive: boolean;
+  order: number;
 }
 
 export function AdminShopsPage() {
@@ -96,7 +113,7 @@ export function AdminShopsPage() {
   // State for improved UX
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<
-    'all' | 'active' | 'inactive' | 'suspended'
+    'all' | 'active' | 'inactive' | 'suspended' | 'banned'
   >('all');
   const [verificationFilter, setVerificationFilter] = useState<
     'all' | 'verified' | 'unverified'
@@ -108,6 +125,20 @@ export function AdminShopsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [loadingShopId, setLoadingShopId] = useState<string | null>(null);
+  const [showBannerModal, setShowBannerModal] = useState(false);
+  const [editingBannerIndex, setEditingBannerIndex] = useState<number | null>(
+    null
+  );
+  const [bannerFormData, setBannerFormData] = useState<BannerFormData>({
+    id: '',
+    imageUrl: '',
+    title: '',
+    subtitle: '',
+    ctaText: '',
+    ctaLink: '',
+    isActive: true,
+    order: 1,
+  });
 
   // Form state for create/edit
   const [formData, setFormData] = useState<CreateShopData>({
@@ -121,6 +152,10 @@ export function AdminShopsPage() {
     contactPhone: '',
     website: '',
     isVerified: false,
+    isTopShop: false,
+    status: 'active',
+    ownerId: '',
+    banners: [],
   });
 
   // TanStack Query hooks
@@ -129,10 +164,8 @@ export function AdminShopsPage() {
     isLoading: loadingShops,
     error: shopsError,
   } = useShops();
-  const {
-    data: categories = [],
-    isLoading: loadingCategories,
-  } = useCategories();
+  const { data: categories = [], isLoading: loadingCategories } =
+    useCategories();
   const createShopMutation = useCreateShop();
   const updateShopMutation = useUpdateShop();
   const deleteShopMutation = useDeleteShop();
@@ -212,25 +245,42 @@ export function AdminShopsPage() {
     return filteredShops.slice(start, start + itemsPerPage);
   }, [filteredShops, currentPage, itemsPerPage]);
 
+  // Reset form data to initial empty state
+  const resetFormData = () => {
+    setFormData({
+      name: '',
+      description: '',
+      logoUrl: '',
+      bannerUrl: '',
+      categories: [],
+      tags: [],
+      contactEmail: '',
+      contactPhone: '',
+      website: '',
+      isVerified: false,
+      isTopShop: false,
+      status: 'active',
+      ownerId: '',
+      banners: [],
+    });
+  };
+
   const handleCreateShop = async () => {
+    if (!formData.logoUrl) {
+      toast.error(t('admin.shops.logoRequired'));
+      return;
+    }
+    if (!formData.bannerUrl) {
+      toast.error(t('admin.shops.bannerRequired'));
+      return;
+    }
     try {
       await createShopMutation.mutateAsync(formData);
       setShowCreateModal(false);
-      setFormData({
-        name: '',
-        description: '',
-        logoUrl: '',
-        bannerUrl: '',
-        categories: [],
-        tags: [],
-        contactEmail: '',
-        contactPhone: '',
-        website: '',
-        isVerified: false,
-      });
-      toast.success('Shop created successfully');
+      resetFormData();
+      toast.success(t('admin.shops.shopCreatedSuccessfully'));
     } catch (error) {
-      toast.error('Failed to create shop');
+      toast.error(t('admin.shops.failedToCreateShop'));
     }
   };
 
@@ -251,6 +301,10 @@ export function AdminShopsPage() {
         contactPhone: formData.contactPhone,
         website: formData.website,
         isVerified: formData.isVerified,
+        isTopShop: formData.isTopShop,
+        status: formData.status,
+        ownerId: formData.ownerId || user?.id, // Use current admin as owner if not specified
+        banners: formData.banners,
         updatedAt: Date.now(),
       };
 
@@ -260,22 +314,10 @@ export function AdminShopsPage() {
       });
       setShowEditModal(false);
       setSelectedShop(null);
-      // Reset form data to initial state
-      setFormData({
-        name: '',
-        description: '',
-        logoUrl: '',
-        bannerUrl: '',
-        categories: [],
-        tags: [],
-        contactEmail: '',
-        contactPhone: '',
-        website: '',
-        isVerified: false,
-      });
-      toast.success('Shop updated successfully');
+      resetFormData();
+      toast.success(t('admin.shops.shopUpdatedSuccessfully'));
     } catch (error) {
-      toast.error('Failed to update shop');
+      toast.error(t('admin.shops.failedToUpdateShop'));
     }
   };
 
@@ -284,7 +326,6 @@ export function AdminShopsPage() {
       await deleteShopMutation.mutateAsync(shopId);
       // Toast is handled by the mutation's onSuccess callback
     } catch (error) {
-      console.error('Failed to delete shop', error);
       // Toast is handled by the mutation's onError callback
     }
   };
@@ -299,11 +340,16 @@ export function AdminShopsPage() {
         data: { status: newStatus },
       });
     } catch (error) {
-      toast.error('Failed to update shop status');
-      console.error('Failed to update shop status', error);
+      toast.error(t('admin.shops.failedToUpdateShopStatus'));
     } finally {
       setLoadingShopId(null);
     }
+  };
+
+  const openCreateModal = () => {
+    resetFormData();
+    setSelectedShop(null);
+    setShowCreateModal(true);
   };
 
   const openEditModal = (shop: Shop) => {
@@ -320,6 +366,10 @@ export function AdminShopsPage() {
       contactPhone: (shop as any).contactPhone || shop.contactInfo?.phone || '',
       website: (shop as any).website || shop.contactInfo?.website || '',
       isVerified: shop.isVerified || false,
+      isTopShop: (shop as any).isTopShop || false,
+      status: shop.status || 'active',
+      ownerId: shop.ownerId || '',
+      banners: shop.banners || [],
     });
     setShowEditModal(true);
   };
@@ -334,26 +384,32 @@ export function AdminShopsPage() {
 
   // Component to render image previews
   const ImagePreviews = () => {
-    if ((!formData.logoUrl || formData.logoUrl.trim() === '') && (!formData.bannerUrl || formData.bannerUrl.trim() === '')) {
-      console.warn('No logo or banner url');
+    if (
+      (!formData.logoUrl || formData.logoUrl.trim() === '') &&
+      (!formData.bannerUrl || formData.bannerUrl.trim() === '')
+    ) {
       return null;
     }
 
-    console.log("logo", formData.logoUrl, "banner", formData.bannerUrl);
-
     return (
       <div className='mt-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700'>
-        <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-4'>Image Previews</h4>
+        <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-4'>
+          Image Previews
+        </h4>
         <div className='flex flex-col md:flex-row gap-6'>
           {/* Logo Preview */}
           {formData.logoUrl && (
             <div className='flex-1 space-y-3'>
               <div className='flex items-center justify-between'>
-                <h5 className='text-xs font-medium text-gray-700 dark:text-gray-300'>Logo Preview</h5>
+                <h5 className='text-xs font-medium text-gray-700 dark:text-gray-300'>
+                  Logo Preview
+                </h5>
                 <Button
                   variant='outline'
                   size='sm'
-                  onClick={() => setFormData(prev => ({ ...prev, logoUrl: '' }))}
+                  onClick={() =>
+                    setFormData(prev => ({ ...prev, logoUrl: '' }))
+                  }
                   className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
                 >
                   <Trash2 className='h-3 w-3 mr-1' />
@@ -363,7 +419,7 @@ export function AdminShopsPage() {
               <div className='relative w-full h-32 rounded-lg border-2 border-blue-300 dark:border-blue-700 overflow-hidden bg-white dark:bg-gray-700'>
                 <Image
                   src={formData.logoUrl}
-                  alt='Shop logo preview'
+                  alt={t('admin.shops.shopLogoPreview')}
                   fill
                   className='object-contain p-2'
                 />
@@ -378,11 +434,15 @@ export function AdminShopsPage() {
           {formData.bannerUrl && (
             <div className='flex-1 space-y-3'>
               <div className='flex items-center justify-between'>
-                <h5 className='text-xs font-medium text-gray-700 dark:text-gray-300'>Banner Preview</h5>
+                <h5 className='text-xs font-medium text-gray-700 dark:text-gray-300'>
+                  Banner Preview
+                </h5>
                 <Button
                   variant='outline'
                   size='sm'
-                  onClick={() => setFormData(prev => ({ ...prev, bannerUrl: '' }))}
+                  onClick={() =>
+                    setFormData(prev => ({ ...prev, bannerUrl: '' }))
+                  }
                   className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
                 >
                   <Trash2 className='h-3 w-3 mr-1' />
@@ -392,7 +452,7 @@ export function AdminShopsPage() {
               <div className='relative w-full h-32 rounded-lg border-2 border-green-300 dark:border-green-700 overflow-hidden bg-white dark:bg-gray-700'>
                 <Image
                   src={formData.bannerUrl}
-                  alt='Shop banner preview'
+                  alt={t('admin.shops.shopBannerPreview')}
                   fill
                   className='object-cover'
                 />
@@ -406,7 +466,6 @@ export function AdminShopsPage() {
       </div>
     );
   };
-
 
   if (!user || user.role !== 'ADMIN') {
     return null;
@@ -442,7 +501,10 @@ export function AdminShopsPage() {
 
             <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
               <DialogTrigger asChild>
-                <Button className='flex items-center gap-2'>
+                <Button
+                  className='flex items-center gap-2'
+                  onClick={openCreateModal}
+                >
                   <Plus className='h-4 w-4' />
                   {t('admin.shops.createShop')}
                 </Button>
@@ -487,7 +549,9 @@ export function AdminShopsPage() {
                     <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
                       {/* Logo Upload */}
                       <div className='space-y-3'>
-                        <Label className='text-sm font-medium'>{t('admin.shops.logoUpload')}</Label>
+                        <Label className='text-sm font-medium'>
+                          {t('admin.shops.logoUpload')}
+                        </Label>
                         <FileUpload
                           key='logo-upload'
                           folder='lottery-app/shops/logos'
@@ -499,11 +563,22 @@ export function AdminShopsPage() {
                             maxWidth: 1024,
                             maxHeight: 1024,
                           }}
-                          onUploadSuccess={(url) => {
-                            setFormData(prev => ({
-                              ...prev,
-                              logoUrl: url,
-                            }));
+                          onUploadSuccess={url => {
+                            console.log(
+                              'from admin-shops Logo upload success:',
+                              url
+                            );
+                            setFormData(prev => {
+                              const updated = {
+                                ...prev,
+                                logoUrl: url,
+                              };
+                              console.log(
+                                'Updated formData with logoUrl:',
+                                updated
+                              );
+                              return updated;
+                            });
                           }}
                           className='bg-lottery-700/50 border-lottery-600/50'
                           // Firebase fallback props
@@ -514,8 +589,10 @@ export function AdminShopsPage() {
 
                       {/* Banner Upload */}
                       <div className='space-y-3'>
-                        <Label className='text-sm font-medium'>{t('admin.shops.bannerUpload')}</Label>
-                        <FileUpload
+                        <Label className='text-sm font-medium'>
+                          {t('admin.shops.bannerUpload')}
+                        </Label>
+                        <ShopBannerUpload
                           key='banner-upload'
                           folder='lottery-app/shops/banners'
                           accept='image/*'
@@ -526,11 +603,22 @@ export function AdminShopsPage() {
                             maxWidth: 2560,
                             maxHeight: 1440,
                           }}
-                          onUploadSuccess={(url) => {
-                            setFormData(prev => ({
-                              ...prev,
-                              bannerUrl: url,
-                            }));
+                          onUploadSuccess={url => {
+                            console.log(
+                              'from admin-shops Banner upload success:',
+                              url
+                            );
+                            setFormData(prev => {
+                              const updated = {
+                                ...prev,
+                                bannerUrl: url,
+                              };
+                              console.log(
+                                'Updated formData with bannerUrl:',
+                                updated
+                              );
+                              return updated;
+                            });
                           }}
                           className='bg-lottery-700/50 border-lottery-600/50'
                           // Firebase fallback props
@@ -543,7 +631,6 @@ export function AdminShopsPage() {
                     {/* Aligned Image Previews */}
                     <ImagePreviews />
                   </div>
-
 
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                     <div>
@@ -594,22 +681,42 @@ export function AdminShopsPage() {
                     />
                   </div>
 
+                  {/* Banner Management Section */}
+                  <BannerManager
+                    banners={formData.banners || []}
+                    onBannersChange={banners =>
+                      setFormData(prev => ({ ...prev, banners }))
+                    }
+                    shopWebsite={formData.website}
+                  />
+
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                     <div>
-                      <Label htmlFor='categories'>{t('admin.shops.categories')}</Label>
+                      <Label htmlFor='categories'>
+                        {t('admin.shops.categories')}
+                      </Label>
                       <Select
-                        value={formData.categories.length > 0 ? formData.categories[0] : ''}
-                        onValueChange={(value) => {
+                        value={
+                          formData.categories.length > 0
+                            ? formData.categories[0]
+                            : ''
+                        }
+                        onValueChange={value => {
                           if (value && !formData.categories.includes(value)) {
-                            setFormData({ ...formData, categories: [...formData.categories, value] });
+                            setFormData({
+                              ...formData,
+                              categories: [...formData.categories, value],
+                            });
                           }
                         }}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder={t('admin.shops.categoriesPlaceholder')} />
+                          <SelectValue
+                            placeholder={t('admin.shops.categoriesPlaceholder')}
+                          />
                         </SelectTrigger>
                         <SelectContent>
-                          {categories.map((category) => (
+                          {categories.map(category => (
                             <SelectItem key={category.id} value={category.name}>
                               {category.name}
                             </SelectItem>
@@ -627,8 +734,14 @@ export function AdminShopsPage() {
                               <button
                                 type='button'
                                 onClick={() => {
-                                  const newCategories = formData.categories.filter((_, i) => i !== index);
-                                  setFormData({ ...formData, categories: newCategories });
+                                  const newCategories =
+                                    formData.categories.filter(
+                                      (_, i) => i !== index
+                                    );
+                                  setFormData({
+                                    ...formData,
+                                    categories: newCategories,
+                                  });
                                 }}
                                 className='ml-1 text-blue-600 hover:text-blue-800'
                               >
@@ -663,31 +776,96 @@ export function AdminShopsPage() {
                     </div>
                   </div>
 
-                  <div className='flex items-center space-x-2'>
-                    <Switch
-                      id='isVerified'
-                      checked={formData.isVerified}
-                      onCheckedChange={checked =>
-                        setFormData({ ...formData, isVerified: checked })
+                  {/* Shop Status */}
+                  <div>
+                    <Label htmlFor='status'>{t('admin.shops.status')}</Label>
+                    <Select
+                      value={formData.status}
+                      onValueChange={value =>
+                        setFormData({
+                          ...formData,
+                          status: value as
+                            | 'active'
+                            | 'inactive'
+                            | 'suspended'
+                            | 'banned',
+                        })
                       }
-                    />
-                    <Label htmlFor='isVerified'>
-                      {t('admin.shops.verifiedShop')}
-                    </Label>
+                    >
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={t('admin.shops.selectStatus')}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='active'>
+                          {t('admin.active')}
+                        </SelectItem>
+                        <SelectItem value='inactive'>
+                          {t('admin.inactive')}
+                        </SelectItem>
+                        <SelectItem value='suspended'>
+                          {t('admin.suspended')}
+                        </SelectItem>
+                        <SelectItem value='banned'>
+                          {t('admin.banned')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Admin Features */}
+                  <div className='space-y-4 p-4 border rounded-lg bg-blue-50 dark:bg-blue-900/20'>
+                    <h4 className='text-sm font-medium text-blue-800 dark:text-blue-200'>
+                      🎯 {t('admin.shops.adminFeatures')}
+                    </h4>
+
+                    <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                      <div className='flex items-center space-x-2'>
+                        <Switch
+                          id='isVerified'
+                          checked={formData.isVerified}
+                          onCheckedChange={checked =>
+                            setFormData({ ...formData, isVerified: checked })
+                          }
+                        />
+                        <Label htmlFor='isVerified'>
+                          ✅ {t('admin.shops.verifiedShop')}
+                        </Label>
+                      </div>
+
+                      <div className='flex items-center space-x-2'>
+                        <Switch
+                          id='isTopShop'
+                          checked={formData.isTopShop}
+                          onCheckedChange={checked =>
+                            setFormData({ ...formData, isTopShop: checked })
+                          }
+                        />
+                        <Label htmlFor='isTopShop'>
+                          ⭐ {t('admin.shops.topShop')}
+                        </Label>
+                      </div>
+                    </div>
+
+                    <p className='text-xs text-blue-600 dark:text-blue-400'>
+                      {t('admin.shops.adminFeaturesHint')}
+                    </p>
                   </div>
 
                   <div className='flex justify-end gap-2 pt-4'>
                     <Button
                       variant='outline'
-                      onClick={() => setShowCreateModal(false)}
+                      onClick={() => {
+                        setShowCreateModal(false);
+                        resetFormData();
+                      }}
                     >
                       {t('common.cancel')}
                     </Button>
                     <Button
                       onClick={handleCreateShop}
-                      disabled={ 
-                        createShopMutation.isPending
-                      }
+                      disabled={createShopMutation.isPending}
                     >
                       {createShopMutation.isPending
                         ? t('common.creating')
@@ -719,45 +897,72 @@ export function AdminShopsPage() {
 
             <div>
               <Label>{t('admin.status')}</Label>
-              <select
+              <Select
                 value={statusFilter}
-                onChange={e => setStatusFilter(e.target.value as any)}
-                className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
+                onValueChange={value => setStatusFilter(value as any)}
               >
-                <option value='all'>{t('admin.allStatuses')}</option>
-                <option value='active'>{t('admin.active')}</option>
-                <option value='inactive'>{t('admin.inactive')}</option>
-                <option value='suspended'>{t('admin.suspended')}</option>
-              </select>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>{t('admin.allStatuses')}</SelectItem>
+                  <SelectItem value='active'>{t('admin.active')}</SelectItem>
+                  <SelectItem value='inactive'>
+                    {t('admin.inactive')}
+                  </SelectItem>
+                  <SelectItem value='suspended'>
+                    {t('admin.suspended')}
+                  </SelectItem>
+                  <SelectItem value='banned'>{t('admin.banned')}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
               <Label>{t('admin.verification')}</Label>
-              <select
+              <Select
                 value={verificationFilter}
-                onChange={e => setVerificationFilter(e.target.value as any)}
-                className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
+                onValueChange={value => setVerificationFilter(value as any)}
               >
-                <option value='all'>{t('admin.allShops')}</option>
-                <option value='verified'>{t('admin.verified')}</option>
-                <option value='unverified'>{t('admin.unverified')}</option>
-              </select>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>{t('admin.allShops')}</SelectItem>
+                  <SelectItem value='verified'>
+                    {t('admin.verified')}
+                  </SelectItem>
+                  <SelectItem value='unverified'>
+                    {t('admin.unverified')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
               <Label>{t('admin.sortBy')}</Label>
-              <select
+              <Select
                 value={sortBy}
-                onChange={e => setSortBy(e.target.value as any)}
-                className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
+                onValueChange={value => setSortBy(value as any)}
               >
-                <option value='createdAt'>{t('admin.sortByOptions.createdAt')}</option>
-                <option value='name'>{t('admin.sortByOptions.name')}</option>
-                <option value='rating'>{t('admin.sortByOptions.rating')}</option>
-                <option value='followersCount'>
-                  {t('admin.sortByOptions.followers')}
-                </option>
-              </select>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='createdAt'>
+                    {t('admin.sortByOptions.createdAt')}
+                  </SelectItem>
+                  <SelectItem value='name'>
+                    {t('admin.sortByOptions.name')}
+                  </SelectItem>
+                  <SelectItem value='rating'>
+                    {t('admin.sortByOptions.rating')}
+                  </SelectItem>
+                  <SelectItem value='followersCount'>
+                    {t('admin.sortByOptions.followers')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </Card>
@@ -877,18 +1082,28 @@ export function AdminShopsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {shop.isVerified ? (
-                          <div className='flex items-center gap-1 text-green-600'>
-                            <Verified className='h-4 w-4' />
-                            <span className='text-sm'>
-                              {t('admin.verified')}
+                        <div className='space-y-1'>
+                          {shop.isVerified ? (
+                            <div className='flex items-center gap-1 text-green-600'>
+                              <Verified className='h-4 w-4' />
+                              <span className='text-sm'>
+                                {t('admin.verified')}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className='text-sm text-gray-500'>
+                              {t('admin.unverified')}
                             </span>
-                          </div>
-                        ) : (
-                          <span className='text-sm text-gray-500'>
-                            {t('admin.unverified')}
-                          </span>
-                        )}
+                          )}
+                          {(shop as any).isTopShop && (
+                            <div className='flex items-center gap-1 text-orange-600'>
+                              <Star className='h-3 w-3' />
+                              <span className='text-xs font-medium'>
+                                {t('admin.shops.topShop')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className='text-right'>
                         <DropdownMenu>
@@ -1052,22 +1267,42 @@ export function AdminShopsPage() {
                 />
               </div>
 
+              {/* Banner Management Section */}
+              <BannerManager
+                banners={formData.banners || []}
+                onBannersChange={banners =>
+                  setFormData(prev => ({ ...prev, banners }))
+                }
+                shopWebsite={formData.website}
+              />
+
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
-                  <Label htmlFor='edit-categories'>{t('admin.shops.categories')}</Label>
+                  <Label htmlFor='edit-categories'>
+                    {t('admin.shops.categories')}
+                  </Label>
                   <Select
-                    value={formData.categories.length > 0 ? formData.categories[0] : ''}
-                    onValueChange={(value) => {
+                    value={
+                      formData.categories.length > 0
+                        ? formData.categories[0]
+                        : ''
+                    }
+                    onValueChange={value => {
                       if (value && !formData.categories.includes(value)) {
-                        setFormData({ ...formData, categories: [...formData.categories, value] });
+                        setFormData({
+                          ...formData,
+                          categories: [...formData.categories, value],
+                        });
                       }
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder={t('admin.shops.categoriesPlaceholder')} />
+                      <SelectValue
+                        placeholder={t('admin.shops.categoriesPlaceholder')}
+                      />
                     </SelectTrigger>
                     <SelectContent>
-                      {categories.map((category) => (
+                      {categories.map(category => (
                         <SelectItem key={category.id} value={category.name}>
                           {category.name}
                         </SelectItem>
@@ -1085,8 +1320,13 @@ export function AdminShopsPage() {
                           <button
                             type='button'
                             onClick={() => {
-                              const newCategories = formData.categories.filter((_, i) => i !== index);
-                              setFormData({ ...formData, categories: newCategories });
+                              const newCategories = formData.categories.filter(
+                                (_, i) => i !== index
+                              );
+                              setFormData({
+                                ...formData,
+                                categories: newCategories,
+                              });
                             }}
                             className='ml-1 text-blue-600 hover:text-blue-800'
                           >
@@ -1126,7 +1366,9 @@ export function AdminShopsPage() {
                 <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
                   {/* Logo Upload */}
                   <div className='space-y-3'>
-                    <Label className='text-sm font-medium'>{t('admin.shops.logoUpload')}</Label>
+                    <Label className='text-sm font-medium'>
+                      {t('admin.shops.logoUpload')}
+                    </Label>
                     <FileUpload
                       key='edit-logo-upload'
                       folder='lottery-app/shops/logos'
@@ -1138,7 +1380,7 @@ export function AdminShopsPage() {
                         maxWidth: 1024,
                         maxHeight: 1024,
                       }}
-                      onUploadSuccess={(url) => {
+                      onUploadSuccess={url => {
                         setFormData(prev => ({
                           ...prev,
                           logoUrl: url,
@@ -1153,11 +1395,15 @@ export function AdminShopsPage() {
                     {formData.logoUrl && (
                       <div className='mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800'>
                         <div className='flex items-center justify-between mb-2'>
-                          <p className='text-xs font-medium text-blue-800 dark:text-blue-200'>🖼️ Logo Preview:</p>
+                          <p className='text-xs font-medium text-blue-800 dark:text-blue-200'>
+                            🖼️ Logo Preview:
+                          </p>
                           <Button
                             variant='outline'
                             size='sm'
-                            onClick={() => setFormData(prev => ({ ...prev, logoUrl: '' }))}
+                            onClick={() =>
+                              setFormData(prev => ({ ...prev, logoUrl: '' }))
+                            }
                             className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
                           >
                             <Trash2 className='h-3 w-3 mr-1' />
@@ -1168,13 +1414,15 @@ export function AdminShopsPage() {
                           <div className='relative w-16 h-16 rounded-lg border-2 border-blue-300 dark:border-blue-700 overflow-hidden bg-white dark:bg-gray-800'>
                             <Image
                               src={formData.logoUrl}
-                              alt='Shop logo preview'
+                              alt={t('admin.shops.shopLogoPreview')}
                               fill
                               className='object-cover'
                             />
                           </div>
                           <div className='flex-1'>
-                            <p className='text-xs text-blue-600 dark:text-blue-400 break-all'>URL: {formData.logoUrl}</p>
+                            <p className='text-xs text-blue-600 dark:text-blue-400 break-all'>
+                              URL: {formData.logoUrl}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -1183,8 +1431,10 @@ export function AdminShopsPage() {
 
                   {/* Banner Upload */}
                   <div className='space-y-3'>
-                    <Label className='text-sm font-medium'>{t('admin.shops.bannerUpload')}</Label>
-                    <FileUpload
+                    <Label className='text-sm font-medium'>
+                      {t('admin.shops.bannerUpload')}
+                    </Label>
+                    <ShopBannerUpload
                       key='edit-banner-upload'
                       folder='lottery-app/shops/banners'
                       accept='image/*'
@@ -1195,7 +1445,7 @@ export function AdminShopsPage() {
                         maxWidth: 2560,
                         maxHeight: 1440,
                       }}
-                      onUploadSuccess={(url) => {
+                      onUploadSuccess={url => {
                         setFormData(prev => ({
                           ...prev,
                           bannerUrl: url,
@@ -1210,11 +1460,15 @@ export function AdminShopsPage() {
                     {formData.bannerUrl && (
                       <div className='mt-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
                         <div className='flex items-center justify-between mb-2'>
-                          <p className='text-xs font-medium text-green-800 dark:text-green-200'>🖼️ Banner Preview:</p>
+                          <p className='text-xs font-medium text-green-800 dark:text-green-200'>
+                            🖼️ Banner Preview:
+                          </p>
                           <Button
                             variant='outline'
                             size='sm'
-                            onClick={() => setFormData(prev => ({ ...prev, bannerUrl: '' }))}
+                            onClick={() =>
+                              setFormData(prev => ({ ...prev, bannerUrl: '' }))
+                            }
                             className='h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50'
                           >
                             <Trash2 className='h-3 w-3 mr-1' />
@@ -1225,12 +1479,14 @@ export function AdminShopsPage() {
                           <div className='relative w-full h-20 rounded-lg border-2 border-green-300 dark:border-green-700 overflow-hidden bg-white dark:bg-gray-800'>
                             <Image
                               src={formData.bannerUrl}
-                              alt='Shop banner preview'
+                              alt={t('admin.shops.shopBannerPreview')}
                               fill
                               className='object-cover'
                             />
                           </div>
-                          <p className='text-xs text-green-600 dark:text-green-400 break-all'>URL: {formData.bannerUrl}</p>
+                          <p className='text-xs text-green-600 dark:text-green-400 break-all'>
+                            URL: {formData.bannerUrl}
+                          </p>
                         </div>
                       </div>
                     )}
@@ -1238,31 +1494,91 @@ export function AdminShopsPage() {
                 </div>
               </div>
 
-              <div className='flex items-center space-x-2'>
-                <Switch
-                  id='edit-isVerified'
-                  checked={formData.isVerified}
-                  onCheckedChange={checked =>
-                    setFormData({ ...formData, isVerified: checked })
+              {/* Shop Status */}
+              <div>
+                <Label htmlFor='edit-status'>{t('admin.shops.status')}</Label>
+                <Select
+                  value={formData.status}
+                  onValueChange={value =>
+                    setFormData({
+                      ...formData,
+                      status: value as
+                        | 'active'
+                        | 'inactive'
+                        | 'suspended'
+                        | 'banned',
+                    })
                   }
-                />
-                <Label htmlFor='edit-isVerified'>
-                  {t('admin.shops.verifiedShop')}
-                </Label>
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('admin.shops.selectStatus')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='active'>{t('admin.active')}</SelectItem>
+                    <SelectItem value='inactive'>
+                      {t('admin.inactive')}
+                    </SelectItem>
+                    <SelectItem value='suspended'>
+                      {t('admin.suspended')}
+                    </SelectItem>
+                    <SelectItem value='banned'>{t('admin.banned')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Admin Features */}
+              <div className='space-y-4 p-4 border rounded-lg bg-blue-50 dark:bg-blue-900/20'>
+                <h4 className='text-sm font-medium text-blue-800 dark:text-blue-200'>
+                  🎯 {t('admin.shops.adminFeatures')}
+                </h4>
+
+                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                  <div className='flex items-center space-x-2'>
+                    <Switch
+                      id='edit-isVerified'
+                      checked={formData.isVerified}
+                      onCheckedChange={checked =>
+                        setFormData({ ...formData, isVerified: checked })
+                      }
+                    />
+                    <Label htmlFor='edit-isVerified'>
+                      ✅ {t('admin.shops.verifiedShop')}
+                    </Label>
+                  </div>
+
+                  <div className='flex items-center space-x-2'>
+                    <Switch
+                      id='edit-isTopShop'
+                      checked={formData.isTopShop}
+                      onCheckedChange={checked =>
+                        setFormData({ ...formData, isTopShop: checked })
+                      }
+                    />
+                    <Label htmlFor='edit-isTopShop'>
+                      ⭐ {t('admin.shops.topShop')}
+                    </Label>
+                  </div>
+                </div>
+
+                <p className='text-xs text-blue-600 dark:text-blue-400'>
+                  {t('admin.shops.adminFeaturesHint')}
+                </p>
               </div>
 
               <div className='flex justify-end gap-2 pt-4'>
                 <Button
                   variant='outline'
-                  onClick={() => setShowEditModal(false)}
+                  onClick={() => {
+                    setShowEditModal(false);
+                    resetFormData();
+                  }}
                 >
                   {t('common.cancel')}
                 </Button>
                 <Button
                   onClick={handleEditShop}
                   disabled={
-                    !formData.name.trim() ||
-                    updateShopMutation.isPending
+                    !formData.name.trim() || updateShopMutation.isPending
                   }
                 >
                   {updateShopMutation.isPending

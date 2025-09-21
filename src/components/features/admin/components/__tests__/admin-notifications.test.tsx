@@ -59,7 +59,11 @@ const defaultUser = {
 
 describe('AdminNotificationsPage', () => {
   beforeEach(() => {
-    mockUseAuth.mockReturnValue({
+    // Reset all mocks
+    jest.clearAllMocks();
+
+    // Setup auth mock
+    (useAuth as jest.Mock).mockReturnValue({
       user: defaultUser,
       loading: false,
       firebaseUser: null,
@@ -74,10 +78,22 @@ describe('AdminNotificationsPage', () => {
       updateProfile: jest.fn(),
       deleteAccount: jest.fn(),
     });
-    mockUseTranslation.mockReturnValue({
+
+    // Setup translation mock
+    (useTranslation as jest.Mock).mockReturnValue({
       t: (key: string, defaultValue?: string) => defaultValue || key,
       i18n: { language: 'en' },
-    } as any);
+    });
+
+    // Setup router mock
+    (useRouter as jest.Mock).mockReturnValue({
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      forward: jest.fn(),
+      refresh: jest.fn(),
+      prefetch: jest.fn(),
+    });
   });
 
   afterEach(() => {

@@ -26,6 +26,12 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   sendPhoneVerificationCode: (phoneNumber: string) => Promise<void>;
   verifyPhoneCode: (phoneNumber: string, code: string) => Promise<void>;
+  authenticateWithPhone: (
+    phoneNumber: string,
+    code: string,
+    firstName?: string,
+    lastName?: string
+  ) => Promise<any>;
   sendPasswordResetEmail: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
@@ -570,6 +576,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const authenticateWithPhone = async (
+    phoneNumber: string,
+    code: string,
+    firstName?: string,
+    lastName?: string
+  ) => {
+    try {
+      const response = await fetch('/api/auth/phone-login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumber,
+          verificationCode: code,
+          firstName,
+          lastName,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Phone authentication failed');
+      }
+
+      const result = await response.json();
+
+      if (result.success && result.user) {
+        // Fetch the complete user data from Firestore
+        const userData = await firestoreService.getUser(result.user.uid);
+
+        if (userData) {
+          setUser(userData);
+
+          // Enhanced role-based redirect
+          switch (userData.role) {
+            case 'ADMIN':
+              router.push('/admin');
+              break;
+            case 'VENDOR':
+              router.push('/vendor-dashboard');
+              break;
+            case 'USER':
+            default:
+              router.push('/games');
+              break;
+          }
+
+          // Persist session
+          localStorage.setItem(
+            'lottery-user-session',
+            JSON.stringify(userData)
+          );
+          localStorage.setItem(
+            'lottery-session-timestamp',
+            Date.now().toString()
+          );
+        }
+
+        return result;
+      } else {
+        throw new Error(result.error || 'Phone authentication failed');
+      }
+    } catch (error) {
+      console.error('Phone authentication error:', error);
+      throw error;
+    }
+  };
+
   const sendPasswordResetEmail = async (email: string) => {
     try {
       await authService.sendPasswordResetEmail(email);
@@ -640,6 +715,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signInWithGoogle,
     sendPhoneVerificationCode,
     verifyPhoneCode,
+    authenticateWithPhone,
     sendPasswordResetEmail,
     updatePassword,
     updateProfile,
