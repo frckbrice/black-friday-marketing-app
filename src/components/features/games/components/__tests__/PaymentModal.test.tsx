@@ -1,8 +1,42 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PaymentModal } from '../PaymentModal';
+
+// Mock next/navigation
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+  }),
+}));
+
+// Mock useAuth
+const mockUseAuth = jest.fn();
+jest.mock('@/lib/contexts/AuthContext', () => ({
+  useAuth: () => mockUseAuth(),
+}));
+
+// Mock react-i18next
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, fallback?: string) => fallback || key,
+  }),
+}));
+
+// Mock sonner
 jest.mock('sonner', () => ({
   toast: {
     success: jest.fn(),
     error: jest.fn(),
   },
+}));
+
+// Mock secure payment service
+const mockSecurePaymentService = {
+  processPayment: jest.fn(),
+  generateTicket: jest.fn(),
+};
+jest.mock('@/lib/services/securePaymentService', () => ({
+  securePaymentService: mockSecurePaymentService,
 }));
 
 describe('PaymentModal', () => {

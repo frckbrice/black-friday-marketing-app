@@ -1,8 +1,8 @@
 'use client';
 
+import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 
 const AdminDashboard = dynamic(
   () =>

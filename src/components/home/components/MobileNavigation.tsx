@@ -2,11 +2,12 @@
 
 import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { Gift, Menu, X } from 'lucide-react';
+import { Gift, LogOut, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 export interface MobileNavigationProps {
   isDark: boolean;
@@ -21,10 +22,11 @@ export function MobileNavigation({
   setMobileMenuOpen,
   onThemeToggle,
 }: MobileNavigationProps) {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { t } = useTranslation();
   const router = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -35,6 +37,20 @@ export function MobileNavigation({
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true);
+      setMobileMenuOpen(false);
+      await logout();
+      toast.success(t('auth.logoutSuccess'));
+    } catch (error) {
+      console.error('Logout error:', error);
+      toast.error(t('auth.logoutError'));
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   return (
     <nav
@@ -207,6 +223,24 @@ export function MobileNavigation({
                 >
                   {t('common.profile')}
                 </Link>
+                <button
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className={`w-full text-left px-3 py-2 rounded-lg transition-all duration-300 flex items-center space-x-2 ${
+                    isScrolled
+                      ? isDark
+                        ? 'text-red-400 hover:bg-red-900/30 hover:text-red-300'
+                        : 'text-red-600 hover:bg-red-100/80 hover:text-red-700'
+                      : isDark
+                        ? 'text-red-400 hover:bg-red-900/20 hover:text-red-300'
+                        : 'text-red-600 hover:bg-red-100/20 hover:text-red-700'
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                >
+                  <LogOut className='w-4 h-4' />
+                  <span>
+                    {isLoggingOut ? t('auth.loggingOut') : t('common.logout')}
+                  </span>
+                </button>
               </>
             ) : (
               <Link

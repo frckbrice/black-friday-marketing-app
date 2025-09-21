@@ -140,7 +140,11 @@ export type PrizeType = 'cash' | 'product' | 'service' | 'experience';
 export interface GameCategory {
   id: ID;
   name: string;
+  nameEn?: string;
+  nameFr?: string;
   description: string;
+  descriptionEn?: string;
+  descriptionFr?: string;
   icon: string;
   color: string;
   isActive: boolean;
@@ -195,8 +199,9 @@ export interface LotteryGame {
   maxParticipants: number;
   currentParticipants: number;
   totalTickets: number;
-  totalTicketsSold: number;
   videoUrl?: string;
+  imageUrl?: string; // Main game image
+  thumbnailUrl?: string; // Thumbnail image
   totalPrizePool: number;
   prizes: Prize[];
   rules: GameRule[];
@@ -206,6 +211,11 @@ export interface LotteryGame {
   drawDate: Timestamp;
   status: 'DRAFT' | 'ACTIVE' | 'DRAWING' | 'CLOSED';
   isActive: boolean;
+  isPromoted?: boolean;
+  participants?: number;
+  tickets?: any[];
+  totalTicketsSold?: number;
+  viewCount?: number;
   createdBy: ID;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -215,6 +225,16 @@ export interface LotteryGame {
     website?: string;
     logo?: string;
     description?: string;
+  };
+  productId?: ID;
+  product?: {
+    id: ID;
+    name: string;
+    description: string;
+    price: number;
+    image: string;
+    createdAt: number;
+    updatedAt: number;
   };
 }
 
@@ -758,6 +778,13 @@ export interface Shop {
   tags: string[];
   ownerId: string;
   banners?: ShopBanner[];
+  // New fields for top shops functionality
+  totalGames?: number;
+  activeGamesCount?: number;
+  totalSales?: number;
+  isTopShop?: boolean;
+  lastActiveAt?: number;
+  viewCount?: number;
   createdAt: number;
   updatedAt: number;
 }

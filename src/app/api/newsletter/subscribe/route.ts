@@ -18,8 +18,9 @@ export async function POST(request: NextRequest) {
     const normalizedEmail = email.toLowerCase().trim();
 
     // Check if email already exists and is active
-    const existingSubscription = await newsletterService.getNewsletterSubscription(normalizedEmail);
-    
+    const existingSubscription =
+      await newsletterService.getNewsletterSubscription(normalizedEmail);
+
     if (existingSubscription) {
       if (existingSubscription.isActive) {
         return NextResponse.json(
@@ -28,20 +29,22 @@ export async function POST(request: NextRequest) {
         );
       } else {
         // Reactivate existing subscription
-        await newsletterService.updateNewsletterSubscription(normalizedEmail, { 
+        await newsletterService.updateNewsletterSubscription(normalizedEmail, {
           isActive: true,
-          reactivatedAt: new Date().toISOString()
+          reactivatedAt: new Date().toISOString(),
         });
-        
+
         // Send welcome email for reactivation
-        const welcomeEmailSent = await emailService.sendNewsletterWelcomeEmail(normalizedEmail);
-        
+        const welcomeEmailSent =
+          await emailService.sendNewsletterWelcomeEmail(normalizedEmail);
+
         return NextResponse.json(
-          { 
-            message: 'Welcome back! Your newsletter subscription has been reactivated',
+          {
+            message:
+              'Welcome back! Your newsletter subscription has been reactivated',
             email: normalizedEmail,
             welcomeEmailSent,
-            reactivated: true
+            reactivated: true,
           },
           { status: 200 }
         );
@@ -61,40 +64,47 @@ export async function POST(request: NextRequest) {
       },
       metadata: {
         userAgent: request.headers.get('user-agent') || 'unknown',
-        ipAddress: request.headers.get('x-forwarded-for') || 
-                  request.headers.get('x-real-ip') || 
-                  'unknown',
-        referer: request.headers.get('referer') || 'direct'
-      }
+        ipAddress:
+          request.headers.get('x-forwarded-for') ||
+          request.headers.get('x-real-ip') ||
+          'unknown',
+        referer: request.headers.get('referer') || 'direct',
+      },
     };
 
     // Save subscription to Firestore
-    const subscriptionId = await newsletterService.addNewsletterSubscription(subscriptionData);
-    console.log(`Newsletter subscription created: ${subscriptionId} for ${normalizedEmail}`);
+    const subscriptionId =
+      await newsletterService.addNewsletterSubscription(subscriptionData);
+    console.log(
+      `Newsletter subscription created: ${subscriptionId} for ${normalizedEmail}`
+    );
 
     // Send welcome email
     let welcomeEmailSent = false;
     try {
-      welcomeEmailSent = await emailService.sendNewsletterWelcomeEmail(normalizedEmail);
-      console.log(`Welcome email ${welcomeEmailSent ? 'sent successfully' : 'failed to send'} to ${normalizedEmail}`);
+      welcomeEmailSent =
+        await emailService.sendNewsletterWelcomeEmail(normalizedEmail);
+      console.log(
+        `Welcome email ${welcomeEmailSent ? 'sent successfully' : 'failed to send'} to ${normalizedEmail}`
+      );
     } catch (emailError) {
       console.error('Failed to send welcome email:', emailError);
       // Don't fail the subscription if email fails
     }
 
     return NextResponse.json(
-      { 
-        message: 'Successfully subscribed to newsletter! Check your email for confirmation.',
+      {
+        message:
+          'Successfully subscribed to newsletter! Check your email for confirmation.',
         email: normalizedEmail,
         subscriptionId,
-        welcomeEmailSent
+        welcomeEmailSent,
       },
       { status: 200 }
     );
-
   } catch (error) {
     console.error('Newsletter subscription error:', error);
-    
+
     // Return appropriate error message based on error type
     if (error instanceof Error) {
       if (error.message.includes('permission')) {
@@ -103,14 +113,19 @@ export async function POST(request: NextRequest) {
           { status: 503 }
         );
       }
-      if (error.message.includes('network') || error.message.includes('timeout')) {
+      if (
+        error.message.includes('network') ||
+        error.message.includes('timeout')
+      ) {
         return NextResponse.json(
-          { error: 'Network error. Please check your connection and try again.' },
+          {
+            error: 'Network error. Please check your connection and try again.',
+          },
           { status: 503 }
         );
       }
     }
-    
+
     return NextResponse.json(
       { error: 'Failed to subscribe to newsletter. Please try again later.' },
       { status: 500 }

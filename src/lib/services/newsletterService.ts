@@ -1,13 +1,13 @@
 import { db } from '@/lib/firebase/config';
 import {
-    addDoc,
-    collection,
-    doc,
-    getDocs,
-    query,
-    serverTimestamp,
-    updateDoc,
-    where
+  addDoc,
+  collection,
+  doc,
+  getDocs,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 
 export interface NewsletterSubscription {
@@ -37,7 +37,9 @@ export class NewsletterService {
     return NewsletterService.instance;
   }
 
-  async addNewsletterSubscription(subscriptionData: NewsletterSubscription): Promise<string> {
+  async addNewsletterSubscription(
+    subscriptionData: NewsletterSubscription
+  ): Promise<string> {
     try {
       const docRef = await addDoc(collection(db, 'newsletter_subscriptions'), {
         ...subscriptionData,
@@ -59,11 +61,11 @@ export class NewsletterService {
         where('isActive', '==', true)
       );
       const querySnapshot = await getDocs(q);
-      
+
       if (querySnapshot.empty) {
         return null;
       }
-      
+
       const doc = querySnapshot.docs[0];
       return {
         id: doc.id,
@@ -75,7 +77,10 @@ export class NewsletterService {
     }
   }
 
-  async updateNewsletterSubscription(email: string, updates: any): Promise<void> {
+  async updateNewsletterSubscription(
+    email: string,
+    updates: any
+  ): Promise<void> {
     try {
       const subscription = await this.getNewsletterSubscription(email);
       if (!subscription) {
@@ -103,7 +108,9 @@ export class NewsletterService {
 
   async getAllSubscriptions(): Promise<any[]> {
     try {
-      const querySnapshot = await getDocs(collection(db, 'newsletter_subscriptions'));
+      const querySnapshot = await getDocs(
+        collection(db, 'newsletter_subscriptions')
+      );
       return querySnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data(),

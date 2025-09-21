@@ -72,7 +72,6 @@ export const ProductDetailModal = React.memo<ProductDetailModalProps>(
           // Fallback to clipboard
           await navigator.clipboard.writeText(url);
           // You could show a toast here
-          console.log('Link copied to clipboard');
         }
 
         if (onShare) {
@@ -417,7 +416,7 @@ export const ProductDetailModal = React.memo<ProductDetailModalProps>(
                   <div className='text-center'>
                     <div className='font-semibold text-gray-900 dark:text-white flex items-center justify-center'>
                       <Star className='w-4 h-4 text-yellow-500 mr-1 fill-current' />
-                      {product.rating.toFixed(1)}
+                      {(product.rating || 0).toFixed(1)}
                     </div>
                     <div className='text-sm text-gray-500 dark:text-gray-400'>
                       ({product.reviewsCount})

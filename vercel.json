@@ -32,7 +32,10 @@
     }
   ],
   "env": {
-    "NODE_ENV": "production"
+    "NODE_ENV": "production",
+    "TWILIO_ACCOUNT_SID": "@twilio-account-sid",
+    "TWILIO_AUTH_TOKEN": "@twilio-auth-token",
+    "TWILIO_FROM_NUMBER": "@twilio-from-number"
   },
   "functions": {
     "app/api/**/*.ts": {

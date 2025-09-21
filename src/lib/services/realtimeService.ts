@@ -7,13 +7,16 @@ import {
 } from '@/types';
 import { get, off, onValue, push, ref, set } from 'firebase/database';
 
+// Ensure database is available
+const db = database;
+
 class RealtimeService {
   private listeners: Map<string, any> = new Map();
 
   // Game Counter Management
   async getGameCounter(gameId: string): Promise<GameCounter | null> {
     try {
-      const counterRef = ref(database, `gameCounters/${gameId}`);
+      const counterRef = ref(db, `gameCounters/${gameId}`);
       const snapshot = await get(counterRef);
       return snapshot.exists() ? snapshot.val() : null;
     } catch (error) {
@@ -27,7 +30,7 @@ class RealtimeService {
     updates: Partial<GameCounter>
   ): Promise<void> {
     try {
-      const counterRef = ref(database, `gameCounters/${gameId}`);
+      const counterRef = ref(db, `gameCounters/${gameId}`);
       const currentData = await this.getGameCounter(gameId);
 
       await set(counterRef, {
@@ -49,7 +52,7 @@ class RealtimeService {
     gameId: string,
     callback: (counter: GameCounter | null) => void
   ): () => void {
-    const counterRef = ref(database, `gameCounters/${gameId}`);
+    const counterRef = ref(db, `gameCounters/${gameId}`);
     const listenerKey = `gameCounter_${gameId}`;
 
     const unsubscribe = onValue(counterRef, snapshot => {
@@ -85,7 +88,7 @@ class RealtimeService {
     presence: Partial<UserPresence>
   ): Promise<void> {
     try {
-      const presenceRef = ref(database, `presence/${userId}`);
+      const presenceRef = ref(db, `presence/${userId}`);
       const currentData = await this.getUserPresence(userId);
 
       await set(presenceRef, {
@@ -104,7 +107,7 @@ class RealtimeService {
 
   async getUserPresence(userId: string): Promise<UserPresence | null> {
     try {
-      const presenceRef = ref(database, `presence/${userId}`);
+      const presenceRef = ref(db, `presence/${userId}`);
       const snapshot = await get(presenceRef);
       return snapshot.exists() ? snapshot.val() : null;
     } catch (error) {
@@ -117,7 +120,7 @@ class RealtimeService {
     userId: string,
     callback: (presence: UserPresence | null) => void
   ): () => void {
-    const presenceRef = ref(database, `presence/${userId}`);
+    const presenceRef = ref(db, `presence/${userId}`);
     const listenerKey = `presence_${userId}`;
 
     const unsubscribe = onValue(presenceRef, snapshot => {
@@ -145,7 +148,7 @@ class RealtimeService {
     message: Omit<ChatMessage, 'id' | 'timestamp'>
   ): Promise<string> {
     try {
-      const chatRef = ref(database, 'chats');
+      const chatRef = ref(db, 'chats');
       const newMessageRef = push(chatRef);
 
       const messageData: ChatMessage = {
@@ -178,7 +181,7 @@ class RealtimeService {
     userId: string,
     callback: (messages: ChatMessage[]) => void
   ): () => void {
-    const messagesRef = ref(database, 'chats');
+    const messagesRef = ref(db, 'chats');
     const listenerKey = `messages_${userId}`;
 
     const unsubscribe = onValue(messagesRef, snapshot => {
@@ -203,7 +206,7 @@ class RealtimeService {
 
   async markMessageAsRead(messageId: string): Promise<void> {
     try {
-      const messageRef = ref(database, `chats/${messageId}`);
+      const messageRef = ref(db, `chats/${messageId}`);
       const snapshot = await get(messageRef);
 
       if (snapshot.exists()) {
@@ -223,7 +226,7 @@ class RealtimeService {
     notification: Omit<LiveNotification, 'id' | 'timestamp' | 'read'>
   ): Promise<string> {
     try {
-      const notificationRef = ref(database, 'liveNotifications');
+      const notificationRef = ref(db, 'liveNotifications');
       const newNotificationRef = push(notificationRef);
 
       const notificationData: LiveNotification = {
@@ -245,7 +248,7 @@ class RealtimeService {
     userId: string,
     callback: (notifications: LiveNotification[]) => void
   ): () => void {
-    const notificationsRef = ref(database, 'liveNotifications');
+    const notificationsRef = ref(db, 'liveNotifications');
     const listenerKey = `notifications_${userId}`;
 
     const unsubscribe = onValue(notificationsRef, snapshot => {
@@ -272,10 +275,7 @@ class RealtimeService {
 
   async markNotificationAsRead(notificationId: string): Promise<void> {
     try {
-      const notificationRef = ref(
-        database,
-        `liveNotifications/${notificationId}`
-      );
+      const notificationRef = ref(db, `liveNotifications/${notificationId}`);
       const snapshot = await get(notificationRef);
 
       if (snapshot.exists()) {
@@ -319,7 +319,7 @@ class RealtimeService {
       });
 
       // Broadcast to all participants (you might want to limit this)
-      const winnerAnnouncementRef = ref(database, `winnerAnnouncements`);
+      const winnerAnnouncementRef = ref(db, `winnerAnnouncements`);
       const newAnnouncementRef = push(winnerAnnouncementRef);
 
       await set(newAnnouncementRef, {
@@ -339,7 +339,7 @@ class RealtimeService {
   subscribeToWinnerAnnouncements(
     callback: (announcements: any[]) => void
   ): () => void {
-    const announcementsRef = ref(database, 'winnerAnnouncements');
+    const announcementsRef = ref(db, 'winnerAnnouncements');
     const listenerKey = 'winnerAnnouncements';
 
     const unsubscribe = onValue(announcementsRef, snapshot => {
@@ -367,7 +367,7 @@ class RealtimeService {
     message?: string
   ): Promise<void> {
     try {
-      const systemRef = ref(database, 'systemStatus');
+      const systemRef = ref(db, 'systemStatus');
       await set(systemRef, {
         status,
         message: message || '',
@@ -380,7 +380,7 @@ class RealtimeService {
   }
 
   subscribeToSystemStatus(callback: (status: any) => void): () => void {
-    const systemRef = ref(database, 'systemStatus');
+    const systemRef = ref(db, 'systemStatus');
     const listenerKey = 'systemStatus';
 
     const unsubscribe = onValue(systemRef, snapshot => {

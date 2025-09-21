@@ -54,7 +54,9 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
 
       if (response.ok) {
         setStatus('success');
-        setMessage('Successfully subscribed! Check your email for confirmation.');
+        setMessage(
+          'Successfully subscribed! Check your email for confirmation.'
+        );
         setEmail('');
       } else {
         setStatus('error');
@@ -408,19 +410,22 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 <input
                   type='email'
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={e => setEmail(e.target.value)}
                   placeholder={t('footer.enterEmail')}
                   disabled={isLoading}
-                  className={`flex-1 px-4 py-2 rounded-lg text-sm transition-colors duration-200 ${isDark
-                    ? 'bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:border-orange-500'
-                    : 'bg-white border border-gray-300 text-gray-900 placeholder-gray-500 focus:border-orange-500'
-                    } focus:outline-none focus:ring-2 focus:ring-orange-500/20 ${status === 'error'
+                  className={`flex-1 px-4 py-2 rounded-lg text-sm transition-colors duration-200 ${
+                    isDark
+                      ? 'bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:border-orange-500'
+                      : 'bg-white border border-gray-300 text-gray-900 placeholder-gray-500 focus:border-orange-500'
+                  } focus:outline-none focus:ring-2 focus:ring-orange-500/20 ${
+                    status === 'error'
                       ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
                       : ''
-                    } ${status === 'success'
+                  } ${
+                    status === 'success'
                       ? 'border-green-500 focus:border-green-500 focus:ring-green-500/20'
                       : ''
-                    }`}
+                  }`}
                 />
                 <button
                   type='submit'
@@ -444,12 +449,13 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
               {/* Status Message */}
               {message && (
                 <div
-                  className={`flex items-center gap-2 p-3 rounded-lg text-sm font-medium ${status === 'success'
-                    ? 'bg-green-100 text-green-800 border border-green-200'
-                    : status === 'error'
-                      ? 'bg-red-100 text-red-800 border border-red-200'
-                      : 'bg-blue-100 text-blue-800 border border-blue-200'
-                    }`}
+                  className={`flex items-center gap-2 p-3 rounded-lg text-sm font-medium ${
+                    status === 'success'
+                      ? 'bg-green-100 text-green-800 border border-green-200'
+                      : status === 'error'
+                        ? 'bg-red-100 text-red-800 border border-red-200'
+                        : 'bg-blue-100 text-blue-800 border border-blue-200'
+                  }`}
                 >
                   {status === 'success' ? (
                     <CheckCircle className='w-4 h-4 flex-shrink-0' />
@@ -465,8 +471,9 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
 
             {/* Privacy Notice */}
             <p
-              className={`text-xs mt-3 ${isDark ? 'text-gray-500' : 'text-gray-500'
-                }`}
+              className={`text-xs mt-3 ${
+                isDark ? 'text-gray-500' : 'text-gray-500'
+              }`}
             >
               We respect your privacy. Unsubscribe at any time.
             </p>

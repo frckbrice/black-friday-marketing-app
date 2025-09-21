@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { errorTracker } from '@/lib/services/errorTrackingService';
 import { Phone, Send, Shield } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -45,6 +46,16 @@ export function PhoneAuthForm({
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to send code';
+
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error(errorMessage),
+        {
+          component: 'phone_verification',
+          action: 'send_code',
+          severity: 'medium',
+        }
+      );
+
       toast.error(errorMessage);
       onError?.(error instanceof Error ? error : new Error(errorMessage));
     }
@@ -63,6 +74,16 @@ export function PhoneAuthForm({
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'Invalid verification code';
+
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error(errorMessage),
+        {
+          component: 'phone_verification',
+          action: 'verify_code',
+          severity: 'medium',
+        }
+      );
+
       toast.error(errorMessage);
       onError?.(error instanceof Error ? error : new Error(errorMessage));
     }

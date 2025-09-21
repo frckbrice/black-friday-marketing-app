@@ -26,6 +26,12 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   sendPhoneVerificationCode: (phoneNumber: string) => Promise<void>;
   verifyPhoneCode: (phoneNumber: string, code: string) => Promise<void>;
+  authenticateWithPhone: (
+    phoneNumber: string,
+    code: string,
+    firstName?: string,
+    lastName?: string
+  ) => Promise<any>;
   sendPasswordResetEmail: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
@@ -82,183 +88,190 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setFirebaseUser(firebaseUser);
 
       if (firebaseUser) {
-        try {
-          let userData;
+        // PERFORMANCE: Set loading to false immediately for authenticated users
+        // and fetch user data asynchronously to avoid blocking TTFB
+        setLoading(false);
 
-          // Try to get user data
+        // Defer user data fetching to avoid blocking page load
+        setTimeout(async () => {
           try {
-            userData = await firestoreService.getUser(firebaseUser.uid);
-          } catch (firestoreError: any) {
-            console.error(
-              'Failed to get user data from Firestore:',
-              firestoreError
-            );
+            let userData;
 
-            // If offline, try to use only cached user data from previous successful login
-            if (
-              firestoreError.code === 'unavailable' ||
-              firestoreError.message?.includes('offline')
-            ) {
-              const cachedUser = localStorage.getItem('lottery-user-session');
-              const cachedTimestamp = localStorage.getItem(
-                'lottery-session-timestamp'
+            // Try to get user data
+            try {
+              userData = await firestoreService.getUser(firebaseUser.uid);
+            } catch (firestoreError: any) {
+              console.error(
+                'Failed to get user data from Firestore:',
+                firestoreError
               );
 
-              if (cachedUser && cachedTimestamp) {
-                const timestamp = parseInt(cachedTimestamp, 10);
-                const now = Date.now();
-                // Only use cache if it's less than 24 hours old and from a real user
-                if (now - timestamp < 24 * 60 * 60 * 1000) {
-                  try {
-                    const parsedUser = JSON.parse(cachedUser);
-                    // Only use cached data if it has a real database ID (not mock data)
-                    if (
-                      parsedUser.id === firebaseUser.uid &&
-                      !parsedUser._pendingSync
-                    ) {
-                      userData = parsedUser;
-                      console.log(
-                        'Using cached user data due to offline status'
+              // If offline, try to use only cached user data from previous successful login
+              if (
+                firestoreError.code === 'unavailable' ||
+                firestoreError.message?.includes('offline')
+              ) {
+                const cachedUser = localStorage.getItem('lottery-user-session');
+                const cachedTimestamp = localStorage.getItem(
+                  'lottery-session-timestamp'
+                );
+
+                if (cachedUser && cachedTimestamp) {
+                  const timestamp = parseInt(cachedTimestamp, 10);
+                  const now = Date.now();
+                  // Only use cache if it's less than 24 hours old and from a real user
+                  if (now - timestamp < 24 * 60 * 60 * 1000) {
+                    try {
+                      const parsedUser = JSON.parse(cachedUser);
+                      // Only use cached data if it has a real database ID (not mock data)
+                      if (
+                        parsedUser.id === firebaseUser.uid &&
+                        !parsedUser._pendingSync
+                      ) {
+                        userData = parsedUser;
+                        console.log(
+                          'Using cached user data due to offline status'
+                        );
+                      }
+                    } catch (parseError) {
+                      console.error(
+                        'Failed to parse cached user data:',
+                        parseError
                       );
                     }
-                  } catch (parseError) {
-                    console.error(
-                      'Failed to parse cached user data:',
-                      parseError
-                    );
                   }
                 }
               }
+
+              // If no userData at this point, we cannot proceed safely
+              if (!userData) {
+                console.error('Cannot access user data - database unavailable');
+                throw new Error(
+                  'Cannot access user data. Please check your internet connection and try again.'
+                );
+              }
             }
 
-            // If no userData at this point, we cannot proceed safely
-            if (!userData) {
-              console.error('Cannot access user data - database unavailable');
-              throw new Error(
-                'Cannot access user data. Please check your internet connection and try again.'
+            // If user exists in Firebase Auth but not in Firestore, create the document
+            if (!userData && firebaseUser.email) {
+              console.log(
+                'User found in Firebase Auth but not in Firestore. Creating user document...'
               );
-            }
-          }
-
-          // If user exists in Firebase Auth but not in Firestore, create the document
-          if (!userData && firebaseUser.email) {
-            console.log(
-              'User found in Firebase Auth but not in Firestore. Creating user document...'
-            );
-            const newUserData = {
-              email: firebaseUser.email,
-              firstName: firebaseUser.displayName?.split(' ')[0] || 'User',
-              lastName:
-                firebaseUser.displayName?.split(' ').slice(1).join(' ') || '',
-              role: 'USER' as const,
-              status: 'ACTIVE' as const,
-              emailVerified: firebaseUser.emailVerified,
-              phoneVerified: false,
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-              preferences: {
-                language: 'en',
-                theme: 'system',
-                notifications: true,
-                emailUpdates: true,
-                smsUpdates: false,
-                timezone: 'UTC',
-                currency: 'XAF',
-              },
-              notificationSettings: {
-                email: true,
-                sms: false,
-                push: true,
-                inApp: true,
-                marketing: false,
-                gameUpdates: true,
-                winnerAnnouncements: true,
-              },
-              privacySettings: {
-                profileVisibility: 'public' as const,
-                showEmail: false,
-                showPhone: false,
-                allowContact: true,
-                dataSharing: false,
-              },
-              socialMedia: {
-                facebook: '',
-                twitter: '',
-                instagram: '',
-                linkedin: '',
-              },
-            };
-
-            try {
-              // Use setDoc to create user with specific UID
-              const { setDoc, doc } = await import('firebase/firestore');
-              const { db } = await import('@/lib/firebase/config');
-
-              await setDoc(doc(db, 'users', firebaseUser.uid), newUserData);
-              userData = { ...newUserData, id: firebaseUser.uid };
-              console.log('Successfully created user document in Firestore');
-            } catch (createError) {
-              console.error(
-                'Failed to create user document in Firestore:',
-                createError
-              );
-              // Continue without userData, user will see auth issues
-            }
-          }
-
-          if (isMounted && userData) {
-            setUser(userData);
-
-            // Persist session with enhanced security
-            try {
-              localStorage.setItem(
-                'lottery-user-session',
-                JSON.stringify(userData)
-              );
-              localStorage.setItem(
-                'lottery-session-timestamp',
-                Date.now().toString()
-              );
-
-              // Set session expiry check
-              if (sessionCheckTimeout) clearTimeout(sessionCheckTimeout);
-              sessionCheckTimeout = setTimeout(
-                () => {
-                  // Refresh session every 24 hours
-                  if (isMounted && firebaseUser) {
-                    firestoreService
-                      .getUser(firebaseUser.uid)
-                      .then(refreshedUser => {
-                        if (refreshedUser && isMounted) {
-                          setUser(refreshedUser);
-                          localStorage.setItem(
-                            'lottery-user-session',
-                            JSON.stringify(refreshedUser)
-                          );
-                          localStorage.setItem(
-                            'lottery-session-timestamp',
-                            Date.now().toString()
-                          );
-                        }
-                      })
-                      .catch(console.error);
-                  }
+              const newUserData = {
+                email: firebaseUser.email,
+                firstName: firebaseUser.displayName?.split(' ')[0] || 'User',
+                lastName:
+                  firebaseUser.displayName?.split(' ').slice(1).join(' ') || '',
+                role: 'USER' as const,
+                status: 'ACTIVE' as const,
+                emailVerified: firebaseUser.emailVerified,
+                phoneVerified: false,
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                preferences: {
+                  language: 'en',
+                  theme: 'system',
+                  notifications: true,
+                  emailUpdates: true,
+                  smsUpdates: false,
+                  timezone: 'UTC',
+                  currency: 'XAF',
                 },
-                24 * 60 * 60 * 1000
-              ); // 24 hours
-            } catch (error) {
-              console.error('Error persisting session:', error);
+                notificationSettings: {
+                  email: true,
+                  sms: false,
+                  push: true,
+                  inApp: true,
+                  marketing: false,
+                  gameUpdates: true,
+                  winnerAnnouncements: true,
+                },
+                privacySettings: {
+                  profileVisibility: 'public' as const,
+                  showEmail: false,
+                  showPhone: false,
+                  allowContact: true,
+                  dataSharing: false,
+                },
+                socialMedia: {
+                  facebook: '',
+                  twitter: '',
+                  instagram: '',
+                  linkedin: '',
+                },
+              };
+
+              try {
+                // Use setDoc to create user with specific UID
+                const { setDoc, doc } = await import('firebase/firestore');
+                const { db } = await import('@/lib/firebase/config');
+
+                await setDoc(doc(db, 'users', firebaseUser.uid), newUserData);
+                userData = { ...newUserData, id: firebaseUser.uid };
+                console.log('Successfully created user document in Firestore');
+              } catch (createError) {
+                console.error(
+                  'Failed to create user document in Firestore:',
+                  createError
+                );
+                // Continue without userData, user will see auth issues
+              }
+            }
+
+            if (isMounted && userData) {
+              setUser(userData);
+
+              // Persist session with enhanced security
+              try {
+                localStorage.setItem(
+                  'lottery-user-session',
+                  JSON.stringify(userData)
+                );
+                localStorage.setItem(
+                  'lottery-session-timestamp',
+                  Date.now().toString()
+                );
+
+                // Set session expiry check
+                if (sessionCheckTimeout) clearTimeout(sessionCheckTimeout);
+                sessionCheckTimeout = setTimeout(
+                  () => {
+                    // Refresh session every 24 hours
+                    if (isMounted && firebaseUser) {
+                      firestoreService
+                        .getUser(firebaseUser.uid)
+                        .then(refreshedUser => {
+                          if (refreshedUser && isMounted) {
+                            setUser(refreshedUser);
+                            localStorage.setItem(
+                              'lottery-user-session',
+                              JSON.stringify(refreshedUser)
+                            );
+                            localStorage.setItem(
+                              'lottery-session-timestamp',
+                              Date.now().toString()
+                            );
+                          }
+                        })
+                        .catch(console.error);
+                    }
+                  },
+                  24 * 60 * 60 * 1000
+                ); // 24 hours
+              } catch (error) {
+                console.error('Error persisting session:', error);
+              }
+            }
+          } catch (error) {
+            console.error('Error fetching user data:', error);
+            if (isMounted) {
+              setUser(null);
+              // Clear invalid session
+              localStorage.removeItem('lottery-user-session');
+              localStorage.removeItem('lottery-session-timestamp');
             }
           }
-        } catch (error) {
-          console.error('Error fetching user data:', error);
-          if (isMounted) {
-            setUser(null);
-            // Clear invalid session
-            localStorage.removeItem('lottery-user-session');
-            localStorage.removeItem('lottery-session-timestamp');
-          }
-        }
+        }, 100); // PERFORMANCE: 100ms delay to avoid blocking initial page load
       } else {
         if (isMounted) {
           setUser(null);
@@ -563,6 +576,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const authenticateWithPhone = async (
+    phoneNumber: string,
+    code: string,
+    firstName?: string,
+    lastName?: string
+  ) => {
+    try {
+      const response = await fetch('/api/auth/phone-login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumber,
+          verificationCode: code,
+          firstName,
+          lastName,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Phone authentication failed');
+      }
+
+      const result = await response.json();
+
+      if (result.success && result.user) {
+        // Fetch the complete user data from Firestore
+        const userData = await firestoreService.getUser(result.user.uid);
+
+        if (userData) {
+          setUser(userData);
+
+          // Enhanced role-based redirect
+          switch (userData.role) {
+            case 'ADMIN':
+              router.push('/admin');
+              break;
+            case 'VENDOR':
+              router.push('/vendor-dashboard');
+              break;
+            case 'USER':
+            default:
+              router.push('/games');
+              break;
+          }
+
+          // Persist session
+          localStorage.setItem(
+            'lottery-user-session',
+            JSON.stringify(userData)
+          );
+          localStorage.setItem(
+            'lottery-session-timestamp',
+            Date.now().toString()
+          );
+        }
+
+        return result;
+      } else {
+        throw new Error(result.error || 'Phone authentication failed');
+      }
+    } catch (error) {
+      console.error('Phone authentication error:', error);
+      throw error;
+    }
+  };
+
   const sendPasswordResetEmail = async (email: string) => {
     try {
       await authService.sendPasswordResetEmail(email);
@@ -633,6 +715,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signInWithGoogle,
     sendPhoneVerificationCode,
     verifyPhoneCode,
+    authenticateWithPhone,
     sendPasswordResetEmail,
     updatePassword,
     updateProfile,

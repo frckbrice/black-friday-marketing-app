@@ -419,18 +419,50 @@ export const useCreateGameAdmin = () => {
           ...gameData,
           createdAt: Date.now(),
           updatedAt: Date.now(),
-          status: 'PENDING', // Admin approval required
+          status: 'ACTIVE', // Auto-approve admin-created games
         };
 
         const docRef = await addDoc(collection(db, 'games'), newGame);
-        return { id: docRef.id, ...newGame };
+        const createdGame = { id: docRef.id, ...newGame };
+
+        console.log('✅ Admin game created:', createdGame.id);
+        return createdGame;
       } catch (error) {
-        console.error('Error creating game:', error);
+        console.error('❌ Error creating game:', error);
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: newGame => {
+      // Clear cache immediately for fresh data
+      try {
+        // Dynamic import to avoid require issues
+        import('../../games/api/data')
+          .then(({ invalidateGamesCache }) => {
+            invalidateGamesCache();
+          })
+          .catch(error => {
+            console.warn('⚠️ Could not clear games cache:', error);
+            // Silently handle import errors
+          });
+      } catch (error) {
+        console.warn('⚠️ Could not clear games cache:', error);
+      }
+
+      // Optimistic update for immediate UI feedback
+      queryClient.setQueryData(['games'], (oldData: any) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          data: [newGame, ...(oldData.data || [])],
+          total: (oldData.total || 0) + 1,
+        };
+      });
+
+      // Invalidate all games-related queries
       queryClient.invalidateQueries({ queryKey: ['games'] });
+      queryClient.invalidateQueries({ queryKey: ['featured-games'] });
+      queryClient.invalidateQueries({ queryKey: ['game-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['categories-with-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
     },
   });

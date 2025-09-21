@@ -1,7 +1,8 @@
 // app/[locale]/layout.tsx
 import ErrorBoundary from '@/components/performance/ErrorBoundary';
 import PerformanceMonitor from '@/components/performance/PerformanceMonitor';
-import PreloadManager from '@/components/performance/PreloadManager';
+// PERFORMANCE: Removed PreloadManager import - was causing immediate prefetch overhead
+// import PreloadManager from '@/components/performance/PreloadManager';
 import ServiceWorkerManager from '@/components/performance/ServiceWorkerManager';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { ServerStructuredData } from '@/components/seo/ServerStructuredData';
@@ -139,9 +140,10 @@ export default async function RootLayout({
       </head>
       <body className='font-sans'>
         <ServiceWorkerManager />
-        <PreloadManager
+        {/* PERFORMANCE: Removed PreloadManager - was causing TTFB delay by prefetching 4 routes immediately */}
+        {/* <PreloadManager
           prefetchRoutes={['/games', '/shops', '/products', '/profile']}
-        />
+        /> */}
         <ErrorBoundary>
           <QueryProvider>
             <ThemeProvider>

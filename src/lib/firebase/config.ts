@@ -1,137 +1,3 @@
-// import { getApp, getApps, initializeApp } from 'firebase/app';
-// import {
-//   browserLocalPersistence,
-//   getAuth,
-//   setPersistence,
-// } from 'firebase/auth';
-// import { getDatabase } from 'firebase/database';
-// import {
-//   disableNetwork,
-//   enableNetwork,
-//   initializeFirestore,
-//   persistentLocalCache
-// } from 'firebase/firestore';
-// // import { getAnalytics, isSupported } from 'firebase/analytics';
-// // import { getMessaging, isSupported } from 'firebase/messaging';
-// import { getStorage } from 'firebase/storage';
-
-// const firebaseConfig = {
-//   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'demo-api-key',
-//   authDomain:
-//     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
-//     'demo-project.firebaseapp.com',
-//   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'demo-project',
-//   storageBucket:
-//     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-//     'demo-project.appspot.com',
-//   messagingSenderId:
-//     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '123456789',
-//   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || 'demo-app-id',
-//   databaseURL:
-//     process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL ||
-//     'https://demo-project-default-rtdb.firebaseio.com',
-// };
-
-// // Initialize Firebase
-// let app;
-// if (getApps().length === 0) {
-//   app = initializeApp(firebaseConfig);
-// } else {
-//   app = getApp();
-// }
-
-// // Initialize Firebase services with better error handling
-// export const auth = getAuth(app);
-
-// // Initialize Firestore with enhanced settings for better performance
-// export const db = initializeFirestore(app, {
-//   experimentalForceLongPolling: true, // Better for mobile connections
-//   cacheSizeBytes: 40000000, // 40MB cache
-//   localCache: persistentLocalCache()
-// }, 'default');
-
-// export const database = getDatabase(app);
-// export const storage = getStorage(app);
-
-// // Enhanced network connectivity handling
-// if (typeof window !== 'undefined') {
-//   // Client-side only configurations
-//   let isOnline = navigator.onLine;
-
-//   try {
-//     // Handle network connectivity gracefully with better logging
-//     window.addEventListener('online', async () => {
-//       if (!isOnline) {
-//         console.log('Network connection restored, enabling Firestore...');
-//         isOnline = true;
-//         try {
-//           await enableNetwork(db);
-//           console.log('Firestore network enabled successfully');
-//         } catch (error) {
-//           console.warn('Failed to enable Firestore network:', error);
-//         }
-//       }
-//     });
-
-//     window.addEventListener('offline', async () => {
-//       if (isOnline) {
-//         console.log('Network connection lost, disabling Firestore...');
-//         isOnline = false;
-//         try {
-//           await disableNetwork(db);
-//           console.log('Firestore network disabled successfully');
-//         } catch (error) {
-//           console.warn('Failed to disable Firestore network:', error);
-//         }
-//       }
-//     });
-
-//     // Set up periodic connectivity check
-//     setInterval(() => {
-//       const currentOnlineStatus = navigator.onLine;
-//       if (currentOnlineStatus !== isOnline) {
-//         console.log(`Network status changed: ${currentOnlineStatus ? 'online' : 'offline'}`);
-//         if (currentOnlineStatus) {
-//           enableNetwork(db).catch(console.warn);
-//         } else {
-//           disableNetwork(db).catch(console.warn);
-//         }
-//         isOnline = currentOnlineStatus;
-//       }
-//     }, 30000); // Check every 30 seconds
-
-//   } catch (error) {
-//     console.warn('Firestore network handling setup failed:', error);
-//   }
-// }
-
-// // Firebase Cloud Messaging - Disabled for now to avoid runtime errors
-// // Will be re-enabled when proper service worker setup is complete
-// export const getMessagingInstance = async () => {
-//   console.warn('Firebase Messaging is temporarily disabled');
-//   return null;
-// };
-
-// // Configure auth persistence to LOCAL (persists across browser sessions)
-// setPersistence(auth, browserLocalPersistence).catch(error => {
-//   console.error('Error setting auth persistence:', error);
-// });
-
-// // Temporarily disable Analytics to prevent API key errors
-// // export const analytics = isSupported().then(yes => yes ? getAnalytics(app) : null);
-// export const analytics = null;
-
-// // Validate configuration
-// if (firebaseConfig.apiKey !== 'demo-api-key' && typeof window !== 'undefined') {
-//   console.log('Firebase is configured with real credentials');
-// } else if (typeof window !== 'undefined') {
-//   console.warn(
-//     'Firebase is using demo credentials. Please set up environment variables for production.'
-//   );
-// }
-
-// export default app;
-
 // // firebase.ts
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
@@ -164,7 +30,7 @@ export const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || 'demo-app-id',
   databaseURL:
     process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL ||
-    'https://demo-project-default-rtdb.firebaseio.com',
+    'https://lottery-app-91c88-default-rtdb.firebaseio.com',
 };
 
 // ---- un-register service worker ----
@@ -191,12 +57,13 @@ setPersistence(auth, browserLocalPersistence).catch(error => {
   console.error('Error setting auth persistence:', error);
 });
 
-// ---- Analytics Disabled (optional for PWA) ----
+// ---- TODO: Analytics Disabled (optional for PWA) ----
 export const analytics = null;
 
 // ---- Check if running locally ----
 const isLocalEnv =
   typeof window !== 'undefined' &&
+  process.env.NODE_ENV === 'development' &&
   (window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1');
 
@@ -264,7 +131,7 @@ export const initNetworkStatusMonitor = () => {
   if (typeof window !== 'undefined') {
     const handleOnline = () => {
       console.log('✅ Online - syncing data...');
-      //TODO: You can add automatic sync logic here
+      //TODO: We can add automatic sync logic here for background sync
     };
 
     const handleOffline = () => {
@@ -307,7 +174,7 @@ export const safeWindowClosedCheck = (windowRef: Window | null): boolean => {
 // ---- Analytics Disabled (optional for PWA) ----
 // export const analytics = null;
 
-// ---- Messaging Disabled (optional for PWA) ----
+// ----TODO: Messaging Disabled (optional for PWA) ----
 export const getMessagingInstance = async () => {
   console.warn('Firebase Messaging is temporarily disabled');
   return null;
@@ -318,11 +185,14 @@ if (typeof window !== 'undefined') {
   if (firebaseConfig.apiKey !== 'demo-api-key') {
     console.log('✅ Firebase configured with real credentials');
 
-    // Monitor Firestore connection state
-    const { onSnapshotsInSync } = await import('firebase/firestore');
-    onSnapshotsInSync(db, () => {
-      console.log('🔄 All listeners are in-sync');
-    });
+    // Monitor Firestore connection state - removed top-level await
+    import('firebase/firestore')
+      .then(({ onSnapshotsInSync }) => {
+        onSnapshotsInSync(db, () => {
+          console.log('🔄 All listeners are in-sync');
+        });
+      })
+      .catch(console.error);
   } else {
     console.warn(
       '⚠️ Firebase is using demo credentials. Please set up env vars for production.'

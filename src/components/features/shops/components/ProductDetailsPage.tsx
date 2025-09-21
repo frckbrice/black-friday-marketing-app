@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { useTheme } from 'next-themes';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
+import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 
 // Review interface for mock data
 interface Review {
@@ -46,6 +47,8 @@ import {
   Truck,
   Users,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -55,7 +58,10 @@ import { toast } from 'sonner';
 
 // Import API hooks
 import { formatCurrency } from '../../../../lib/utils/currency';
-import { ProductCard } from '../../games/components/ProductCard';
+// import { ProductCard } from '../../games/components/ProductCard';
+// Import PaymentModal directly
+import { PaymentModal } from '../../games/components/PaymentModal';
+
 import {
   useBuyNow,
   useLikeProduct,
@@ -69,7 +75,16 @@ interface ProductDetailsPageProps {
   locale: string;
 }
 
-export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProps) {
+interface ZoomState {
+  isZoomed: boolean;
+  scale: number;
+  position: { x: number; y: number };
+}
+
+export function ProductDetailsPage({
+  productId,
+  locale,
+}: ProductDetailsPageProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { theme } = useTheme();
@@ -80,6 +95,15 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
+  const [zoomState, setZoomState] = useState<ZoomState>({
+    isZoomed: false,
+    scale: 1,
+    position: { x: 0, y: 0 },
+  });
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentType, setPaymentType] = useState<'lottery' | 'purchase'>(
+    'lottery'
+  );
   const mockReviews: Review[] = mocksReviews(productId);
 
   // API hooks
@@ -116,6 +140,49 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
       prev === product.images.length - 1 ? 0 : prev + 1
     );
   }, [product]);
+
+  // Zoom handlers
+  const handleZoomIn = useCallback(() => {
+    setZoomState(prev => ({
+      ...prev,
+      isZoomed: true,
+      scale: Math.min(prev.scale * 1.5, 3),
+    }));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoomState(prev => ({
+      ...prev,
+      isZoomed: false,
+      scale: 1,
+      position: { x: 0, y: 0 },
+    }));
+  }, []);
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!zoomState.isZoomed) return;
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+      setZoomState(prev => ({
+        ...prev,
+        position: { x, y },
+      }));
+    },
+    [zoomState.isZoomed]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    if (zoomState.isZoomed) {
+      setZoomState(prev => ({
+        ...prev,
+        position: { x: 50, y: 50 },
+      }));
+    }
+  }, [zoomState.isZoomed]);
 
   const handleLike = useCallback(() => {
     if (!product) return;
@@ -155,17 +222,39 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
 
   const handlePlayGame = useCallback(() => {
     if (!product) return;
-    playGameMutation.mutate({ productId: product.id });
-  }, [product, playGameMutation]);
+    if (!user) {
+      toast.error(t('auth.loginRequired'));
+      router.push('/auth/login');
+      return;
+    }
+    if (!product.isLotteryEnabled) {
+      toast.error(t('product.lotteryNotEnabled'));
+      return;
+    }
+
+    setPaymentType('lottery');
+    setShowPaymentModal(true);
+  }, [product, user, t, router]);
 
   const handleBuyNow = useCallback(() => {
     if (!product) return;
+    if (!user) {
+      toast.error(t('auth.loginRequired'));
+      router.push('/auth/login');
+      return;
+    }
     if (sizes.length > 0 && !selectedSize) {
       toast.error(t('product.selectSize'));
       return;
     }
-    buyNowMutation.mutate({ productId: product.id, quantity });
-  }, [product, selectedSize, quantity, sizes.length, buyNowMutation, t]);
+    if (product.status === 'OUT_OF_STOCK') {
+      toast.error(t('product.outOfStock'));
+      return;
+    }
+
+    setPaymentType('purchase');
+    setShowPaymentModal(true);
+  }, [product, selectedSize, quantity, sizes.length, user, t, router]);
 
   if (productError) {
     return (
@@ -226,7 +315,12 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
       {/* Header */}
       <div className='sticky top-0 z-40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700'>
         <div className='max-w-7xl mx-auto px-4 py-3 flex items-center justify-between'>
-          <Button variant='ghost' size='sm' onClick={() => router.back()}>
+          <Button
+            variant='ghost'
+            size='sm'
+            onClick={() => router.back()}
+            className='flex items-center gap-2'
+          >
             <ArrowLeft className='w-4 h-4 mr-2' />
             {t('common.back')}
           </Button>
@@ -254,27 +348,78 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
           {/* Images */}
           <div className='space-y-4'>
             {/* Main Image */}
-            <div className='relative aspect-square bg-white dark:bg-gray-800 rounded-2xl overflow-hidden'>
-              <OptimizedImage
-                src={product.images[currentImageIndex] || product.images[0]}
-                alt={product.name}
-                fill
-                className='object-cover'
-                priority
-              />
+            <div
+              className='relative aspect-square bg-white dark:bg-gray-800 rounded-2xl overflow-hidden'
+              style={{ minHeight: '400px' }}
+            >
+              {/* Zoom Controls */}
+              <div className='absolute top-4 right-4 z-10 flex space-x-2'>
+                <button
+                  onClick={handleZoomIn}
+                  className='p-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg hover:bg-white dark:hover:bg-gray-800 transition-colors'
+                  title={t('product.zoomIn')}
+                >
+                  <ZoomIn className='w-4 h-4 text-gray-600 dark:text-gray-300' />
+                </button>
+                <button
+                  onClick={handleZoomOut}
+                  className='p-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg hover:bg-white dark:hover:bg-gray-800 transition-colors'
+                  title={t('product.zoomOut')}
+                >
+                  <ZoomOut className='w-4 h-4 text-gray-600 dark:text-gray-300' />
+                </button>
+              </div>
+
+              {/* Image Container */}
+              <div
+                className='relative w-full h-full bg-white/70 dark:bg-gray-700 rounded-2xl overflow-hidden cursor-zoom-in'
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+              >
+                <div
+                  className={`w-full h-full transition-transform duration-200 ${
+                    zoomState.isZoomed ? 'cursor-move' : 'cursor-zoom-in'
+                  }`}
+                  style={{
+                    transform: zoomState.isZoomed
+                      ? `scale(${zoomState.scale}) translate(${zoomState.position.x - 50}%, ${zoomState.position.y - 50}%)`
+                      : 'scale(1) translate(0, 0)',
+                  }}
+                >
+                  {product.images && product.images.length > 0 ? (
+                    <EnhancedImageZoom
+                      src={`${product.images[currentImageIndex] || product.images[0]}`}
+                      alt={product.name || 'Product Image'}
+                      fill
+                      className='object-cover w-full h-full transition-transform duration-300 group-hover:scale-105'
+                      sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+                      priority={!!product.isAvailable}
+                    />
+                  ) : (
+                    <div className='w-full h-full flex items-center justify-center bg-gray-200 dark:bg-gray-700'>
+                      <div className='text-gray-500 dark:text-gray-400 text-center'>
+                        <div className='text-4xl mb-2'>📷</div>
+                        <div className='text-sm'>
+                          {t('product.noImageAvailable')}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
 
               {/* Navigation Arrows */}
               {product.images.length > 1 && (
                 <>
                   <button
                     onClick={handlePreviousImage}
-                    className='absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all'
+                    className='absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all z-20'
                   >
                     <ChevronLeft className='w-5 h-5' />
                   </button>
                   <button
                     onClick={handleNextImage}
-                    className='absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all'
+                    className='absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all z-20'
                   >
                     <ChevronRight className='w-5 h-5' />
                   </button>
@@ -282,7 +427,7 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
               )}
 
               {/* Badges */}
-              <div className='absolute top-4 left-4 flex flex-col gap-2'>
+              <div className='absolute top-4 left-4 flex flex-col gap-2 z-10'>
                 {product.isNew && (
                   <span className='bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full'>
                     {t('marketplace.new')}
@@ -303,7 +448,7 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
 
             {/* Thumbnail Images */}
             {product.images.length > 1 && (
-              <div className='grid grid-cols-4 gap-3'>
+              <div className='grid grid-cols-4 gap-3 items-center'>
                 {product.images.map((image, index) => (
                   <button
                     key={index}
@@ -317,8 +462,8 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                     <OptimizedImage
                       src={image}
                       alt={`${product.name} ${index + 1}`}
-                      width={100}
-                      height={100}
+                      width={200}
+                      height={200}
                       className='w-full h-full object-cover'
                     />
                   </button>
@@ -744,30 +889,35 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
             </h2>
             <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
               {filteredRelatedProducts.map(relatedProduct => (
-                <ProductCard
+                <div
                   key={relatedProduct.id}
-                  product={relatedProduct}
-                  locale={locale}
-                  onLikeProduct={async productId => {
-                    likeProductMutation.mutate({ productId, action: 'like' });
-                  }}
-                  onPlayGame={productId => {
-                    playGameMutation.mutate({ productId });
-                  }}
-                  onBuyNow={productId => {
-                    buyNowMutation.mutate({ productId });
-                  }}
-                  onShare={async productId => {
-                    shareProductMutation.mutate({
-                      productId,
-                      method: 'native',
-                    });
-                  }}
-                  likedProducts={new Set()}
-                  followedShops={new Set()}
-                  showBuyNow={true}
-                  className='h-full'
-                />
+                  className='bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm h-full'
+                >
+                  <div className='aspect-square bg-gray-200 dark:bg-gray-700 rounded-lg mb-4'></div>
+                  <h3 className='font-semibold text-gray-900 dark:text-white mb-2'>
+                    {relatedProduct.name}
+                  </h3>
+                  <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
+                    {relatedProduct.description}
+                  </p>
+                  <div className='flex items-center justify-between'>
+                    <span className='text-lg font-bold text-orange-600'>
+                      {formatCurrency(
+                        relatedProduct.price,
+                        relatedProduct.currency
+                      )}
+                    </span>
+                    <Button
+                      size='sm'
+                      onClick={() =>
+                        buyNowMutation.mutate({ productId: relatedProduct.id })
+                      }
+                    >
+                      <ShoppingCart className='w-4 h-4 mr-2' />
+                      Buy Now
+                    </Button>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
@@ -862,6 +1012,18 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
 
       {/* Footer */}
       <Footer isDark={theme === 'dark'} />
+
+      {/* Payment Modal */}
+      {product && (
+        <PaymentModal
+          product={product}
+          isLotteryPlay={paymentType === 'lottery'}
+          isOpen={showPaymentModal}
+          onClose={() => setShowPaymentModal(false)}
+        />
+      )}
     </div>
   );
 }
+
+export default ProductDetailsPage;

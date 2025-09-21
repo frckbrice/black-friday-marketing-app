@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useGameImageUpload } from '@/lib/hooks/useFirebaseStorage';
 import {
   ArrowLeft,
   Award,
@@ -145,6 +146,9 @@ export function CreateGame() {
   });
   const [imageUploadLoading, setImageUploadLoading] = useState(false);
 
+  // Firebase Storage hook for image uploads
+  const gameImageUpload = useGameImageUpload(user?.id);
+
   useEffect(() => {
     // Set default dates
     const now = new Date();
@@ -214,14 +218,12 @@ export function CreateGame() {
 
     setImageUploadLoading(true);
     try {
-      // In a real implementation, this would upload to Firebase Storage
-      // For now, we'll simulate the upload
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const mockImageUrl = `/images/${file.name}`;
+      // Upload to Firebase Storage
+      const uploadResult = await gameImageUpload.uploadFile(file);
 
       setFormData(prev => ({
         ...prev,
-        images: [...prev.images, mockImageUrl],
+        images: [...prev.images, uploadResult.url],
       }));
 
       toast.success(t('vendor.imageUploadSuccess'));

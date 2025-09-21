@@ -3,21 +3,16 @@
 import { Button } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
-import { Clock, ExternalLink, Users, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Clock, ExternalLink, Users, X } from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 
 interface GameDetailModalProps {
   game: LotteryGame | null;
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface ZoomState {
-  isZoomed: boolean;
-  scale: number;
-  position: { x: number; y: number };
 }
 
 export function GameDetailModal({
@@ -26,11 +21,6 @@ export function GameDetailModal({
   onClose,
 }: GameDetailModalProps) {
   const { t } = useTranslation();
-  const [zoomState, setZoomState] = useState<ZoomState>({
-    isZoomed: false,
-    scale: 1,
-    position: { x: 0, y: 0 },
-  });
 
   // Memoize expensive calculations
   const gameStats = useMemo(() => {
@@ -58,55 +48,10 @@ export function GameDetailModal({
     };
   }, [game]);
 
-  // Optimized zoom handlers
-  const handleZoomIn = useCallback(() => {
-    setZoomState(prev => ({
-      ...prev,
-      isZoomed: true,
-      scale: Math.min(prev.scale * 1.5, 3),
-    }));
-  }, []);
-
-  const handleZoomOut = useCallback(() => {
-    setZoomState(prev => ({
-      ...prev,
-      isZoomed: false,
-      scale: 1,
-      position: { x: 0, y: 0 },
-    }));
-  }, []);
-
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!zoomState.isZoomed) return;
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-
-      setZoomState(prev => ({
-        ...prev,
-        position: { x, y },
-      }));
-    },
-    [zoomState.isZoomed]
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    if (zoomState.isZoomed) {
-      setZoomState(prev => ({
-        ...prev,
-        isZoomed: false,
-        scale: 1,
-        position: { x: 0, y: 0 },
-      }));
-    }
-  }, [zoomState.isZoomed]);
-
   // Early return if no game
   if (!game || !isOpen) return null;
 
-  const mainImage = game.images?.[0]?.url;
+  const mainImage = game.images?.[0]?.url || game.product?.image;
   const isSponsored = false; // Sponsor functionality not implemented yet
 
   // Ensure game has required properties with fallbacks
@@ -162,43 +107,17 @@ export function GameDetailModal({
           {/* Left Side - Image Section */}
           <div className='lg:w-1/2 p-6 bg-gray-50 dark:bg-gray-800'>
             <div className='relative'>
-              {/* Zoom Controls */}
-              <div className='absolute top-4 right-4 z-10 flex space-x-2'>
-                <button
-                  onClick={handleZoomIn}
-                  className='p-2 bg-white dark:bg-gray-700 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
-                  title='Zoom In'
-                >
-                  <ZoomIn className='w-4 h-4 text-gray-600 dark:text-gray-300' />
-                </button>
-                <button
-                  onClick={handleZoomOut}
-                  className='p-2 bg-white dark:bg-gray-700 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
-                  title='Zoom Out'
-                >
-                  <ZoomOut className='w-4 h-4 text-gray-600 dark:text-gray-300' />
-                </button>
-              </div>
-
               {/* Image Container */}
               <div
-                className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden cursor-zoom-in'
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
+                className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden'
+                style={{ minHeight: '300px' }}
               >
                 {mainImage ? (
-                  <Image
+                  <EnhancedImageZoom
                     src={mainImage}
                     alt={game.title}
                     fill
-                    className={`object-contain transition-transform duration-200 ${
-                      zoomState.isZoomed ? 'cursor-move' : 'cursor-zoom-in'
-                    }`}
-                    style={{
-                      transform: zoomState.isZoomed
-                        ? `scale(${zoomState.scale}) translate(${zoomState.position.x - 50}%, ${zoomState.position.y - 50}%)`
-                        : 'scale(1) translate(0, 0)',
-                    }}
+                    className='object-contain'
                     sizes='(max-width: 768px) 100vw, 50vw'
                     priority
                   />
@@ -269,14 +188,19 @@ export function GameDetailModal({
 
             {/* Progress Section */}
             <div className='mb-6'>
-              <div className='flex items-center justify-between text-sm mb-3'>
+              <div className='flex items-center justify-between text-sm mb-4'>
                 <span className='text-gray-600 dark:text-gray-400 flex items-center'>
                   <Users className='w-4 h-4 mr-2' />
                   {t('games.gameCard.participants')}
                 </span>
-                <span className='font-semibold text-gray-900 dark:text-white'>
-                  {game.currentParticipants}/{game.maxParticipants}
-                </span>
+                <div className='flex items-center gap-2'>
+                  <span className='font-semibold text-gray-900 dark:text-white'>
+                    {game.currentParticipants}/{game.maxParticipants}
+                  </span>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full'>
+                    {Math.round(gameStats?.progress || 0)}%
+                  </span>
+                </div>
               </div>
 
               <div className='relative'>
@@ -291,9 +215,6 @@ export function GameDetailModal({
                     }`}
                     style={{ width: `${gameStats?.progress || 0}%` }}
                   />
-                </div>
-                <div className='absolute right-0 -top-6 text-xs text-gray-600 dark:text-gray-400'>
-                  {Math.round(gameStats?.progress || 0)}%
                 </div>
               </div>
             </div>
@@ -356,7 +277,6 @@ export function GameDetailModal({
               <Button
                 onClick={() => {
                   // TODO: Implement play game functionality
-                  console.log('Play game:', game.id);
                 }}
                 className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-3 px-6 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105'
               >

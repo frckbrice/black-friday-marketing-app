@@ -11,6 +11,7 @@ import {
   Building2,
   DollarSign,
   Gamepad2,
+  Package,
   Plus,
   Settings,
   Shield,
@@ -317,6 +318,18 @@ export const AdminDashboard = () => {
                 className='w-full bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white py-3 sm:py-2.5 px-4 sm:px-4 rounded-lg sm:rounded-md shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02] text-left text-sm sm:text-base font-medium'
               >
                 {t('admin.manageGames')}
+              </button>
+              <button
+                onClick={() => router.push('/admin/shops')}
+                className='w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white py-3 sm:py-2.5 px-4 sm:px-4 rounded-lg sm:rounded-md shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02] text-left text-sm sm:text-base font-medium'
+              >
+                {t('admin.manageShops')}
+              </button>
+              <button
+                onClick={() => router.push('/admin/products')}
+                className='w-full bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white py-3 sm:py-2.5 px-4 sm:px-4 rounded-lg sm:rounded-md shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02] text-left text-sm sm:text-base font-medium'
+              >
+                {t('admin.manageProducts')}
               </button>
               <button
                 onClick={() => router.push('/admin/winners')}

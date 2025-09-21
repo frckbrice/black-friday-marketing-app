@@ -12,10 +12,10 @@ export async function GET(
 
     if (!shopId) {
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: 'Shop ID is required',
-          message: 'Please provide a valid shop ID'
+          message: 'Please provide a valid shop ID',
         },
         { status: 400 }
       );
@@ -26,10 +26,10 @@ export async function GET(
 
     if (!shop) {
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: 'Shop not found',
-          message: 'The requested shop does not exist'
+          message: 'The requested shop does not exist',
         },
         { status: 404 }
       );
@@ -37,17 +37,16 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: shop
+      data: shop,
     });
-
   } catch (error) {
     console.error('Error fetching shop:', error);
-    
+
     return NextResponse.json(
-      { 
-        success: false, 
+      {
+        success: false,
         error: 'Failed to fetch shop',
-        message: 'Unable to retrieve shop data'
+        message: 'Unable to retrieve shop data',
       },
       { status: 500 }
     );
@@ -64,10 +63,10 @@ export async function PUT(
 
     if (!shopId) {
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: 'Shop ID is required',
-          message: 'Please provide a valid shop ID'
+          message: 'Please provide a valid shop ID',
         },
         { status: 400 }
       );
@@ -75,21 +74,20 @@ export async function PUT(
 
     // Update shop in Firebase
     await firestoreService.updateShop(shopId, body);
-    
+
     return NextResponse.json({
       success: true,
       data: { id: shopId, ...body },
-      message: 'Shop updated successfully'
+      message: 'Shop updated successfully',
     });
-
   } catch (error) {
     console.error('Error updating shop:', error);
-    
+
     return NextResponse.json(
-      { 
-        success: false, 
+      {
+        success: false,
         error: 'Failed to update shop',
-        message: 'Unable to update shop'
+        message: 'Unable to update shop',
       },
       { status: 500 }
     );
@@ -105,10 +103,10 @@ export async function DELETE(
 
     if (!shopId) {
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: 'Shop ID is required',
-          message: 'Please provide a valid shop ID'
+          message: 'Please provide a valid shop ID',
         },
         { status: 400 }
       );
@@ -116,20 +114,19 @@ export async function DELETE(
 
     // Delete shop from Firebase
     await deleteDoc(doc(db, 'shops', shopId));
-    
+
     return NextResponse.json({
       success: true,
-      message: 'Shop deleted successfully'
+      message: 'Shop deleted successfully',
     });
-
   } catch (error) {
     console.error('Error deleting shop:', error);
-    
+
     return NextResponse.json(
-      { 
-        success: false, 
+      {
+        success: false,
         error: 'Failed to delete shop',
-        message: 'Unable to delete shop'
+        message: 'Unable to delete shop',
       },
       { status: 500 }
     );

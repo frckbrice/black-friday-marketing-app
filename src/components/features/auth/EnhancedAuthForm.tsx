@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { errorTracker } from '@/lib/services/errorTrackingService';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import Link from 'next/link';
@@ -21,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { PhoneAuthForm } from './PhoneAuthForm';
 
 // Separate schemas for login and registration
 const loginSchema = z.object({
@@ -54,7 +56,7 @@ export function EnhancedAuthForm({
 }: EnhancedAuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [authMethod, setAuthMethod] = useState<'email' | 'google'>('email');
+  const [authMethod, setAuthMethod] = useState<'email' | 'google'>('email'); // Phone disabled until Twilio setup
   const { login, register: registerUser, loading } = useAuth();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
@@ -108,6 +110,16 @@ export function EnhancedAuthForm({
         error instanceof Error
           ? error.message
           : `${mode === 'login' ? 'Login' : 'Registration'} failed`;
+
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error(errorMessage),
+        {
+          component: `${mode}_authentication`,
+          action: 'email_auth',
+          severity: 'medium',
+        }
+      );
+
       toast.error(errorMessage);
       onError?.(error instanceof Error ? error : new Error(errorMessage));
     } finally {
@@ -132,6 +144,20 @@ export function EnhancedAuthForm({
             />
           </div>
         );
+      /* Phone auth disabled until Twilio setup */
+      /* case 'phone':
+        return (
+          <div className='mt-6'>
+            <PhoneAuthForm
+              onSuccess={() => {
+                router.push('/dashboard');
+                onSuccess?.();
+              }}
+              onError={onError}
+              className='w-full'
+            />
+          </div>
+        ); */
       default:
         return (
           <Form {...form}>
@@ -327,7 +353,15 @@ export function EnhancedAuthForm({
           <Mail className='w-4 h-4 inline mr-2' />
           {t('common.email')}
         </button>
-        <button className='flex-1 py-2 px-4 rounded-md text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-gray-600'>
+        {/* Phone auth disabled until Twilio setup */}
+        {/* <button
+          onClick={() => setAuthMethod('phone')}
+          className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+            authMethod === 'phone'
+              ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-lg'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-gray-600'
+          }`}
+        >
           <svg
             className='w-4 h-4 inline mr-2'
             viewBox='0 0 24 24'
@@ -335,8 +369,8 @@ export function EnhancedAuthForm({
           >
             <path d='M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z' />
           </svg>
-          Phone (Coming Soon)
-        </button>
+          {t('common.phone')}
+        </button> */}
         <button
           onClick={() => setAuthMethod('google')}
           className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${

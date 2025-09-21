@@ -240,50 +240,59 @@ export const useShareProduct = () => {
   });
 };
 
-// Play game mutation (for lottery products)
-export const usePlayGame = () => {
+// Play game mutation (for lottery products) - Now handled by PaymentModal
+export const usePlayGame = (options?: { onSuccess?: (data: any) => void }) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({ productId }: { productId: string }) => {
-      await simulateDelay();
+      // This mutation now serves as a trigger for opening the payment modal
+      // The actual payment processing is handled by PaymentModal component
 
       if (isDev) {
-        // Mock game play response
+        // Return product data for payment modal to use
+        const products = queryClient.getQueryData(['products']) as any[];
+        const product = products?.find(p => p.id === productId);
+
         return {
           success: true,
           productId,
-          ticketId: `ticket-${Date.now()}`,
-          gameResult: Math.random() > 0.9 ? 'winner' : 'try_again',
+          product,
+          paymentType: 'LOTTERY',
+          requiresPayment: true,
         };
       }
 
-      // Production API call
-      const response = await fetch(`/api/products/${productId}/play`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
+      // In production, you might want to validate the product before opening payment modal
+      const response = await fetch(
+        `/api/products/${productId}/validate-lottery`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to play game');
+        throw new Error('Failed to validate lottery game');
       }
 
       return response.json();
     },
     onSuccess: data => {
-      // Update product play count in cache
+      // Update product data in cache
       queryClient.invalidateQueries({ queryKey: ['product', data.productId] });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
 
-      if (data.gameResult === 'winner') {
-        toast.success('Congratulations! You won! 🎉');
+      // Call the custom onSuccess if provided (this should open the payment modal)
+      if (options?.onSuccess) {
+        options.onSuccess(data);
       } else {
-        toast.success('Game played! Better luck next time! 🎮');
+        // Fallback message if no payment modal handler is provided
+        console.log('Lottery play initiated for product:', data.productId);
       }
     },
     onError: error => {
-      console.error('Play game error:', error);
-      toast.error('Failed to play game. Please try again.');
+      console.error('Play game validation error:', error);
+      toast.error('Failed to start lottery game. Please try again.');
     },
   });
 };

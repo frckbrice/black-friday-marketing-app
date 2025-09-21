@@ -14,6 +14,7 @@ import { currencyService } from '@/lib/api/currencyService';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Activity,
+  AlertCircle,
   ArrowLeft,
   BarChart3,
   DollarSign,
@@ -28,6 +29,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Area,
   Bar,
@@ -44,14 +46,24 @@ import {
   YAxis,
 } from 'recharts';
 import { COLORS } from '../api/data';
-import { AnalyticsData } from '../api/type';
 import { useAnalyticsData } from '../api/queries';
 
 export function AdminAnalyticsPage() {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [timeRange, setTimeRange] = useState('7d');
   const [refreshing, setRefreshing] = useState(false);
+
+  // Helper function to format currency with fallback
+  const formatCurrency = (amount: number, currency: string = 'USD'): string => {
+    if (currencyService?.formatCurrency) {
+      return currencyService.formatCurrency(amount, currency);
+    }
+    // Fallback formatting
+    const symbol = currency === 'USD' ? '$' : currency;
+    return `${symbol}${amount.toLocaleString()}`;
+  };
 
   // Use the admin analytics hook with time range parameter
   const {
@@ -82,10 +94,34 @@ export function AdminAnalyticsPage() {
     }
   }, [user, loading, router]);
 
-  if (loading || !user || user.role !== 'ADMIN') {
+  if (loading) {
     return (
       <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center'>
-        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500'></div>
+        <div className='text-center'>
+          <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500 mx-auto mb-4'></div>
+          <p className='text-gray-600 dark:text-gray-300'>
+            {t('common.loading')}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return (
+      <div className='min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center'>
+        <div className='text-center'>
+          <AlertCircle className='w-16 h-16 text-red-500 mx-auto mb-4' />
+          <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
+            {t('admin.accessDenied')}
+          </h2>
+          <p className='text-gray-600 dark:text-gray-400 mb-4'>
+            {t('admin.adminOnly')}
+          </p>
+          <Button onClick={() => router.push('/dashboard')}>
+            {t('common.backToDashboard')}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -165,7 +201,7 @@ export function AdminAnalyticsPage() {
                         Total Revenue
                       </p>
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                        {currencyService.formatCurrency(
+                        {formatCurrency(
                           analyticsData.overview.totalRevenue,
                           'USD'
                         )}
@@ -306,10 +342,7 @@ export function AdminAnalyticsPage() {
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? currencyService.formatCurrency(
-                                  Number(value),
-                                  'USD'
-                                )
+                              ? formatCurrency(Number(value), 'USD')
                               : value,
                             name === 'revenue' ? 'Revenue' : 'Tickets',
                           ]}
@@ -419,10 +452,7 @@ export function AdminAnalyticsPage() {
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? currencyService.formatCurrency(
-                                  Number(value),
-                                  'USD'
-                                )
+                              ? formatCurrency(Number(value), 'USD')
                               : value,
                             name.toString().charAt(0).toUpperCase() +
                               name.toString().slice(1),
@@ -571,10 +601,7 @@ export function AdminAnalyticsPage() {
                           </div>
                           <div className='text-right'>
                             <p className='font-semibold text-gray-900 dark:text-white text-sm'>
-                              {currencyService.formatCurrency(
-                                game.revenue,
-                                'USD'
-                              )}
+                              {formatCurrency(game.revenue, 'USD')}
                             </p>
                           </div>
                         </div>
@@ -631,10 +658,7 @@ export function AdminAnalyticsPage() {
                             </td>
                             <td className='py-3 px-4'>
                               <span className='font-semibold text-gray-900 dark:text-white'>
-                                {currencyService.formatCurrency(
-                                  category.revenue,
-                                  'USD'
-                                )}
+                                {formatCurrency(category.revenue, 'USD')}
                               </span>
                             </td>
                             <td className='py-3 px-4'>
@@ -647,7 +671,7 @@ export function AdminAnalyticsPage() {
                             </td>
                             <td className='py-3 px-4'>
                               <span className='text-gray-700 dark:text-gray-300'>
-                                {currencyService.formatCurrency(
+                                {formatCurrency(
                                   category.revenue / category.games,
                                   'USD'
                                 )}

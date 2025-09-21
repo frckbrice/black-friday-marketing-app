@@ -15,6 +15,7 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import OptimizedImage from '../../../performance/OptimizedImage';
+// import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 import { GameDetailModal } from './GameDetailModal';
 import { PaymentModal } from './PaymentModal';
 
@@ -197,20 +198,54 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
           )}
         </div>
 
-        {/* Product Image */}
+        {/* Enhanced Product Image with Mouse Zooming */}
         <div
-          className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden cursor-pointer group'
+          className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden'
           onClick={() => setShowDetailModal(true)}
         >
-          {game.images && game.images.length > 0 ? (
-            <OptimizedImage
-              src={game.images[0].url || ''}
-              alt={safeCategory.name || 'Game Image'}
-              fill
-              className='object-cover w-full h-full transition-transform duration-300 group-hover:scale-105'
-              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
-              priority={false}
-            />
+          {(game.images && game.images.length > 0) || game.product?.image ? (
+            <>
+              <OptimizedImage
+                src={
+                  game.images && game.images.length > 0
+                    ? game.images[0].url
+                    : game.product?.image || ''
+                }
+                alt={safeCategory.name || 'Game Image'}
+                fill
+                className='w-full h-full transition-transform duration-300 hover:scale-105'
+                sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+                priority={false}
+              />
+
+              {/* Hover overlay with tooltip */}
+              <div className='absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none'>
+                <div className='relative bg-white/90 dark:bg-gray-800/90 rounded-full p-2 sm:p-3 group/tooltip'>
+                  <Eye className='w-5 h-5 sm:w-6 sm:h-6 text-gray-700 dark:text-gray-300' />
+                  {/* Tooltip */}
+                  <div className='absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover/tooltip:opacity-100 transition-opacity duration-200 pointer-events-none'>
+                    <div className='bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-medium px-2 py-1 rounded whitespace-nowrap'>
+                      {t('games.gameCard.viewDetails')}
+                      <div className='absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900 dark:border-t-gray-100'></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Company Logo Overlay */}
+              {shop && (
+                <div className='absolute bottom-2 sm:bottom-3 right-2 sm:right-3 pointer-events-none'>
+                  <div className='bg-white dark:bg-gray-800 rounded-lg p-1.5 sm:p-2 shadow-lg opacity-90 hover:opacity-100 transition-opacity'>
+                    <div className='text-xs font-medium text-gray-600 dark:text-gray-300 truncate max-w-16 sm:max-w-20'>
+                      {shop.name}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Gradient Overlay */}
+              <div className='absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none' />
+            </>
           ) : (
             <div className='absolute inset-0 flex items-center justify-center'>
               <div className='text-6xl opacity-50'>
@@ -218,34 +253,6 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
               </div>
             </div>
           )}
-
-          {/* Hover overlay with tooltip */}
-          <div className='absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center'>
-            <div className='relative bg-white/90 dark:bg-gray-800/90 rounded-full p-2 sm:p-3 group/tooltip'>
-              <Eye className='w-5 h-5 sm:w-6 sm:h-6 text-gray-700 dark:text-gray-300' />
-              {/* Tooltip */}
-              <div className='absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover/tooltip:opacity-100 transition-opacity duration-200 pointer-events-none'>
-                <div className='bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-medium px-2 py-1 rounded whitespace-nowrap'>
-                  {t('games.gameCard.viewDetails')}
-                  <div className='absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900 dark:border-t-gray-100'></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Company Logo Overlay */}
-          {shop && (
-            <div className='absolute bottom-2 sm:bottom-3 right-2 sm:right-3'>
-              <div className='bg-white dark:bg-gray-800 rounded-lg p-1.5 sm:p-2 shadow-lg opacity-90 hover:opacity-100 transition-opacity'>
-                <div className='text-xs font-medium text-gray-600 dark:text-gray-300 truncate max-w-16 sm:max-w-20'>
-                  {shop.name}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Gradient Overlay */}
-          <div className='absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300' />
         </div>
 
         {/* Card Content */}
@@ -275,7 +282,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
               <div className='font-bold text-gray-900 dark:text-white'>
                 {formatCurrency
                   ? formatCurrency(game.ticketPrice, game.currency)
-                  : `$${game.ticketPrice.toFixed(2)}`}
+                  : `$${(game.ticketPrice || 0).toFixed(2)}`}
               </div>
             </div>
 
@@ -292,14 +299,19 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
 
           {/* Progress Section */}
           <div className='mb-4'>
-            <div className='flex items-center justify-between text-sm mb-2'>
+            <div className='flex items-center justify-between text-sm mb-3'>
               <span className='text-gray-600 dark:text-gray-400 flex items-center'>
                 <Users className='w-4 h-4 mr-1' />
                 {t('games.gameCard.participants')}
               </span>
-              <span className='font-semibold text-gray-900 dark:text-white'>
-                {game.currentParticipants}/{game.maxParticipants}
-              </span>
+              <div className='flex items-center gap-2'>
+                <span className='font-semibold text-gray-900 dark:text-white'>
+                  {game.currentParticipants}/{game.maxParticipants}
+                </span>
+                <span className='text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full'>
+                  {Math.round(progress)}%
+                </span>
+              </div>
             </div>
 
             <div className='relative'>
@@ -321,9 +333,6 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                   }`}
                   style={{ width: `${progress}%` }}
                 />
-              </div>
-              <div className='absolute right-0 -top-6 text-xs text-gray-600 dark:text-gray-400'>
-                {Math.round(progress)}%
               </div>
             </div>
           </div>

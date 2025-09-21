@@ -41,8 +41,8 @@ export async function GET(request: NextRequest) {
           contactInfo: {
             email: 'contact@electronics-store.com',
             phone: '+1-555-0123',
-            website: 'https://electronics-store.com'
-          }
+            website: 'https://electronics-store.com',
+          },
         },
         {
           id: 'shop_2',
@@ -63,36 +63,37 @@ export async function GET(request: NextRequest) {
           contactInfo: {
             email: 'info@fashion-boutique.com',
             phone: '+1-555-0456',
-            website: 'https://fashion-boutique.com'
-          }
-        }
+            website: 'https://fashion-boutique.com',
+          },
+        },
       ];
     }
 
     if (category) {
-      filteredShops = filteredShops.filter((shop: any) => 
-        shop.category === category || 
-        (shop.categories && shop.categories.includes(category))
+      filteredShops = filteredShops.filter(
+        (shop: any) =>
+          shop.category === category ||
+          (shop.categories && shop.categories.includes(category))
       );
     }
 
     if (search) {
       const searchTerm = search.toLowerCase();
-      filteredShops = filteredShops.filter((shop: any) =>
-        shop.name?.toLowerCase().includes(searchTerm) ||
-        shop.description?.toLowerCase().includes(searchTerm)
+      filteredShops = filteredShops.filter(
+        (shop: any) =>
+          shop.name?.toLowerCase().includes(searchTerm) ||
+          shop.description?.toLowerCase().includes(searchTerm)
       );
     }
 
     return NextResponse.json({
       success: true,
       data: filteredShops,
-      count: filteredShops.length
+      count: filteredShops.length,
     });
-
   } catch (error) {
     console.error('Error fetching shops:', error);
-    
+
     // Return mock data in development if Firebase fails
     if (process.env.NODE_ENV === 'development') {
       console.warn('Using mock shops data for development');
@@ -116,8 +117,8 @@ export async function GET(request: NextRequest) {
           contactInfo: {
             email: 'contact@electronics-store.com',
             phone: '+1-555-0123',
-            website: 'https://electronics-store.com'
-          }
+            website: 'https://electronics-store.com',
+          },
         },
         {
           id: 'shop_2',
@@ -138,8 +139,8 @@ export async function GET(request: NextRequest) {
           contactInfo: {
             email: 'info@fashion-boutique.com',
             phone: '+1-555-0456',
-            website: 'https://fashion-boutique.com'
-          }
+            website: 'https://fashion-boutique.com',
+          },
         },
         {
           id: 'shop_3',
@@ -160,23 +161,23 @@ export async function GET(request: NextRequest) {
           contactInfo: {
             email: 'support@home-garden.com',
             phone: '+1-555-0789',
-            website: 'https://home-garden.com'
-          }
-        }
+            website: 'https://home-garden.com',
+          },
+        },
       ];
 
       return NextResponse.json({
         success: true,
         data: mockShops,
-        count: mockShops.length
+        count: mockShops.length,
       });
     }
 
     return NextResponse.json(
-      { 
-        success: false, 
+      {
+        success: false,
         error: 'Failed to fetch shops',
-        message: 'Unable to retrieve shops data'
+        message: 'Unable to retrieve shops data',
       },
       { status: 500 }
     );
@@ -186,24 +187,23 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    
+
     // Create a new shop
     const shopId = await firestoreService.createShop(body);
-    
+
     return NextResponse.json({
       success: true,
       data: { id: shopId, ...body },
-      message: 'Shop created successfully'
+      message: 'Shop created successfully',
     });
-
   } catch (error) {
     console.error('Error creating shop:', error);
-    
+
     return NextResponse.json(
-      { 
-        success: false, 
+      {
+        success: false,
         error: 'Failed to create shop',
-        message: 'Unable to create shop'
+        message: 'Unable to create shop',
       },
       { status: 500 }
     );

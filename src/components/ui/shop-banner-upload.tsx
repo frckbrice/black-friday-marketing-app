@@ -1,0 +1,409 @@
+'use client';
+
+import { Button } from '@/components/ui/Button';
+import { useCloudinaryUpload } from '@/lib/hooks/useCloudinaryUpload';
+import { useFileUpload } from '@/lib/hooks/useFirebaseStorage';
+import {
+  CLOUDINARY_FOLDERS,
+  CLOUDINARY_VALIDATION_RULES,
+} from '@/lib/services/cloudinary-service';
+import { cn } from '@/lib/utils';
+import { FileIcon, FileText, Image, Upload, X } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+
+interface ShopBannerUploadProps {
+  className?: string;
+  accept?: string;
+  placeholder?: string;
+  onUploadSuccess?: (url: string, file: File) => void;
+  onUploadError?: (error: Error, file: File) => void;
+  disabled?: boolean;
+  // Cloudinary specific props
+  folder?: string;
+  validation?: any;
+  // Upload service preference
+  uploadService?: 'cloudinary' | 'firebase' | 'auto';
+  // Firebase Storage fallback props
+  directory?: string;
+  userId?: string;
+}
+
+interface BannerFilePreview {
+  file: File;
+  preview?: string;
+  uploading?: boolean;
+  uploaded?: boolean;
+  url?: string;
+  error?: string;
+}
+
+export function ShopBannerUpload({
+  className,
+  accept = 'image/*',
+  placeholder = 'Upload banner image (recommended: 800x400px)',
+  onUploadSuccess,
+  onUploadError,
+  disabled = false,
+  // Cloudinary props
+  folder = CLOUDINARY_FOLDERS.SHOP_BANNERS,
+  validation = CLOUDINARY_VALIDATION_RULES.SHOP_BANNER,
+  // Upload service preference
+  uploadService = 'auto',
+  // Firebase Storage props
+  directory = 'shops/banners',
+  userId,
+}: ShopBannerUploadProps) {
+  const [file, setFile] = useState<BannerFilePreview | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  // Determine which upload service to use
+  const useCloudinary =
+    uploadService === 'cloudinary' ||
+    (uploadService === 'auto' && process.env.NEXT_PUBLIC_CLOUDINARY_NAME);
+
+  // Cloudinary upload hook
+  const cloudinaryUpload = useCloudinaryUpload({
+    folder: folder,
+    validation: validation,
+  });
+
+  // Firebase upload hook (fallback)
+  const firebaseUpload = useFileUpload({
+    directory: directory,
+    userId,
+    validation: validation || {
+      maxSize: 15 * 1024 * 1024, // 15MB
+      allowedTypes: ['image/'],
+    },
+  });
+
+  // Helper function to upload with specific service
+  const uploadFileWithService = async (
+    file: File,
+    service: 'cloudinary' | 'firebase'
+  ) => {
+    try {
+      if (service === 'cloudinary') {
+        const result = await cloudinaryUpload.uploadFile(file);
+        // Handle success
+        console.log(
+          'ShopBannerUpload - Cloudinary upload success - file:',
+          file.name,
+          'url:',
+          result.secureUrl
+        );
+        if (onUploadSuccess) {
+          console.log(
+            'ShopBannerUpload - Calling onUploadSuccess callback with:',
+            result.secureUrl,
+            file.name
+          );
+          onUploadSuccess(result.secureUrl, file);
+        }
+        // Update the file preview with upload success
+        setFile(prev =>
+          prev
+            ? {
+                ...prev,
+                uploading: false,
+                uploaded: true,
+                url: result.secureUrl,
+              }
+            : null
+        );
+      } else {
+        const result = await firebaseUpload.uploadFile(file);
+        // Handle success
+        console.log(
+          'ShopBannerUpload - Firebase upload success - file:',
+          file.name,
+          'url:',
+          result.url
+        );
+        if (onUploadSuccess) {
+          console.log(
+            'ShopBannerUpload - Calling onUploadSuccess callback with:',
+            result.url,
+            file.name
+          );
+          onUploadSuccess(result.url, file);
+        }
+        // Update the file preview with upload success
+        setFile(prev =>
+          prev
+            ? { ...prev, uploading: false, uploaded: true, url: result.url }
+            : null
+        );
+      }
+    } catch (error) {
+      console.error(
+        `ShopBannerUpload - Error uploading file with ${service}:`,
+        error
+      );
+      // Handle error
+      if (onUploadError) {
+        onUploadError(error as Error, file);
+      }
+      setFile(prev =>
+        prev
+          ? { ...prev, uploading: false, error: (error as Error).message }
+          : null
+      );
+    }
+  };
+
+  // Get current upload progress
+  const getCurrentProgress = () => {
+    if (useCloudinary) {
+      return cloudinaryUpload.progress;
+    } else {
+      return firebaseUpload.progress;
+    }
+  };
+
+  const handleFileSelect = useCallback(
+    (selectedFiles: FileList | File[]) => {
+      const fileArray = Array.from(selectedFiles);
+      const selectedFile = fileArray[0]; // Only handle single file for banners
+
+      if (!selectedFile) return;
+
+      const newFile: BannerFilePreview = {
+        file: selectedFile,
+        preview: selectedFile.type.startsWith('image/')
+          ? URL.createObjectURL(selectedFile)
+          : undefined,
+      };
+
+      setFile(newFile);
+
+      // Auto-upload if not disabled
+      if (!disabled) {
+        // Mark as uploading
+        setFile(prev => (prev ? { ...prev, uploading: true } : null));
+
+        console.log(
+          'ShopBannerUpload - Starting upload for file:',
+          selectedFile.name
+        );
+
+        // Upload with the appropriate service
+        const serviceToUse = useCloudinary ? 'cloudinary' : 'firebase';
+
+        if (serviceToUse === 'cloudinary' && uploadService === 'auto') {
+          // Try Cloudinary first, with Firebase fallback
+          uploadFileWithService(selectedFile, 'cloudinary').catch(
+            cloudinaryError => {
+              console.warn(
+                'ShopBannerUpload - Cloudinary upload failed, trying Firebase fallback:',
+                cloudinaryError
+              );
+              uploadFileWithService(selectedFile, 'firebase');
+            }
+          );
+        } else {
+          uploadFileWithService(selectedFile, serviceToUse);
+        }
+      }
+    },
+    [disabled, useCloudinary, uploadService, onUploadSuccess, onUploadError]
+  );
+
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = event.target.files;
+    if (selectedFiles && selectedFiles.length > 0) {
+      handleFileSelect(selectedFiles);
+    }
+  };
+
+  const handleDragOver = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+      if (!disabled) {
+        setIsDragOver(true);
+      }
+    },
+    [disabled]
+  );
+
+  const handleDragLeave = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragOver(false);
+  }, []);
+
+  const handleDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+      setIsDragOver(false);
+
+      if (disabled) return;
+
+      const droppedFiles = event.dataTransfer.files;
+      if (droppedFiles.length > 0) {
+        handleFileSelect(droppedFiles);
+      }
+    },
+    [disabled, handleFileSelect]
+  );
+
+  const removeFile = useCallback(() => {
+    if (file?.preview) {
+      URL.revokeObjectURL(file.preview);
+    }
+    setFile(null);
+  }, [file]);
+
+  const getFileIcon = (file: File) => {
+    if (file.type.startsWith('image/')) {
+      return <Image className='w-4 h-4' />;
+    } else if (file.type.includes('pdf') || file.type.includes('document')) {
+      return <FileText className='w-4 h-4' />;
+    }
+    return <FileIcon className='w-4 h-4' />;
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  return (
+    <div className={cn('space-y-4', className)}>
+      {/* Upload Area */}
+      <div
+        className={cn(
+          'border-2 border-dashed rounded-lg transition-all duration-200',
+          {
+            'border-gray-300 dark:border-gray-600': !isDragOver && !disabled,
+            'border-orange-500 bg-orange-50 dark:bg-orange-900/20': isDragOver,
+            'border-gray-200 dark:border-gray-700 opacity-50 cursor-not-allowed':
+              disabled,
+            'hover:border-orange-500 cursor-pointer': !disabled,
+          }
+        )}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <div className='p-6 text-center'>
+          <Upload
+            className={cn(
+              'w-10 h-10 mx-auto mb-3',
+              disabled ? 'text-gray-400' : 'text-gray-500'
+            )}
+          />
+
+          <div className='space-y-2'>
+            <p
+              className={cn(
+                'text-sm',
+                disabled ? 'text-gray-400' : 'text-gray-600 dark:text-gray-400'
+              )}
+            >
+              {placeholder}
+            </p>
+
+            <input
+              type='file'
+              accept={accept}
+              onChange={handleInputChange}
+              disabled={disabled}
+              className='hidden'
+              id='shop-banner-upload-input'
+            />
+
+            <label
+              htmlFor='shop-banner-upload-input'
+              className={cn(
+                'inline-block px-4 py-2 text-sm rounded-md transition-colors',
+                disabled
+                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'bg-orange-500 text-white hover:bg-orange-600 cursor-pointer'
+              )}
+            >
+              Choose Banner Image
+            </label>
+          </div>
+
+          <p className='text-xs text-gray-500 mt-2'>
+            Recommended: 800x400px, Max 15MB
+          </p>
+        </div>
+      </div>
+
+      {/* File Preview */}
+      {file && (
+        <div className='space-y-2'>
+          <div className='flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg'>
+            <div className='flex items-center space-x-3'>
+              {file.preview ? (
+                <img
+                  src={file.preview}
+                  alt={file.file.name}
+                  className='w-10 h-10 rounded object-cover'
+                />
+              ) : (
+                <div className='w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center'>
+                  {getFileIcon(file.file)}
+                </div>
+              )}
+
+              <div className='flex-1 min-w-0'>
+                <p className='text-sm font-medium text-gray-900 dark:text-white truncate'>
+                  {file.file.name}
+                </p>
+                <p className='text-xs text-gray-500'>
+                  {formatFileSize(file.file.size)}
+                </p>
+
+                {file.error && (
+                  <p className='text-xs text-red-600 mt-1'>{file.error}</p>
+                )}
+              </div>
+            </div>
+
+            <div className='flex items-center space-x-2'>
+              {file.uploading && getCurrentProgress() && (
+                <div className='w-20'>
+                  <div className='w-full bg-gray-200 rounded-full h-1.5'>
+                    <div
+                      className='bg-orange-500 h-1.5 rounded-full transition-all duration-300'
+                      style={{
+                        width: `${getCurrentProgress()?.progress || 0}%`,
+                      }}
+                    />
+                  </div>
+                  <p className='text-xs text-gray-500 mt-1 text-center'>
+                    {Math.round(getCurrentProgress()?.progress || 0)}%
+                  </p>
+                  <p className='text-xs text-blue-500 mt-1 text-center'>
+                    {useCloudinary ? '☁️' : '🔥'} Uploading
+                  </p>
+                </div>
+              )}
+
+              {file.uploaded && (
+                <span className='text-green-600 text-xs font-medium'>
+                  ✅ Uploaded
+                </span>
+              )}
+
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={removeFile}
+                disabled={file.uploading}
+                className='h-8 w-8 p-0'
+              >
+                <X className='w-4 h-4' />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

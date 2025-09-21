@@ -27,7 +27,7 @@ export const FinalCTASection = ({ isDark }: { isDark: boolean }) => {
 
         <h2
           className={`text-4xl lg:text-5xl font-bold mb-6 ${
-            isDark ? 'text-white' : 'text-gray-900'
+            isDark ? 'text-white' : 'text-gray-800'
           }`}
         >
           {t('home.cta.title')}

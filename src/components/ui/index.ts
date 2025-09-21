@@ -83,4 +83,5 @@ export { Skeleton } from './skeleton';
 export { TableSkeleton } from './table-skeleton';
 export { ThemeToggle } from './ThemeToggle';
 export { UserProfileDropdown } from './UserProfileDropdown';
+export { EnhancedImageZoom } from './enhanced-image-zoom';
 // export { LanguageSwitcher } from './LanguageSwitcher';

@@ -10,13 +10,12 @@ import {
   Gift,
   Loader2,
   Search,
-  TrendingUp,
   Trophy,
   Users,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -25,11 +24,65 @@ import { useJoinGame, useShareGame } from '../api/mutations';
 import { useCategories, useGames, useGameStats } from '../api/queries';
 import AdBanner from './AdBanner';
 import { CategoryTabs } from './CategoryTabs';
-import { FeaturedProducts } from './FeaturedProducts';
 import { GameCard } from './game-card';
-import { PersonalizedRecommendations } from './PersonalizedRecommendations';
-import { TopShops } from './TopShops';
 import { VendorBanner } from './VendorBanner';
+
+// Lazy load heavy components to reduce initial bundle size and memory usage
+import dynamic from 'next/dynamic';
+
+const FeaturedProducts = dynamic(() => import('./FeaturedProducts'), {
+  loading: () => (
+    <div className='animate-pulse space-y-4'>
+      <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+        {[...Array(4)].map((_, i) => (
+          <div
+            key={i}
+            className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+          ></div>
+        ))}
+      </div>
+    </div>
+  ),
+  ssr: false,
+});
+
+const TopShops = dynamic(() => import('./TopShops'), {
+  loading: () => (
+    <div className='animate-pulse space-y-4'>
+      <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+        {[...Array(3)].map((_, i) => (
+          <div
+            key={i}
+            className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg'
+          ></div>
+        ))}
+      </div>
+    </div>
+  ),
+  ssr: false,
+});
+
+const PersonalizedRecommendations = dynamic(
+  () => import('./PersonalizedRecommendations'),
+  {
+    loading: () => (
+      <div className='animate-pulse space-y-4'>
+        <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+        <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+          {[...Array(4)].map((_, i) => (
+            <div
+              key={i}
+              className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+            ></div>
+          ))}
+        </div>
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 // Import shop API hooks
 import {
@@ -47,6 +100,7 @@ import {
   useVendorBanners,
 } from '@/components/features/shops/api/queries';
 import { GameCategory, LotteryGame } from '../api/types';
+import StatsCard from './stats-cards';
 
 // Performance optimized components
 const SearchInput = ({
@@ -91,47 +145,14 @@ const SearchInput = ({
   );
 };
 
-const StatsCard = ({
-  icon,
-  number,
-  label,
-  trend,
-}: {
-  icon: React.ReactNode;
-  number: string;
-  label: string;
-  trend: string;
-}) => (
-  <div className='bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl sm:rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 group hover:shadow-lg transition-all duration-300 h-full'>
-    <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0'>
-      <div className='flex items-center space-x-3'>
-        <div className='p-2 sm:p-3 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg sm:rounded-xl text-white group-hover:scale-110 transition-transform duration-300'>
-          {icon}
-        </div>
-        <div className='flex-1 min-w-0'>
-          <p className='text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-tight'>
-            {number}
-          </p>
-          <p className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-1'>
-            {label}
-          </p>
-        </div>
-      </div>
-      <div className='flex items-center text-green-500 text-xs sm:text-sm font-medium self-start sm:self-center'>
-        <TrendingUp className='w-3 h-3 sm:w-4 sm:h-4 mr-1' />
-        {trend}
-      </div>
-    </div>
-  </div>
-);
-
 export function GamesPage({ locale }: { locale: string }) {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
 
-  // Shop and product queries
+  // PERFORMANCE: Use all hooks normally (safer for production)
+  // But we'll lazy load the components that use this data
   const { data: topShops = [], isLoading: shopsLoading } = useTopShops(6);
   const { data: featuredProducts = [], isLoading: featuredLoading } =
     useFeaturedProducts(8);
@@ -226,6 +247,25 @@ export function GamesPage({ locale }: { locale: string }) {
     return filtered;
   }, [gamesData?.data, selectedCategory, searchTerm]);
 
+  // Calculate games count by category
+  const gamesCounts = useMemo(() => {
+    if (!gamesData?.data) return {};
+
+    const counts: Record<string, number> = {};
+
+    // Count games for each category
+    gamesData.data.forEach((game: LotteryGame) => {
+      if (game.categoryId) {
+        counts[game.categoryId] = (counts[game.categoryId] || 0) + 1;
+      }
+    });
+
+    // Add 'all' category count
+    counts['all'] = gamesData.data.length;
+
+    return counts;
+  }, [gamesData?.data]);
+
   const loading = gamesLoading || categoriesLoading;
 
   if (categoriesError || gamesError) {
@@ -233,12 +273,12 @@ export function GamesPage({ locale }: { locale: string }) {
       <div className='min-h-screen flex items-center justify-center'>
         <div className='text-center'>
           <h2 className='text-2xl font-bold text-red-600 mb-4'>
-            Error Loading Games
+            {t('games.errors.loadingGames')}
           </h2>
           <p className='text-gray-600 dark:text-gray-400'>
             {categoriesError?.message ||
               gamesError?.message ||
-              'Something went wrong'}
+              t('games.errors.somethingWentWrong')}
           </p>
         </div>
       </div>
@@ -262,34 +302,38 @@ export function GamesPage({ locale }: { locale: string }) {
       />
 
       {/* Main Content */}
-      <div className='pt-20 pb-24 md:pb-8'>
-        {/* Stats Cards Section - Moved to top space */}
+      <div className='pt-4 sm:pt-20 pb-24 md:pb-8'>
+        {/* Stats Cards Section - Reduced top spacing for mobile */}
         {stats && (
-          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8'>
-            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6'>
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4 sm:mb-8'>
+            <div className='grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6'>
               <StatsCard
                 icon={<Trophy className='w-6 h-6' />}
                 number={stats.totalGames.toString()}
                 label={t('games.stats.activeGames')}
                 trend='+12%'
+                trendValue={12}
               />
               <StatsCard
                 icon={<Users className='w-6 h-6' />}
                 number={stats.totalParticipants.toLocaleString()}
                 label={t('games.stats.happyPlayers')}
                 trend='+28%'
+                trendValue={28}
               />
               <StatsCard
                 icon={<Gift className='w-6 h-6' />}
-                number={`$${(stats.totalPrizeValue / 1000).toFixed(0)}K`}
+                number={`$${((stats.totalPrizeValue || 0) / 1000).toFixed(0)}K`}
                 label={t('games.stats.prizeValue')}
                 trend='+45%'
+                trendValue={45}
               />
               <StatsCard
                 icon={<Clock className='w-6 h-6' />}
                 number={stats.activeGames.toString()}
                 label={t('games.stats.liveNow')}
                 trend='+8%'
+                trendValue={8}
               />
             </div>
           </div>
@@ -306,7 +350,7 @@ export function GamesPage({ locale }: { locale: string }) {
         </div>
 
         {/* Search Bar - Moved up */}
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6  mb-6 sm:mb-8'>
           <SearchInput searchTerm={searchTerm} onSearch={handleSearchChange} />
         </div>
 
@@ -316,7 +360,7 @@ export function GamesPage({ locale }: { locale: string }) {
             categories={allCategories as GameCategory[]}
             selectedCategory={selectedCategory}
             onCategoryChange={handleCategorySelect}
-            gamesCounts={{}}
+            gamesCounts={gamesCounts}
           />
         </div>
 
@@ -366,13 +410,13 @@ export function GamesPage({ locale }: { locale: string }) {
           {/* Games Grid */}
           {!loading && filteredGames.length > 0 && (
             <div className='mb-6 sm:mb-8'>
-              <div className='flex flex-col sm:flex-row sm:items-center mb-6 sm:mb-8 space-y-4 sm:space-y-0'>
+              <div className='flex flex-col sm:flex-row sm:items-center mb-4 sm:mb-8 space-y-4 sm:space-y-0'>
                 <div className='flex items-center'>
-                  <div className='p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl text-white mr-4'>
-                    <Users className='w-6 h-6' />
+                  <div className='p-2 sm:p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl text-white mr-3 sm:mr-4'>
+                    <Users className='w-5 h-5 sm:w-6 sm:h-6' />
                   </div>
                   <div>
-                    <h2 className='text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white leading-tight'>
+                    <h2 className='text-xl sm:text-3xl font-bold text-gray-900 dark:text-white leading-tight'>
                       {t('games.yourGames')}
                     </h2>
                     <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1'>
@@ -381,7 +425,20 @@ export function GamesPage({ locale }: { locale: string }) {
                   </div>
                 </div>
               </div>
-              <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8'>
+              {/* Mobile: Horizontal scroll, Desktop: Grid */}
+              <div className='block sm:hidden'>
+                <div
+                  className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4'
+                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                >
+                  {filteredGames.map((game: LotteryGame) => (
+                    <div key={game.id} className='group flex-shrink-0 w-72'>
+                      <GameCard game={game} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className='hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8'>
                 {filteredGames.map((game: LotteryGame) => (
                   <div key={game.id} className='group'>
                     <GameCard game={game} />
@@ -421,40 +478,44 @@ export function GamesPage({ locale }: { locale: string }) {
 
         {/* Top Shops */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-          <TopShops shops={topShops} loading={shopsLoading} />
+          <Suspense
+            fallback={
+              <div className='animate-pulse space-y-4'>
+                <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+                  {[...Array(3)].map((_, i) => (
+                    <div
+                      key={i}
+                      className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg'
+                    ></div>
+                  ))}
+                </div>
+              </div>
+            }
+          >
+            <TopShops shops={topShops} loading={shopsLoading} />
+          </Suspense>
         </div>
 
         {/* Featured Products */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-          <FeaturedProducts
-            products={featuredProducts}
-            locale={locale}
-            onLikeProduct={async productId => {
-              likeProductMutation.mutate({ productId, action: 'like' });
-            }}
-            onFollowShop={async shopId => {
-              followShopMutation.mutate({ shopId, action: 'follow' });
-            }}
-            onPlayGame={productId => {
-              playGameMutation.mutate({ productId });
-            }}
-            onBuyNow={productId => {
-              buyNowMutation.mutate({ productId });
-            }}
-            onShare={async productId => {
-              shareProductMutation.mutate({ productId, method: 'native' });
-            }}
-            likedProducts={new Set()}
-            followedShops={new Set()}
-            loading={featuredLoading}
-          />
-        </div>
-
-        {/* Personalized Recommendations */}
-        {user && personalizedProducts.length > 0 && (
-          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-            <PersonalizedRecommendations
-              products={personalizedProducts}
+          <Suspense
+            fallback={
+              <div className='animate-pulse space-y-4'>
+                <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+                  {[...Array(4)].map((_, i) => (
+                    <div
+                      key={i}
+                      className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+                    ></div>
+                  ))}
+                </div>
+              </div>
+            }
+          >
+            <FeaturedProducts
+              products={featuredProducts}
               locale={locale}
               onLikeProduct={async productId => {
                 likeProductMutation.mutate({ productId, action: 'like' });
@@ -473,8 +534,52 @@ export function GamesPage({ locale }: { locale: string }) {
               }}
               likedProducts={new Set()}
               followedShops={new Set()}
-              loading={personalizedLoading}
+              loading={featuredLoading}
             />
+          </Suspense>
+        </div>
+
+        {/* Personalized Recommendations */}
+        {user && personalizedProducts.length > 0 && (
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
+            <Suspense
+              fallback={
+                <div className='animate-pulse space-y-4'>
+                  <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3'></div>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4'>
+                    {[...Array(4)].map((_, i) => (
+                      <div
+                        key={i}
+                        className='h-48 bg-gray-200 dark:bg-gray-700 rounded-lg'
+                      ></div>
+                    ))}
+                  </div>
+                </div>
+              }
+            >
+              <PersonalizedRecommendations
+                products={personalizedProducts}
+                locale={locale}
+                onLikeProduct={async productId => {
+                  likeProductMutation.mutate({ productId, action: 'like' });
+                }}
+                onFollowShop={async shopId => {
+                  followShopMutation.mutate({ shopId, action: 'follow' });
+                }}
+                onPlayGame={productId => {
+                  playGameMutation.mutate({ productId });
+                }}
+                onBuyNow={productId => {
+                  buyNowMutation.mutate({ productId });
+                }}
+                onShare={async productId => {
+                  shareProductMutation.mutate({ productId, method: 'native' });
+                }}
+                likedProducts={new Set()}
+                followedShops={new Set()}
+                loading={personalizedLoading}
+              />
+            </Suspense>
           </div>
         )}
 

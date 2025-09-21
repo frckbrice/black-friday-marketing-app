@@ -36,7 +36,7 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   blurDataURL,
   onLoad,
   onError,
-  fallbackSrc = '/images/placeholder.jpg',
+  fallbackSrc = '/icons/lottery_logo.jpeg',
   lazy = true,
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);

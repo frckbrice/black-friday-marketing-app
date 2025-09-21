@@ -6,6 +6,7 @@ import {
   LikeButton,
 } from '@/components/features/social';
 import OptimizedImage from '@/components/performance/OptimizedImage';
+// import { EnhancedImageZoom } from '@/components/ui/enhanced-image-zoom';
 import { useCart } from '@/contexts/CartContext';
 import { formatCurrency } from '@/lib/utils/currency';
 import { Play, Plus, Share2, ShoppingCart, Star, Users } from 'lucide-react';
@@ -113,7 +114,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
       e.stopPropagation();
 
       if (product.status === 'OUT_OF_STOCK')
-        return console.warn("Product not in stock!");
+        return console.warn('Product not in stock!');
 
       addItem({
         productId: product.id,
@@ -129,7 +130,6 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
   );
 
   const cartQuantity = getItemQuantity(product.id);
-
 
   return (
     <div
@@ -174,35 +174,29 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
         </button>
       </div>
 
-      {/* Product Image */}
+      {/* Enhanced Product Image with Mouse Zooming */}
       <Link href={`/products/${product.id}`} className='block'>
-        <div className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden cursor-pointer group'>
+        <div className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden'>
           {!imageLoaded && (
             <div className='absolute inset-0 animate-pulse bg-gray-200 dark:bg-gray-600' />
           )}
 
           {product.images.length > 0 ? (
             <OptimizedImage
-              onLoad={() => setImageLoaded(true)}
-              quality={80}
-              lazy={!product.isFeatured}
-              // lazy={false}
-              priority={product.isFeatured}
               src={product.images[0] || ''}
               alt={product.name || 'Product Image'}
               fill
-              className='object-cover w-full h-full transition-transform duration-300 group-hover:scale-105'
+              className='w-full h-full transition-transform duration-300 hover:scale-105'
               sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
-              // priority={product.isFeatured}
+              priority={product.isFeatured}
+              quality={75}
+              onLoad={() => setImageLoaded(true)}
             />
           ) : (
             <div className='absolute inset-0 flex items-center justify-center'>
               <div className='text-6xl opacity-50'>📦</div>
             </div>
           )}
-
-          {/* Overlay for hover effects */}
-          <div className='absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300' />
         </div>
       </Link>
 
@@ -292,7 +286,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
             </div>
             <div className='font-semibold text-sm text-gray-900 dark:text-white flex items-center justify-center'>
               <Star className='w-3 h-3 text-yellow-500 mr-1 fill-current' />
-              {product.rating.toFixed(1)}
+              {(product.rating || 0).toFixed(1)}
             </div>
           </div>
         </div>

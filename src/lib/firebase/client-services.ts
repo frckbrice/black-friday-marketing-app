@@ -1,42 +1,44 @@
 import {
-    createUserWithEmailAndPassword,
-    deleteUser,
-    User as FirebaseUser,
-    getRedirectResult,
-    GoogleAuthProvider,
-    onAuthStateChanged,
-    sendPasswordResetEmail,
-    signInWithEmailAndPassword,
-    signInWithPopup,
-    signInWithRedirect,
-    signOut,
-    updatePassword,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  User as FirebaseUser,
+  getRedirectResult,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  updatePassword,
 } from 'firebase/auth';
 import { get, off, onValue, ref, set } from 'firebase/database';
 import {
-    addDoc,
-    collection,
-    deleteDoc,
-    doc,
-    getDoc,
-    getDocs,
-    limit,
-    orderBy,
-    query,
-    serverTimestamp,
-    setDoc,
-    updateDoc,
-    where,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 import type {
-    GameCategory,
-    LotteryGame,
-    LotteryTicket,
-    Payment,
-    User,
-    UserRole,
-    UserStatus,
-    Winner,
+  GameCategory,
+  LotteryGame,
+  LotteryTicket,
+  Payment,
+  Product,
+  Shop,
+  User,
+  UserRole,
+  UserStatus,
+  Winner,
 } from '../../types';
 import { ROLE_CONFIG } from '../constants';
 import { auth, database, db } from './config';
@@ -399,23 +401,63 @@ export const authService = {
   },
 
   async sendPhoneVerificationCode(phoneNumber: string): Promise<void> {
-    // For now, we'll simulate phone verification
-    //TODO:  In production, you'd integrate with a service like Twilio or Firebase Phone Auth
-    console.log(`Sending verification code to ${phoneNumber}`);
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    try {
+      // Use server API for SMS sending via NOKASH SMS service
+      const response = await fetch('/api/notifications/send-sms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumber,
+          type: 'verification',
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send verification code');
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to send verification code');
+      }
+    } catch (error) {
+      console.error('Error sending phone verification:', error);
+      throw new Error('Failed to send verification code. Please try again.');
+    }
   },
 
   async verifyPhoneCode(phoneNumber: string, code: string): Promise<void> {
-    // For now, we'll simulate phone verification
-    //TODO:  In production, you'd verify the code with your phone service
-    console.log(`Verifying code ${code} for ${phoneNumber}`);
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // For demo purposes, accept any 6-digit code
+    // Validate code format
     if (code.length !== 6 || !/^\d{6}$/.test(code)) {
-      throw new Error('Invalid verification code');
+      throw new Error('Please enter a valid 6-digit verification code');
+    }
+
+    try {
+      // Use server API for code verification
+      const response = await fetch('/api/auth/verify-phone', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumber,
+          verificationCode: code,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to verify code');
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.error || 'Invalid verification code');
+      }
+    } catch (error) {
+      console.error('Error verifying phone code:', error);
+      throw new Error('Invalid verification code. Please try again.');
     }
   },
 };
@@ -471,10 +513,15 @@ export const firestoreService = {
   // Category operations
   async getCategories(): Promise<GameCategory[]> {
     try {
+      console.log('Fetching categories from Firestore...');
       const querySnapshot = await getDocs(
         query(collection(db, 'categories'), orderBy('sortOrder', 'asc'))
       );
+      console.log('Categories query snapshot:', querySnapshot);
+      console.log('Categories docs count:', querySnapshot.docs.length);
+
       const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
+      console.log('Mapped categories:', categories);
 
       // Get games count for each category
       const gamesSnapshot = await getDocs(collection(db, 'games'));
@@ -487,16 +534,132 @@ export const firestoreService = {
           .length,
       }));
 
+      // console.log('Final categories with games count:', categoriesWithGamesCount);
+
+      // If no categories exist, create some default ones
+      if (categoriesWithGamesCount.length === 0) {
+        if (process.env.NODE_ENV === 'development') {
+          console.log('No categories found, creating default categories...');
+        }
+        const defaultCategories = [
+          {
+            name: 'Electronics',
+            nameEn: 'Electronics',
+            nameFr: 'Électronique',
+            description: 'Electronic devices and gadgets',
+            descriptionEn: 'Electronic devices and gadgets',
+            descriptionFr: 'Appareils électroniques et gadgets',
+            icon: '📱',
+            color: '#3B82F6',
+            isActive: true,
+            sortOrder: 1,
+            gamesCount: 0,
+          },
+          {
+            name: 'Fashion',
+            nameEn: 'Fashion',
+            nameFr: 'Mode',
+            description: 'Clothing and accessories',
+            descriptionEn: 'Clothing and accessories',
+            descriptionFr: 'Vêtements et accessoires',
+            icon: '👗',
+            color: '#EC4899',
+            isActive: true,
+            sortOrder: 2,
+            gamesCount: 0,
+          },
+          {
+            name: 'Home & Garden',
+            nameEn: 'Home & Garden',
+            nameFr: 'Maison et Jardin',
+            description: 'Home improvement and garden supplies',
+            descriptionEn: 'Home improvement and garden supplies',
+            descriptionFr: 'Amélioration de la maison et fournitures de jardin',
+            icon: '🏠',
+            color: '#10B981',
+            isActive: true,
+            sortOrder: 3,
+            gamesCount: 0,
+          },
+          {
+            name: 'Sports',
+            nameEn: 'Sports',
+            nameFr: 'Sports',
+            description: 'Sports equipment and fitness gear',
+            descriptionEn: 'Sports equipment and fitness gear',
+            descriptionFr: 'Équipement sportif et fitness',
+            icon: '⚽',
+            color: '#F59E0B',
+            isActive: true,
+            sortOrder: 4,
+            gamesCount: 0,
+          },
+          {
+            name: 'Books',
+            nameEn: 'Books',
+            nameFr: 'Livres',
+            description: 'Books and educational materials',
+            descriptionEn: 'Books and educational materials',
+            descriptionFr: 'Livres et matériel éducatif',
+            icon: '📚',
+            color: '#8B5CF6',
+            isActive: true,
+            sortOrder: 5,
+            gamesCount: 0,
+          },
+        ];
+
+        // Create default categories in the database
+        for (const category of defaultCategories) {
+          try {
+            // Remove gamesCount and add required timestamps
+            const { gamesCount, ...categoryData } = category;
+            await this.createCategory(categoryData);
+            if (process.env.NODE_ENV === 'development') {
+              console.log(`Created default category: ${category.name}`);
+            }
+          } catch (createError) {
+            console.error(
+              `Failed to create category ${category.name}:`,
+              createError
+            );
+          }
+        }
+
+        // Return the default categories with generated IDs
+        return defaultCategories.map((cat, index) => ({
+          ...cat,
+          id: `default_cat_${index + 1}`,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        }));
+      }
+
       return categoriesWithGamesCount;
     } catch (error) {
-      console.error('Error fetching categories:', error);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Error fetching categories:', error);
+      }
+      if (error instanceof Error) {
+        if (process.env.NODE_ENV === 'development') {
+          console.error('Error details:', {
+            message: error.message,
+            stack: error.stack,
+          });
+        }
+      }
       // Return empty array instead of throwing to prevent breaking UI
       return [];
     }
   },
 
-  async createCategory(category: Omit<GameCategory, 'id'>): Promise<string> {
-    return createDocumentWithTimestamps('categories', category);
+  async createCategory(
+    category: Omit<GameCategory, 'id' | 'createdAt' | 'updatedAt'>
+  ): Promise<string> {
+    return createDocumentWithTimestamps(
+      'categories',
+      category as Omit<GameCategory, 'id'>
+    );
   },
 
   async updateCategory(
@@ -507,10 +670,7 @@ export const firestoreService = {
   },
 
   async deleteCategory(categoryId: string): Promise<void> {
-    await updateDoc(doc(db, 'categories', categoryId), {
-      isActive: false,
-      updatedAt: createTimestamp(),
-    });
+    await deleteDoc(doc(db, 'categories', categoryId));
   },
 
   // Game operations
@@ -848,6 +1008,143 @@ export const firestoreService = {
     await updateDocumentWithTimestamp('shops', shopId, data);
   },
 
+  async deleteShop(shopId: string): Promise<void> {
+    await deleteDoc(doc(db, 'shops', shopId));
+  },
+
+  // Get top shops for games page
+  async getTopShops(limitCount: number = 6): Promise<Shop[]> {
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'shops'),
+          where('status', '==', 'active'),
+          orderBy('rating', 'desc'),
+          orderBy('followersCount', 'desc'),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Shop>(querySnapshot);
+    } catch (error) {
+      console.error('Error fetching top shops:', error);
+      // Fallback to regular shops if orderBy fails
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'shops'),
+          where('status', '==', 'active'),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Shop>(querySnapshot);
+    }
+  },
+
+  // Get featured products for games page
+  async getFeaturedProducts(limitCount: number = 8): Promise<Product[]> {
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isFeatured', '==', true),
+          where('isAvailable', '==', true),
+          orderBy('createdAt', 'desc'),
+          limit(limitCount)
+        )
+      );
+      const featured = mapFirestoreDocs<Product>(querySnapshot);
+
+      // If not enough featured products, add some regular products
+      if (featured.length < limitCount) {
+        const regularQuery = await getDocs(
+          query(
+            collection(db, 'products'),
+            where('isAvailable', '==', true),
+            orderBy('createdAt', 'desc'),
+            limit(limitCount)
+          )
+        );
+        const regular = mapFirestoreDocs<Product>(regularQuery);
+
+        // Combine and remove duplicates
+        const combined = [...featured];
+        regular.forEach((product: Product) => {
+          if (!combined.find((p: Product) => p.id === product.id)) {
+            combined.push(product);
+          }
+        });
+
+        return combined.slice(0, limitCount);
+      }
+
+      return featured;
+    } catch (error) {
+      console.error('Error fetching featured products:', error);
+      // Fallback to regular products
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isAvailable', '==', true),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Product>(querySnapshot);
+    }
+  },
+
+  // Get recommended products (simple version for now)
+  async getRecommendedProducts(
+    userId?: string,
+    limitCount: number = 6
+  ): Promise<Product[]> {
+    try {
+      // For now, return trending or new products
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isAvailable', '==', true),
+          orderBy('viewCount', 'desc'),
+          limit(limitCount)
+        )
+      );
+      const trending = mapFirestoreDocs<Product>(querySnapshot);
+
+      if (trending.length < limitCount) {
+        // Add new products if not enough trending
+        const newQuery = await getDocs(
+          query(
+            collection(db, 'products'),
+            where('isAvailable', '==', true),
+            orderBy('createdAt', 'desc'),
+            limit(limitCount)
+          )
+        );
+        const newProducts = mapFirestoreDocs<Product>(newQuery);
+
+        const combined = [...trending];
+        newProducts.forEach((product: Product) => {
+          if (!combined.find((p: Product) => p.id === product.id)) {
+            combined.push(product);
+          }
+        });
+
+        return combined.slice(0, limitCount);
+      }
+
+      return trending;
+    } catch (error) {
+      console.error('Error fetching recommended products:', error);
+      // Fallback to regular products
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'products'),
+          where('isAvailable', '==', true),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<Product>(querySnapshot);
+    }
+  },
+
   async getProducts(params?: {
     limit?: number;
     shopId?: string;
@@ -1108,20 +1405,22 @@ export const productService = {
 };
 
 // Realtime Database services
+// Temporarily disabled due to database issues
 export const realtimeService = {
   // Game counter operations
   async getGameCounter(gameId: string) {
-    const counterRef = ref(database, `gameCounters/${gameId}`);
-    const snapshot = await get(counterRef);
-    return snapshot.val();
+    // const counterRef = ref(database, `gameCounters/${gameId}`);
+    // const snapshot = await get(counterRef);
+    // return snapshot.val();
+    return null;
   },
 
   async updateGameCounter(gameId: string, data: any) {
-    const counterRef = ref(database, `gameCounters/${gameId}`);
-    await set(counterRef, {
-      ...data,
-      lastUpdate: createDateTimestamp(),
-    });
+    // const counterRef = ref(database, `gameCounters/${gameId}`);
+    // await set(counterRef, {
+    //   ...data,
+    //   lastUpdate: createDateTimestamp(),
+    // });
   },
 
   onGameCounterChange(gameId: string, callback: (data: any) => void) {
@@ -1190,11 +1489,11 @@ export const realtimeService = {
         where('isActive', '==', true)
       );
       const querySnapshot = await getDocs(q);
-      
+
       if (querySnapshot.empty) {
         return null;
       }
-      
+
       const doc = querySnapshot.docs[0];
       return {
         id: doc.id,
@@ -1258,4 +1557,3 @@ function getUserFriendlyAuthError(errorCode: string): string | null {
 
   return errorMessages[errorCode] || null;
 }
-

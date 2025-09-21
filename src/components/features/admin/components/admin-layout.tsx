@@ -2,14 +2,14 @@
 
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { AdminSidebar } from './admin-side-bar';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
-export function AdminLayout({ children }: AdminLayoutProps) {
+const AdminLayout = memo(function AdminLayout({ children }: AdminLayoutProps) {
   const { user, loading } = useAuth();
   const router = useRouter();
 
@@ -37,4 +37,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       <main className='flex-1 lg:ml-0'>{children}</main>
     </div>
   );
-}
+});
+
+export { AdminLayout };

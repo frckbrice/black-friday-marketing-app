@@ -1,9 +1,10 @@
 'use client';
 
 import { ExternalLink, X } from 'lucide-react';
-import React, { useState, useCallback, useMemo } from 'react';
-import OptimizedImage from '../../../performance/OptimizedImage';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ErrorBoundary from '../../../performance/ErrorBoundary';
+import OptimizedImage from '../../../performance/OptimizedImage';
 
 interface AdBannerProps {
   type: 'horizontal' | 'vertical' | 'square';
@@ -20,7 +21,7 @@ interface AdBannerProps {
   className?: string;
 }
 
-const AdBanner = ({
+export const AdBanner = ({
   type,
   title,
   description,
@@ -31,6 +32,7 @@ const AdBanner = ({
   onClose,
   className = '',
 }: AdBannerProps) => {
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(true);
   const [imageError, setImageError] = useState(false);
 
@@ -51,26 +53,26 @@ const AdBanner = ({
   const layoutClasses = useMemo(() => {
     switch (type) {
       case 'horizontal':
-        return 'flex-row items-center h-32';
+        return 'flex-row items-center h-24 sm:h-32';
       case 'vertical':
-        return 'flex-col h-64';
+        return 'flex-col h-48 sm:h-64';
       case 'square':
         return 'flex-col aspect-square';
       default:
-        return 'flex-row items-center h-32';
+        return 'flex-row items-center h-24 sm:h-32';
     }
   }, [type]);
 
   const imageClasses = useMemo(() => {
     switch (type) {
       case 'horizontal':
-        return 'w-32 h-full';
+        return 'w-24 sm:w-32 h-full';
       case 'vertical':
-        return 'w-full h-40';
+        return 'w-full h-32 sm:h-40';
       case 'square':
         return 'w-full flex-1';
       default:
-        return 'w-32 h-full';
+        return 'w-24 sm:w-32 h-full';
     }
   }, [type]);
 
@@ -79,13 +81,13 @@ const AdBanner = ({
   const ErrorFallback = ({ retry }: { error?: Error; retry: () => void }) => (
     <div className='mb-16 p-8 bg-red-50 dark:bg-red-900/20 rounded-lg text-center'>
       <p className='text-red-600 dark:text-red-400 mb-4'>
-        Failed to load advertisement
+        {t('adBanner.failedToLoad')}
       </p>
       <button
         onClick={retry}
         className='px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700'
       >
-        Try Again
+        {t('adBanner.tryAgain')}
       </button>
     </div>
   );
@@ -98,26 +100,26 @@ const AdBanner = ({
         role='banner'
         aria-label={`Advertisement: ${title}`}
       >
-      {/* Sponsored Label */}
-      <div className='absolute top-2 left-2 z-20'>
-        <div className='bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-sm'>
-          AD
+        {/* Sponsored Label */}
+        <div className='absolute top-2 left-2 z-20'>
+          <div className='bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-sm'>
+            {t('adBanner.ad')}
+          </div>
         </div>
-      </div>
 
-      {/* Close Button */}
-      {onClose && (
-        <button
-          onClick={e => {
-            e.stopPropagation();
-            handleClose();
-          }}
-          className='absolute top-2 right-2 z-20 w-6 h-6 bg-black/20 hover:bg-black/40 text-white rounded-full flex items-center justify-center transition-colors'
-          aria-label='Close advertisement'
-        >
-          <X className='w-3 h-3' />
-        </button>
-      )}
+        {/* Close Button */}
+        {onClose && (
+          <button
+            onClick={e => {
+              e.stopPropagation();
+              handleClose();
+            }}
+            className='absolute top-2 right-2 z-20 w-6 h-6 bg-black/20 hover:bg-black/40 text-white rounded-full flex items-center justify-center transition-colors'
+            aria-label={t('adBanner.closeAd')}
+          >
+            <X className='w-3 h-3' />
+          </button>
+        )}
 
         {/* Image Section */}
         {imageUrl && !imageError && (
@@ -139,16 +141,16 @@ const AdBanner = ({
         )}
 
         {/* Content Section */}
-        <div className='flex-1 p-4 flex flex-col justify-center'>
+        <div className='flex-1 p-3 sm:p-4 flex flex-col justify-center'>
           {/* Company Info */}
-          <div className='flex items-center mb-2'>
+          <div className='flex items-center mb-1 sm:mb-2'>
             {company.logo && (
-              <div className='w-6 h-6 rounded-full overflow-hidden mr-2 bg-white'>
+              <div className='w-5 h-5 sm:w-6 sm:h-6 rounded-full overflow-hidden mr-2 bg-white'>
                 <OptimizedImage
                   src={company.logo}
                   alt={`${company.name} logo`}
-                  width={24}
-                  height={24}
+                  width={20}
+                  height={20}
                   className='object-cover'
                   lazy={true}
                 />
@@ -160,12 +162,12 @@ const AdBanner = ({
           </div>
 
           {/* Title */}
-          <h3 className='font-bold text-gray-900 dark:text-white mb-1 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors'>
+          <h3 className='font-bold text-gray-900 dark:text-white mb-1 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors text-sm sm:text-base'>
             {title}
           </h3>
 
           {/* Description */}
-          <p className='text-sm text-gray-600 dark:text-gray-400 mb-3 line-clamp-2'>
+          <p className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-2 sm:mb-3 line-clamp-2'>
             {description}
           </p>
 
@@ -176,7 +178,7 @@ const AdBanner = ({
                 e.stopPropagation();
                 handleClick();
               }}
-              className='inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors'
+              className='inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors'
               aria-label={ctaText}
             >
               {ctaText}
@@ -184,7 +186,9 @@ const AdBanner = ({
             </button>
 
             {type === 'horizontal' && (
-              <div className='text-xs text-gray-400'>Sponsored</div>
+              <div className='text-xs text-gray-400'>
+                {t('adBanner.sponsored')}
+              </div>
             )}
           </div>
         </div>
