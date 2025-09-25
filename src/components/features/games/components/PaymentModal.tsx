@@ -9,10 +9,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useGamification } from '@/lib/hooks/useGamification';
 import { securePaymentService } from '@/lib/services/securePaymentService';
 import { formatCurrency } from '@/lib/utils/currency';
 import { generateAllTicketNumbers } from '@/lib/utils/ticket-utils';
-import { useGamification } from '@/lib/hooks/useGamification';
 import { LotteryGame, Product } from '@/types';
 import {
   AlertCircle,
@@ -181,6 +181,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
               currency: userCurrency,
             });
             break;
+          }
 
           case 'PROCESSING':
           case 'PENDING':
