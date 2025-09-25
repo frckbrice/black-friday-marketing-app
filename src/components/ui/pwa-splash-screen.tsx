@@ -32,7 +32,8 @@ export function PWASplashScreen({ isVisible, onComplete }: PWASplashScreenProps)
             return;
         }
 
-        setIsAnimating(true);
+        const startAnimation = () => {
+            setIsAnimating(true);
         let currentProgress = 0;
         let stepIndex = 0;
 
@@ -61,6 +62,7 @@ export function PWASplashScreen({ isVisible, onComplete }: PWASplashScreenProps)
         return () => {
             clearInterval(progressInterval);
             clearInterval(stepInterval);
+        };
         };
     }, [isVisible, onComplete, steps.length]);
 

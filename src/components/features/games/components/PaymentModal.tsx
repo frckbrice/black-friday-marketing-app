@@ -105,7 +105,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
           securePaymentService.getPaymentMethodInfo(selectedMethod);
 
         switch (status) {
-          case 'SUCCESS':
+          case 'SUCCESS': {
             const newTicket =
               isGame || isLotteryPlay
                 ? isGame
@@ -149,10 +149,11 @@ export const PaymentModal = React.memo<PaymentModalProps>(
               currency: userCurrency,
             });
             break;
+          }
 
           case 'FAILED':
           case 'CANCELLED':
-          case 'EXPIRED':
+          case 'EXPIRED': {
             setStep('failed');
             setProcessing(false);
 
