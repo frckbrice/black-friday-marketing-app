@@ -196,9 +196,10 @@ export const useTopShops = (limit: number = 6) => {
         })) as Shop[];
 
         console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
+        console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
 
         // Simple scoring: followers + rating + verified bonus
-        const allShops = [...firebaseShops, ...mockShops]
+        const allShops = [...normalizedShops, ...mockShops]
           .filter((shop, index, self) => 
             index === self.findIndex(s => s.id === shop.id)
           )
@@ -210,6 +211,7 @@ export const useTopShops = (limit: number = 6) => {
           })
           .slice(0, limit);
 
+        console.log('🎯 Final top shops:', allShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
         return allShops;
       } catch (error) {
         console.error('❌ Top shops query error:', error);
