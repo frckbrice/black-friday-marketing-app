@@ -1,11 +1,11 @@
 import { db } from '@/lib/firebase/config';
 import { useQuery } from '@tanstack/react-query';
 import {
-    collection,
-    limit as firestoreLimit,
-    getDocs,
-    query,
-    where,
+  collection,
+  limit as firestoreLimit,
+  getDocs,
+  query,
+  where,
 } from 'firebase/firestore';
 import { Product, Shop } from '../../../../types';
 import { mockProducts, mockShops, mockVendorBanners } from './data';
@@ -47,6 +47,7 @@ export const useShops = (params?: {
         }) as any[];
 
         console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
+        console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
 
         // Normalize Firebase shop data to match expected Shop structure
         const normalizedShops = firebaseShops.map((shop: any): Shop => ({
@@ -114,6 +115,7 @@ export const useShops = (params?: {
           filteredShops = filteredShops.slice(0, params.limit);
         }
 
+        console.log('🎯 Final shops for shops page:', filteredShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
         return filteredShops;
       } catch (error) {
         console.error('❌ Shops query error:', error);

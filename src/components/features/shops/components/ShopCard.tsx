@@ -200,6 +200,13 @@ export const ShopCard = memo<ShopCardProps>(({
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     priority={false}
+                    onError={(e) => {
+                        console.warn('Banner image failed to load:', shop.bannerUrl);
+                        const target = e.currentTarget as HTMLImageElement;
+                        if (target) {
+                            target.src = '/images/default-shop-banner.jpg';
+                        }
+                    }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
@@ -213,12 +220,25 @@ export const ShopCard = memo<ShopCardProps>(({
                             className="object-cover"
                             sizes="64px"
                             priority={false}
+                            onError={(e) => {
+                                console.warn('Logo image failed to load:', shop.logoUrl);
+                                const target = e.currentTarget as HTMLImageElement;
+                                if (target) {
+                                    target.style.display = 'none';
+                                    const fallback = target.parentElement?.querySelector('.logo-fallback');
+                                    if (fallback) {
+                                        (fallback as HTMLElement).style.display = 'flex';
+                                    }
+                                }
+                            }}
                         />
-                    ) : (
-                        <div className="w-full h-full flex items-center justify-center text-2xl bg-gradient-to-br from-orange-500 to-red-500 text-white font-bold">
-                            {shop.name.charAt(0).toUpperCase()}
-                        </div>
-                    )}
+                    ) : null}
+                    <div 
+                        className="logo-fallback w-full h-full flex items-center justify-center text-2xl bg-gradient-to-br from-orange-500 to-red-500 text-white font-bold"
+                        style={{ display: shop.logoUrl ? 'none' : 'flex' }}
+                    >
+                        {shop.name.charAt(0).toUpperCase()}
+                    </div>
                 </div>
 
                 {/* Verified Badge */}
