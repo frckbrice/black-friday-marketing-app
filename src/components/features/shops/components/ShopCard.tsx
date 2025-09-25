@@ -207,7 +207,8 @@ export const ShopCard = memo<ShopCardProps>(({
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    priority={false}
+                    priority={true}
+                    lazy={false}
                     onError={(e) => {
                         console.warn('Banner image failed to load:', shop.bannerUrl);
                         const target = e.currentTarget as HTMLImageElement;
@@ -227,7 +228,8 @@ export const ShopCard = memo<ShopCardProps>(({
                             fill
                             className="object-cover"
                             sizes="64px"
-                            priority={false}
+                            priority={true}
+                            lazy={false}
                             onError={(e) => {
                                 console.warn('Logo image failed to load:', shop.logoUrl);
                                 const target = e.currentTarget as HTMLImageElement;
