@@ -177,7 +177,7 @@ export function EnhancedAuthForm({
                     </span>
                   </div>
                   <p className='text-xs text-green-600 dark:text-green-300 mt-1'>
-                    You'll earn bonus points after registration!
+                    You&apos;ll earn bonus points after registration!
                   </p>
                 </div>
               )}

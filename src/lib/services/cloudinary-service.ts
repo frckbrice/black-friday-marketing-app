@@ -255,6 +255,7 @@ export class CloudinaryService {
         xhr.send(formData);
       });
     } catch (error) {
+      console.error('Upload error:', error);
       throw error;
     }
   }
