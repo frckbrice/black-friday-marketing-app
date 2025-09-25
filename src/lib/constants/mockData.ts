@@ -551,8 +551,7 @@ export const MOCK_SHOPS: Shop[] = [
     name: 'Le Mougou',
     description:
       'Your one-stop shop for the latest technology and gadgets. From smartphones to laptops, we bring you cutting-edge technology at unbeatable prices.',
-    logoUrl:
-      'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=200&q=80',
+    logoUrl: '/fr/icons/lottery_logo.jpeg',
     bannerUrl: '/en/images/iphone15promax.webp',
     status: 'active',
     isVerified: true,
