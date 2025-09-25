@@ -131,6 +131,14 @@ export const ShopCard = memo<ShopCardProps>(({
 }) => {
     const { t } = useTranslation();
 
+    // Debug logging
+    console.log('ShopCard received shop data:', {
+        id: shop.id,
+        name: shop.name,
+        bannerUrl: shop.bannerUrl,
+        logoUrl: shop.logoUrl
+    });
+
     // Memoized handlers to prevent unnecessary re-renders
     const handleFollow = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -194,7 +202,7 @@ export const ShopCard = memo<ShopCardProps>(({
             {/* Banner Image */}
             <div className="relative h-48 overflow-hidden">
                 <OptimizedImage
-                    src={shop.bannerUrl || '/images/default-shop-banner.jpg'}
+                    src={shop.bannerUrl || '/en/images/lemougoubannerimage.jpeg'}
                     alt={shop.name}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
@@ -204,7 +212,7 @@ export const ShopCard = memo<ShopCardProps>(({
                         console.warn('Banner image failed to load:', shop.bannerUrl);
                         const target = e.currentTarget as HTMLImageElement;
                         if (target) {
-                            target.src = '/images/default-shop-banner.jpg';
+                            target.src = '/en/images/lemougoubannerimage.jpeg';
                         }
                     }}
                 />
