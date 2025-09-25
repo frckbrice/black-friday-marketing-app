@@ -1,478 +1,10 @@
-// 'use client';
 
-// import { GameCategory } from '@/types';
-// import { ChevronLeft, ChevronRight, Sparkles, Zap } from 'lucide-react';
-// import Image from 'next/image';
-// import { useCallback, useRef } from 'react';
-// import { useTranslation } from 'react-i18next';
-
-// interface CategoryTabsProps {
-//   categories: GameCategory[];
-//   selectedCategory: string;
-//   onCategoryChange: (categoryId: string) => void;
-//   gamesCounts: Record<string, number>;
-// }
-
-// export function CategoryTabs({
-//   categories,
-//   selectedCategory,
-//   onCategoryChange,
-//   gamesCounts,
-// }: CategoryTabsProps) {
-//   const { t } = useTranslation();
-//   const scrollRef = useRef<HTMLDivElement>(null);
-
-//   const scrollTabs = useCallback((direction: 'left' | 'right') => {
-//     if (scrollRef.current) {
-//       const scrollAmount = 200;
-//       scrollRef.current.scrollBy({
-//         left: direction === 'left' ? -scrollAmount : scrollAmount,
-//         behavior: 'smooth',
-//       });
-//     }
-//   }, []);
-
-//   return (
-//     <div className='relative mb-10'>
-//       {/* Lightning Background Effect */}
-//       <div className='absolute inset-0 -z-10 overflow-hidden rounded-3xl'>
-//         <div className='absolute -top-4 -left-4 w-24 h-24 bg-gradient-to-br from-orange-400/20 to-red-400/20 rounded-full blur-3xl animate-pulse' />
-//         <div className='absolute -bottom-4 -right-4 w-32 h-32 bg-gradient-to-bl from-yellow-400/15 to-orange-400/15 rounded-full blur-3xl animate-pulse delay-1000' />
-//         <div className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-full blur-3xl animate-pulse delay-500' />
-//       </div>
-
-//       {/* Header with Lightning Effect */}
-//       <div className='text-center mb-6'>
-//         <div className='inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-full border border-orange-200/50 dark:border-orange-700/50 backdrop-blur-sm'>
-//           <Sparkles className='w-5 h-5 text-orange-500 animate-pulse' />
-//           <span className='font-bold text-lg bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent'>
-//             {t('categories.exploreCategories')}
-//           </span>
-//           <Zap className='w-5 h-5 text-red-500 animate-bounce' />
-//         </div>
-//       </div>
-
-//       {/* Enhanced Scroll Buttons */}
-//       <button
-//         onClick={() => scrollTabs('left')}
-//         className='absolute left-2 top-1/2 -translate-y-1/2 z-20 w-14 h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
-//         aria-label={t('categories.scrollLeft')}
-//       >
-//         <ChevronLeft className='w-6 h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
-//         <div className='absolute inset-0 rounded-full bg-gradient-to-r from-orange-500/20 to-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity blur-sm' />
-//       </button>
-
-//       <button
-//         onClick={() => scrollTabs('right')}
-//         className='absolute right-2 top-1/2 -translate-y-1/2 z-20 w-14 h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
-//         aria-label={t('categories.scrollRight')}
-//       >
-//         <ChevronRight className='w-6 h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
-//         <div className='absolute inset-0 rounded-full bg-gradient-to-r from-orange-500/20 to-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity blur-sm' />
-//       </button>
-
-//       {/* Categories Carousel */}
-//       <div
-//         ref={scrollRef}
-//         className='flex overflow-x-auto scrollbar-hide space-x-6 px-20 py-6'
-//         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-//       >
-//         {categories.map(category => {
-//           const isSelected = selectedCategory === category.id;
-//           const count = gamesCounts[category.id] || 0;
-
-//           return (
-//             <button
-//               key={category.id}
-//               onClick={() => onCategoryChange(category.id)}
-//               className={`flex-shrink-0 group relative overflow-hidden rounded-3xl transition-all duration-500 ease-out min-w-[160px] max-w-[180px] h-[180px] ${
-//                 isSelected
-//                 ? 'bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white shadow-2xl shadow-orange-500/30 transform scale-110 ring-4 ring-orange-300/50 dark:ring-orange-600/50'
-//                   : 'bg-gradient-to-br from-white to-gray-50/80 dark:from-gray-800 dark:to-gray-900/80 text-gray-700 dark:text-gray-300 hover:shadow-xl hover:shadow-orange-500/20 hover:scale-105 border border-gray-200/50 dark:border-gray-700/50 hover:border-orange-300/70 dark:hover:border-orange-600/70 backdrop-blur-sm'
-//               }`}
-//               role='tab'
-//               aria-selected={isSelected}
-//               aria-controls={`category-${category.id}-panel`}
-//             >
-//               {/* Lightning Background Pattern */}
-//               <div
-//                 className={`absolute inset-0 ${isSelected ? 'opacity-20' : 'opacity-5'}`}
-//               >
-//                 <div
-//                   className='absolute inset-0'
-//                   style={{
-//                     backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23${isSelected ? 'ffffff' : '000000'}' stroke-width='2' opacity='${isSelected ? '0.3' : '0.1'}'%3E%3Cpath d='M20 10 L30 25 L25 25 L35 45 L25 30 L30 30 Z'/%3E%3C/g%3E%3C/svg%3E")`,
-//                     backgroundRepeat: 'repeat',
-//                     backgroundSize: '40px 40px',
-//                   }}
-//                 />
-//               </div>
-
-//               {/* Animated lightning bolts for selected state */}
-//               {isSelected && (
-//                 <>
-//                   <div className='absolute top-2 right-2 w-4 h-4'>
-//                     <Zap className='w-4 h-4 text-yellow-300 animate-pulse' />
-//                   </div>
-//                   <div className='absolute bottom-2 left-2 w-3 h-3'>
-//                     <Sparkles className='w-3 h-3 text-yellow-200 animate-bounce delay-300' />
-//                   </div>
-//                   <div className='absolute top-4 left-4 w-2 h-2 bg-yellow-400 rounded-full animate-ping' />
-//                 </>
-//               )}
-
-//               {/* Glowing orb background for selected */}
-//               {isSelected && (
-//                 <div className='absolute inset-0'>
-//                   <div className='absolute top-1/4 left-1/3 w-20 h-20 bg-yellow-400/20 rounded-full blur-3xl animate-pulse' />
-//                   <div className='absolute bottom-1/3 right-1/4 w-16 h-16 bg-orange-400/20 rounded-full blur-2xl animate-pulse delay-1000' />
-//                 </div>
-//               )}
-
-//               <div className='relative p-4 text-center h-full flex flex-col justify-between'>
-//                 {/* Icon Container */}
-//                 <div className='relative mb-4'>
-//                   <div
-//                     className={`mx-auto rounded-2xl flex items-center justify-center w-20 h-20 transition-all duration-500 ${
-//                       isSelected
-//                         ? 'bg-white/25 backdrop-blur-md shadow-lg shadow-white/25 border border-white/30'
-//                         : 'bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 group-hover:shadow-lg group-hover:scale-105 border border-gray-200/50 dark:border-gray-600/50'
-//                     }`}
-//                   >
-//                     {/* Handle both emoji and image icons */}
-//                     {category.icon &&
-//                     typeof category.icon === 'string' &&
-//                     (category.icon.startsWith('http') ||
-//                       category.icon.startsWith('/')) ? (
-//                       <Image
-//                         src={category.icon}
-//                         alt={category.name}
-//                           width={40}
-//                           height={40}
-//                           className={`w-10 h-10 object-contain transition-transform duration-300 ${isSelected ? 'scale-110' : 'group-hover:scale-105'}`}
-//                       />
-//                     ) : (
-//                       <span
-//                           className={`text-3xl transition-all duration-300 ${
-//                           isSelected
-//                             ? 'text-white drop-shadow-lg scale-110'
-//                             : 'text-gray-600 dark:text-gray-400 group-hover:text-orange-500 group-hover:scale-105'
-//                         }`}
-//                       >
-//                         {category.icon || '🎯'}
-//                       </span>
-//                     )}
-//                   </div>
-
-//                   {/* Icon glow effect for selected */}
-//                   {isSelected && (
-//                     <div className='absolute inset-0 flex items-center justify-center'>
-//                       <div className='w-24 h-24 rounded-full bg-white/20 blur-2xl animate-pulse' />
-//                       <div className='absolute w-16 h-16 rounded-full bg-yellow-300/30 blur-xl animate-pulse delay-500' />
-//                     </div>
-//                   )}
-//                 </div>
-
-//                 {/* Category Name */}
-//                 <div className='flex-1'>
-//                   <h3
-//                     className={`font-bold text-base mb-3 line-clamp-2 transition-colors duration-300 ${
-//                       isSelected
-//                         ? 'text-white drop-shadow-md'
-//                         : 'text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400'
-//                     }`}
-//                   >
-//                     {category.name}
-//                   </h3>
-
-//                   {/* Games Count */}
-//                   <div
-//                     className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
-//                       isSelected
-//                         ? 'bg-white/20 text-white/95 backdrop-blur-sm border border-white/30'
-//                         : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-900/30 dark:group-hover:text-orange-300'
-//                     }`}
-//                   >
-//                     <span className='w-2 h-2 rounded-full bg-current opacity-60' />
-//                     {count}{' '}
-//                     {count === 1 ? t('categories.game') : t('categories.games')}
-//                   </div>
-//                 </div>
-
-//                 {/* Active Indicator */}
-//                 {isSelected && (
-//                   <div className='absolute -bottom-1 left-1/2 transform -translate-x-1/2'>
-//                     <div className='flex space-x-1'>
-//                       <div className='w-2 h-2 bg-white rounded-full shadow-lg animate-bounce' />
-//                       <div className='w-2 h-2 bg-yellow-300 rounded-full shadow-lg animate-bounce delay-150' />
-//                       <div className='w-2 h-2 bg-white rounded-full shadow-lg animate-bounce delay-300' />
-//                     </div>
-//                   </div>
-//                 )}
-//               </div>
-
-//               {/* Enhanced Hover Effect */}
-//               <div
-//                 className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-all duration-500 ${
-//                   isSelected
-//                     ? 'bg-gradient-to-br from-white/10 via-transparent to-yellow-300/10'
-//                     : 'bg-gradient-to-br from-orange-500/10 via-red-500/10 to-pink-500/10'
-//                 }`}
-//               />
-
-//               {/* Lightning flash effect on hover */}
-//               {!isSelected && (
-//                 <div className='absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity duration-300'>
-//                   <div className='absolute top-4 left-4 w-1 h-8 bg-gradient-to-b from-orange-400 to-transparent skew-x-12 animate-pulse' />
-//                   <div className='absolute bottom-6 right-6 w-1 h-6 bg-gradient-to-t from-red-400 to-transparent -skew-x-12 animate-pulse delay-200' />
-//                 </div>
-//               )}
-//             </button>
-//           );
-//         })}
-//       </div>
-
-//       {/* Enhanced Category Description */}
-//       {selectedCategory !== 'all' && (
-//         <div className='mt-8 text-center relative'>
-//           <div className='relative inline-block'>
-//             {/* Lightning background effect */}
-//             <div className='absolute -inset-2 bg-gradient-to-r from-orange-500/20 via-red-500/20 to-pink-500/20 rounded-3xl blur-xl opacity-50' />
-
-//             <div className='relative bg-gradient-to-br from-white/80 to-gray-50/60 dark:from-gray-800/80 dark:to-gray-900/60 backdrop-blur-md rounded-2xl px-8 py-6 border border-orange-200/50 dark:border-orange-700/50 shadow-xl shadow-orange-500/10'>
-//               {/* Lightning decorations */}
-//               <div className='absolute top-2 left-4 w-6 h-6'>
-//                 <Zap className='w-4 h-4 text-orange-400 opacity-60 animate-pulse' />
-//               </div>
-//               <div className='absolute bottom-2 right-4 w-6 h-6'>
-//                 <Sparkles className='w-4 h-4 text-red-400 opacity-60 animate-pulse delay-1000' />
-//               </div>
-
-//               <p className='text-gray-800 dark:text-gray-200 max-w-2xl mx-auto text-base leading-relaxed font-medium'>
-//                 {categories.find(c => c.id === selectedCategory)?.description}
-//               </p>
-
-//               {/* Subtle lightning pattern overlay */}
-//               <div className='absolute inset-0 opacity-5'>
-//                 <div
-//                   className='absolute inset-0 rounded-2xl'
-//                   style={{
-//                     backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23f97316' stroke-width='1' opacity='0.2'%3E%3Cpath d='M15 8 L20 18 L18 18 L23 30 L18 20 L20 20 Z'/%3E%3C/g%3E%3C/svg%3E")`,
-//                     backgroundRepeat: 'repeat',
-//                     backgroundSize: '30px 30px',
-//                   }}
-//                 />
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       )}
-//     </div>
-//   );
-// }
-
-// 'use client';
-
-// import { GameCategory } from '@/types';
-// import { ChevronLeft, ChevronRight } from 'lucide-react';
-// import Image from 'next/image';
-// import { useCallback, useEffect, useRef, useState } from 'react';
-// import { useTranslation } from 'react-i18next';
-
-// interface CategoryTabsProps {
-//   categories: GameCategory[];
-//   selectedCategory: string;
-//   onCategoryChange: (categoryId: string) => void;
-//   gamesCounts: Record<string, number>;
-// }
-
-// export function CategoryTabs({
-//   categories,
-//   selectedCategory,
-//   onCategoryChange,
-//   gamesCounts,
-// }: CategoryTabsProps) {
-//   const { t } = useTranslation();
-//   const scrollRef = useRef<HTMLDivElement>(null);
-//   const [showLeftButton, setShowLeftButton] = useState(false);
-//   const [showRightButton, setShowRightButton] = useState(true);
-
-//   // Check scroll position to show/hide navigation buttons
-//   const checkScrollButtons = useCallback(() => {
-//     if (scrollRef.current) {
-//       const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-//       setShowLeftButton(scrollLeft > 10);
-//       setShowRightButton(scrollLeft < scrollWidth - clientWidth - 10);
-//     }
-//   }, []);
-
-//   useEffect(() => {
-//     const scrollContainer = scrollRef.current;
-//     if (scrollContainer) {
-//       scrollContainer.addEventListener('scroll', checkScrollButtons);
-//       // Check on mount
-//       checkScrollButtons();
-
-//       return () => {
-//         scrollContainer.removeEventListener('scroll', checkScrollButtons);
-//       };
-//     }
-//   }, [checkScrollButtons]);
-
-//   const scrollTabs = useCallback((direction: 'left' | 'right') => {
-//     if (scrollRef.current) {
-//       const scrollAmount = 240; // Adjusted for better UX
-//       scrollRef.current.scrollBy({
-//         left: direction === 'left' ? -scrollAmount : scrollAmount,
-//         behavior: 'smooth',
-//       });
-//     }
-//   }, []);
-
-//   return (
-//     <div className='mb-8'>
-//       {/* Section Header */}
-//       <div className='mb-6'>
-//         <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
-//           {t('categories.exploreCategories')}
-//         </h2>
-//         <p className='text-gray-600 dark:text-gray-400 text-sm'>
-//           {t('categories.findPerfectGame')}
-//         </p>
-//       </div>
-
-//       {/* Categories Container */}
-//       <div className='relative'>
-//         {/* Navigation Buttons */}
-//         {showLeftButton && (
-//           <button
-//             onClick={() => scrollTabs('left')}
-//             className='absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white dark:bg-gray-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-xl border border-gray-200 dark:border-gray-700'
-//             aria-label={t('categories.scrollLeft')}
-//           >
-//             <ChevronLeft className='w-5 h-5 text-gray-600 dark:text-gray-300' />
-//           </button>
-//         )}
-
-//         {showRightButton && (
-//           <button
-//             onClick={() => scrollTabs('right')}
-//             className='absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white dark:bg-gray-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-xl border border-gray-200 dark:border-gray-700'
-//             aria-label={t('categories.scrollRight')}
-//           >
-//             <ChevronRight className='w-5 h-5 text-gray-600 dark:text-gray-300' />
-//           </button>
-//         )}
-
-//         {/* Categories Scroll Container */}
-//         <div
-//           ref={scrollRef}
-//           className='flex overflow-x-auto scrollbar-hide space-x-3 sm:space-x-4 px-12 py-4 -mx-12'
-//           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-//         >
-//           {categories.map(category => {
-//             const isSelected = selectedCategory === category.id;
-//             const count = gamesCounts[category.id] || 0;
-
-//             return (
-//               <button
-//                 key={category.id}
-//                 onClick={() => onCategoryChange(category.id)}
-//                 className={`flex-shrink-0 group relative rounded-2xl transition-all duration-300 ease-out min-w-[120px] sm:min-w-[140px] p-3 sm:p-4 ${isSelected
-//                   ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/25 transform scale-105'
-//                   : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-md hover:scale-[1.02] border border-gray-200 dark:border-gray-700 hover:border-orange-200 dark:hover:border-orange-700'
-//                   }`}
-//                 role='tab'
-//                 aria-selected={isSelected}
-//                 aria-controls={`category-${category.id}-panel`}
-//               >
-//                 <div className='text-center space-y-2 sm:space-y-3'>
-//                   {/* Icon Container */}
-//                   <div
-//                     className={`mx-auto rounded-xl flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 transition-all duration-300 ${
-//                       isSelected
-//                       ? 'bg-white/20 backdrop-blur-sm'
-//                       : 'bg-gray-50 dark:bg-gray-700 group-hover:bg-orange-50 dark:group-hover:bg-orange-900/20'
-//                     }`}
-//                   >
-//                     {/* Handle both emoji and image icons */}
-//                     {category.icon &&
-//                     typeof category.icon === 'string' &&
-//                     (category.icon.startsWith('http') ||
-//                       category.icon.startsWith('/')) ? (
-//                       <Image
-//                         src={category.icon}
-//                         alt={category.name}
-//                           width={20}
-//                           height={20}
-//                           className='w-5 h-5 sm:w-6 sm:h-6 object-contain'
-//                       />
-//                     ) : (
-//                         <span className='text-lg sm:text-xl'>
-//                         {category.icon || '🎯'}
-//                       </span>
-//                     )}
-//                   </div>
-
-//                   {/* Category Name */}
-//                   <div>
-//                     <h3
-//                       className={`font-semibold text-xs sm:text-sm mb-1 line-clamp-1 ${isSelected
-//                         ? 'text-white'
-//                         : 'text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400'
-//                         }`}
-//                     >
-//                       {category.name}
-//                     </h3>
-
-//                     {/* Games Count Badge */}
-//                     <div
-//                       className={`inline-flex items-center px-2 py-0.5 sm:py-1 rounded-full text-xs font-medium ${isSelected
-//                         ? 'bg-white/20 text-white/90'
-//                         : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-900/20 dark:group-hover:text-orange-300'
-//                         }`}
-//                     >
-//                       {count} {count === 1 ? t('categories.game') : t('categories.games')}
-//                     </div>
-//                   </div>
-//                 </div>
-
-//                 {/* Selected Indicator */}
-//                 {isSelected && (
-//                   <div className='absolute -bottom-1 left-1/2 transform -translate-x-1/2'>
-//                     <div className='w-2 h-2 bg-white rounded-full shadow-sm' />
-//                   </div>
-//                 )}
-//               </button>
-//             );
-//           })}
-//         </div>
-
-//         {/* Gradient Fade Edges */}
-//         <div className='absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-orange-50 via-white to-transparent dark:from-gray-900 dark:via-gray-900 pointer-events-none' />
-//         <div className='absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-orange-50 via-white to-transparent dark:from-gray-900 dark:via-gray-900 pointer-events-none' />
-//       </div>
-
-//       {/* Category Description */}
-//       {selectedCategory !== 'all' && (
-//         <div className='mt-6 text-center'>
-//           <div className='inline-block bg-white dark:bg-gray-800 rounded-xl px-6 py-3 border border-gray-200 dark:border-gray-700 shadow-sm'>
-//             <p className='text-gray-600 dark:text-gray-400 text-sm max-w-md'>
-//               {categories.find(c => c.id === selectedCategory)?.description}
-//             </p>
-//           </div>
-//         </div>
-//       )}
-//     </div>
-//   );
-// }
 
 'use client';
 
 import { GameCategory } from '@/types';
-import { ChevronLeft, ChevronRight, Sparkles, Zap } from 'lucide-react';
-import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface CategoryTabsProps {
@@ -482,7 +14,51 @@ interface CategoryTabsProps {
   gamesCounts: Record<string, number>;
 }
 
-export function CategoryTabs({
+// Memoized category item component for better performance
+const CategoryItem = memo(({
+  category,
+  isSelected,
+  count,
+  onCategoryChange,
+  t
+}: {
+  category: GameCategory;
+  isSelected: boolean;
+  count: number;
+  onCategoryChange: (categoryId: string) => void;
+  t: (key: string) => string;
+}) => (
+  <button
+    key={category.id}
+    onClick={() => onCategoryChange(category.id)}
+    className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] px-1 ${isSelected
+      ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-md shadow-orange-500/25'
+      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-sm border border-gray-200 dark:border-gray-700'
+      }`}
+    role='tab'
+    aria-selected={isSelected}
+  >
+    <div className='text-center space-y-2'>
+      <div className='flex flex-col items-center gap-2'>
+        <h3 className='font-medium text-xs line-clamp-1'>
+          {category.name}
+        </h3>
+        <div
+          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${isSelected
+            ? 'bg-white/20 text-white/90'
+            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+            }`}
+        >
+          {count} {count === 1 ? t('categories.game') : t('categories.games')}
+        </div>
+      </div>
+    </div>
+  </button>
+));
+
+CategoryItem.displayName = 'CategoryItem';
+
+export const CategoryTabs = memo(function CategoryTabs({
   categories,
   selectedCategory,
   onCategoryChange,
@@ -492,27 +68,67 @@ export function CategoryTabs({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showLeftButton, setShowLeftButton] = useState(false);
   const [showRightButton, setShowRightButton] = useState(true);
+  const [isScrollable, setIsScrollable] = useState(false);
 
-  // Check scroll position to show/hide navigation buttons
+  // Enhanced scroll position check with better detection
   const checkScrollButtons = useCallback(() => {
     if (scrollRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setShowLeftButton(scrollLeft > 10);
-      setShowRightButton(scrollLeft < scrollWidth - clientWidth - 10);
+      const canScroll = scrollWidth > clientWidth;
+
+      // Update scrollable state
+      setIsScrollable(canScroll);
+
+      if (canScroll) {
+        const newShowLeft = scrollLeft > 10;
+        const newShowRight = scrollLeft < scrollWidth - clientWidth - 10;
+
+        // Only update state if values changed to prevent unnecessary re-renders
+        setShowLeftButton(prev => prev !== newShowLeft ? newShowLeft : prev);
+        setShowRightButton(prev => prev !== newShowRight ? newShowRight : prev);
+      } else {
+        // If not scrollable, hide both buttons
+        setShowLeftButton(false);
+        setShowRightButton(false);
+      }
     }
   }, []);
+
+  // Throttled scroll handler for better performance
+  const throttledScrollHandler = useCallback(() => {
+    let timeoutId: NodeJS.Timeout;
+    return () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(checkScrollButtons, 16); // ~60fps
+    };
+  }, [checkScrollButtons]);
 
   useEffect(() => {
     const scrollContainer = scrollRef.current;
     if (scrollContainer) {
-      scrollContainer.addEventListener('scroll', checkScrollButtons);
+      const handler = throttledScrollHandler();
+      scrollContainer.addEventListener('scroll', handler, { passive: true });
+
+      // Initial check
       checkScrollButtons();
 
+      // Check again after a short delay to ensure DOM is fully rendered
+      const timeoutId = setTimeout(checkScrollButtons, 100);
+
+      // Resize observer to detect container size changes
+      const resizeObserver = new ResizeObserver(() => {
+        setTimeout(checkScrollButtons, 50);
+      });
+
+      resizeObserver.observe(scrollContainer);
+
       return () => {
-        scrollContainer.removeEventListener('scroll', checkScrollButtons);
+        scrollContainer.removeEventListener('scroll', handler);
+        clearTimeout(timeoutId);
+        resizeObserver.disconnect();
       };
     }
-  }, [checkScrollButtons]);
+  }, [throttledScrollHandler, checkScrollButtons]);
 
   const scrollTabs = useCallback((direction: 'left' | 'right') => {
     if (scrollRef.current) {
@@ -538,24 +154,24 @@ export function CategoryTabs({
         </div>
 
         <div className='relative'>
-          {/* Mobile Navigation Buttons */}
-          {showLeftButton && (
+          {/* Mobile Navigation Buttons - Only show when scrollable */}
+          {isScrollable && showLeftButton && (
             <button
               onClick={() => scrollTabs('left')}
-              className='absolute left-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white dark:bg-gray-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 border border-gray-200 dark:border-gray-700'
+              className='absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white dark:bg-gray-800 shadow-xl rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 border border-gray-200 dark:border-gray-700'
               aria-label={t('categories.scrollLeft')}
             >
-              <ChevronLeft className='w-4 h-4 text-gray-600 dark:text-gray-300' />
+              <ChevronLeft className='w-5 h-5 text-gray-600 dark:text-gray-300' />
             </button>
           )}
 
-          {showRightButton && (
+          {isScrollable && showRightButton && (
             <button
               onClick={() => scrollTabs('right')}
-              className='absolute right-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white dark:bg-gray-800 shadow-lg rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105 border border-gray-200 dark:border-gray-700'
+              className='absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white dark:bg-gray-800 shadow-xl rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 border border-gray-200 dark:border-gray-700'
               aria-label={t('categories.scrollRight')}
             >
-              <ChevronRight className='w-4 h-4 text-gray-600 dark:text-gray-300' />
+              <ChevronRight className='w-5 h-5 text-gray-600 dark:text-gray-300' />
             </button>
           )}
 
@@ -570,111 +186,70 @@ export function CategoryTabs({
               const count = gamesCounts[category.id] || 0;
 
               return (
-                <button
+                <CategoryItem
                   key={category.id}
-                  onClick={() => onCategoryChange(category.id)}
-                  className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] px-1 ${
-                    isSelected
-                      ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-md shadow-orange-500/25'
-                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-sm border border-gray-200 dark:border-gray-700'
-                  }`}
-                  role='tab'
-                  aria-selected={isSelected}
-                >
-                  <div className='text-center space-y-2'>
-                    {/* Mobile Icon */}
-                    {/* <div
-                      className={`mx-auto rounded-lg flex items-center justify-center w-8 h-8 ${isSelected
-                          ? 'bg-white/20'
-                          : 'bg-gray-50 dark:bg-gray-700'
-                        }`}
-                    >
-                      {category.icon &&
-                        typeof category.icon === 'string' &&
-                        (category.icon.startsWith('http') ||
-                          category.icon.startsWith('/')) ? (
-                        <Image
-                          src={category.icon}
-                          alt={category.name}
-                          width={16}
-                          height={16}
-                          className='w-4 h-4 object-contain'
-                        />
-                      ) : (
-                        <span className='text-sm'>
-                          {category.icon || '🎯'}
-                        </span>
-                      )}
-                    </div> */}
-
-                    {/* Mobile Category Name */}
-                    <div className='flex gap-1 items-center'>
-                      <h3 className='font-medium text-xs mb-1 line-clamp-1'>
-                        {category.name}
-                      </h3>
-                      <div
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded-full ring-1 ring-orange-300 text-xs ${
-                          isSelected
-                            ? 'bg-white/20 text-white/90'
-                            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
-                        }`}
-                      >
-                        {count}
-                      </div>
-                    </div>
-                  </div>
-                </button>
+                  category={category}
+                  isSelected={isSelected}
+                  count={count}
+                  onCategoryChange={onCategoryChange}
+                  t={t}
+                />
               );
             })}
           </div>
         </div>
       </div>
 
-      {/* Desktop Version - Original Styling */}
+      {/* Desktop Version - Clean & Performant */}
       <div className='hidden sm:block relative mb-10'>
-        {/* Lightning Background Effect */}
-        <div className='absolute inset-0 -z-10 overflow-hidden rounded-3xl'>
-          <div className='absolute -top-4 -left-4 w-24 h-24 bg-gradient-to-br from-orange-400/20 to-red-400/20 rounded-full blur-3xl animate-pulse' />
-          <div className='absolute -bottom-4 -right-4 w-32 h-32 bg-gradient-to-bl from-yellow-400/15 to-orange-400/15 rounded-full blur-3xl animate-pulse delay-1000' />
-          <div className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-full blur-3xl animate-pulse delay-500' />
+        {/* Clean Header */}
+        <div className='text-center mb-8'>
+          <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
+            {t('categories.exploreCategories')}
+          </h2>
+          <p className='text-gray-600 dark:text-gray-400 text-sm'>
+            {t('categories.findPerfectGame')}
+          </p>
         </div>
 
-        {/* Header with Lightning Effect */}
-        <div className='text-center mb-6'>
-          <div className='inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-full border border-orange-200/50 dark:border-orange-700/50 backdrop-blur-sm'>
-            <Sparkles className='w-5 h-5 text-orange-500 animate-pulse' />
-            <span className='font-bold text-lg bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent'>
-              {t('categories.exploreCategories')}
-            </span>
-            <Zap className='w-5 h-5 text-red-500 animate-bounce' />
-          </div>
-        </div>
+        {/* Enhanced Scroll Buttons - Only show when scrollable */}
+        {isScrollable && showLeftButton && (
+          <button
+            onClick={() => scrollTabs('left')}
+            className='absolute left-2 top-1/2 -translate-y-1/2 z-20 w-12 h-12 bg-white dark:bg-gray-800 shadow-xl rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 border border-gray-200 dark:border-gray-700 hover:shadow-2xl hover:border-orange-300 dark:hover:border-orange-600'
+            aria-label={t('categories.scrollLeft')}
+          >
+            <ChevronLeft className='w-6 h-6 text-gray-600 dark:text-gray-300 hover:text-orange-500 transition-colors' />
+          </button>
+        )}
 
-        {/* Enhanced Scroll Buttons */}
-        <button
-          onClick={() => scrollTabs('left')}
-          className='absolute left-2 top-1/2 -translate-y-1/2 z-20 w-14 h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
-          aria-label={t('categories.scrollLeft')}
-        >
-          <ChevronLeft className='w-6 h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
-          <div className='absolute inset-0 rounded-full bg-gradient-to-r from-orange-500/20 to-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity blur-sm' />
-        </button>
+        {isScrollable && showRightButton && (
+          <button
+            onClick={() => scrollTabs('right')}
+            className='absolute right-2 top-1/2 -translate-y-1/2 z-20 w-12 h-12 bg-white dark:bg-gray-800 shadow-xl rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 border border-gray-200 dark:border-gray-700 hover:shadow-2xl hover:border-orange-300 dark:hover:border-orange-600'
+            aria-label={t('categories.scrollRight')}
+          >
+            <ChevronRight className='w-6 h-6 text-gray-600 dark:text-gray-300 hover:text-orange-500 transition-colors' />
+          </button>
+        )}
 
-        <button
-          onClick={() => scrollTabs('right')}
-          className='absolute right-2 top-1/2 -translate-y-1/2 z-20 w-14 h-14 bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 shadow-2xl hover:shadow-orange-500/25 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 border border-orange-200/30 dark:border-orange-700/30 group backdrop-blur-sm'
-          aria-label={t('categories.scrollRight')}
-        >
-          <ChevronRight className='w-6 h-6 text-gray-600 dark:text-gray-300 group-hover:text-orange-500 transition-colors' />
-          <div className='absolute inset-0 rounded-full bg-gradient-to-r from-orange-500/20 to-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity blur-sm' />
-        </button>
+        {/* Categories Grid with Scroll Indicators */}
+        <div className='relative'>
+          {/* Left fade indicator */}
+          {isScrollable && showLeftButton && (
+            <div className='absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white dark:from-gray-900 to-transparent z-10 pointer-events-none' />
+          )}
 
-        {/* Categories Carousel */}
-        <div
-          ref={scrollRef}
-          className='flex overflow-x-auto scrollbar-hide space-x-6 px-20 py-6'
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
+          {/* Right fade indicator */}
+          {isScrollable && showRightButton && (
+            <div className='absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white dark:from-gray-900 to-transparent z-10 pointer-events-none' />
+          )}
+
+          <div
+            ref={scrollRef}
+            className='flex overflow-x-auto scrollbar-hide space-x-4 px-12 py-4'
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
           {categories.map(category => {
             const isSelected = selectedCategory === category.id;
             const count = gamesCounts[category.id] || 0;
@@ -683,100 +258,22 @@ export function CategoryTabs({
               <button
                 key={category.id}
                 onClick={() => onCategoryChange(category.id)}
-                className={`flex-shrink-0 group relative overflow-hidden rounded-3xl transition-all duration-500 ease-out min-w-[160px] max-w-[180px] h-[180px] ${
+                className={`flex-shrink-0 group relative rounded-2xl transition-all duration-300 ease-out min-w-[140px] max-w-[160px] h-[120px] ${
                   isSelected
-                    ? 'bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 text-white shadow-2xl shadow-orange-500/30 transform scale-110 ring-4 ring-orange-300/50 dark:ring-orange-600/50'
-                    : 'bg-gradient-to-br from-white to-gray-50/80 dark:from-gray-800 dark:to-gray-900/80 text-gray-700 dark:text-gray-300 hover:shadow-xl hover:shadow-orange-500/20 hover:scale-105 border border-gray-200/50 dark:border-gray-700/50 hover:border-orange-300/70 dark:hover:border-orange-600/70 backdrop-blur-sm'
+                  ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/25 transform scale-105 ring-2 ring-orange-300/50'
+                  : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-md hover:shadow-orange-500/10 hover:scale-102 border border-gray-200 dark:border-gray-700 hover:border-orange-300/50'
                 }`}
                 role='tab'
                 aria-selected={isSelected}
                 aria-controls={`category-${category.id}-panel`}
               >
-                {/* Lightning Background Pattern */}
-                <div
-                  className={`absolute inset-0 ${isSelected ? 'opacity-20' : 'opacity-5'}`}
-                >
-                  <div
-                    className='absolute inset-0'
-                    style={{
-                      backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23${isSelected ? 'ffffff' : '000000'}' stroke-width='2' opacity='${isSelected ? '0.3' : '0.1'}'%3E%3Cpath d='M20 10 L30 25 L25 25 L35 45 L25 30 L30 30 Z'/%3E%3C/g%3E%3C/svg%3E")`,
-                      backgroundRepeat: 'repeat',
-                      backgroundSize: '40px 40px',
-                    }}
-                  />
-                </div>
-
-                {/* Animated lightning bolts for selected state */}
-                {isSelected && (
-                  <>
-                    <div className='absolute top-2 right-2 w-4 h-4'>
-                      <Zap className='w-4 h-4 text-yellow-300 animate-pulse' />
-                    </div>
-                    <div className='absolute bottom-2 left-2 w-3 h-3'>
-                      <Sparkles className='w-3 h-3 text-yellow-200 animate-bounce delay-300' />
-                    </div>
-                    <div className='absolute top-4 left-4 w-2 h-2 bg-yellow-400 rounded-full animate-ping' />
-                  </>
-                )}
-
-                {/* Glowing orb background for selected */}
-                {isSelected && (
-                  <div className='absolute inset-0'>
-                    <div className='absolute top-1/4 left-1/3 w-20 h-20 bg-yellow-400/20 rounded-full blur-3xl animate-pulse' />
-                    <div className='absolute bottom-1/3 right-1/4 w-16 h-16 bg-orange-400/20 rounded-full blur-2xl animate-pulse delay-1000' />
-                  </div>
-                )}
-
-                <div className='relative p-4 text-center h-full flex flex-col justify-between'>
-                  {/* Icon Container */}
-                  <div className='relative mb-4'>
-                    <div
-                      className={`mx-auto rounded-2xl flex items-center justify-center w-20 h-20 transition-all duration-500 ${
-                        isSelected
-                          ? 'bg-white/25 backdrop-blur-md shadow-lg shadow-white/25 border border-white/30'
-                          : 'bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 group-hover:shadow-lg group-hover:scale-105 border border-gray-200/50 dark:border-gray-600/50'
-                      }`}
-                    >
-                      {/* Handle both emoji and image icons */}
-                      {category.icon &&
-                      typeof category.icon === 'string' &&
-                      (category.icon.startsWith('http') ||
-                        category.icon.startsWith('/')) ? (
-                        <Image
-                          src={category.icon}
-                          alt={category.name}
-                          width={40}
-                          height={40}
-                          className={`w-10 h-10 object-contain transition-transform duration-300 ${isSelected ? 'scale-110' : 'group-hover:scale-105'}`}
-                        />
-                      ) : (
-                        <span
-                          className={`text-3xl transition-all duration-300 ${
-                            isSelected
-                              ? 'text-white drop-shadow-lg scale-110'
-                              : 'text-gray-600 dark:text-gray-400 group-hover:text-orange-500 group-hover:scale-105'
-                          }`}
-                        >
-                          {category.icon || '🎯'}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Icon glow effect for selected */}
-                    {isSelected && (
-                      <div className='absolute inset-0 flex items-center justify-center'>
-                        <div className='w-24 h-24 rounded-full bg-white/20 blur-2xl animate-pulse' />
-                        <div className='absolute w-16 h-16 rounded-full bg-yellow-300/30 blur-xl animate-pulse delay-500' />
-                      </div>
-                    )}
-                  </div>
-
+                <div className='relative p-4 text-center h-full flex flex-col justify-center'>
                   {/* Category Name */}
-                  <div className='flex-1'>
+                  <div className='flex-1 flex flex-col justify-center'>
                     <h3
                       className={`font-bold text-base mb-3 line-clamp-2 transition-colors duration-300 ${
                         isSelected
-                          ? 'text-white drop-shadow-md'
+                        ? 'text-white'
                           : 'text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400'
                       }`}
                     >
@@ -785,100 +282,37 @@ export function CategoryTabs({
 
                     {/* Games Count */}
                     <div
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 ${
                         isSelected
-                          ? 'bg-white/20 text-white/95 backdrop-blur-sm border border-white/30'
+                        ? 'bg-white/20 text-white/95'
                           : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-900/30 dark:group-hover:text-orange-300'
                       }`}
                     >
-                      <span className='w-2 h-2 rounded-full bg-current opacity-60' />
+                      <span className='w-1.5 h-1.5 rounded-full bg-current opacity-60' />
                       {count}{' '}
                       {count === 1
                         ? t('categories.game')
                         : t('categories.games')}
                     </div>
                   </div>
-
-                  {/* Active Indicator */}
-                  {isSelected && (
-                    <div className='absolute -bottom-1 left-1/2 transform -translate-x-1/2'>
-                      <div className='flex space-x-1'>
-                        <div className='w-2 h-2 bg-white rounded-full shadow-lg animate-bounce' />
-                        <div className='w-2 h-2 bg-yellow-300 rounded-full shadow-lg animate-bounce delay-150' />
-                        <div className='w-2 h-2 bg-white rounded-full shadow-lg animate-bounce delay-300' />
-                      </div>
-                    </div>
-                  )}
                 </div>
-
-                {/* Enhanced Hover Effect */}
-                <div
-                  className={`absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-all duration-500 ${
-                    isSelected
-                      ? 'bg-gradient-to-br from-white/10 via-transparent to-yellow-300/10'
-                      : 'bg-gradient-to-br from-orange-500/10 via-red-500/10 to-pink-500/10'
-                  }`}
-                />
-
-                {/* Lightning flash effect on hover */}
-                {!isSelected && (
-                  <div className='absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity duration-300'>
-                    <div className='absolute top-4 left-4 w-1 h-8 bg-gradient-to-b from-orange-400 to-transparent skew-x-12 animate-pulse' />
-                    <div className='absolute bottom-6 right-6 w-1 h-6 bg-gradient-to-t from-red-400 to-transparent -skew-x-12 animate-pulse delay-200' />
-                  </div>
-                )}
               </button>
             );
           })}
+          </div>
         </div>
 
-        {/* Enhanced Category Description */}
+        {/* Simple Category Description */}
         {selectedCategory !== 'all' && (
-          <div className='mt-8 text-center relative'>
-            <div className='relative inline-block'>
-              {/* Lightning background effect */}
-              <div className='absolute -inset-2 bg-gradient-to-r from-orange-500/20 via-red-500/20 to-pink-500/20 rounded-3xl blur-xl opacity-50' />
-
-              <div className='relative bg-gradient-to-br from-white/80 to-gray-50/60 dark:from-gray-800/80 dark:to-gray-900/60 backdrop-blur-md rounded-2xl px-8 py-6 border border-orange-200/50 dark:border-orange-700/50 shadow-xl shadow-orange-500/10'>
-                {/* Lightning decorations */}
-                <div className='absolute top-2 left-4 w-6 h-6'>
-                  <Zap className='w-4 h-4 text-orange-400 opacity-60 animate-pulse' />
-                </div>
-                <div className='absolute bottom-2 right-4 w-6 h-6'>
-                  <Sparkles className='w-4 h-4 text-red-400 opacity-60 animate-pulse delay-1000' />
-                </div>
-
-                <p className='text-gray-800 dark:text-gray-200 max-w-2xl mx-auto text-base leading-relaxed font-medium'>
-                  {categories.find(c => c.id === selectedCategory)?.description}
-                </p>
-
-                {/* Subtle lightning pattern overlay */}
-                <div className='absolute inset-0 opacity-5'>
-                  <div
-                    className='absolute inset-0 rounded-2xl'
-                    style={{
-                      backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23f97316' stroke-width='1' opacity='0.2'%3E%3Cpath d='M15 8 L20 18 L18 18 L23 30 L18 20 L20 20 Z'/%3E%3C/g%3E%3C/svg%3E")`,
-                      backgroundRepeat: 'repeat',
-                      backgroundSize: '30px 30px',
-                    }}
-                  />
-                </div>
-              </div>
+          <div className='mt-6 text-center'>
+            <div className='bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 max-w-2xl mx-auto'>
+              <p className='text-gray-600 dark:text-gray-400 text-sm'>
+                {categories.find(c => c.id === selectedCategory)?.description}
+              </p>
             </div>
           </div>
         )}
       </div>
-
-      {/* Mobile Category Description */}
-      {selectedCategory !== 'all' && (
-        <div className='block sm:hidden mt-4 px-4'>
-          <div className='bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700'>
-            <p className='text-gray-600 dark:text-gray-400 text-sm text-center'>
-              {categories.find(c => c.id === selectedCategory)?.description}
-            </p>
-          </div>
-        </div>
-      )}
     </>
   );
-}
+});

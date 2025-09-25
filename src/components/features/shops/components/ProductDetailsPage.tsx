@@ -32,7 +32,6 @@ import {
   Eye,
   Flag,
   Heart,
-  MessageCircle,
   Minus,
   Play,
   Plus,
@@ -48,7 +47,7 @@ import {
   Users,
   Zap,
   ZoomIn,
-  ZoomOut,
+  ZoomOut
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -528,13 +527,17 @@ export function ProductDetailsPage({
                 {formatCurrency(product.price, product.currency)}
               </span>
               {product.isLotteryEnabled && product.lotteryPrice && (
-                <div className='ml-4 flex items-center text-orange-600 dark:text-orange-400'>
+                <button
+                  onClick={handlePlayGame}
+                  disabled={product.status === 'OUT_OF_STOCK'}
+                  className='ml-4 flex items-center text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'
+                >
                   <Play className='w-4 h-4 mr-1' />
-                  <span className='text-sm'>
+                  <span className='text-sm underline'>
                     {t('marketplace.playFor')}{' '}
                     {formatCurrency(product.lotteryPrice, product.currency)}
                   </span>
-                </div>
+                </button>
               )}
             </div>
 
@@ -617,35 +620,45 @@ export function ProductDetailsPage({
             </div>
 
             {/* Action Buttons */}
-            <div className='space-y-3'>
+            <div className='space-y-4'>
+              {/* Play Now Button - Only show if lottery is enabled */}
               {product.isLotteryEnabled && (
-                <Button
-                  onClick={handlePlayGame}
-                  disabled={product.status === 'OUT_OF_STOCK'}
-                  className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold py-4 text-lg'
-                >
-                  <Play className='w-5 h-5 mr-2' />
-                  {product.status === 'OUT_OF_STOCK'
-                    ? t('marketplace.outOfStock')
-                    : t('marketplace.playNow')}
-                </Button>
+                <div>
+                  <Button
+                    onClick={handlePlayGame}
+                    disabled={product.status === 'OUT_OF_STOCK'}
+                    className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold py-4 text-lg'
+                  >
+                    <Play className='w-5 h-5 mr-2' />
+                    {product.status === 'OUT_OF_STOCK'
+                      ? t('marketplace.outOfStock')
+                      : t('marketplace.playNow')}
+                  </Button>
+                </div>
               )}
 
-              <Button
-                onClick={handleBuyNow}
-                disabled={
-                  product.status === 'OUT_OF_STOCK' ||
-                  (sizes.length > 0 && !selectedSize)
-                }
-                className='w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white font-semibold py-4 text-lg'
-              >
-                <ShoppingCart className='w-5 h-5 mr-2' />
-                {product.status === 'OUT_OF_STOCK'
-                  ? t('marketplace.outOfStock')
-                  : t('marketplace.buyNow')}
-              </Button>
+              {/* Buy Now Button - Always show */}
+              <div>
+                <Button
+                  onClick={() => {
+                    // TODO: Implement buy now functionality
+                    console.log('Buy now clicked for product:', product.id);
+                  }}
+                  disabled={
+                    product.status === 'OUT_OF_STOCK' ||
+                    (sizes.length > 0 && !selectedSize)
+                  }
+                  className='w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white font-semibold py-4 text-lg'
+                >
+                  <ShoppingCart className='w-5 h-5 mr-2' />
+                  {product.status === 'OUT_OF_STOCK'
+                    ? t('marketplace.outOfStock')
+                    : t('marketplace.buyNow')}
+                </Button>
+              </div>
 
-              {product.shop && (
+              {/* Chat with Shop Button - Commented out for now */}
+              {/* {product.shop && (
                 <Button
                   variant='outline'
                   onClick={() => router.push(`/shops/${product.shop.id}/chat`)}
@@ -654,7 +667,7 @@ export function ProductDetailsPage({
                   <MessageCircle className='w-4 h-4 mr-2' />
                   {t('marketplace.chatWithShop')}
                 </Button>
-              )}
+              )} */}
             </div>
 
             {/* Features */}

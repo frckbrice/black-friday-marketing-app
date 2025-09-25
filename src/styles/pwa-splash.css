@@ -1,0 +1,309 @@
+/* PWA Splash Screen Styles */
+
+/* Ensure splash screen covers entire viewport */
+.pwa-splash-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  background: linear-gradient(135deg, #1a1a1a 0%, #000000 50%, #1a1a1a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Animated background elements */
+.pwa-splash-bg {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  animation: float 6s ease-in-out infinite;
+}
+
+.pwa-splash-bg-1 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255, 87, 34, 0.3) 0%, transparent 70%);
+  top: -150px;
+  right: -150px;
+  animation-delay: 0s;
+}
+
+.pwa-splash-bg-2 {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(255, 152, 0, 0.2) 0%, transparent 70%);
+  bottom: -200px;
+  left: -200px;
+  animation-delay: 2s;
+}
+
+.pwa-splash-bg-3 {
+  width: 250px;
+  height: 250px;
+  background: radial-gradient(circle, rgba(255, 193, 7, 0.15) 0%, transparent 70%);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  animation-delay: 1s;
+}
+
+/* Floating animation */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(-20px) scale(1.1);
+    opacity: 1;
+  }
+}
+
+/* App logo container */
+.pwa-splash-logo {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Logo animation */
+.pwa-splash-logo-icon {
+  position: relative;
+  margin: 0 auto 16px;
+  width: 96px;
+  height: 96px;
+}
+
+.pwa-splash-logo-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #FF5722 0%, #FF9800 100%);
+  border-radius: 24px;
+  transform: rotate(12deg);
+  animation: logoRotate 3s ease-in-out infinite;
+}
+
+.pwa-splash-logo-inner {
+  position: absolute;
+  inset: 8px;
+  background: linear-gradient(135deg, #FFC107 0%, #FF9800 100%);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 48px;
+}
+
+/* Logo rotation animation */
+@keyframes logoRotate {
+  0%, 100% {
+    transform: rotate(12deg) scale(1);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.05);
+  }
+}
+
+/* App title */
+.pwa-splash-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 8px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.pwa-splash-subtitle {
+  font-size: 14px;
+  color: #9CA3AF;
+  margin-bottom: 32px;
+}
+
+/* Loading section */
+.pwa-splash-loading {
+  margin-bottom: 32px;
+}
+
+.pwa-splash-loading-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.pwa-splash-loading-icon svg {
+  width: 32px;
+  height: 32px;
+  color: #FF5722;
+  animation: bounce 1s ease-in-out infinite;
+}
+
+.pwa-splash-loading-text {
+  color: #9CA3AF;
+  font-size: 14px;
+  margin-bottom: 16px;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* Progress bar */
+.pwa-splash-progress {
+  width: 100%;
+  background: #374151;
+  border-radius: 4px;
+  height: 8px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.pwa-splash-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #FF5722 0%, #FF9800 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease-out;
+  position: relative;
+}
+
+.pwa-splash-progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+  animation: shimmer 2s ease-in-out infinite;
+}
+
+/* Shimmer effect */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Progress labels */
+.pwa-splash-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+.pwa-splash-progress-current {
+  font-weight: 600;
+  color: #FF5722;
+}
+
+/* Features grid */
+.pwa-splash-features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  font-size: 12px;
+  color: #9CA3AF;
+}
+
+.pwa-splash-feature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pwa-splash-feature-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.pwa-splash-feature-dot:nth-child(1) { animation-delay: 0s; }
+.pwa-splash-feature-dot:nth-child(2) { animation-delay: 0.2s; }
+.pwa-splash-feature-dot:nth-child(3) { animation-delay: 0.4s; }
+.pwa-splash-feature-dot:nth-child(4) { animation-delay: 0.6s; }
+
+/* Loading dots */
+.pwa-splash-dots {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.pwa-splash-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FF5722;
+  animation: dotPulse 1.5s ease-in-out infinite;
+}
+
+.pwa-splash-dot:nth-child(1) { animation-delay: 0s; }
+.pwa-splash-dot:nth-child(2) { animation-delay: 0.2s; }
+.pwa-splash-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotPulse {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* Responsive design */
+@media (max-width: 480px) {
+  .pwa-splash-logo {
+    padding: 0 16px;
+  }
+  
+  .pwa-splash-title {
+    font-size: 28px;
+  }
+  
+  .pwa-splash-logo-icon {
+    width: 80px;
+    height: 80px;
+  }
+  
+  .pwa-splash-logo-inner {
+    font-size: 40px;
+  }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .pwa-splash-screen {
+    background: linear-gradient(135deg, #0a0a0a 0%, #000000 50%, #0a0a0a 100%);
+  }
+}
+
+/* High contrast mode */
+@media (prefers-contrast: high) {
+  .pwa-splash-screen {
+    background: #000000;
+  }
+  
+  .pwa-splash-title {
+    color: #FFFFFF;
+    text-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
+  }
+  
+  .pwa-splash-subtitle {
+    color: #CCCCCC;
+  }
+}

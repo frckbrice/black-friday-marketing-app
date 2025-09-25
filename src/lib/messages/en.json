@@ -1,10 +1,54 @@
 {
+  "pwa": {
+    "appName": "BlackFriday",
+    "tagline": "Real-time lottery gaming platform",
+    "loading": {
+      "initializing": "Initializing app...",
+      "loadingGames": "Loading games...",
+      "preparingRewards": "Preparing rewards...",
+      "ready": "Ready to play!"
+    },
+    "features": {
+      "realTime": "Real-time gaming",
+      "secure": "Secure payments",
+      "rewards": "Instant rewards",
+      "instant": "Instant wins"
+    }
+  },
   "adBanner": {
     "ad": "AD",
     "sponsored": "Sponsored",
     "failedToLoad": "Failed to load advertisement",
     "tryAgain": "Try Again",
     "closeAd": "Close advertisement"
+  },
+  "shops": {
+    "title": "Discover Amazing Shops",
+    "subtitle": "Explore verified shops with quality products and excellent service",
+    "searchPlaceholder": "Search shops...",
+    "allCategories": "All Categories",
+    "verified": "Verified",
+    "products": "Products",
+    "rating": "Rating",
+    "followers": "Followers",
+    "viewShop": "View Shop",
+    "followed": "Shop followed successfully!",
+    "unfollowed": "Shop unfollowed",
+    "showingResults": "Showing {count} of {total} shops",
+    "clearFilters": "Clear Filters",
+    "noShops": {
+      "title": "No shops found",
+      "description": "Try adjusting your search or filters to find more shops"
+    },
+    "error": {
+      "title": "Unable to load shops",
+      "description": "There was an error loading the shops. Please try again."
+    },
+    "meta": {
+      "title": "Shops - BlackFriday",
+      "description": "Discover amazing shops with quality products and excellent service on BlackFriday platform",
+      "keywords": "shops, marketplace, products, verified shops, BlackFriday"
+    }
   },
   "common": {
     "loading": "Loading...",
@@ -414,6 +458,7 @@
     "favoriteCategory": "Favorite category",
     "myTickets": "My Tickets",
     "awards": "Awards",
+    "rewards": "Rewards",
     "analytics": "Analytics",
     "ticketHistory": "Ticket History",
     "manageYourTickets": "Manage your tickets and view detailed history",
@@ -532,7 +577,9 @@
       "description": "Description",
       "type": "Type",
       "category": "Category"
-    }
+    },
+    "imagePreview": "Image Preview",
+    "imageLoadError": "Failed to load image"
   },
   "winners": {
     "title": "🏆 Our Winners",
@@ -2178,5 +2225,405 @@
     "showLess": "Show less",
     "readMore": "Read more",
     "vendorResponse": "Vendor Response"
+  },
+  "about": {
+    "hero": {
+      "title": "About Us",
+      "subtitle": "Transforming dreams into reality through innovative lottery gaming"
+    },
+    "stats": {
+      "users": "Active Users",
+      "winners": "Winners",
+      "prizes": "Total Prizes",
+      "countries": "Countries"
+    },
+    "mission": {
+      "title": "Our Mission",
+      "description": "We are committed to providing a secure, transparent, and exciting lottery gaming experience that brings joy and life-changing opportunities to our community.",
+      "point1": "Bank-level security and encryption",
+      "point2": "Transparent and fair gaming practices",
+      "point3": "24/7 customer support and assistance"
+    },
+    "values": {
+      "title": "Our Values",
+      "subtitle": "The principles that guide everything we do",
+      "security": {
+        "title": "Security First",
+        "description": "We prioritize the safety and security of our users' data and transactions above all else."
+      },
+      "transparency": {
+        "title": "Transparency",
+        "description": "We believe in complete transparency in our gaming processes and prize distributions."
+      },
+      "community": {
+        "title": "Community Focus",
+        "description": "We build and nurture a strong community of players who support and celebrate each other."
+      },
+      "innovation": {
+        "title": "Innovation",
+        "description": "We continuously innovate to provide the best possible gaming experience for our users."
+      }
+    },
+    "team": {
+      "title": "Meet Our Team",
+      "subtitle": "The passionate people behind our success",
+      "ceo": "Chief Executive Officer",
+      "cto": "Chief Technology Officer",
+      "cfo": "Chief Financial Officer",
+      "cmo": "Chief Marketing Officer",
+      "ceoDescription": "Visionary leader with 15+ years in gaming industry",
+      "ctoDescription": "Tech expert passionate about secure gaming platforms",
+      "cfoDescription": "Financial strategist ensuring sustainable growth",
+      "cmoDescription": "Marketing innovator building global brand presence"
+    },
+    "timeline": {
+      "title": "Our Journey",
+      "subtitle": "Key milestones in our company's growth"
+    },
+    "milestones": {
+      "founded": {
+        "title": "Company Founded",
+        "description": "Started with a vision to revolutionize lottery gaming in Africa"
+      },
+      "launch": {
+        "title": "Platform Launch",
+        "description": "Launched our first lottery platform with 5 games"
+      },
+      "expansion": {
+        "title": "Regional Expansion",
+        "description": "Expanded to 5 countries across West and Central Africa"
+      },
+      "innovation": {
+        "title": "Innovation Phase",
+        "description": "Introduced mobile-first PWA and real-time gaming features"
+      },
+      "global": {
+        "title": "Global Reach",
+        "description": "Reached 50,000+ users across 15+ countries"
+      }
+    },
+    "cta": {
+      "title": "Join Our Community",
+      "subtitle": "Be part of the future of lottery gaming",
+      "joinNow": "Start Playing",
+      "learnMore": "Learn More"
+    }
+  },
+  "help": {
+    "hero": {
+      "title": "Help Center",
+      "subtitle": "Find answers to your questions and get the support you need"
+    },
+    "search": {
+      "placeholder": "Search for help articles, FAQs, or topics..."
+    },
+    "categories": {
+      "title": "Browse by Category",
+      "subtitle": "Find help organized by topic",
+      "gettingStarted": {
+        "title": "Getting Started",
+        "description": "Learn how to create an account and start playing"
+      },
+      "payments": {
+        "title": "Payments & Billing",
+        "description": "Questions about deposits, withdrawals, and payment methods"
+      },
+      "prizes": {
+        "title": "Prizes & Winnings",
+        "description": "Information about claiming prizes and prize distribution"
+      },
+      "security": {
+        "title": "Security & Privacy",
+        "description": "Keep your account secure and protect your personal information"
+      },
+      "account": {
+        "title": "Account Management",
+        "description": "Manage your profile, settings, and account preferences"
+      },
+      "technical": {
+        "title": "Technical Support",
+        "description": "Troubleshoot technical issues and app problems"
+      }
+    },
+    "popular": {
+      "title": "Popular Articles",
+      "subtitle": "Most frequently viewed help articles",
+      "howToRegister": {
+        "title": "How to Register and Create an Account",
+        "description": "Step-by-step guide to creating your lottery account"
+      },
+      "paymentMethods": {
+        "title": "Accepted Payment Methods",
+        "description": "Learn about all the payment options available"
+      },
+      "claimingPrizes": {
+        "title": "How to Claim Your Prizes",
+        "description": "Complete guide to claiming your winnings"
+      },
+      "accountSecurity": {
+        "title": "Account Security Best Practices",
+        "description": "Tips to keep your account safe and secure"
+      }
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Quick answers to common questions",
+      "howToPlay": {
+        "question": "How do I play lottery games?",
+        "answer": "To play lottery games, first create an account, then browse available games, select your numbers or tickets, make a payment, and wait for the draw results. Winners are notified automatically."
+      },
+      "paymentMethods": {
+        "question": "What payment methods do you accept?",
+        "answer": "We accept mobile money (MTN, Orange, Moov), bank transfers, credit/debit cards, and other local payment methods. All transactions are secure and encrypted."
+      },
+      "prizeClaim": {
+        "question": "How do I claim my prizes?",
+        "answer": "Prizes are automatically credited to your account. For large prizes, you may need to verify your identity. Contact our support team for assistance with prize claims."
+      },
+      "accountSecurity": {
+        "question": "How secure is my account?",
+        "answer": "Your account is protected with bank-level encryption, two-factor authentication, and secure payment processing. We never share your personal information with third parties."
+      },
+      "gameRules": {
+        "question": "What are the game rules?",
+        "answer": "Each game has specific rules displayed before you play. Generally, you select numbers or tickets, pay the entry fee, and win if your numbers match the drawn numbers."
+      },
+      "technicalIssues": {
+        "question": "What if I experience technical issues?",
+        "answer": "If you encounter technical problems, try refreshing the page, clearing your browser cache, or updating your app. Contact our technical support if issues persist."
+      }
+    },
+    "contact": {
+      "title": "Contact Support",
+      "subtitle": "Get in touch with our support team",
+      "liveChat": {
+        "title": "Live Chat",
+        "description": "Chat with our support team in real-time",
+        "availability": "Available 24/7",
+        "action": "Start Chat"
+      },
+      "phone": {
+        "title": "Phone Support",
+        "description": "Call us for immediate assistance",
+        "availability": "Mon-Fri 8AM-6PM",
+        "action": "Call Now"
+      },
+      "email": {
+        "title": "Email Support",
+        "description": "Send us an email and we'll respond quickly",
+        "availability": "Response within 24 hours",
+        "action": "Send Email"
+      }
+    },
+    "cta": {
+      "title": "Still Need Help?",
+      "subtitle": "Our support team is here to assist you",
+      "contactSupport": "Contact Support",
+      "browseArticles": "Browse Articles"
+    }
+  },
+  "contact": {
+    "hero": {
+      "title": "Contact Us",
+      "subtitle": "We're here to help! Get in touch with our support team for any questions or concerns."
+    },
+    "info": {
+      "title": "Get in Touch",
+      "subtitle": "Choose your preferred way to reach us",
+      "phone": {
+        "title": "Phone Support",
+        "details": "+237 6 58 52 79 73",
+        "description": "Call us for immediate assistance"
+      },
+      "email": {
+        "title": "Email Support",
+        "details": "info@blackfridaycheck.com",
+        "description": "Send us an email anytime"
+      },
+      "address": {
+        "title": "Office Address",
+        "details": "Yaoundé, Cameroon",
+        "description": "Visit our main office"
+      },
+      "hours": {
+        "title": "Support Hours",
+        "details": "24/7 Available",
+        "description": "We're always here to help"
+      }
+    },
+    "form": {
+      "title": "Send us a Message",
+      "subtitle": "Fill out the form below and we'll get back to you as soon as possible",
+      "name": "Full Name",
+      "namePlaceholder": "Enter your full name",
+      "email": "Email Address",
+      "emailPlaceholder": "Enter your email address",
+      "category": "Category",
+      "subject": "Subject",
+      "subjectPlaceholder": "Brief description of your inquiry",
+      "message": "Message",
+      "messagePlaceholder": "Please provide details about your inquiry...",
+      "submit": "Send Message",
+      "submitting": "Sending...",
+      "successMessage": "Thank you! Your message has been sent successfully. We'll get back to you soon.",
+      "errorMessage": "Sorry, there was an error sending your message. Please try again.",
+      "categories": {
+        "general": "General Inquiry",
+        "technical": "Technical Support",
+        "billing": "Billing & Payments",
+        "account": "Account Issues",
+        "prizes": "Prize Claims",
+        "other": "Other"
+      }
+    },
+    "alternative": {
+      "title": "Other Ways to Reach Us",
+      "subtitle": "Prefer a different method? We have multiple ways to get in touch",
+      "liveChat": {
+        "title": "Live Chat",
+        "description": "Chat with our support team in real-time",
+        "action": "Start Chat"
+      },
+      "phone": {
+        "title": "Phone Call",
+        "description": "Speak directly with our support team",
+        "action": "Call Now"
+      },
+      "support": {
+        "title": "Support Center",
+        "description": "Browse our help articles and FAQs",
+        "action": "Visit Help Center"
+      }
+    },
+    "cta": {
+      "title": "Ready to Start Playing?",
+      "subtitle": "Join thousands of players and start your winning journey today",
+      "startPlaying": "Start Playing",
+      "learnMore": "Learn More"
+    }
+  },
+  "privacy": {
+    "hero": {
+      "title": "Privacy Policy",
+      "subtitle": "Your privacy and data protection are our top priorities",
+      "lastUpdated": "Last updated: January 2025"
+    },
+    "introduction": {
+      "title": "Introduction",
+      "paragraph1": "At Lottery App, we are committed to protecting your privacy and ensuring the security of your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our lottery gaming platform.",
+      "paragraph2": "We understand the importance of privacy in the digital age, especially when it comes to financial transactions and personal data. This policy outlines our practices and your rights regarding your personal information.",
+      "paragraph3": "By using our services, you agree to the collection and use of information in accordance with this policy. If you do not agree with our policies and practices, please do not use our services."
+    },
+    "dataCollection": {
+      "title": "Information We Collect",
+      "subtitle": "We collect various types of information to provide and improve our services"
+    },
+    "dataTypes": {
+      "personal": {
+        "title": "Personal Information",
+        "description": "Information that identifies you personally",
+        "examples": {
+          "name": "Full name and contact details",
+          "email": "Email address for account verification",
+          "phone": "Phone number for notifications",
+          "address": "Physical address for prize delivery"
+        }
+      },
+      "financial": {
+        "title": "Financial Information",
+        "description": "Payment and transaction-related data",
+        "examples": {
+          "payment": "Payment method details",
+          "transaction": "Transaction history and records",
+          "bank": "Bank account information",
+          "winnings": "Prize and winnings data"
+        }
+      },
+      "technical": {
+        "title": "Technical Information",
+        "description": "Device and usage data for security",
+        "examples": {
+          "ip": "IP address and location data",
+          "device": "Device type and operating system",
+          "browser": "Browser type and version",
+          "location": "Geographic location information"
+        }
+      },
+      "usage": {
+        "title": "Usage Information",
+        "description": "How you interact with our platform",
+        "examples": {
+          "games": "Games played and preferences",
+          "preferences": "User settings and preferences",
+          "interactions": "Platform interactions and behavior",
+          "analytics": "Performance and analytics data"
+        }
+      }
+    },
+    "dataUsage": {
+      "title": "How We Use Your Information",
+      "service": {
+        "title": "Service Provision",
+        "description": "To provide, maintain, and improve our lottery gaming services, process transactions, and deliver prizes."
+      },
+      "communication": {
+        "title": "Communication",
+        "description": "To send you important updates, notifications about your account, game results, and promotional offers."
+      },
+      "improvement": {
+        "title": "Service Improvement",
+        "description": "To analyze usage patterns, improve our platform, develop new features, and enhance user experience."
+      },
+      "legal": {
+        "title": "Legal Compliance",
+        "description": "To comply with applicable laws, regulations, and legal processes, and to protect our rights and interests."
+      }
+    },
+    "rights": {
+      "title": "Your Rights",
+      "subtitle": "You have control over your personal information",
+      "access": {
+        "title": "Right to Access",
+        "description": "You can request access to the personal information we hold about you."
+      },
+      "rectification": {
+        "title": "Right to Rectification",
+        "description": "You can request correction of inaccurate or incomplete personal information."
+      },
+      "portability": {
+        "title": "Right to Data Portability",
+        "description": "You can request a copy of your data in a structured, machine-readable format."
+      },
+      "erasure": {
+        "title": "Right to Erasure",
+        "description": "You can request deletion of your personal information under certain circumstances."
+      }
+    },
+    "security": {
+      "title": "Data Security",
+      "subtitle": "We implement robust security measures to protect your information",
+      "encryption": {
+        "title": "Encryption",
+        "description": "All data is encrypted in transit and at rest using industry-standard encryption protocols."
+      },
+      "access": {
+        "title": "Access Controls",
+        "description": "Strict access controls ensure only authorized personnel can access your personal information."
+      },
+      "storage": {
+        "title": "Secure Storage",
+        "description": "Your data is stored in secure, certified data centers with multiple layers of protection."
+      },
+      "breach": {
+        "title": "Breach Notification",
+        "description": "In the unlikely event of a data breach, we will notify affected users within 72 hours."
+      }
+    },
+    "contact": {
+      "title": "Questions About This Policy?",
+      "description": "If you have any questions about this Privacy Policy or our data practices, please contact us.",
+      "contactUs": "Contact Us",
+      "download": "Download PDF"
+    }
   }
 }

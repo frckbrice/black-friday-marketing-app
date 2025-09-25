@@ -392,7 +392,7 @@ export class NotificationService {
     const notification: NotificationData = {
       userId,
       title: '🎉 Congratulations! You Won!',
-      message: `You won ${prize} worth $${prizeValue}! Check your profile to claim your prize.`,
+      message: `You won ${prize} worth ${prizeValue} XAF! Check your profile to claim your prize.`,
       type: 'success',
       timestamp: Date.now(),
       data: { type: 'game-winner', gameId, prize, prizeValue },

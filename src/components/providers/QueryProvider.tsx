@@ -10,34 +10,38 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            // Time before data is considered stale
-            staleTime: 5 * 60 * 1000, // 5 minutes
+            // Time before data is considered stale (increased for better performance)
+            staleTime: 10 * 60 * 1000, // 10 minutes
             // Time before inactive queries are garbage collected
-            gcTime: 10 * 60 * 1000, // 10 minutes
-            // Retry failed requests
+            gcTime: 30 * 60 * 1000, // 30 minutes
+            // Retry failed requests (reduced for better performance)
             retry: (failureCount, error: any) => {
               // Don't retry on 4xx errors
               if (error?.status >= 400 && error?.status < 500) {
                 return false;
               }
-              // Retry up to 3 times
-              return failureCount < 3;
+              // Reduce retries to prevent excessive calls
+              return failureCount < 1;
             },
-            // Refetch on window focus
+            // Refetch on window focus (disabled for better performance)
             refetchOnWindowFocus: false,
-            // Refetch on reconnect
-            refetchOnReconnect: true,
+            // Refetch on reconnect (disabled for better performance)
+            refetchOnReconnect: false,
+            // Don't refetch on mount if data exists
+            refetchOnMount: false,
           },
           mutations: {
-            // Retry failed mutations
+            // Retry failed mutations (reduced for better performance)
             retry: (failureCount, error: any) => {
               // Don't retry on 4xx errors
               if (error?.status >= 400 && error?.status < 500) {
                 return false;
               }
-              // Retry up to 2 times
-              return failureCount < 2;
+              // Reduce retries to prevent excessive calls
+              return failureCount < 1;
             },
+            // Add retry delay to prevent rapid retries
+            retryDelay: 2000, // 2 seconds
           },
         },
       })

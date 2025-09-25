@@ -1,9 +1,9 @@
 import { database } from '@/lib/firebase/config';
 import {
-  ChatMessage,
-  GameCounter,
-  LiveNotification,
-  UserPresence,
+    ChatMessage,
+    GameCounter,
+    LiveNotification,
+    UserPresence,
 } from '@/types';
 import { get, off, onValue, push, ref, set } from 'firebase/database';
 
@@ -15,6 +15,10 @@ class RealtimeService {
 
   // Game Counter Management
   async getGameCounter(gameId: string): Promise<GameCounter | null> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return null;
+    }
     try {
       const counterRef = ref(db, `gameCounters/${gameId}`);
       const snapshot = await get(counterRef);
@@ -29,6 +33,10 @@ class RealtimeService {
     gameId: string,
     updates: Partial<GameCounter>
   ): Promise<void> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     try {
       const counterRef = ref(db, `gameCounters/${gameId}`);
       const currentData = await this.getGameCounter(gameId);
@@ -52,6 +60,10 @@ class RealtimeService {
     gameId: string,
     callback: (counter: GameCounter | null) => void
   ): () => void {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return () => {};
+    }
     const counterRef = ref(db, `gameCounters/${gameId}`);
     const listenerKey = `gameCounter_${gameId}`;
 
@@ -87,6 +99,10 @@ class RealtimeService {
     userId: string,
     presence: Partial<UserPresence>
   ): Promise<void> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     try {
       const presenceRef = ref(db, `presence/${userId}`);
       const currentData = await this.getUserPresence(userId);
@@ -106,6 +122,10 @@ class RealtimeService {
   }
 
   async getUserPresence(userId: string): Promise<UserPresence | null> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return null;
+    }
     try {
       const presenceRef = ref(db, `presence/${userId}`);
       const snapshot = await get(presenceRef);
@@ -120,6 +140,10 @@ class RealtimeService {
     userId: string,
     callback: (presence: UserPresence | null) => void
   ): () => void {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return () => {};
+    }
     const presenceRef = ref(db, `presence/${userId}`);
     const listenerKey = `presence_${userId}`;
 
@@ -147,6 +171,10 @@ class RealtimeService {
   async sendMessage(
     message: Omit<ChatMessage, 'id' | 'timestamp'>
   ): Promise<string> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      throw new Error('Realtime Database not available');
+    }
     try {
       const chatRef = ref(db, 'chats');
       const newMessageRef = push(chatRef);
@@ -181,6 +209,10 @@ class RealtimeService {
     userId: string,
     callback: (messages: ChatMessage[]) => void
   ): () => void {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return () => {};
+    }
     const messagesRef = ref(db, 'chats');
     const listenerKey = `messages_${userId}`;
 
@@ -205,6 +237,10 @@ class RealtimeService {
   }
 
   async markMessageAsRead(messageId: string): Promise<void> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     try {
       const messageRef = ref(db, `chats/${messageId}`);
       const snapshot = await get(messageRef);
@@ -225,6 +261,10 @@ class RealtimeService {
   async createLiveNotification(
     notification: Omit<LiveNotification, 'id' | 'timestamp' | 'read'>
   ): Promise<string> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      throw new Error('Realtime Database not available');
+    }
     try {
       const notificationRef = ref(db, 'liveNotifications');
       const newNotificationRef = push(notificationRef);
@@ -248,6 +288,10 @@ class RealtimeService {
     userId: string,
     callback: (notifications: LiveNotification[]) => void
   ): () => void {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return () => {};
+    }
     const notificationsRef = ref(db, 'liveNotifications');
     const listenerKey = `notifications_${userId}`;
 
@@ -274,6 +318,10 @@ class RealtimeService {
   }
 
   async markNotificationAsRead(notificationId: string): Promise<void> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     try {
       const notificationRef = ref(db, `liveNotifications/${notificationId}`);
       const snapshot = await get(notificationRef);
@@ -297,6 +345,10 @@ class RealtimeService {
     prize: string,
     prizeValue: number
   ): Promise<void> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     try {
       // Update game counter
       const counter = await this.getGameCounter(gameId);
@@ -313,7 +365,7 @@ class RealtimeService {
         userId: winnerId,
         type: 'winner_announcement',
         title: '🎉 Congratulations! You Won!',
-        message: `You won ${prize} worth $${prizeValue}!`,
+        message: `You won ${prize} worth ${prizeValue} XAF!`,
         priority: 'high',
         data: { gameId, prize, prizeValue },
       });
@@ -339,6 +391,10 @@ class RealtimeService {
   subscribeToWinnerAnnouncements(
     callback: (announcements: any[]) => void
   ): () => void {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return () => {};
+    }
     const announcementsRef = ref(db, 'winnerAnnouncements');
     const listenerKey = 'winnerAnnouncements';
 
@@ -366,6 +422,10 @@ class RealtimeService {
     status: 'online' | 'maintenance',
     message?: string
   ): Promise<void> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     try {
       const systemRef = ref(db, 'systemStatus');
       await set(systemRef, {
@@ -380,6 +440,10 @@ class RealtimeService {
   }
 
   subscribeToSystemStatus(callback: (status: any) => void): () => void {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return () => {};
+    }
     const systemRef = ref(db, 'systemStatus');
     const listenerKey = 'systemStatus';
 

@@ -1,29 +1,38 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { useGamificationQueries, useGamificationMutations } from '../api';
-import { Calendar, Flame, Star, Trophy } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { Calendar, Flame, Star, Trophy } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useGamificationMutations, useGamificationQueries } from '../api';
 
 export const DailyStreakTracker: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { streak } = useGamificationQueries(user?.id);
   const { updateStreak } = useGamificationMutations(user?.id);
+  const hasAttemptedMutation = useRef(false);
 
   const { data: streakResponse, isLoading } = streak;
   const streakData = streakResponse?.streak;
 
-  // Auto-update streak when component mounts (daily check-in)
+  // Auto-update streak when component mounts (daily check-in) - with rate limiting
   useEffect(() => {
-    if (user?.id && !updateStreak.isPending) {
-      updateStreak.mutate();
+    if (user?.id && !hasAttemptedMutation.current && !updateStreak.isPending) {
+      // Check if we've already updated today
+      const lastUpdate = localStorage.getItem(`streak_component_update_${user.id}`);
+      const today = new Date().toDateString();
+
+      if (lastUpdate !== today) {
+        hasAttemptedMutation.current = true;
+        updateStreak.mutate();
+        localStorage.setItem(`streak_component_update_${user.id}`, today);
+      }
     }
-  }, [user?.id]);
+  }, [user?.id, updateStreak.isPending]);
 
   const handleManualCheckIn = () => {
     updateStreak.mutate();

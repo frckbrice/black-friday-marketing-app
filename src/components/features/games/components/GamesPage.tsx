@@ -3,6 +3,7 @@
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useGamification } from '@/lib/hooks/useGamification';
 import {
   Building2,
   Clock,
@@ -150,6 +151,7 @@ export function GamesPage({ locale }: { locale: string }) {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
+  const { awardGamePlayPoints } = useGamification();
 
   // PERFORMANCE: Use all hooks normally (safer for production)
   // But we'll lazy load the components that use this data
@@ -586,13 +588,17 @@ export function GamesPage({ locale }: { locale: string }) {
         {/* Bottom Ad Banner */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 sm:mt-20'>
           <AdBanner
-            type='horizontal'
+            type='wide'
             title={t('games.vip.joinVipClub')}
             description={t('games.vip.exclusiveAccess')}
+            imageUrl='/en/images/bf.png'
             ctaText={t('games.vip.joinVip')}
             ctaUrl='/vip'
-            company={{ name: 'Lottery App' }}
-            className='bg-gradient-to-r from-purple-600 via-pink-600 to-red-500'
+            company={{
+              name: 'BlackFriday',
+              logo: '/icons/lottery_logo.jpeg'
+            }}
+            className='shadow-2xl border-0 bg-gradient-to-r from-blue-600 via-indigo-700 to-purple-800'
           />
         </div>
       </div>

@@ -155,38 +155,38 @@ export class CloudinaryService {
     onProgress?: (progress: UploadProgress) => void,
     validation?: FileValidation
   ): Promise<UploadResult> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        // Validate file
-        if (validation) {
-          await this.validateFile(file, validation);
-        }
+    try {
+      // Validate file
+      if (validation) {
+        await this.validateFile(file, validation);
+      }
 
-        // Get resource type based on file type
-        let resourceType: 'image' | 'video' | 'raw' | 'auto' = 'auto';
-        if (file.type.startsWith('image/')) {
-          resourceType = 'image';
-        } else if (file.type.startsWith('video/')) {
-          resourceType = 'video';
-        }
+      // Get resource type based on file type
+      let resourceType: 'image' | 'video' | 'raw' | 'auto' = 'auto';
+      if (file.type.startsWith('image/')) {
+        resourceType = 'image';
+      } else if (file.type.startsWith('video/')) {
+        resourceType = 'video';
+      }
 
-        // Get upload signature from server
-        const uploadConfig = await this.getUploadSignature(
-          folder,
-          resourceType
-        );
+      // Get upload signature from server
+      const uploadConfig = await this.getUploadSignature(
+        folder,
+        resourceType
+      );
 
-        // Create form data
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('signature', uploadConfig.signature);
-        formData.append('timestamp', uploadConfig.timestamp.toString());
-        formData.append('api_key', uploadConfig.apiKey);
-        formData.append('folder', uploadConfig.folder);
+      // Create form data
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('signature', uploadConfig.signature);
+      formData.append('timestamp', uploadConfig.timestamp.toString());
+      formData.append('api_key', uploadConfig.apiKey);
+      formData.append('folder', uploadConfig.folder);
 
-        // Create XMLHttpRequest for progress tracking
-        const xhr = new XMLHttpRequest();
+      // Create XMLHttpRequest for progress tracking
+      const xhr = new XMLHttpRequest();
 
+      return new Promise<UploadResult>((resolve, reject) => {
         // Track upload progress
         xhr.upload.addEventListener('progress', event => {
           if (event.lengthComputable && onProgress) {
@@ -253,10 +253,10 @@ export class CloudinaryService {
           `https://api.cloudinary.com/v1_1/${this.cloudName}/${resourceType}/upload`
         );
         xhr.send(formData);
-      } catch (error) {
-        reject(error);
-      }
-    });
+      });
+    } catch (error) {
+      throw error;
+    }
   }
 
   /**

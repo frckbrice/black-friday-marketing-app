@@ -41,13 +41,13 @@ import { toast } from 'sonner';
 import * as z from 'zod';
 
 import { ADMIN_PERMISSIONS } from '../api/data';
-import { AdminUser } from '../api/type';
-import { useAdminUsers } from '../api/queries';
 import {
   useCreateAdmin,
-  useUpdateAdmin,
   useDeleteAdmin,
+  useUpdateAdmin,
 } from '../api/mutations';
+import { useAdminUsers } from '../api/queries';
+import { AdminUser } from '../api/type';
 
 // Zod schema for form validation with security constraints
 const createAdminSchema = z

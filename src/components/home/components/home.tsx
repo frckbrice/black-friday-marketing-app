@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { Footer } from '@/components/globals';
 import { DesktopHeader } from './DesktopHeader';
+import { FAQSection } from './FAQSection';
 import { FinalCTASection } from './FinalCTASection';
 import { HeroSection } from './HeroSection';
 import { HowItWorksSection } from './HowItWorksSection';
@@ -51,6 +52,8 @@ const HomePageComponent = () => {
       <HowItWorksSection isDark={isDark} />
 
       <WinnersSection isDark={isDark} />
+
+      <FAQSection isDark={isDark} />
 
       <StatsSection isDark={isDark} />
 

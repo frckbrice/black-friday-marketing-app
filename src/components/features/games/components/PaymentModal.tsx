@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { securePaymentService } from '@/lib/services/securePaymentService';
 import { formatCurrency } from '@/lib/utils/currency';
 import { generateAllTicketNumbers } from '@/lib/utils/ticket-utils';
+import { useGamification } from '@/lib/hooks/useGamification';
 import { LotteryGame, Product } from '@/types';
 import {
   AlertCircle,
@@ -64,8 +65,9 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     isOpen,
     onClose,
   }) {
-    const { user } = useAuth();
-    const { t } = useTranslation();
+  const { user } = useAuth();
+  const { t } = useTranslation();
+  const { awardGamePlayPoints, awardPurchasePoints } = useGamification();
 
     // Determine what type of item we're processing
     const isGame = !!game;
@@ -125,6 +127,17 @@ export const PaymentModal = React.memo<PaymentModalProps>(
             ]).catch(() => {
               toast.info(t('payment.notifications.emailDelayed'));
             });
+
+            // Award gamification points
+            if (user?.id && newTicket?.id) {
+              // Award points for game play
+              if (isGame || isLotteryPlay) {
+                awardGamePlayPoints(game?.id || product?.id || '', false); // false = not a win yet
+              }
+              
+              // Award points for purchase
+              awardPurchasePoints(newTicket.id, convertedPrice);
+            }
 
             // Log payment success notification (service will be implemented later)
             console.log('Payment success notification needed:', {

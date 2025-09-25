@@ -1,13 +1,14 @@
 'use client';
 
+import { AdminLayout } from '@/components/features/admin/components/admin-layout';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
-const AdminDashboard = dynamic(
+const AdminOverview = dynamic(
   () =>
-    import('@/components/features/admin').then(mod => ({
-      default: mod.AdminDashboard,
+    import('@/components/features/admin/components/admin-overview').then(mod => ({
+      default: mod.AdminOverview,
     })),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
@@ -17,8 +18,12 @@ const AdminDashboard = dynamic(
 
 export default function AdminPage() {
   return (
-    <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-      <AdminDashboard />
-    </Suspense>
+    <AdminLayout>
+      <div className='p-6'>
+        <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
+          <AdminOverview />
+        </Suspense>
+      </div>
+    </AdminLayout>
   );
 }

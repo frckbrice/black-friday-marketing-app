@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { GamificationDashboard } from '@/components/features/gamification';
 import {
   useUserGames,
   useUserTickets,
@@ -833,7 +834,7 @@ export const EnhancedProfilePage = () => {
             onValueChange={setActiveTab}
             className='space-y-6'
           >
-            <TabsList className='grid w-full grid-cols-1 sm:grid-cols-3'>
+            <TabsList className='grid w-full grid-cols-1 sm:grid-cols-4'>
               <TabsTrigger value='tickets'>
                 <Gamepad2 className='mr-2 h-4 w-4' />
                 {t('profile.myTickets')}
@@ -841,6 +842,10 @@ export const EnhancedProfilePage = () => {
               <TabsTrigger value='awards'>
                 <Award className='mr-2 h-4 w-4' />
                 {t('profile.awards')}
+              </TabsTrigger>
+              <TabsTrigger value='rewards'>
+                <Star className='mr-2 h-4 w-4' />
+                {t('profile.rewards')}
               </TabsTrigger>
               <TabsTrigger value='analytics'>
                 <TrendingUp className='mr-2 h-4 w-4' />
@@ -1179,6 +1184,11 @@ export const EnhancedProfilePage = () => {
                   )}
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            {/* Rewards Tab */}
+            <TabsContent value='rewards' className='space-y-6'>
+              <GamificationDashboard />
             </TabsContent>
 
             {/* Analytics Tab */}

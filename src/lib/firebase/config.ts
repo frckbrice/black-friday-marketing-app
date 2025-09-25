@@ -13,6 +13,7 @@ import {
   initializeFirestore,
   persistentLocalCache,
 } from 'firebase/firestore';
+import { getMessaging, isSupported } from 'firebase/messaging';
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
 
 // ---- Firebase Config ----
@@ -29,12 +30,35 @@ export const firebaseConfig = {
     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '123456789',
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || 'demo-app-id',
   databaseURL:
-    process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL ||
-    'https://lottery-app-91c88-default-rtdb.firebaseio.com',
+    process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL!,
 };
 
-// ---- un-register service worker ----
-// navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()))
+// ---- Clear old service workers on app start (only non-Firebase ones) ----
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  // Only clear non-Firebase service workers
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(reg => {
+      // Only unregister non-Firebase service workers
+      if (reg.scope !== `${window.location.origin}/` || 
+          !reg.active?.scriptURL?.includes('firebase-messaging-sw.js')) {
+        reg.unregister();
+      }
+    });
+  });
+}
+
+// ---- Simple cache clear function ----
+export const clearServiceWorkerCache = async () => {
+  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map(reg => reg.unregister()));
+    if ('caches' in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(cacheNames.map(name => caches.delete(name)));
+    }
+    window.location.reload();
+  }
+};
 console.log(firebaseConfig);
 
 // ---- Initialize Firebase ----
@@ -49,8 +73,128 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache(),
 });
 
-export const database = getDatabase(app);
+// Initialize database only if databaseURL is properly set
+let database: any = null;
+try {
+  if (firebaseConfig.databaseURL && 
+      firebaseConfig.databaseURL !== 'undefined' && 
+      firebaseConfig.databaseURL.startsWith('https://')) {
+    database = getDatabase(app);
+  }
+} catch (error) {
+  console.warn('⚠️ Firebase Realtime Database not available:', error);
+}
+
+export { database };
 export const storage = getStorage(app);
+
+// Initialize Firebase Messaging (only in browser environment)
+let messaging: any = null;
+let messagingInitialized = false;
+
+const initializeMessaging = async () => {
+  if (typeof window === 'undefined' || messagingInitialized) return;
+  
+  try {
+    const supported = await isSupported();
+    if (!supported) {
+      console.warn('⚠️ Firebase Messaging not supported in this browser');
+      return;
+    }
+
+    // Wait for any existing service workers to stabilize
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    // Check for existing Firebase service worker
+    const existingRegistrations = await navigator.serviceWorker.getRegistrations();
+    let firebaseRegistration = existingRegistrations.find(reg => 
+      reg.active?.scriptURL?.includes('firebase-messaging-sw.js')
+    );
+
+    if (!firebaseRegistration) {
+      console.log('🔄 Registering Firebase messaging service worker...');
+      try {
+        // Get current locale from URL and try both root and locale paths
+        const currentLocale = window.location.pathname.split('/')[1];
+        const isValidLocale = ['en', 'fr'].includes(currentLocale);
+        
+        const swPaths: string[] = [
+          '/firebase-messaging-sw.js', // Standard path (should work with rewrite)
+          ...(isValidLocale ? [`/${currentLocale}/firebase-messaging-sw.js`] : []), // Locale-specific path
+        ];
+
+        let registrationError;
+        for (const swPath of swPaths) {
+          try {
+            console.log(`Trying service worker path: ${swPath}`);
+            
+            // Use root scope for Firebase messaging (allowed by Service-Worker-Allowed header)
+            firebaseRegistration = await navigator.serviceWorker.register(swPath, {
+              updateViaCache: 'none',
+              scope: '/' // Root scope for Firebase messaging
+            });
+            console.log('✅ Firebase messaging service worker registered:', firebaseRegistration, 'with scope: /');
+            break; // Success, exit loop
+          } catch (pathError) {
+            console.warn(`Failed to register service worker at ${swPath}:`, pathError instanceof Error ? pathError.message : String(pathError));
+            registrationError = pathError;
+          }
+        }
+
+        if (!firebaseRegistration) {
+          throw registrationError || new Error('Failed to register service worker at any path');
+        }
+      } catch (error) {
+        console.error('❌ Firebase service worker registration failed:', error);
+        return;
+      }
+    }
+
+    // Wait for the service worker to be ready
+    if (firebaseRegistration) {
+      await firebaseRegistration.update(); // Force update check
+      
+      // Send config to service worker
+      const activeWorker = firebaseRegistration.active || firebaseRegistration.installing || firebaseRegistration.waiting;
+      if (activeWorker) {
+        activeWorker.postMessage({
+          type: 'FIREBASE_CONFIG',
+          config: firebaseConfig
+        });
+        console.log('✅ Firebase config sent to service worker');
+      }
+    }
+
+    // Initialize messaging with the registered service worker
+    try {
+      messaging = getMessaging(app);
+      messagingInitialized = true;
+      console.log('✅ Firebase Messaging initialized successfully');
+    } catch (messagingError) {
+      console.error('❌ Firebase Messaging initialization failed:', messagingError);
+      // Don't throw here, let the app continue
+    }
+
+  } catch (error) {
+    console.error('❌ Error initializing Firebase Messaging:', error);
+  }
+};
+
+// Initialize messaging when the window loads
+if (typeof window !== 'undefined') {
+  // Use a more reliable initialization approach
+  const initWhenReady = () => {
+    if (document.readyState === 'complete') {
+      setTimeout(initializeMessaging, 500); // Small delay to ensure PWA SW is ready
+    } else {
+      window.addEventListener('load', () => {
+        setTimeout(initializeMessaging, 500);
+      });
+    }
+  };
+  
+  initWhenReady();
+}
 
 // ---- Auth Persistence ----
 setPersistence(auth, browserLocalPersistence).catch(error => {
@@ -67,12 +211,7 @@ const isLocalEnv =
   (window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1');
 
-// ---- un-register service worker ----
-if (typeof window !== 'undefined') {
-  navigator.serviceWorker
-    ?.getRegistrations()
-    .then(regs => regs.forEach(r => r.unregister()));
-}
+// Remove this section as it conflicts with Firebase messaging service worker
 
 console.log('Firebase Config:', {
   ...firebaseConfig,
@@ -174,10 +313,24 @@ export const safeWindowClosedCheck = (windowRef: Window | null): boolean => {
 // ---- Analytics Disabled (optional for PWA) ----
 // export const analytics = null;
 
-// ----TODO: Messaging Disabled (optional for PWA) ----
+// ---- Firebase Messaging Instance ----
 export const getMessagingInstance = async () => {
-  console.warn('Firebase Messaging is temporarily disabled');
-  return null;
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  
+  const supported = await isSupported();
+  if (!supported) {
+    console.warn('Firebase Messaging not supported in this browser');
+    return null;
+  }
+  
+  // Ensure messaging is initialized first
+  if (!messagingInitialized) {
+    await initializeMessaging();
+  }
+  
+  return messaging;
 };
 
 // ---- Debugging ----

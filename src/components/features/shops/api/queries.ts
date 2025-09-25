@@ -4,7 +4,6 @@ import {
   collection,
   limit as firestoreLimit,
   getDocs,
-  orderBy,
   query,
   where,
 } from 'firebase/firestore';
@@ -15,57 +14,7 @@ import { VendorBanner } from './types';
 // Development environment check
 const isDev = process.env.NODE_ENV === 'development';
 
-// Enhanced caching layer for shops
-const SHOPS_CACHE_KEY = 'lottery-shops-cache';
-const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes for shops
-
-// Memory cache for immediate access
-const shopsMemoryCache = new Map<string, { data: Shop[]; timestamp: number }>();
-
-// Utility to get cached shops
-const getCachedShops = (cacheKey: string): Shop[] | null => {
-  // Check memory cache first
-  const memoryData = shopsMemoryCache.get(cacheKey);
-  if (memoryData && Date.now() - memoryData.timestamp < CACHE_DURATION) {
-    console.log('📦 Using memory cache for shops');
-    return memoryData.data;
-  }
-
-  // Check localStorage for persistence
-  try {
-    const cached = localStorage.getItem(`${SHOPS_CACHE_KEY}-${cacheKey}`);
-    if (cached) {
-      const { data, timestamp } = JSON.parse(cached);
-      if (Date.now() - timestamp < CACHE_DURATION) {
-        console.log('💾 Using localStorage cache for shops');
-        shopsMemoryCache.set(cacheKey, { data, timestamp });
-        return data;
-      }
-    }
-  } catch (error) {
-    console.warn('⚠️ Shops cache read error:', error);
-  }
-
-  return null;
-};
-
-// Utility to set cached shops
-const setCachedShops = (cacheKey: string, data: Shop[]): void => {
-  const cacheData = { data, timestamp: Date.now() };
-
-  // Update memory cache
-  shopsMemoryCache.set(cacheKey, cacheData);
-
-  // Update localStorage
-  try {
-    localStorage.setItem(
-      `${SHOPS_CACHE_KEY}-${cacheKey}`,
-      JSON.stringify(cacheData)
-    );
-  } catch (error) {
-    console.warn('⚠️ Shops cache write error:', error);
-  }
-};
+// Simple delay for realistic UX
 
 // Simulate API delays for realistic UX
 const simulateDelay = (ms: number = 300) =>
@@ -80,14 +29,101 @@ export const useShops = (params?: {
   return useQuery({
     queryKey: ['shops', params],
     queryFn: async (): Promise<Shop[]> => {
-      await simulateDelay();
+      try {
+        // First try to fetch from Firebase
+        const shopsQuery = query(
+          collection(db, 'shops'),
+          where('status', '==', 'active'),
+          firestoreLimit(params?.limit || 50)
+        );
 
-      if (isDev) {
+        const snapshot = await getDocs(shopsQuery);
+        let firebaseShops = snapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            ...data,
+          };
+        }) as any[];
+
+        console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
+
+        // Normalize Firebase shop data to match expected Shop structure
+        const normalizedShops = firebaseShops.map((shop: any): Shop => ({
+          id: shop.id,
+          name: shop.name || '',
+          description: shop.description || '',
+          logoUrl: shop.logoUrl || shop.logo,
+          bannerUrl: shop.bannerUrl || shop.banner,
+          status: shop.status || 'active',
+          isVerified: shop.isVerified || false,
+          rating: shop.rating || 0,
+          reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
+          followersCount: shop.followersCount || shop.followerCount || 0,
+          productsCount: shop.productsCount || shop.productCount || 0,
+          ordersCount: shop.ordersCount || 0,
+          totalRevenue: shop.totalRevenue || 0,
+          averageResponseTime: shop.averageResponseTime || '24h',
+          contactInfo: {
+            email: shop.contactInfo?.email || shop.email || '',
+            phone: shop.contactInfo?.phone || shop.phone || '',
+            website: shop.contactInfo?.website || shop.website || '',
+          },
+          categories: shop.categories || (shop.category ? [shop.category] : ['General']),
+          tags: shop.tags || [],
+          ownerId: shop.ownerId || '',
+          banners: shop.banners || [],
+          totalGames: shop.totalGames || 0,
+          activeGamesCount: shop.activeGamesCount || 0,
+          totalSales: shop.totalSales || 0,
+          isTopShop: shop.isTopShop || false,
+          lastActiveAt: shop.lastActiveAt || Date.now(),
+          viewCount: shop.viewCount || 0,
+          createdAt: shop.createdAt || Date.now(),
+          updatedAt: shop.updatedAt || Date.now(),
+        }));
+
+        // Combine with mock data for development/testing
+        const allShops = [...normalizedShops, ...mockShops]
+          .filter((shop, index, self) => 
+            index === self.findIndex(s => s.id === shop.id)
+          );
+
+        // Apply filters
+        let filteredShops = allShops;
+
+        if (params?.category && params.category !== 'all') {
+          filteredShops = filteredShops.filter(shop => {
+            return shop.categories.includes(params.category!);
+          });
+        }
+
+        if (params?.search) {
+          const searchTerm = params.search.toLowerCase();
+          filteredShops = filteredShops.filter(
+            shop =>
+              shop.name.toLowerCase().includes(searchTerm) ||
+              shop.description.toLowerCase().includes(searchTerm) ||
+              (shop.tags && shop.tags.some((tag: string) =>
+                tag.toLowerCase().includes(searchTerm)
+              ))
+          );
+        }
+
+        if (params?.limit) {
+          filteredShops = filteredShops.slice(0, params.limit);
+        }
+
+        return filteredShops;
+      } catch (error) {
+        console.error('❌ Shops query error:', error);
+        
+        // Fallback to mock data
         let filteredShops = [...mockShops];
 
-        if (params?.category) {
+        if (params?.category && params.category !== 'all') {
           filteredShops = filteredShops.filter(shop =>
-            shop.categories.includes(params.category!)
+            shop.categories?.includes(params.category!)
           );
         }
 
@@ -97,9 +133,9 @@ export const useShops = (params?: {
             shop =>
               shop.name.toLowerCase().includes(searchTerm) ||
               shop.description.toLowerCase().includes(searchTerm) ||
-              shop.tags.some((tag: string) =>
+              (shop.tags && shop.tags.some((tag: string) =>
                 tag.toLowerCase().includes(searchTerm)
-              )
+              ))
           );
         }
 
@@ -109,19 +145,6 @@ export const useShops = (params?: {
 
         return filteredShops;
       }
-
-      // Production API call would go here
-      const response = await fetch('/api/shops', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch shops');
-      }
-
-      return response.json();
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
@@ -158,87 +181,47 @@ export const useTopShops = (limit: number = 6) => {
   return useQuery({
     queryKey: ['shops', 'top', limit],
     queryFn: async (): Promise<Shop[]> => {
-      const cacheKey = `top-shops-${limit}`;
-
-      // Try cache first for immediate response
-      const cachedData = getCachedShops(cacheKey);
-      if (cachedData) {
-        if (isDev) console.log('🔄 Using cache for top shops:', cachedData);
-        return cachedData;
-      }
-
       try {
-        // Fetch admin-created shops from Firebase
-        let adminShops: Shop[] = [];
+        // Simple query: get active shops from Firebase
+        const shopsQuery = query(
+          collection(db, 'shops'),
+          where('status', '==', 'active'),
+          firestoreLimit(limit * 2)
+        );
 
-        try {
-          const shopsQuery = query(
-            collection(db, 'shops'),
-            where('status', '==', 'active'),
-            orderBy('followersCount', 'desc'),
-            firestoreLimit(limit)
-          );
+        const snapshot = await getDocs(shopsQuery);
+        const firebaseShops = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as Shop[];
 
-          const shopsSnapshot = await getDocs(shopsQuery);
-          adminShops = shopsSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-          })) as Shop[];
+        console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
 
-          console.log(
-            '📥 Fetched admin shops from Firebase:',
-            adminShops.length
-          );
-        } catch (firebaseError) {
-          console.warn(
-            '⚠️ Firebase shops query failed, using cached/mock data:',
-            firebaseError
-          );
-        }
-
-        // Get mock shops for development/demo purposes
-        const topMockShops = [...mockShops]
-          .sort(
-            (a, b) => b.followersCount * b.rating - a.followersCount * a.rating
+        // Simple scoring: followers + rating + verified bonus
+        const allShops = [...firebaseShops, ...mockShops]
+          .filter((shop, index, self) => 
+            index === self.findIndex(s => s.id === shop.id)
           )
+          .filter(shop => shop.status === 'active' && shop.name && shop.description)
+          .sort((a, b) => {
+            const scoreA = (a.followersCount || 0) + (a.rating || 0) * 10 + (a.isVerified ? 100 : 0);
+            const scoreB = (b.followersCount || 0) + (b.rating || 0) * 10 + (b.isVerified ? 100 : 0);
+            return scoreB - scoreA;
+          })
           .slice(0, limit);
 
-        // Merge admin shops with mock shops, prioritizing admin shops
-        const allShops = [...adminShops, ...topMockShops];
-
-        // Remove duplicates and limit results
-        const uniqueShops = allShops
-          .filter(
-            (shop, index, self) =>
-              index === self.findIndex(s => s.id === shop.id)
-          )
-          .slice(0, limit);
-
-        // Cache the results for future use
-        setCachedShops(cacheKey, uniqueShops);
-
-        if (isDev) console.log('🔄 Returning unique shops:', uniqueShops);
-        return uniqueShops;
+        return allShops;
       } catch (error) {
         console.error('❌ Top shops query error:', error);
-
-        // Try cache as fallback
-        const fallbackCache = getCachedShops(cacheKey);
-        if (fallbackCache) {
-          console.log('🔄 Using cache as fallback for top shops');
-          return fallbackCache;
-        }
-
-        // Final fallback to mock data
-        return [...mockShops]
-          .sort(
-            (a, b) => b.followersCount * b.rating - a.followersCount * a.rating
-          )
+        
+        // Simple fallback
+        return mockShops
+          .sort((a, b) => (b.followersCount || 0) - (a.followersCount || 0))
           .slice(0, limit);
       }
     },
-    staleTime: 10 * 60 * 1000, // 10 minutes for top shops
-    gcTime: 15 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
@@ -254,29 +237,43 @@ export const useShopsProducts = (params?: {
   return useQuery({
     queryKey: ['products', params],
     queryFn: async (): Promise<Product[]> => {
-      await simulateDelay();
-
-      if (isDev) {
-        let filteredProducts = [...mockProducts];
-
+      try {
+        // Build Firebase query based on parameters
+        let constraints: any[] = [where('status', '==', 'ACTIVE')];
+        
         if (params?.shopId) {
-          filteredProducts = filteredProducts.filter(
-            product => product.shop.id === params.shopId
-          );
+          constraints.push(where('shop.id', '==', params.shopId));
         }
-
+        
         if (params?.category) {
-          filteredProducts = filteredProducts.filter(
-            product => product.category === params.category
-          );
+          constraints.push(where('category', '==', params.category));
         }
-
+        
         if (params?.featured) {
-          filteredProducts = filteredProducts.filter(
-            product => product.isFeatured
-          );
+          constraints.push(where('isFeatured', '==', true));
         }
 
+        const productsQuery = query(
+          collection(db, 'products'),
+          ...constraints,
+          firestoreLimit(params?.limit ? params.limit * 2 : 50)
+        );
+
+        const snapshot = await getDocs(productsQuery);
+        let firebaseProducts = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as Product[];
+
+        console.log('📥 Fetched products from Firebase:', firebaseProducts.length);
+
+        // Apply additional filters
+        let filteredProducts = [...firebaseProducts, ...mockProducts]
+          .filter((product, index, self) => 
+            index === self.findIndex(p => p.id === product.id)
+          );
+
+        // Search filter
         if (params?.search) {
           const searchTerm = params.search.toLowerCase();
           filteredProducts = filteredProducts.filter(
@@ -291,7 +288,7 @@ export const useShopsProducts = (params?: {
         if (params?.sortBy) {
           switch (params.sortBy) {
             case 'newest':
-              filteredProducts.sort((a, b) => b.createdAt - a.createdAt);
+              filteredProducts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
               break;
             case 'price-low':
               filteredProducts.sort((a, b) => a.price - b.price);
@@ -300,33 +297,28 @@ export const useShopsProducts = (params?: {
               filteredProducts.sort((a, b) => b.price - a.price);
               break;
             case 'popular':
-              filteredProducts.sort((a, b) => b.playedCount - a.playedCount);
+              filteredProducts.sort((a, b) => (b.playedCount || 0) - (a.playedCount || 0));
               break;
             case 'rating':
-              filteredProducts.sort((a, b) => b.rating - a.rating);
+              filteredProducts.sort((a, b) => (b.rating || 0) - (a.rating || 0));
               break;
           }
         }
 
-        if (params?.limit) {
-          filteredProducts = filteredProducts.slice(0, params.limit);
-        }
-
-        return filteredProducts;
+        return filteredProducts.slice(0, params?.limit || 50);
+      } catch (error) {
+        console.error('❌ Products query error:', error);
+        
+        // Simple fallback to mock data
+        return mockProducts
+          .filter(product => {
+            if (params?.shopId && product.shop.id !== params.shopId) return false;
+            if (params?.category && product.category !== params.category) return false;
+            if (params?.featured && !product.isFeatured) return false;
+            return true;
+          })
+          .slice(0, params?.limit || 50);
       }
-
-      // Production API call
-      const response = await fetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch products');
-      }
-
-      return response.json();
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -363,66 +355,49 @@ export const useFeaturedProducts = (limit: number = 8) => {
   return useQuery({
     queryKey: ['products', 'featured', limit],
     queryFn: async (): Promise<Product[]> => {
-      await simulateDelay();
-
       try {
-        // Fetch admin-created products from Firebase
-        let adminProducts: Product[] = [];
+        // Simple query: get featured products from Firebase
+        const productsQuery = query(
+          collection(db, 'products'),
+          where('status', '==', 'ACTIVE'),
+          where('isFeatured', '==', true),
+          firestoreLimit(limit * 2)
+        );
 
-        try {
-          const productsQuery = query(
-            collection(db, 'products'),
-            where('status', '==', 'ACTIVE'),
-            where('isFeatured', '==', true),
-            orderBy('createdAt', 'desc'),
-            firestoreLimit(limit)
-          );
+        const snapshot = await getDocs(productsQuery);
+        const firebaseProducts = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as Product[];
 
-          const productsSnapshot = await getDocs(productsQuery);
-          adminProducts = productsSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-          })) as Product[];
+        console.log('📥 Fetched featured products from Firebase:', firebaseProducts.length);
 
-          console.log(
-            '📥 Fetched admin products from Firebase:',
-            adminProducts.length
-          );
-        } catch (firebaseError) {
-          console.warn(
-            '⚠️ Firebase products query failed, using cached/mock data:',
-            firebaseError
-          );
-        }
-
-        // Get mock products for development/demo purposes
-        const mockFeaturedProducts = mockProducts
-          .filter(product => product.isFeatured)
-          .slice(0, limit);
-
-        // Merge admin products with mock products, prioritizing admin products
-        const allProducts = [...adminProducts, ...mockFeaturedProducts];
-
-        // Remove duplicates and limit results
-        const uniqueProducts = allProducts
-          .filter(
-            (product, index, self) =>
-              index === self.findIndex(p => p.id === product.id)
+        // Combine Firebase products with mock products
+        const allProducts = [...firebaseProducts, ...mockProducts.filter(p => p.isFeatured)]
+          .filter((product, index, self) => 
+            index === self.findIndex(p => p.id === product.id)
           )
+          .filter(product => product.status === 'ACTIVE' && product.isAvailable)
+          .sort((a, b) => {
+            // Simple scoring: featured + new + rating
+            const scoreA = (a.isFeatured ? 100 : 0) + (a.isNew ? 50 : 0) + (a.rating || 0) * 10;
+            const scoreB = (b.isFeatured ? 100 : 0) + (b.isNew ? 50 : 0) + (b.rating || 0) * 10;
+            return scoreB - scoreA;
+          })
           .slice(0, limit);
 
-        return uniqueProducts;
+        return allProducts;
       } catch (error) {
         console.error('❌ Featured products query error:', error);
-
-        // Fallback to mock data
+        
+        // Simple fallback
         return mockProducts
           .filter(product => product.isFeatured)
           .slice(0, limit);
       }
     },
-    staleTime: 10 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };
 
@@ -430,116 +405,50 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
   return useQuery({
     queryKey: ['products', 'personalized', userId, limit],
     queryFn: async (): Promise<Product[]> => {
-      await simulateDelay();
-
       try {
-        // Import recommendation service
-        const { RecommendationService } = await import(
-          '@/lib/services/recommendationService'
+        // Simple query: get available products from Firebase
+        const productsQuery = query(
+          collection(db, 'products'),
+          where('status', '==', 'ACTIVE'),
+          where('isAvailable', '==', true),
+          firestoreLimit(limit * 3)
         );
 
-        // Fetch admin-created products from Firebase
-        let adminProducts: Product[] = [];
+        const snapshot = await getDocs(productsQuery);
+        const firebaseProducts = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as Product[];
 
-        try {
-          const productsQuery = query(
-            collection(db, 'products'),
-            where('status', '==', 'ACTIVE'),
-            where('isAvailable', '==', true),
-            orderBy('createdAt', 'desc'),
-            firestoreLimit(limit * 3) // Get more to allow for filtering and recommendations
-          );
+        console.log('📥 Fetched products for personalization:', firebaseProducts.length);
 
-          const productsSnapshot = await getDocs(productsQuery);
-          adminProducts = productsSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-          })) as Product[];
-
-          console.log(
-            '📥 Fetched admin products for personalization:',
-            adminProducts.length
-          );
-        } catch (firebaseError) {
-          console.warn(
-            '⚠️ Firebase products query failed, using cached/mock data:',
-            firebaseError
-          );
-        }
-
-        // Merge admin products with mock products for larger dataset
-        const allProducts = [...adminProducts, ...mockProducts];
-
-        // Remove duplicates
-        const uniqueProducts = allProducts.filter(
-          (product, index, self) =>
+        // Simple personalization: combine Firebase + mock, prioritize new/popular products
+        const allProducts = [...firebaseProducts, ...mockProducts]
+          .filter((product, index, self) => 
             index === self.findIndex(p => p.id === product.id)
-        );
+          )
+          .filter(product => product.status === 'ACTIVE' && product.isAvailable)
+          .sort((a, b) => {
+            // Simple scoring: new + popular + rating
+            const scoreA = (a.isNew ? 50 : 0) + (a.playedCount || 0) * 0.1 + (a.rating || 0) * 10;
+            const scoreB = (b.isNew ? 50 : 0) + (b.playedCount || 0) * 0.1 + (b.rating || 0) * 10;
+            return scoreB - scoreA;
+          })
+          .slice(0, limit);
 
-        // Get user activity for personalization
-        const userActivity = RecommendationService.getUserActivity(userId);
-
-        // Generate personalized recommendations using the recommendation service
-        const recommendations =
-          await RecommendationService.generateRecommendations(
-            userId,
-            uniqueProducts,
-            userActivity,
-            {
-              algorithm: 'hybrid',
-              maxRecommendations: limit,
-              diversityThreshold: 0.7, // Higher diversity for "you may like"
-              excludeViewedRecently: true,
-              excludePurchased: false, // Still show purchased items in "may like"
-            }
-          );
-
-        // Convert recommendation results back to products
-        const recommendedProducts = recommendations
-          .map(rec => uniqueProducts.find(p => p.id === rec.productId))
-          .filter(Boolean) as Product[];
-
-        console.log(
-          '🎯 Generated personalized recommendations:',
-          recommendedProducts.length,
-          'for user:',
-          userId
-        );
-
-        // If we don't have enough recommendations, fall back to popular products
-        if (recommendedProducts.length < limit) {
-          const popularProducts = mockProducts
-            .filter(p => !recommendedProducts.some(rp => rp.id === p.id))
-            .sort(
-              (a, b) =>
-                b.playedCount + b.likeCount - (a.playedCount + a.likeCount)
-            )
-            .slice(0, limit - recommendedProducts.length);
-
-          recommendedProducts.push(...popularProducts);
-        }
-
-        return recommendedProducts.slice(0, limit);
+        return allProducts;
       } catch (error) {
         console.error('❌ Personalized products query error:', error);
-
-        // Fallback to simple algorithm
-        const newProducts = mockProducts.filter(p => p.isNew);
-        const popularProducts = mockProducts
-          .sort((a, b) => b.playedCount - a.playedCount)
-          .slice(0, 4);
-
-        const combined = [...newProducts, ...popularProducts];
-        const unique = combined.filter(
-          (product, index, self) =>
-            index === self.findIndex(p => p.id === product.id)
-        );
-
-        return unique.slice(0, limit);
+        
+        // Simple fallback: new + popular products
+        return mockProducts
+          .filter(p => p.isNew || p.playedCount > 100)
+          .sort((a, b) => (b.playedCount || 0) - (a.playedCount || 0))
+          .slice(0, limit);
       }
     },
-    staleTime: 15 * 60 * 1000, // 15 minutes for personalized content
-    gcTime: 20 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
     enabled: !!userId,
   });
 };

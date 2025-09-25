@@ -1,47 +1,46 @@
 import {
-  createUserWithEmailAndPassword,
-  deleteUser,
-  User as FirebaseUser,
-  getRedirectResult,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-  updatePassword,
+    createUserWithEmailAndPassword,
+    deleteUser,
+    User as FirebaseUser,
+    getRedirectResult,
+    GoogleAuthProvider,
+    onAuthStateChanged,
+    sendPasswordResetEmail,
+    signInWithEmailAndPassword,
+    signInWithPopup,
+    signInWithRedirect,
+    signOut,
+    updatePassword,
 } from 'firebase/auth';
 import { get, off, onValue, ref, set } from 'firebase/database';
 import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
+    addDoc,
+    collection,
+    deleteDoc,
+    doc,
+    getDoc,
+    getDocs,
+    limit,
+    orderBy,
+    query,
+    serverTimestamp,
+    setDoc,
+    updateDoc,
+    where,
 } from 'firebase/firestore';
 import type {
-  GameCategory,
-  LotteryGame,
-  LotteryTicket,
-  Payment,
-  User,
-  UserRole,
-  UserStatus,
-  VendorApplication,
-  Winner,
+    GameCategory,
+    LotteryGame,
+    LotteryTicket,
+    Payment,
+    User,
+    UserRole,
+    UserStatus,
+    VendorApplication,
+    Winner,
 } from '../../types';
 import { ROLE_CONFIG } from '../constants';
-import { auth, db } from './config';
-import { database } from './config';
+import { auth, database, db } from './config';
 
 // Default user preferences and settings
 const DEFAULT_USER_PREFERENCES = {
@@ -1069,12 +1068,20 @@ export const firestoreService = {
 export const realtimeService = {
   // Game counter operations
   async getGameCounter(gameId: string) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return null;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     const snapshot = await get(counterRef);
     return snapshot.val();
   },
 
   async updateGameCounter(gameId: string, data: any) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     await set(counterRef, {
       ...data,
@@ -1083,6 +1090,10 @@ export const realtimeService = {
   },
 
   onGameCounterChange(gameId: string, callback: (data: any) => void) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     onValue(counterRef, snapshot => {
       callback(snapshot.val());
@@ -1090,12 +1101,20 @@ export const realtimeService = {
   },
 
   offGameCounterChange(gameId: string) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     off(counterRef);
   },
 
   // User presence operations
   async setUserPresence(userId: string, status: 'online' | 'offline') {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     await set(presenceRef, {
       status,
@@ -1104,6 +1123,10 @@ export const realtimeService = {
   },
 
   onUserPresenceChange(userId: string, callback: (data: any) => void) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     onValue(presenceRef, snapshot => {
       callback(snapshot.val());
@@ -1111,6 +1134,10 @@ export const realtimeService = {
   },
 
   offUserPresenceChange(userId: string) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     off(presenceRef);
   },

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop Navigation Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .test-link {
+            display: inline-block;
+            margin: 10px;
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .test-link:hover {
+            background: #0056b3;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <h1>Shop Navigation Test</h1>
+    
+    <div class="test-section">
+        <h2>Available Test Shops</h2>
+        <p>Click on any shop to test navigation to the specific shop page:</p>
+        
+        <a href="http://localhost:3000/en/shops/tech-store" class="test-link" target="_blank">
+            Tech Store (Le Mougou)
+        </a>
+        
+        <a href="http://localhost:3000/en/shops/fashion-hub" class="test-link" target="_blank">
+            Fashion Hub
+        </a>
+        
+        <a href="http://localhost:3000/en/shops/home-essentials" class="test-link" target="_blank">
+            Home Essentials
+        </a>
+        
+        <a href="http://localhost:3000/fr/shops/tech-store" class="test-link" target="_blank">
+            Tech Store (French)
+        </a>
+    </div>
+    
+    <div class="test-section">
+        <h2>Navigation Flow Test</h2>
+        <p>Test the complete navigation flow:</p>
+        
+        <a href="http://localhost:3000/en/shops" class="test-link" target="_blank">
+            1. Go to Shops Page
+        </a>
+        
+        <p>Then click on any "View Shop" button to navigate to the specific shop page.</p>
+    </div>
+    
+    <div class="test-section">
+        <h2>Expected Behavior</h2>
+        <div class="status success">
+            ✅ Shops page should load with shop cards<br>
+            ✅ Each shop card should have a "View Shop" button<br>
+            ✅ Clicking "View Shop" should navigate to /shops/[shopId]<br>
+            ✅ Individual shop pages should load with shop details<br>
+            ✅ Navigation should work in both English and French
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <p>Please test the navigation and report any issues:</p>
+        <ul>
+            <li>Does the shops page load correctly?</li>
+            <li>Do the shop cards display properly?</li>
+            <li>Does clicking "View Shop" navigate to the correct shop page?</li>
+            <li>Does the individual shop page load with all details?</li>
+            <li>Are there any console errors?</li>
+        </ul>
+    </div>
+</body>
+</html>

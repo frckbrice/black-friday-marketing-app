@@ -1052,7 +1052,7 @@ export const firestoreService = {
         )
       );
       const featured = mapFirestoreDocs<Product>(querySnapshot);
-
+      
       // If not enough featured products, add some regular products
       if (featured.length < limitCount) {
         const regularQuery = await getDocs(
@@ -1064,7 +1064,7 @@ export const firestoreService = {
           )
         );
         const regular = mapFirestoreDocs<Product>(regularQuery);
-
+        
         // Combine and remove duplicates
         const combined = [...featured];
         regular.forEach((product: Product) => {
@@ -1072,10 +1072,10 @@ export const firestoreService = {
             combined.push(product);
           }
         });
-
+        
         return combined.slice(0, limitCount);
       }
-
+      
       return featured;
     } catch (error) {
       console.error('Error fetching featured products:', error);
@@ -1092,10 +1092,7 @@ export const firestoreService = {
   },
 
   // Get recommended products (simple version for now)
-  async getRecommendedProducts(
-    userId?: string,
-    limitCount: number = 6
-  ): Promise<Product[]> {
+  async getRecommendedProducts(userId?: string, limitCount: number = 6): Promise<Product[]> {
     try {
       // For now, return trending or new products
       const querySnapshot = await getDocs(
@@ -1107,7 +1104,7 @@ export const firestoreService = {
         )
       );
       const trending = mapFirestoreDocs<Product>(querySnapshot);
-
+      
       if (trending.length < limitCount) {
         // Add new products if not enough trending
         const newQuery = await getDocs(
@@ -1119,17 +1116,17 @@ export const firestoreService = {
           )
         );
         const newProducts = mapFirestoreDocs<Product>(newQuery);
-
+        
         const combined = [...trending];
         newProducts.forEach((product: Product) => {
           if (!combined.find((p: Product) => p.id === product.id)) {
             combined.push(product);
           }
         });
-
+        
         return combined.slice(0, limitCount);
       }
-
+      
       return trending;
     } catch (error) {
       console.error('Error fetching recommended products:', error);
@@ -1405,25 +1402,35 @@ export const productService = {
 };
 
 // Realtime Database services
-// Temporarily disabled due to database issues
 export const realtimeService = {
   // Game counter operations
   async getGameCounter(gameId: string) {
-    // const counterRef = ref(database, `gameCounters/${gameId}`);
-    // const snapshot = await get(counterRef);
-    // return snapshot.val();
-    return null;
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return null;
+    }
+    const counterRef = ref(database, `gameCounters/${gameId}`);
+    const snapshot = await get(counterRef);
+    return snapshot.val();
   },
 
   async updateGameCounter(gameId: string, data: any) {
-    // const counterRef = ref(database, `gameCounters/${gameId}`);
-    // await set(counterRef, {
-    //   ...data,
-    //   lastUpdate: createDateTimestamp(),
-    // });
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
+    const counterRef = ref(database, `gameCounters/${gameId}`);
+    await set(counterRef, {
+      ...data,
+      lastUpdate: createDateTimestamp(),
+    });
   },
 
   onGameCounterChange(gameId: string, callback: (data: any) => void) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     onValue(counterRef, snapshot => {
       callback(snapshot.val());
@@ -1431,12 +1438,20 @@ export const realtimeService = {
   },
 
   offGameCounterChange(gameId: string) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     off(counterRef);
   },
 
   // User presence operations
   async setUserPresence(userId: string, status: 'online' | 'offline') {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     await set(presenceRef, {
       status,
@@ -1445,6 +1460,10 @@ export const realtimeService = {
   },
 
   onUserPresenceChange(userId: string, callback: (data: any) => void) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     onValue(presenceRef, snapshot => {
       callback(snapshot.val());
@@ -1452,6 +1471,10 @@ export const realtimeService = {
   },
 
   offUserPresenceChange(userId: string) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     off(presenceRef);
   },

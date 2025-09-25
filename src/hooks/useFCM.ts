@@ -1,6 +1,6 @@
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { firestoreService } from '@/lib/firebase/client-services';
-import { notificationService } from '@/lib/services/notificationService';
+import { notificationServiceClient } from '@/lib/services/notificationServiceClient';
 import { useCallback, useEffect, useState } from 'react';
 
 export const useFCM = () => {
@@ -13,7 +13,7 @@ export const useFCM = () => {
   const initializeFCM = useCallback(async () => {
     try {
       setError(null);
-      const token = await notificationService.initializeFCM();
+      const token = await notificationServiceClient.initializeFCM();
 
       if (token) {
         setFcmToken(token);
@@ -40,7 +40,7 @@ export const useFCM = () => {
   const updateFCMToken = useCallback(async () => {
     try {
       setError(null);
-      const token = await notificationService.updateFCMToken();
+      const token = await notificationServiceClient.initializeFCM();
 
       if (token) {
         setFcmToken(token);
@@ -63,7 +63,7 @@ export const useFCM = () => {
   // Request notification permission
   const requestPermission = useCallback(async () => {
     try {
-      const granted = await notificationService.requestPermission();
+      const granted = await notificationServiceClient.requestPermission();
       if (granted) {
         await initializeFCM();
       } else {

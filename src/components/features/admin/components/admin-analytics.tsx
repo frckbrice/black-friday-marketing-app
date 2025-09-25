@@ -15,7 +15,6 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Activity,
   AlertCircle,
-  ArrowLeft,
   BarChart3,
   DollarSign,
   Download,
@@ -26,7 +25,6 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,7 +46,7 @@ import {
 import { COLORS } from '../api/data';
 import { useAnalyticsData } from '../api/queries';
 
-export function AdminAnalyticsPage() {
+export default function AdminAnalyticsPage() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -83,10 +81,6 @@ export function AdminAnalyticsPage() {
     }
   }, [refetch]);
 
-  const handleTimeRangeChange = useCallback((newTimeRange: string) => {
-    setTimeRange(newTimeRange);
-    // The hook will automatically refetch when timeRange changes
-  }, []);
   // Auth protection effects
   useEffect(() => {
     if (!loading && (!user || user.role !== 'ADMIN')) {
@@ -127,61 +121,52 @@ export function AdminAnalyticsPage() {
   }
 
   return (
-    <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
+    <div className='p-6'>
       {/* Header */}
-      <div className='bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700'>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-          <div className='flex justify-between items-center h-16'>
-            <div className='flex items-center'>
-              <Button variant='ghost' size='sm' asChild className='mr-2'>
-                <Link href='/admin'>
-                  <ArrowLeft className='w-4 h-4' />
-                </Link>
-              </Button>
-              <BarChart3 className='w-8 h-8 text-orange-500 mr-3' />
-              <div>
-                <h1 className='text-xl font-semibold text-gray-900 dark:text-white'>
-                  Analytics & Reports
-                </h1>
-                <p className='text-sm text-gray-500 dark:text-gray-400'>
-                  Detailed performance insights
-                </p>
-              </div>
-            </div>
-
-            <div className='flex items-center space-x-2'>
-              <Select value={timeRange} onValueChange={setTimeRange}>
-                <SelectTrigger className='w-32'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='7d'>Last 7 days</SelectItem>
-                  <SelectItem value='30d'>Last 30 days</SelectItem>
-                  <SelectItem value='90d'>Last 90 days</SelectItem>
-                  <SelectItem value='1y'>Last year</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                onClick={handleRefresh}
-                variant='outline'
-                size='sm'
-                disabled={refreshing}
-              >
-                <RefreshCw
-                  className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`}
-                />
-                Refresh
-              </Button>
-              <Button variant='outline' size='sm'>
-                <Download className='w-4 h-4 mr-2' />
-                Export
-              </Button>
-            </div>
+      <div className='flex justify-between items-center mb-8'>
+        <div className='flex items-center'>
+          <BarChart3 className='w-8 h-8 text-orange-500 mr-3' />
+          <div>
+            <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
+              Analytics & Reports
+            </h1>
+            <p className='text-sm text-gray-500 dark:text-gray-400'>
+              Detailed performance insights
+            </p>
           </div>
+        </div>
+
+        <div className='flex items-center space-x-2'>
+          <Select value={timeRange} onValueChange={setTimeRange}>
+            <SelectTrigger className='w-32'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='7d'>Last 7 days</SelectItem>
+              <SelectItem value='30d'>Last 30 days</SelectItem>
+              <SelectItem value='90d'>Last 90 days</SelectItem>
+              <SelectItem value='1y'>Last year</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            onClick={handleRefresh}
+            variant='outline'
+            size='sm'
+            disabled={refreshing}
+          >
+            <RefreshCw
+              className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`}
+            />
+            Refresh
+          </Button>
+          <Button variant='outline' size='sm'>
+            <Download className='w-4 h-4 mr-2' />
+            Export
+          </Button>
         </div>
       </div>
 
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
+      <div className='space-y-8'>
         {analyticsLoading ? (
           <div className='text-center py-12'>
             <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-4'></div>
@@ -691,3 +676,6 @@ export function AdminAnalyticsPage() {
     </div>
   );
 }
+
+// Named export for backward compatibility
+export { AdminAnalyticsPage };

@@ -1,24 +1,45 @@
+import { streakRateLimiter } from '@/lib/utils/rateLimiter';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getAuth } from 'firebase/auth';
 import { toast } from 'react-hot-toast';
 import {
-  AwardPointsRequest,
-  GenerateReferralCodeRequest,
   ApplyReferralRequest,
-  MarkNotificationReadRequest,
-  LoyaltyProfileResponse,
-  ReferralProfileResponse,
-  StreakResponse,
+  AwardPointsRequest,
   BadgesResponse,
+  GenerateReferralCodeRequest,
+  LoyaltyProfileResponse,
+  MarkNotificationReadRequest,
+  StreakResponse
 } from './types';
 
 const API_BASE = '/api/gamification';
 
+const getAuthToken = async (): Promise<string | null> => {
+  try {
+    const auth = getAuth();
+    const user = auth.currentUser;
+    if (user) {
+      return await user.getIdToken();
+    }
+    return null;
+  } catch (error) {
+    console.error('Error getting auth token:', error);
+    return null;
+  }
+};
+
 const postWithAuth = async (url: string, body: any) => {
+  const token = await getAuthToken();
+  
+  if (!token) {
+    throw new Error('Authentication required - no valid token found');
+  }
+
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(body),
   });
@@ -34,11 +55,17 @@ const postWithAuth = async (url: string, body: any) => {
 };
 
 const patchWithAuth = async (url: string, body: any) => {
+  const token = await getAuthToken();
+  
+  if (!token) {
+    throw new Error('Authentication required - no valid token found');
+  }
+
   const response = await fetch(url, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(body),
   });
@@ -110,6 +137,21 @@ export const useGamificationMutations = (userId?: string) => {
   const updateStreakMutation = useMutation({
     mutationFn: (): Promise<StreakResponse> =>
       postWithAuth(`${API_BASE}/streak`, {}),
+    retry: (failureCount, error) => {
+      // Don't retry on authentication errors
+      if (error.message.includes('Authentication required') || error.message.includes('401')) {
+        return false;
+      }
+      // Reduce retries to prevent excessive calls
+      return failureCount < 1;
+    },
+    retryDelay: 2000, // Wait 2 seconds between retries
+    // Add rate limiting to prevent excessive calls
+    onMutate: () => {
+      if (!userId || !streakRateLimiter.canUpdate(userId)) {
+        throw new Error('Rate limited: Please wait before updating streak again');
+      }
+    },
     onSuccess: data => {
       queryClient.invalidateQueries({
         queryKey: ['gamification', 'streak', userId],
@@ -132,6 +174,10 @@ export const useGamificationMutations = (userId?: string) => {
     onError: (error: Error) => {
       console.error('Streak update error:', error);
       // Don't show error toast for streak updates as they should be silent
+      // If it's an authentication error, don't retry
+      if (error.message.includes('Authentication required') || error.message.includes('401')) {
+        console.warn('Authentication failed for streak update, skipping retry');
+      }
     },
   });
 

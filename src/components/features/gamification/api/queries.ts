@@ -1,18 +1,39 @@
 import { useQuery } from '@tanstack/react-query';
+import { getAuth } from 'firebase/auth';
 import {
-  BadgesResponse,
-  LoyaltyProfileResponse,
-  NotificationsResponse,
-  ReferralProfileResponse,
-  StreakResponse,
+    BadgesResponse,
+    LoyaltyProfileResponse,
+    NotificationsResponse,
+    ReferralProfileResponse,
+    StreakResponse,
 } from './types';
 
 const API_BASE = '/api/gamification';
 
+const getAuthToken = async (): Promise<string | null> => {
+  try {
+    const auth = getAuth();
+    const user = auth.currentUser;
+    if (user) {
+      return await user.getIdToken();
+    }
+    return null;
+  } catch (error) {
+    console.error('Error getting auth token:', error);
+    return null;
+  }
+};
+
 const fetchWithAuth = async (url: string) => {
+  const token = await getAuthToken();
+  
+  if (!token) {
+    throw new Error('Authentication required - no valid token found');
+  }
+
   const response = await fetch(url, {
     headers: {
-      Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+      Authorization: `Bearer ${token}`,
     },
   });
 
@@ -46,8 +67,11 @@ export const useGamificationQueries = (userId?: string) => {
     queryKey: ['gamification', 'streak', userId],
     queryFn: (): Promise<StreakResponse> => fetchWithAuth(`${API_BASE}/streak`),
     enabled: !!userId,
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    retry: 2,
+    staleTime: 15 * 60 * 1000, // 15 minutes - much longer cache
+    gcTime: 30 * 60 * 1000, // 30 minutes garbage collection
+    retry: 1, // Reduce retries
+    refetchOnWindowFocus: false, // Don't refetch on window focus
+    refetchOnMount: false, // Don't refetch on mount if data exists
   });
 
   const badgesQuery = useQuery({

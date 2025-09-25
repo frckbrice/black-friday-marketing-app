@@ -1,4 +1,3 @@
-'use client';
 
 import { AdminLayout } from '@/components/features/admin/components/admin-layout';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
@@ -10,7 +9,6 @@ const AdminProductsPage = dynamic(
   () => import('@/components/features/admin/components/admin-products-page'),
   {
     loading: () => <LoadingSkeleton type='table' />,
-    ssr: false,
   }
 );
 

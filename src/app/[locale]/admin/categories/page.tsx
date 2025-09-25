@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminLayout } from '@/components/features/admin/components/admin-layout';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -15,8 +16,10 @@ const AdminCategoriesPage = dynamic(
 
 export default function CategoriesPageLayout() {
   return (
-    <Suspense fallback={<LoadingSkeleton type='table' />}>
-      <AdminCategoriesPage />
-    </Suspense>
+    <AdminLayout>
+      <Suspense fallback={<LoadingSkeleton type='table' />}>
+        <AdminCategoriesPage />
+      </Suspense>
+    </AdminLayout>
   );
 }

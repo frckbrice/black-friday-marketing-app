@@ -288,13 +288,13 @@ class GamificationService {
     userId: string,
     streakDays: number
   ): Promise<number> {
-    // Bonus points for consecutive days
-    const bonusPoints = Math.min(streakDays * 10, 100); // Cap at 100 points
+    // Bonus points for consecutive days (adjusted for XAF currency)
+    const bonusPoints = Math.min(streakDays * 5, 50); // Cap at 50 points
 
     // Special milestones
-    if (streakDays === 7) return 150; // Weekly bonus
-    if (streakDays === 30) return 500; // Monthly bonus
-    if (streakDays === 100) return 1000; // 100-day milestone
+    if (streakDays === 7) return 75; // Weekly bonus
+    if (streakDays === 30) return 250; // Monthly bonus
+    if (streakDays === 100) return 500; // 100-day milestone
 
     return bonusPoints;
   }
@@ -458,35 +458,35 @@ class GamificationService {
       });
 
       // Update referrer's profile
-      await adminFirestore
-        .collection('userReferralProfiles')
-        .doc(referral.referrerId)
-        .update({
-          successfulReferrals: FieldValue.increment(1),
-          pendingReferrals: FieldValue.increment(-1),
-          totalRewardsEarned: FieldValue.increment(300),
-          updatedAt: Date.now(),
-        });
+        await adminFirestore
+          .collection('userReferralProfiles')
+          .doc(referral.referrerId)
+          .update({
+            successfulReferrals: FieldValue.increment(1),
+            pendingReferrals: FieldValue.increment(-1),
+            totalRewardsEarned: FieldValue.increment(150),
+            updatedAt: Date.now(),
+          });
 
-      // Award completion bonus to referrer
-      await this.awardPoints(
-        referral.referrerId,
-        300,
-        'EARNED_REFERRAL',
-        'Referral completed! Your friend played 3+ games',
-        referralId,
-        'REFERRAL'
-      );
+        // Award completion bonus to referrer
+        await this.awardPoints(
+          referral.referrerId,
+          150,
+          'EARNED_REFERRAL',
+          'Referral completed! Your friend played 3+ games',
+          referralId,
+          'REFERRAL'
+        );
 
-      // Award bonus to referee as well
-      await this.awardPoints(
-        referral.refereeId,
-        150,
-        'EARNED_REFERRAL',
-        'Welcome bonus for being referred!',
-        referralId,
-        'REFERRAL'
-      );
+        // Award bonus to referee as well
+        await this.awardPoints(
+          referral.refereeId,
+          75,
+          'EARNED_REFERRAL',
+          'Welcome bonus for being referred!',
+          referralId,
+          'REFERRAL'
+        );
     } catch (error) {
       console.error('Error completing referral:', error);
     }

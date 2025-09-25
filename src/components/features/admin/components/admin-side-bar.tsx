@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Home, LogOut, Menu, Shield, X } from 'lucide-react';
@@ -130,11 +129,6 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
 
       {/* Bottom Actions */}
       <div className='p-4 border-t border-gray-200 dark:border-gray-700 space-y-2'>
-        {/* Theme Toggle */}
-        <div className='flex justify-center mb-3'>
-          <ThemeToggle />
-        </div>
-
         <Button variant='ghost' asChild className='w-full justify-start'>
           <Link href='/'>
             <Home className='w-5 h-5 mr-3' />
@@ -182,8 +176,8 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed top-0 left-0 h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-40 transition-transform duration-200',
-          'lg:translate-x-0 lg:static lg:z-0',
+          'fixed top-0 left-0 h-screen bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-40 transition-transform duration-200',
+          'lg:translate-x-0 lg:fixed lg:z-40',
           isMobileOpen ? 'translate-x-0' : '-translate-x-full',
           'w-72',
           className

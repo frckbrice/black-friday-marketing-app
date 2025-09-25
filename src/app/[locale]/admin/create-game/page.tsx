@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminLayout } from '@/components/features/admin/components/admin-layout';
 import FormSkeleton from '@/components/ui/custom-skeleton';
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -12,7 +13,7 @@ const CreateGamePage = dynamic(
     })),
   {
     loading: () => (
-      <div className='min-h-screen bg-gray-50 dark:bg-gray-900 p-6'>
+      <div className='p-6'>
         <div className='max-w-4xl mx-auto'>
           <FormSkeleton />
         </div>
@@ -24,16 +25,18 @@ const CreateGamePage = dynamic(
 
 export default function CreateGame() {
   return (
-    <Suspense
-      fallback={
-        <div className='min-h-screen bg-gray-50 dark:bg-gray-900 p-6'>
-          <div className='max-w-4xl mx-auto'>
-            <FormSkeleton />
+    <AdminLayout>
+      <Suspense
+        fallback={
+          <div className='p-6'>
+            <div className='max-w-4xl mx-auto'>
+              <FormSkeleton />
+            </div>
           </div>
-        </div>
-      }
-    >
-      <CreateGamePage />
-    </Suspense>
+        }
+      >
+        <CreateGamePage />
+      </Suspense>
+    </AdminLayout>
   );
 }

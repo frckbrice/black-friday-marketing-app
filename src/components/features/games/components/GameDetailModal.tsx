@@ -5,9 +5,10 @@ import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
 import { Clock, ExternalLink, Users, X } from 'lucide-react';
 import Image from 'next/image';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
+import { PaymentModal } from './PaymentModal';
 
 interface GameDetailModalProps {
   game: LotteryGame | null;
@@ -21,6 +22,7 @@ export function GameDetailModal({
   onClose,
 }: GameDetailModalProps) {
   const { t } = useTranslation();
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
 
   // Memoize expensive calculations
   const gameStats = useMemo(() => {
@@ -51,8 +53,19 @@ export function GameDetailModal({
   // Early return if no game
   if (!game || !isOpen) return null;
 
-  const mainImage = game.images?.[0]?.url || game.product?.image;
+  const mainImage = game.images?.[0]?.url || game.imageUrl || game.thumbnailUrl || game.product?.image;
   const isSponsored = false; // Sponsor functionality not implemented yet
+
+  // Debug logging
+  console.log('GameDetailModal - Game data:', {
+    title: game.title,
+    images: game.images,
+    imageUrl: game.imageUrl,
+    thumbnailUrl: game.thumbnailUrl,
+    product: game.product,
+    mainImage,
+    product_image: game.product?.image
+  });
 
   // Ensure game has required properties with fallbacks
   const safeCategory = game.category || {
@@ -110,7 +123,7 @@ export function GameDetailModal({
               {/* Image Container */}
               <div
                 className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden'
-                style={{ minHeight: '300px' }}
+                style={{ minHeight: '400px' }}
               >
                 {mainImage ? (
                   <EnhancedImageZoom
@@ -120,6 +133,7 @@ export function GameDetailModal({
                     className='object-contain'
                     sizes='(max-width: 768px) 100vw, 50vw'
                     priority
+                    onLoad={() => console.log('Game image loaded successfully:', mainImage)}
                   />
                 ) : (
                   <div className='w-full h-full flex items-center justify-center'>
@@ -275,25 +289,24 @@ export function GameDetailModal({
             {/* Action Buttons */}
             <div className='flex space-x-3'>
               <Button
-                onClick={() => {
-                  // TODO: Implement play game functionality
-                }}
+                onClick={() => setShowPaymentModal(true)}
                 className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-3 px-6 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105'
               >
                 {t('games.gameCard.playNow')}
-              </Button>
-
-              <Button
-                onClick={onClose}
-                variant='outline'
-                className='px-6 py-3 rounded-xl border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-              >
-                {t('common.close')}
               </Button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Payment Modal */}
+      {game && (
+        <PaymentModal
+          game={game}
+          isOpen={showPaymentModal}
+          onClose={() => setShowPaymentModal(false)}
+        />
+      )}
     </div>
   );
 }

@@ -3,6 +3,12 @@ const withPWA = require("@ducanh2912/next-pwa").default({
     register: true,
     skipWaiting: true,
     disable: process.env.NODE_ENV === "development",
+    // Remove custom swSrc to avoid conflicts
+    exclude: [
+        /firebase-messaging-sw\.js$/, // Exclude Firebase messaging service worker from PWA
+    ],
+    scope: '/',
+    sw: 'sw.js', // Default generated service worker
     runtimeCaching: [
         {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -163,6 +169,8 @@ const nextConfig = {
         ignoreDuringBuilds: true,
     },
     
+    // Babel configuration for production (removed - using webpack approach for better performance)
+    
     // Enable experimental features
     experimental: {
         optimizeCss: true,
@@ -190,6 +198,17 @@ const nextConfig = {
     images: {
         unoptimized: true,
         qualities: [25, 50, 75, 80, 90, 100],
+        domains: ['localhost', 'firebasestorage.googleapis.com', 'lh3.googleusercontent.com', 'res.cloudinary.com', 'encrypted-tbn1.gstatic.com', 'encrypted-tbn0.gstatic.com'],
+        remotePatterns: [
+            {
+                protocol: 'https',
+                hostname: '**',
+            },
+            {
+                protocol: 'http',
+                hostname: 'localhost',
+            },
+        ],
     },
     // Enhanced compression and performance
     compress: true,
@@ -201,6 +220,26 @@ const nextConfig = {
     },
     // Enhanced webpack configuration
     webpack: (config, { dev, isServer }) => {
+        // Remove console logs in production
+        if (!dev) {
+            // Add webpack plugin to remove console logs
+            const webpack = require('webpack');
+            
+            config.plugins.push(
+                new webpack.DefinePlugin({
+                    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
+                    'console.log': '(() => {})',
+                    'console.info': '(() => {})',
+                    'console.debug': '(() => {})',
+                    'console.warn': '(() => {})',
+                    'console.error': '(() => {})',
+                })
+            );
+            
+            // Removed redundant approaches for better performance
+            // DefinePlugin is sufficient and most efficient
+        }
+        
         // Performance optimizations
         if (!dev && !isServer) {
             // Optimize bundle size
@@ -295,6 +334,37 @@ const nextConfig = {
         if (!dev) {
             config.optimization.minimize = true;
             config.optimization.minimizer = config.optimization.minimizer || [];
+            
+            // Optimized Terser configuration for performance
+            config.optimization.minimizer.push(
+                new (require('terser-webpack-plugin'))({
+                    terserOptions: {
+                        compress: {
+                            drop_console: true,
+                            drop_debugger: true,
+                            // Remove pure functions for better performance
+                            pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.warn'],
+                            // Keep console.error for production debugging if needed
+                            // pure_funcs: ['console.log', 'console.info', 'console.debug', 'console.warn'],
+                        },
+                        mangle: {
+                            // Optimize mangling for better performance
+                            keep_fnames: false,
+                        },
+                        // Optimize for speed over size
+                        ecma: 2020,
+                        parse: {
+                            ecma: 2020,
+                        },
+                        format: {
+                            ecma: 2020,
+                        },
+                    },
+                    extractComments: false,
+                    // Enable parallel processing for better performance
+                    parallel: true,
+                })
+            );
         }
 
         return config;
@@ -302,6 +372,46 @@ const nextConfig = {
     // Enhanced headers for security and performance
     async headers() {
         return [
+            // Special headers for Firebase service workers to allow root scope
+            {
+                source: '/en/firebase-messaging-sw.js',
+                headers: [
+                    {
+                        key: 'Service-Worker-Allowed',
+                        value: '/'
+                    },
+                    {
+                        key: 'Content-Type',
+                        value: 'application/javascript'
+                    }
+                ]
+            },
+            {
+                source: '/fr/firebase-messaging-sw.js',
+                headers: [
+                    {
+                        key: 'Service-Worker-Allowed',
+                        value: '/'
+                    },
+                    {
+                        key: 'Content-Type',
+                        value: 'application/javascript'
+                    }
+                ]
+            },
+            {
+                source: '/firebase-messaging-sw.js',
+                headers: [
+                    {
+                        key: 'Service-Worker-Allowed',
+                        value: '/'
+                    },
+                    {
+                        key: 'Content-Type',
+                        value: 'application/javascript'
+                    }
+                ]
+            },
             {
                 source: "/(.*)",
                 headers: [
@@ -377,11 +487,25 @@ const nextConfig = {
             },
         ];
     },
-    // Redirects for better UX
-//   middleware: true,
-//   async redirects() {
-//     return [];
-//   },
+    // Redirects and rewrites for better UX
+    async rewrites() {
+        return [
+            // Ensure Firebase service worker is served from root for all locales
+            {
+                source: '/firebase-messaging-sw.js',
+                destination: '/firebase-messaging-sw.js',
+            },
+            // Also handle locale-specific service worker requests
+            {
+                source: '/en/firebase-messaging-sw.js',
+                destination: '/en/firebase-messaging-sw.js',
+            },
+            {
+                source: '/fr/firebase-messaging-sw.js', 
+                destination: '/fr/firebase-messaging-sw.js',
+            }
+        ];
+    },
 };
 
 // module.exports = withPWA(withNextIntl(nextConfig));

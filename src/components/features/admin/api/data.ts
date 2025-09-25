@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   Building2,
   DollarSign,
   FileText,
@@ -11,6 +12,7 @@ import {
   ShoppingBag,
   Tag,
   TrendingUp,
+  Trophy,
   Users,
 } from 'lucide-react';
 import { AdminUser, NavItem, Permission } from './type';
@@ -237,7 +239,7 @@ export const SYSTEM_ROLES = [
 
 export const DEFAULT_NAV_ITEMS: NavItem[] = [
   {
-    title: 'Dashboard',
+    title: 'Overview',
     href: '/admin',
     icon: BarChart3,
   },
@@ -249,6 +251,7 @@ export const DEFAULT_NAV_ITEMS: NavItem[] = [
       { title: 'All Games', href: '/admin/games', icon: Gamepad2 },
       { title: 'Create Game', href: '/admin/create-game', icon: Gamepad2 },
       { title: 'Categories', href: '/admin/categories', icon: Tag },
+      { title: 'Winners', href: '/admin/winners', icon: Trophy },
     ],
   },
   {
@@ -259,6 +262,7 @@ export const DEFAULT_NAV_ITEMS: NavItem[] = [
       { title: 'All Users', href: '/admin/users', icon: Users },
       { title: 'Vendors', href: '/admin/vendors', icon: ShoppingBag },
       { title: 'Admins', href: '/admin/admins', icon: Shield },
+      { title: 'Roles', href: '/admin/roles', icon: Shield },
     ],
   },
   {
@@ -300,5 +304,9 @@ export const DEFAULT_NAV_ITEMS: NavItem[] = [
     title: 'Settings',
     href: '/admin/settings',
     icon: Settings,
+    children: [
+      { title: 'General', href: '/admin/settings', icon: Settings },
+      { title: 'Notifications', href: '/admin/notifications', icon: Bell },
+    ],
   },
 ];

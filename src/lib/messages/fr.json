@@ -1,10 +1,54 @@
 {
+  "pwa": {
+    "appName": "BlackFriday",
+    "tagline": "Plateforme de jeux de loterie en temps réel",
+    "loading": {
+      "initializing": "Initialisation de l'app...",
+      "loadingGames": "Chargement des jeux...",
+      "preparingRewards": "Préparation des récompenses...",
+      "ready": "Prêt à jouer !"
+    },
+    "features": {
+      "realTime": "Jeux en temps réel",
+      "secure": "Paiements sécurisés",
+      "rewards": "Récompenses instantanées",
+      "instant": "Gains instantanés"
+    }
+  },
   "adBanner": {
     "ad": "PUB",
     "sponsored": "Sponsorisé",
     "failedToLoad": "Échec du chargement de la publicité",
     "tryAgain": "Réessayer",
     "closeAd": "Fermer la publicité"
+  },
+  "shops": {
+    "title": "Découvrez des Boutiques Incroyables",
+    "subtitle": "Explorez des boutiques vérifiées avec des produits de qualité et un excellent service",
+    "searchPlaceholder": "Rechercher des boutiques...",
+    "allCategories": "Toutes les Catégories",
+    "verified": "Vérifié",
+    "products": "Produits",
+    "rating": "Note",
+    "followers": "Abonnés",
+    "viewShop": "Voir la Boutique",
+    "followed": "Boutique suivie avec succès !",
+    "unfollowed": "Boutique non suivie",
+    "showingResults": "Affichage de {count} sur {total} boutiques",
+    "clearFilters": "Effacer les Filtres",
+    "noShops": {
+      "title": "Aucune boutique trouvée",
+      "description": "Essayez d'ajuster votre recherche ou vos filtres pour trouver plus de boutiques"
+    },
+    "error": {
+      "title": "Impossible de charger les boutiques",
+      "description": "Une erreur s'est produite lors du chargement des boutiques. Veuillez réessayer."
+    },
+    "meta": {
+      "title": "Boutiques - BlackFriday",
+      "description": "Découvrez des boutiques incroyables avec des produits de qualité et un excellent service sur la plateforme BlackFriday",
+      "keywords": "boutiques, marketplace, produits, boutiques vérifiées, BlackFriday"
+    }
   },
   "common": {
     "loading": "Chargement...",
@@ -2321,5 +2365,405 @@
     "showLess": "Afficher moins",
     "readMore": "Lire plus",
     "vendorResponse": "Réponse du Vendeur"
+  },
+  "about": {
+    "hero": {
+      "title": "À Propos de Nous",
+      "subtitle": "Transformer les rêves en réalité grâce à des jeux de loterie innovants"
+    },
+    "stats": {
+      "users": "Utilisateurs Actifs",
+      "winners": "Gagnants",
+      "prizes": "Prix Totaux",
+      "countries": "Pays"
+    },
+    "mission": {
+      "title": "Notre Mission",
+      "description": "Nous nous engageons à fournir une expérience de jeu de loterie sécurisée, transparente et passionnante qui apporte joie et opportunités de changement de vie à notre communauté.",
+      "point1": "Sécurité et chiffrement de niveau bancaire",
+      "point2": "Pratiques de jeu transparentes et équitables",
+      "point3": "Support client et assistance 24h/24 et 7j/7"
+    },
+    "values": {
+      "title": "Nos Valeurs",
+      "subtitle": "Les principes qui guident tout ce que nous faisons",
+      "security": {
+        "title": "Sécurité d'Abord",
+        "description": "Nous donnons la priorité à la sécurité des données et des transactions de nos utilisateurs avant tout."
+      },
+      "transparency": {
+        "title": "Transparence",
+        "description": "Nous croyons en une transparence complète dans nos processus de jeu et nos distributions de prix."
+      },
+      "community": {
+        "title": "Focus Communauté",
+        "description": "Nous construisons et entretenons une communauté forte de joueurs qui se soutiennent et se célèbrent mutuellement."
+      },
+      "innovation": {
+        "title": "Innovation",
+        "description": "Nous innovons continuellement pour offrir la meilleure expérience de jeu possible à nos utilisateurs."
+      }
+    },
+    "team": {
+      "title": "Rencontrez Notre Équipe",
+      "subtitle": "Les personnes passionnées derrière notre succès",
+      "ceo": "Directeur Général",
+      "cto": "Directeur Technique",
+      "cfo": "Directeur Financier",
+      "cmo": "Directeur Marketing",
+      "ceoDescription": "Leader visionnaire avec 15+ ans dans l'industrie du jeu",
+      "ctoDescription": "Expert technique passionné par les plateformes de jeu sécurisées",
+      "cfoDescription": "Stratège financier assurant une croissance durable",
+      "cmoDescription": "Innovateur marketing construisant une présence de marque mondiale"
+    },
+    "timeline": {
+      "title": "Notre Parcours",
+      "subtitle": "Étapes clés de la croissance de notre entreprise"
+    },
+    "milestones": {
+      "founded": {
+        "title": "Fondation de l'Entreprise",
+        "description": "Commencé avec une vision de révolutionner les jeux de loterie en Afrique"
+      },
+      "launch": {
+        "title": "Lancement de la Plateforme",
+        "description": "Lancé notre première plateforme de loterie avec 5 jeux"
+      },
+      "expansion": {
+        "title": "Expansion Régionale",
+        "description": "Étendu à 5 pays à travers l'Afrique de l'Ouest et Centrale"
+      },
+      "innovation": {
+        "title": "Phase d'Innovation",
+        "description": "Introduit PWA mobile-first et fonctionnalités de jeu en temps réel"
+      },
+      "global": {
+        "title": "Portée Mondiale",
+        "description": "Atteint 50,000+ utilisateurs dans 15+ pays"
+      }
+    },
+    "cta": {
+      "title": "Rejoignez Notre Communauté",
+      "subtitle": "Soyez partie de l'avenir des jeux de loterie",
+      "joinNow": "Commencer à Jouer",
+      "learnMore": "En Savoir Plus"
+    }
+  },
+  "help": {
+    "hero": {
+      "title": "Centre d'Aide",
+      "subtitle": "Trouvez des réponses à vos questions et obtenez le support dont vous avez besoin"
+    },
+    "search": {
+      "placeholder": "Rechercher des articles d'aide, FAQ ou sujets..."
+    },
+    "categories": {
+      "title": "Parcourir par Catégorie",
+      "subtitle": "Trouvez de l'aide organisée par sujet",
+      "gettingStarted": {
+        "title": "Commencer",
+        "description": "Apprenez à créer un compte et commencer à jouer"
+      },
+      "payments": {
+        "title": "Paiements et Facturation",
+        "description": "Questions sur les dépôts, retraits et méthodes de paiement"
+      },
+      "prizes": {
+        "title": "Prix et Gains",
+        "description": "Informations sur la réclamation des prix et la distribution des prix"
+      },
+      "security": {
+        "title": "Sécurité et Confidentialité",
+        "description": "Gardez votre compte sécurisé et protégez vos informations personnelles"
+      },
+      "account": {
+        "title": "Gestion du Compte",
+        "description": "Gérez votre profil, paramètres et préférences de compte"
+      },
+      "technical": {
+        "title": "Support Technique",
+        "description": "Résoudre les problèmes techniques et les problèmes d'application"
+      }
+    },
+    "popular": {
+      "title": "Articles Populaires",
+      "subtitle": "Articles d'aide les plus consultés",
+      "howToRegister": {
+        "title": "Comment S'inscrire et Créer un Compte",
+        "description": "Guide étape par étape pour créer votre compte de loterie"
+      },
+      "paymentMethods": {
+        "title": "Méthodes de Paiement Acceptées",
+        "description": "Découvrez toutes les options de paiement disponibles"
+      },
+      "claimingPrizes": {
+        "title": "Comment Réclamer Vos Prix",
+        "description": "Guide complet pour réclamer vos gains"
+      },
+      "accountSecurity": {
+        "title": "Meilleures Pratiques de Sécurité du Compte",
+        "description": "Conseils pour garder votre compte sûr et sécurisé"
+      }
+    },
+    "faq": {
+      "title": "Questions Fréquemment Posées",
+      "subtitle": "Réponses rapides aux questions courantes",
+      "howToPlay": {
+        "question": "Comment jouer aux jeux de loterie ?",
+        "answer": "Pour jouer aux jeux de loterie, créez d'abord un compte, puis parcourez les jeux disponibles, sélectionnez vos numéros ou tickets, effectuez un paiement, et attendez les résultats du tirage. Les gagnants sont notifiés automatiquement."
+      },
+      "paymentMethods": {
+        "question": "Quelles méthodes de paiement acceptez-vous ?",
+        "answer": "Nous acceptons le mobile money (MTN, Orange, Moov), les virements bancaires, les cartes de crédit/débit, et d'autres méthodes de paiement locales. Toutes les transactions sont sécurisées et chiffrées."
+      },
+      "prizeClaim": {
+        "question": "Comment réclamer mes prix ?",
+        "answer": "Les prix sont automatiquement crédités sur votre compte. Pour les gros prix, vous devrez peut-être vérifier votre identité. Contactez notre équipe de support pour obtenir de l'aide avec les réclamations de prix."
+      },
+      "accountSecurity": {
+        "question": "Mon compte est-il sécurisé ?",
+        "answer": "Votre compte est protégé par un chiffrement de niveau bancaire, une authentification à deux facteurs, et un traitement de paiement sécurisé. Nous ne partageons jamais vos informations personnelles avec des tiers."
+      },
+      "gameRules": {
+        "question": "Quelles sont les règles du jeu ?",
+        "answer": "Chaque jeu a des règles spécifiques affichées avant de jouer. Généralement, vous sélectionnez des numéros ou des tickets, payez les frais d'entrée, et gagnez si vos numéros correspondent aux numéros tirés."
+      },
+      "technicalIssues": {
+        "question": "Que faire si j'éprouve des problèmes techniques ?",
+        "answer": "Si vous rencontrez des problèmes techniques, essayez de rafraîchir la page, de vider le cache de votre navigateur, ou de mettre à jour votre application. Contactez notre support technique si les problèmes persistent."
+      }
+    },
+    "contact": {
+      "title": "Contacter le Support",
+      "subtitle": "Entrez en contact avec notre équipe de support",
+      "liveChat": {
+        "title": "Chat en Direct",
+        "description": "Chattez avec notre équipe de support en temps réel",
+        "availability": "Disponible 24h/24 et 7j/7",
+        "action": "Commencer le Chat"
+      },
+      "phone": {
+        "title": "Support Téléphonique",
+        "description": "Appelez-nous pour une assistance immédiate",
+        "availability": "Lun-Ven 8h-18h",
+        "action": "Appeler Maintenant"
+      },
+      "email": {
+        "title": "Support Email",
+        "description": "Envoyez-nous un email et nous répondrons rapidement",
+        "availability": "Réponse dans les 24 heures",
+        "action": "Envoyer un Email"
+      }
+    },
+    "cta": {
+      "title": "Besoin d'Aide ?",
+      "subtitle": "Notre équipe de support est là pour vous aider",
+      "contactSupport": "Contacter le Support",
+      "browseArticles": "Parcourir les Articles"
+    }
+  },
+  "contact": {
+    "hero": {
+      "title": "Nous Contacter",
+      "subtitle": "Nous sommes là pour vous aider ! Contactez notre équipe de support pour toute question ou préoccupation."
+    },
+    "info": {
+      "title": "Entrer en Contact",
+      "subtitle": "Choisissez votre méthode préférée pour nous joindre",
+      "phone": {
+        "title": "Support Téléphonique",
+        "details": "+237 6 58 52 79 73",
+        "description": "Appelez-nous pour une assistance immédiate"
+      },
+      "email": {
+        "title": "Support Email",
+        "details": "info@blackfridaycheck.com",
+        "description": "Envoyez-nous un email à tout moment"
+      },
+      "address": {
+        "title": "Adresse du Bureau",
+        "details": "Yaoundé, Cameroun",
+        "description": "Visitez notre bureau principal"
+      },
+      "hours": {
+        "title": "Heures de Support",
+        "details": "Disponible 24h/24",
+        "description": "Nous sommes toujours là pour vous aider"
+      }
+    },
+    "form": {
+      "title": "Envoyez-nous un Message",
+      "subtitle": "Remplissez le formulaire ci-dessous et nous vous répondrons dès que possible",
+      "name": "Nom Complet",
+      "namePlaceholder": "Entrez votre nom complet",
+      "email": "Adresse Email",
+      "emailPlaceholder": "Entrez votre adresse email",
+      "category": "Catégorie",
+      "subject": "Sujet",
+      "subjectPlaceholder": "Brève description de votre demande",
+      "message": "Message",
+      "messagePlaceholder": "Veuillez fournir des détails sur votre demande...",
+      "submit": "Envoyer le Message",
+      "submitting": "Envoi en cours...",
+      "successMessage": "Merci ! Votre message a été envoyé avec succès. Nous vous répondrons bientôt.",
+      "errorMessage": "Désolé, il y a eu une erreur lors de l'envoi de votre message. Veuillez réessayer.",
+      "categories": {
+        "general": "Demande Générale",
+        "technical": "Support Technique",
+        "billing": "Facturation et Paiements",
+        "account": "Problèmes de Compte",
+        "prizes": "Réclamations de Prix",
+        "other": "Autre"
+      }
+    },
+    "alternative": {
+      "title": "Autres Moyens de Nous Joindre",
+      "subtitle": "Préférez une méthode différente ? Nous avons plusieurs façons de vous contacter",
+      "liveChat": {
+        "title": "Chat en Direct",
+        "description": "Chattez avec notre équipe de support en temps réel",
+        "action": "Commencer le Chat"
+      },
+      "phone": {
+        "title": "Appel Téléphonique",
+        "description": "Parlez directement avec notre équipe de support",
+        "action": "Appeler Maintenant"
+      },
+      "support": {
+        "title": "Centre de Support",
+        "description": "Parcourez nos articles d'aide et FAQ",
+        "action": "Visiter le Centre d'Aide"
+      }
+    },
+    "cta": {
+      "title": "Prêt à Commencer à Jouer ?",
+      "subtitle": "Rejoignez des milliers de joueurs et commencez votre parcours gagnant aujourd'hui",
+      "startPlaying": "Commencer à Jouer",
+      "learnMore": "En Savoir Plus"
+    }
+  },
+  "privacy": {
+    "hero": {
+      "title": "Politique de Confidentialité",
+      "subtitle": "Votre confidentialité et la protection des données sont nos priorités absolues",
+      "lastUpdated": "Dernière mise à jour : Janvier 2025"
+    },
+    "introduction": {
+      "title": "Introduction",
+      "paragraph1": "Chez Lottery App, nous nous engageons à protéger votre confidentialité et à assurer la sécurité de vos informations personnelles. Cette Politique de Confidentialité explique comment nous collectons, utilisons, divulguons et protégeons vos informations lorsque vous utilisez notre plateforme de jeux de loterie.",
+      "paragraph2": "Nous comprenons l'importance de la confidentialité à l'ère numérique, en particulier lorsqu'il s'agit de transactions financières et de données personnelles. Cette politique décrit nos pratiques et vos droits concernant vos informations personnelles.",
+      "paragraph3": "En utilisant nos services, vous acceptez la collecte et l'utilisation d'informations conformément à cette politique. Si vous n'êtes pas d'accord avec nos politiques et pratiques, veuillez ne pas utiliser nos services."
+    },
+    "dataCollection": {
+      "title": "Informations que Nous Collectons",
+      "subtitle": "Nous collectons différents types d'informations pour fournir et améliorer nos services"
+    },
+    "dataTypes": {
+      "personal": {
+        "title": "Informations Personnelles",
+        "description": "Informations qui vous identifient personnellement",
+        "examples": {
+          "name": "Nom complet et coordonnées",
+          "email": "Adresse email pour la vérification du compte",
+          "phone": "Numéro de téléphone pour les notifications",
+          "address": "Adresse physique pour la livraison des prix"
+        }
+      },
+      "financial": {
+        "title": "Informations Financières",
+        "description": "Données liées aux paiements et aux transactions",
+        "examples": {
+          "payment": "Détails des méthodes de paiement",
+          "transaction": "Historique et enregistrements des transactions",
+          "bank": "Informations de compte bancaire",
+          "winnings": "Données des prix et gains"
+        }
+      },
+      "technical": {
+        "title": "Informations Techniques",
+        "description": "Données d'appareil et d'utilisation pour la sécurité",
+        "examples": {
+          "ip": "Adresse IP et données de localisation",
+          "device": "Type d'appareil et système d'exploitation",
+          "browser": "Type et version du navigateur",
+          "location": "Informations de localisation géographique"
+        }
+      },
+      "usage": {
+        "title": "Informations d'Utilisation",
+        "description": "Comment vous interagissez avec notre plateforme",
+        "examples": {
+          "games": "Jeux joués et préférences",
+          "preferences": "Paramètres et préférences utilisateur",
+          "interactions": "Interactions et comportement sur la plateforme",
+          "analytics": "Données de performance et d'analyse"
+        }
+      }
+    },
+    "dataUsage": {
+      "title": "Comment Nous Utilisons Vos Informations",
+      "service": {
+        "title": "Prestation de Service",
+        "description": "Pour fournir, maintenir et améliorer nos services de jeux de loterie, traiter les transactions et livrer les prix."
+      },
+      "communication": {
+        "title": "Communication",
+        "description": "Pour vous envoyer des mises à jour importantes, des notifications sur votre compte, les résultats des jeux et des offres promotionnelles."
+      },
+      "improvement": {
+        "title": "Amélioration du Service",
+        "description": "Pour analyser les modèles d'utilisation, améliorer notre plateforme, développer de nouvelles fonctionnalités et améliorer l'expérience utilisateur."
+      },
+      "legal": {
+        "title": "Conformité Légale",
+        "description": "Pour se conformer aux lois, réglementations et processus légaux applicables, et pour protéger nos droits et intérêts."
+      }
+    },
+    "rights": {
+      "title": "Vos Droits",
+      "subtitle": "Vous avez le contrôle sur vos informations personnelles",
+      "access": {
+        "title": "Droit d'Accès",
+        "description": "Vous pouvez demander l'accès aux informations personnelles que nous détenons sur vous."
+      },
+      "rectification": {
+        "title": "Droit de Rectification",
+        "description": "Vous pouvez demander la correction d'informations personnelles inexactes ou incomplètes."
+      },
+      "portability": {
+        "title": "Droit à la Portabilité des Données",
+        "description": "Vous pouvez demander une copie de vos données dans un format structuré et lisible par machine."
+      },
+      "erasure": {
+        "title": "Droit à l'Effacement",
+        "description": "Vous pouvez demander la suppression de vos informations personnelles dans certaines circonstances."
+      }
+    },
+    "security": {
+      "title": "Sécurité des Données",
+      "subtitle": "Nous mettons en place des mesures de sécurité robustes pour protéger vos informations",
+      "encryption": {
+        "title": "Chiffrement",
+        "description": "Toutes les données sont chiffrées en transit et au repos en utilisant des protocoles de chiffrement standard de l'industrie."
+      },
+      "access": {
+        "title": "Contrôles d'Accès",
+        "description": "Des contrôles d'accès stricts garantissent que seuls le personnel autorisé peut accéder à vos informations personnelles."
+      },
+      "storage": {
+        "title": "Stockage Sécurisé",
+        "description": "Vos données sont stockées dans des centres de données sécurisés et certifiés avec plusieurs couches de protection."
+      },
+      "breach": {
+        "title": "Notification de Violation",
+        "description": "Dans l'éventualité improbable d'une violation de données, nous notifierons les utilisateurs affectés dans les 72 heures."
+      }
+    },
+    "contact": {
+      "title": "Des Questions sur Cette Politique ?",
+      "description": "Si vous avez des questions sur cette Politique de Confidentialité ou nos pratiques de données, veuillez nous contacter.",
+      "contactUs": "Nous Contacter",
+      "download": "Télécharger PDF"
+    }
   }
 }

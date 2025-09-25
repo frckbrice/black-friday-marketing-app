@@ -2,6 +2,7 @@
 import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
 import { UserProfileDropdown } from '@/components/ui/UserProfileDropdown';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useGamificationQueries } from '@/components/features/gamification/api';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,6 +19,7 @@ export function DesktopHeader({ isDark, onThemeToggle }: DesktopHeaderProps) {
   const { t } = useTranslation();
   const [isScrolled, setIsScrolled] = useState(false);
   const router = useRouter();
+  const { loyalty } = useGamificationQueries(user?.id);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -163,7 +165,16 @@ export function DesktopHeader({ isDark, onThemeToggle }: DesktopHeaderProps) {
                 <div className='w-20 h-9 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse'></div>
               </div>
             ) : user ? (
-              <UserProfileDropdown />
+              <div className='flex items-center space-x-3'>
+                {/* Points Display */}
+                {loyalty?.data?.profile && (
+                  <div className='flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-lg text-white font-semibold text-sm'>
+                    <span>⭐</span>
+                    <span>{loyalty.data.profile.currentBalance || 0}</span>
+                  </div>
+                )}
+                <UserProfileDropdown />
+              </div>
             ) : (
               <div className='flex items-center space-x-3'>
                 <Link

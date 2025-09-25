@@ -3,9 +3,12 @@ import ErrorBoundary from '@/components/performance/ErrorBoundary';
 import PerformanceMonitor from '@/components/performance/PerformanceMonitor';
 // PERFORMANCE: Removed PreloadManager import - was causing immediate prefetch overhead
 // import PreloadManager from '@/components/performance/PreloadManager';
+import { ReferralProcessor } from '@/components/features/auth/ReferralProcessor';
 import ServiceWorkerManager from '@/components/performance/ServiceWorkerManager';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { ServerStructuredData } from '@/components/seo/ServerStructuredData';
+import { NotificationPermission } from '@/components/ui/NotificationPermission';
+import { PWALoadingWrapper } from '@/components/ui/pwa-loading-wrapper';
 import { CartProvider } from '@/contexts/CartContext';
 import {
   defaultSEO,
@@ -101,6 +104,7 @@ export default async function RootLayout({
         <link rel='modulepreload' href='/_next/static/chunks/main-app.js' />
         <link rel='dns-prefetch' href='//firebase.googleapis.com' />
         <link rel='dns-prefetch' href='//firebaseapp.com' />
+        <link rel='stylesheet' href='/styles/pwa-splash.css' />
         <meta name='theme-color' content='#FF5722' />
         <meta
           name='viewport'
@@ -148,10 +152,13 @@ export default async function RootLayout({
           <QueryProvider>
             <ThemeProvider>
               <AuthProvider>
-                <CartProvider>
+                <ReferralProcessor />
+                <PWALoadingWrapper>
+                  <CartProvider>
                   <I18nProvider locale={locale}>
                     <PerformanceMonitor />
                     {children}
+                      <NotificationPermission />
                     <Toaster
                       position='top-right'
                       richColors
@@ -160,6 +167,7 @@ export default async function RootLayout({
                     />
                   </I18nProvider>
                 </CartProvider>
+                </PWALoadingWrapper>
               </AuthProvider>
             </ThemeProvider>
           </QueryProvider>

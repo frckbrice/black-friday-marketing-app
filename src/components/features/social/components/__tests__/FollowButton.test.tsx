@@ -8,12 +8,25 @@ jest.mock('@/features/social/api', () => ({
   useFollow: jest.fn(),
   useUnfollow: jest.fn(),
   useFollowStats: jest.fn(),
+  useFollowStatus: jest.fn(),
+  useFollowUser: jest.fn(),
+  useUnfollowUser: jest.fn(),
 }));
 
 describe('FollowButton', () => {
   const mockFollowStats = {
     isFollowing: false,
     followersCount: 150,
+    followingCount: 75,
+  };
+
+  const mockFollowStatus = {
+    isFollowing: false,
+    isFollowedBy: false,
+    isBlocked: false,
+    isMuted: false,
+    followersCount: 150,
+    followingCount: 75,
   };
 
   beforeEach(() => {
@@ -23,7 +36,11 @@ describe('FollowButton', () => {
       useFollow,
       useUnfollow,
       useFollowStats,
+      useFollowStatus,
+      useFollowUser,
+      useUnfollowUser,
     } = require('@/features/social/api');
+
     useFollow.mockReturnValue({
       mutateAsync: jest.fn(),
       isPending: false,
@@ -36,6 +53,21 @@ describe('FollowButton', () => {
     });
     useFollowStats.mockReturnValue({
       data: mockFollowStats,
+      isLoading: false,
+      error: null,
+    });
+    useFollowStatus.mockReturnValue({
+      data: mockFollowStatus,
+      isLoading: false,
+      error: null,
+    });
+    useFollowUser.mockReturnValue({
+      mutate: jest.fn(),
+      isLoading: false,
+      error: null,
+    });
+    useUnfollowUser.mockReturnValue({
+      mutate: jest.fn(),
       isLoading: false,
       error: null,
     });
@@ -447,7 +479,7 @@ describe('FollowButton', () => {
 
     await waitFor(() => {
       const button = screen.getByText('social.follow');
-      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('disabled');
     });
   });
 

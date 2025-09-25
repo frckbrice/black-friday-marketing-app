@@ -1,5 +1,6 @@
 // Admin feature components will be exported here
 export { AdminDashboard } from './components/admin-dashboard';
+export { AdminOverview } from './components/admin-overview';
 export { AdminVendorApplicationsPage } from './components/admin-vendor';
 export { AdminVendorsPage } from './components/admin-vendors-page';
 export { AdminCategoriesPage } from './components/admin-categories';

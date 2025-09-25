@@ -14,8 +14,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { useRoles, useVendors, useAdminUsers } from '../api/queries';
-import { useCreateRole, useUpdateRole, useDeleteRole } from '../api/mutations';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Crown,
@@ -33,6 +31,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { DEFAULT_PERMISSIONS } from '../api/data';
+import { useCreateRole, useDeleteRole, useUpdateRole } from '../api/mutations';
+import { useAdminUsers, useRoles, useVendors } from '../api/queries';
 import { Permission, Role } from '../api/type';
 
 export function AdminRolesPage() {

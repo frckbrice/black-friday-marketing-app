@@ -548,7 +548,7 @@ export const mocksReviews = (productId: string): Review[] => [
 export const MOCK_SHOPS: Shop[] = [
   {
     id: 'tech-store',
-    name: 'Tech Store',
+    name: 'Le Mougou',
     description:
       'Your one-stop shop for the latest technology and gadgets. From smartphones to laptops, we bring you cutting-edge technology at unbeatable prices.',
     logoUrl:
@@ -564,18 +564,18 @@ export const MOCK_SHOPS: Shop[] = [
     tags: ['technology', 'electronics', 'gadgets'],
     ownerId: 'owner-tech-store',
     contactInfo: {
-      email: 'contact@techstore.example.com',
-      phone: '+1-555-0123',
-      website: 'https://techstore.example.com',
+      email: 'contact@techstore.com',
+      phone: '+237-699-012-012',
+      website: 'https://techstore.com',
     },
     banners: [
       {
         id: 'banner-tech-1',
         imageUrl: '/en/images/iphone15promax.webp',
-        title: 'Latest Tech Arrivals',
-        subtitle: 'Up to 50% off on premium gadgets',
+        title: 'Latest Arrivals',
+        subtitle: 'Up to 50% off on premium products',
         ctaText: 'Shop Now',
-        ctaLink: 'https://techstore.example.com',
+        ctaLink: 'https://techstore.com',
         isActive: true,
         order: 1,
       },
@@ -585,7 +585,7 @@ export const MOCK_SHOPS: Shop[] = [
         title: 'Gaming Setup Sale',
         subtitle: 'Build your dream gaming rig',
         ctaText: 'Explore',
-        ctaLink: 'https://techstore.example.com',
+        ctaLink: 'https://techstore.com',
         isActive: true,
         order: 2,
       },
@@ -610,9 +610,9 @@ export const MOCK_SHOPS: Shop[] = [
     tags: ['fashion', 'clothing', 'style'],
     ownerId: 'owner-fashion-hub',
     contactInfo: {
-      email: 'contact@fashionhub.example.com',
-      phone: '+1-555-0124',
-      website: 'https://fashionhub.example.com',
+      email: 'contact@fashionhub.com',
+      phone: '+237-699-012-012',
+      website: 'https://fashionhub.com',
     },
     banners: [
       {
@@ -658,9 +658,9 @@ export const MOCK_SHOPS: Shop[] = [
     tags: ['home', 'essentials', 'decor'],
     ownerId: 'owner-home-essentials',
     contactInfo: {
-      email: 'contact@homeessentials.example.com',
-      phone: '+1-555-0125',
-      website: 'https://homeessentials.example.com',
+      email: 'contact@homeessentials.com',
+      phone: '+237-555-075-987',
+      website: 'https://homeessentials.com',
     },
     banners: [
       {

@@ -177,7 +177,7 @@ describe('WinnersPage', () => {
     (useTranslation as jest.Mock).mockReturnValue(mockTranslation);
 
     // Mock useWinners hook
-    const { useWinners } = require('../../api/queries');
+    const { useWinners } = await import('../../api/queries');
     useWinners.mockReturnValue({
       data: {
         data: mockWinners.map(winner => ({
@@ -267,7 +267,7 @@ describe('WinnersPage', () => {
 
   it('shows loading state initially', () => {
     // Mock useWinners to return loading state
-    const { useWinners } = require('../../api/queries');
+    const { useWinners } = await import('../../api/queries');
     useWinners.mockReturnValue({
       data: null,
       isLoading: true,
@@ -356,7 +356,7 @@ describe('WinnersPage', () => {
 
   it('shows no winners message when no data is available', async () => {
     // Mock useWinners to return empty data
-    const { useWinners } = require('../../api/queries');
+    const { useWinners } = await import('../../api/queries');
     useWinners.mockReturnValue({
       data: { data: [], total: 0, hasMore: false },
       isLoading: false,
@@ -423,7 +423,7 @@ describe('WinnersPage', () => {
 
   it('displays pagination when there are many winners', async () => {
     // Mock useWinners to return data with pagination
-    const { useWinners } = require('../../api/queries');
+    const { useWinners } = await import('../../api/queries');
     useWinners.mockReturnValue({
       data: {
         data: Array.from({ length: 20 }, (_, i) => ({
@@ -460,7 +460,7 @@ describe('WinnersPage', () => {
 
   it('handles page navigation', async () => {
     // Mock useWinners to return data with pagination
-    const { useWinners } = require('../../api/queries');
+    const { useWinners } = await import('../../api/queries');
     useWinners.mockReturnValue({
       data: {
         data: Array.from({ length: 20 }, (_, i) => ({

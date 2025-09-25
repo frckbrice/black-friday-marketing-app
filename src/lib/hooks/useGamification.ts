@@ -1,7 +1,7 @@
-import { useEffect, useCallback } from 'react';
-import { useAuth } from '@/lib/contexts/AuthContext';
 import { useGamificationMutations } from '@/components/features/gamification/api';
-import { gamificationService } from '@/lib/services/gamificationService';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { clientGamificationService } from '@/lib/services/clientGamificationService';
+import { useCallback, useEffect } from 'react';
 
 interface UseGamificationOptions {
   enableAutoStreak?: boolean;
@@ -13,12 +13,19 @@ export const useGamification = (options: UseGamificationOptions = {}) => {
   const { user } = useAuth();
   const { updateStreak, checkBadges } = useGamificationMutations(user?.id);
 
-  // Auto-update daily streak on user activity
+  // Auto-update daily streak on user activity (with rate limiting)
   useEffect(() => {
     if (user?.id && enableAutoStreak && !updateStreak.isPending) {
-      updateStreak.mutate();
+      // Only update once per day to prevent excessive calls
+      const lastUpdate = localStorage.getItem(`streak_update_${user.id}`);
+      const today = new Date().toDateString();
+      
+      if (lastUpdate !== today) {
+        updateStreak.mutate();
+        localStorage.setItem(`streak_update_${user.id}`, today);
+      }
     }
-  }, [user?.id, enableAutoStreak]);
+  }, [user?.id, enableAutoStreak, updateStreak]);
 
   // Award points for game play
   const awardGamePlayPoints = useCallback(
@@ -26,22 +33,21 @@ export const useGamification = (options: UseGamificationOptions = {}) => {
       if (!user?.id) return;
 
       try {
-        const basePoints = isWin ? 50 : 25; // Winners get more points
-        await gamificationService.awardPoints(
+        const basePoints = isWin ? 25 : 10; // Winners get more points (adjusted for XAF)
+        await clientGamificationService.awardPoints(
           user.id,
           basePoints,
-          'EARNED_GAME_PLAY',
           `Game played: ${isWin ? 'Won' : 'Played'}`,
           gameId,
           'GAME'
         );
 
         // Update referral progress
-        const loyaltyProfile = await gamificationService.getUserLoyaltyProfile(
+        const loyaltyProfile = await clientGamificationService.getUserLoyaltyProfile(
           user.id
         );
         if (loyaltyProfile) {
-          await gamificationService.updateReferralProgress(
+          await clientGamificationService.updateReferralProgress(
             user.id,
             loyaltyProfile.lifetimeGamesPlayed + 1
           );
@@ -64,13 +70,12 @@ export const useGamification = (options: UseGamificationOptions = {}) => {
       if (!user?.id) return;
 
       try {
-        // 1 point per dollar spent
-        const points = Math.floor(amount);
-        await gamificationService.awardPoints(
+        // 1 point per 100 XAF spent (since XAF has lower value than USD)
+        const points = Math.floor(amount / 100);
+        await clientGamificationService.awardPoints(
           user.id,
           points,
-          'EARNED_PURCHASE',
-          `Purchase reward: $${amount}`,
+          `Purchase reward: ${amount} XAF`,
           orderId,
           'ORDER'
         );

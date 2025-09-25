@@ -205,7 +205,7 @@ export class EmailService {
             
             <div style="display: flex; justify-content: space-between; margin: 15px 0; padding: 10px; background: #f5f5f5; border-radius: 5px;">
               <span style="font-weight: bold; color: #666;">Price Paid:</span>
-              <span style="font-weight: bold; color: #4CAF50;">${ticketData.price} ${ticketData.currency}</span>
+              <span style="font-weight: bold; color: #4CAF50;">${ticketData.price} ${ticketData.currency || 'XAF'}</span>
             </div>
             
             <div style="display: flex; justify-content: space-between; margin: 15px 0; padding: 10px; background: #f5f5f5; border-radius: 5px;">

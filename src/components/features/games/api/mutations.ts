@@ -1,3 +1,4 @@
+import { useGamification } from '@/lib/hooks/useGamification';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { QUERY_KEYS } from './data';
@@ -5,6 +6,7 @@ import { QUERY_KEYS } from './data';
 // Join Game Mutation with optimistic updates
 export const useJoinGame = () => {
   const queryClient = useQueryClient();
+  const { awardGamePlayPoints } = useGamification();
 
   return useMutation({
     mutationFn: async ({
@@ -69,6 +71,9 @@ export const useJoinGame = () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.games });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.featuredGames });
       queryClient.invalidateQueries({ queryKey: ['user-games'] });
+
+      // Award gamification points for joining game
+      awardGamePlayPoints(data.gameId, false); // false = not a win yet
 
       toast.success(
         `Successfully joined game! Purchased ${data.ticketCount} ticket(s).`
