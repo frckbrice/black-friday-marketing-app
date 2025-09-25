@@ -16,7 +16,7 @@ export const ShopsStats = memo<ShopsStatsProps>(({ showing, total }) => {
     return (
         <div className="mt-12 text-center">
             <p className="text-gray-600 dark:text-gray-400">
-                {t('shops.showingResults', { count: showing, total })}
+                {t('shops.showingResults', { count: showing, total: total })}
             </p>
         </div>
     );
