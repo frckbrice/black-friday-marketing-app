@@ -1,11 +1,11 @@
 import { db } from '@/lib/firebase/config';
 import { useQuery } from '@tanstack/react-query';
 import {
-  collection,
-  limit as firestoreLimit,
-  getDocs,
-  query,
-  where,
+    collection,
+    limit as firestoreLimit,
+    getDocs,
+    query,
+    where,
 } from 'firebase/firestore';
 import { Product, Shop } from '../../../../types';
 import { mockProducts, mockShops, mockVendorBanners } from './data';
@@ -197,6 +197,41 @@ export const useTopShops = (limit: number = 6) => {
 
         console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
         console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
+
+        // Normalize Firebase shop data to match expected Shop structure
+        const normalizedShops = firebaseShops.map((shop: any): Shop => ({
+          id: shop.id,
+          name: shop.name || '',
+          description: shop.description || '',
+          logoUrl: shop.logoUrl || shop.logo,
+          bannerUrl: shop.bannerUrl || shop.banner,
+          status: shop.status || 'active',
+          isVerified: shop.isVerified || false,
+          rating: shop.rating || 0,
+          reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
+          followersCount: shop.followersCount || shop.followerCount || 0,
+          productsCount: shop.productsCount || shop.productCount || 0,
+          ordersCount: shop.ordersCount || 0,
+          totalRevenue: shop.totalRevenue || 0,
+          averageResponseTime: shop.averageResponseTime || '24h',
+          contactInfo: {
+            email: shop.contactInfo?.email || shop.email || '',
+            phone: shop.contactInfo?.phone || shop.phone || '',
+            website: shop.contactInfo?.website || shop.website || '',
+          },
+          categories: shop.categories || (shop.category ? [shop.category] : ['General']),
+          tags: shop.tags || [],
+          ownerId: shop.ownerId || '',
+          banners: shop.banners || [],
+          totalGames: shop.totalGames || 0,
+          activeGamesCount: shop.activeGamesCount || 0,
+          totalSales: shop.totalSales || 0,
+          isTopShop: shop.isTopShop || false,
+          lastActiveAt: shop.lastActiveAt || Date.now(),
+          viewCount: shop.viewCount || 0,
+          createdAt: shop.createdAt || Date.now(),
+          updatedAt: shop.updatedAt || Date.now(),
+        }));
 
         // Simple scoring: followers + rating + verified bonus
         const allShops = [...normalizedShops, ...mockShops]
