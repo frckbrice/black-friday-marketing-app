@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { useTheme } from 'next-themes';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
-import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
+import EnhancedImageZoom from '../../../ui/enhanced-image-zoom';
 
 // Review interface for mock data
 interface Review {

@@ -22,26 +22,43 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScanEvent } from '@/types';
 import { useScanEvents, useScanEventsStats } from '../api/queries';
+import { useAuth } from '@/lib/contexts/AuthContext';
 
 export const AdminScanEvents: React.FC = () => {
   const { t } = useTranslation();
+  const { firebaseUser } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterDevice, setFilterDevice] = useState<string>('all');
   const [filterScannedBy, setFilterScannedBy] = useState<string>('all');
   const [dateRange, setDateRange] = useState('7'); // days
+  const [authToken, setAuthToken] = useState<string | null>(null);
+
+  // Get Firebase ID token
+  React.useEffect(() => {
+    const getToken = async () => {
+      if (firebaseUser) {
+        const token = await firebaseUser.getIdToken();
+        setAuthToken(token);
+      }
+    };
+    getToken();
+  }, [firebaseUser]);
 
   // Fetch scan events using API hook
-  const { data: scanEvents, isLoading } = useScanEvents({
-    search: searchTerm,
-    status: filterStatus,
-    device: filterDevice,
-    scannedBy: filterScannedBy,
-    days: dateRange,
-  });
+  const { data: scanEvents, isLoading } = useScanEvents(
+    {
+      search: searchTerm,
+      status: filterStatus,
+      device: filterDevice,
+      scannedBy: filterScannedBy,
+      days: dateRange,
+    },
+    authToken || undefined
+  );
 
   // Fetch scan statistics using API hook
-  const { data: stats } = useScanEventsStats(dateRange);
+  const { data: stats } = useScanEventsStats(dateRange, authToken || undefined);
 
   // Get result badge variant
   const getResultBadgeVariant = (result: ScanEvent['result']) => {
@@ -78,11 +95,16 @@ export const AdminScanEvents: React.FC = () => {
   // Export scan events
   const exportScanEvents = async () => {
     try {
+      if (!authToken) {
+        console.error('No auth token available for export');
+        return;
+      }
+
       const response = await fetch('/api/admin/scan-events/export', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
           search: searchTerm,

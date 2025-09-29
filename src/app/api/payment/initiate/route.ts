@@ -267,8 +267,8 @@ export async function POST(request: NextRequest) {
       ),
       callback_url:
         body.paymentType === 'ORDER'
-          ? `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/order-callback`
-          : `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/callback/nokash`,
+          ? `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://your-lottery-app.vercel.app'}/api/payment/order-callback`
+          : `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://your-lottery-app.vercel.app'}/api/payment/callback/nokash`,
       user_data: {
         user_phone: formattedPhone.phone!,
       },

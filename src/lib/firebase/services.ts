@@ -28,6 +28,10 @@ import {
   setDoc,
   updateDoc,
   where,
+  startAfter,
+  endBefore,
+  limitToLast,
+  DocumentSnapshot,
 } from 'firebase/firestore';
 import type {
   GameCategory,
@@ -1042,27 +1046,80 @@ export const firestoreService = {
   },
 
   // Marketplace operations
-  async getShops(params?: { limit?: number; status?: string }): Promise<any[]> {
+  async getShops(params?: {
+    limit?: number;
+    status?: string;
+    ownerId?: string;
+    category?: string;
+    categories?: string[];
+    isActive?: boolean;
+    featured?: boolean;
+    startAfter?: DocumentSnapshot;
+    endBefore?: DocumentSnapshot;
+  }): Promise<{
+    shops: any[];
+    lastDoc?: DocumentSnapshot;
+    firstDoc?: DocumentSnapshot;
+  }> {
     try {
       let q = query(collection(db, 'shops'), orderBy('createdAt', 'desc'));
 
+      // Apply filters in order for optimal Firestore indexing
       if (params?.status) {
         q = query(q, where('status', '==', params.status));
       }
+      if (params?.ownerId) {
+        q = query(q, where('ownerId', '==', params.ownerId));
+      }
+      if (params?.category) {
+        q = query(q, where('category', '==', params.category));
+      }
+      if (
+        params?.categories &&
+        params.categories.length > 0 &&
+        params.categories.length <= 10
+      ) {
+        q = query(q, where('category', 'in', params.categories));
+      }
+      if (typeof params?.isActive === 'boolean') {
+        q = query(q, where('isActive', '==', params.isActive));
+      }
+      if (typeof params?.featured === 'boolean') {
+        q = query(q, where('featured', '==', params.featured));
+      }
 
+      // Apply pagination cursors
+      if (params?.startAfter) {
+        q = query(q, startAfter(params.startAfter));
+      }
+      if (params?.endBefore) {
+        q = query(q, endBefore(params.endBefore));
+      }
+
+      // Apply limit last
       if (params?.limit) {
         q = query(q, limit(params.limit));
       }
 
       const querySnapshot = await getDocs(q);
-      return mapFirestoreDocs(querySnapshot);
+      const shops = mapFirestoreDocs(querySnapshot);
+
+      // Get first and last document snapshots for pagination
+      const lastDoc =
+        querySnapshot.docs.length > 0
+          ? querySnapshot.docs[querySnapshot.docs.length - 1]
+          : undefined;
+      const firstDoc =
+        querySnapshot.docs.length > 0 ? querySnapshot.docs[0] : undefined;
+
+      return { shops, lastDoc, firstDoc };
     } catch (error) {
       handleFirestoreError(error, 'fetching shops');
       // Return empty array for offline errors to prevent breaking UI
       if (
         isOfflineError(error as Error | { code?: string; message?: string })
       ) {
-        return [];
+        return { shops: [] };
       }
       throw error;
     }
@@ -1099,25 +1156,89 @@ export const firestoreService = {
   async getProducts(params?: {
     limit?: number;
     shopId?: string;
+    shopIds?: string[];
     categoryId?: string;
+    categoryIds?: string[];
+    status?: string;
+    isActive?: boolean;
+    featured?: boolean;
+    priceMin?: number;
+    priceMax?: number;
+    hasLottery?: boolean;
+    tags?: string[];
+    sortBy?: 'createdAt' | 'price' | 'name' | 'rating' | 'popularity';
+    sortOrder?: 'asc' | 'desc';
   }): Promise<any[]> {
     try {
-      let q = query(collection(db, 'products'), orderBy('createdAt', 'desc'));
+      // Determine sort field and order
+      const sortField = params?.sortBy || 'createdAt';
+      const sortDirection = params?.sortOrder || 'desc';
 
+      let q = query(
+        collection(db, 'products'),
+        orderBy(sortField, sortDirection)
+      );
+
+      // Apply filters in order for optimal Firestore indexing
       if (params?.shopId) {
         q = query(q, where('shopId', '==', params.shopId));
       }
-
+      if (
+        params?.shopIds &&
+        params.shopIds.length > 0 &&
+        params.shopIds.length <= 10
+      ) {
+        q = query(q, where('shopId', 'in', params.shopIds));
+      }
       if (params?.categoryId) {
         q = query(q, where('categoryId', '==', params.categoryId));
       }
+      if (
+        params?.categoryIds &&
+        params.categoryIds.length > 0 &&
+        params.categoryIds.length <= 10
+      ) {
+        q = query(q, where('categoryId', 'in', params.categoryIds));
+      }
+      if (params?.status) {
+        q = query(q, where('status', '==', params.status));
+      }
+      if (typeof params?.isActive === 'boolean') {
+        q = query(q, where('isActive', '==', params.isActive));
+      }
+      if (typeof params?.featured === 'boolean') {
+        q = query(q, where('featured', '==', params.featured));
+      }
+      if (typeof params?.hasLottery === 'boolean') {
+        q = query(q, where('hasLottery', '==', params.hasLottery));
+      }
+      // Note: tags filtering requires array-contains-any
+      if (params?.tags && params.tags.length > 0 && params.tags.length <= 10) {
+        q = query(q, where('tags', 'array-contains-any', params.tags));
+      }
 
+      // Apply limit last
       if (params?.limit) {
         q = query(q, limit(params.limit));
       }
 
       const querySnapshot = await getDocs(q);
-      return mapFirestoreDocs(querySnapshot);
+      const products = mapFirestoreDocs(querySnapshot);
+
+      // Apply client-side price filtering if needed (for complex range queries)
+      let filteredProducts = products;
+      if (params?.priceMin !== undefined || params?.priceMax !== undefined) {
+        filteredProducts = products.filter((product: any) => {
+          const price = product.price || 0;
+          if (params.priceMin !== undefined && price < params.priceMin)
+            return false;
+          if (params.priceMax !== undefined && price > params.priceMax)
+            return false;
+          return true;
+        });
+      }
+
+      return filteredProducts;
     } catch (error) {
       handleFirestoreError(error, 'fetching products');
       // Return empty array for offline errors to prevent breaking UI

@@ -272,11 +272,11 @@ export function GamesPage({ locale }: { locale: string }) {
   const loading = gamesLoading || categoriesLoading;
 
   // Debug logging
-  console.log('GamesPage VendorBanner data:', {
-    vendorBannersLength: vendorBanners?.length || 0,
-    vendorBannersLoading: bannersLoading,
-    vendorBannersError: null,
-  });
+  // console.log('GamesPage VendorBanner data:', {
+  //   vendorBannersLength: vendorBanners?.length || 0,
+  //   vendorBannersLoading: bannersLoading,
+  //   vendorBannersError: null,
+  // });
 
   if (categoriesError || gamesError) {
     return (

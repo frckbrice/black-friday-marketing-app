@@ -55,15 +55,15 @@ jest.mock('next/image', () => ({
 }));
 
 // Mock the API hooks
-const mockUseProduct = require('../../api/queries').useProduct as jest.Mock;
-const mockUseShopsProducts = require('../../api/queries')
-  .useShopsProducts as jest.Mock;
-const mockUseLikeProduct = require('../../api/mutations')
-  .useLikeProduct as jest.Mock;
-const mockUseShareProduct = require('../../api/mutations')
-  .useShareProduct as jest.Mock;
-const mockUsePlayGame = require('../../api/mutations').usePlayGame as jest.Mock;
-const mockUseBuyNow = require('../../api/mutations').useBuyNow as jest.Mock;
+import * as queries from '../../api/queries';
+import * as mutations from '../../api/mutations';
+
+const mockUseProduct = queries.useProduct as jest.Mock;
+const mockUseShopsProducts = queries.useShopsProducts as jest.Mock;
+const mockUseLikeProduct = mutations.useLikeProduct as jest.Mock;
+const mockUseShareProduct = mutations.useShareProduct as jest.Mock;
+const mockUsePlayGame = mutations.usePlayGame as jest.Mock;
+const mockUseBuyNow = mutations.useBuyNow as jest.Mock;
 
 const mockProduct = {
   id: 'test-product',

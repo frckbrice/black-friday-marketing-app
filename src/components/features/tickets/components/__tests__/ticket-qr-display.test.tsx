@@ -32,7 +32,8 @@ describe('TicketQRDisplay', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    const { generateQRCodeData } = require('@/lib/utils/qr-utils');
+    const qrUtils = require('@/lib/utils/qr-utils');
+    const { generateQRCodeData } = qrUtils;
     generateQRCodeData.mockReturnValue('qr-data-123');
   });
 
@@ -74,7 +75,8 @@ describe('TicketQRDisplay', () => {
   it('generates QR code data on mount', () => {
     renderWithProviders(<TicketQRDisplay ticket={mockTicket} />);
 
-    const { generateQRCodeData } = require('@/lib/utils/qr-utils');
+    const qrUtils = require('@/lib/utils/qr-utils');
+    const { generateQRCodeData } = qrUtils;
     expect(generateQRCodeData).toHaveBeenCalledWith('ticket-123');
   });
 

@@ -12,12 +12,14 @@ export async function GET(request: NextRequest) {
     const days = parseInt(searchParams.get('days') || '30');
 
     // Fetch historical data for trends calculation
-    const [shops, products, orders, users] = await Promise.all([
+    const [shopsResult, products, orders, users] = await Promise.all([
       firestoreService.getShops({ limit: 1000 }),
       firestoreService.getProducts({ limit: 1000 }),
       firestoreService.getOrders({ limit: 1000 }),
       firestoreService.getUsers(),
     ]);
+
+    const shops = shopsResult.shops;
 
     const trends: MarketplaceTrends[] = [];
     const now = new Date();

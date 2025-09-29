@@ -151,8 +151,8 @@ describe('ShopPage', () => {
   };
 
   beforeEach(() => {
-    const { useShop } = require('../../api/queries');
-    const { useShopsProducts } = require('../../api/queries');
+    const queries = require('../../api/queries');
+    const { useShop, useShopsProducts } = queries;
 
     mockUseShop = useShop;
     mockUseShopsProducts = useShopsProducts;

@@ -89,6 +89,13 @@ export default [
     },
   },
   {
+    files: ['**/*.test.{js,jsx,ts,tsx}', '**/__tests__/**/*.{js,jsx,ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'no-console': 'off',
+    },
+  },
+  {
     ignores: [
       '.next/**',
       'node_modules/**',

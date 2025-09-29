@@ -936,7 +936,10 @@ export const useRevenueMetrics = (timeRange: string) => {
 
 // ===== SCAN EVENTS QUERIES (moved from admin-scan-events.tsx) =====
 
-export const useScanEvents = (params: ScanEventsQueryParams) => {
+export const useScanEvents = (
+  params: ScanEventsQueryParams,
+  token?: string
+) => {
   return useQuery({
     queryKey: [
       'admin',
@@ -958,19 +961,20 @@ export const useScanEvents = (params: ScanEventsQueryParams) => {
 
       const response = await fetch(`/api/admin/scan-events?${searchParams}`, {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+          Authorization: `Bearer ${token}`,
         },
       });
 
       if (!response.ok) throw new Error('Failed to fetch scan events');
       return response.json();
     },
+    enabled: !!token, // Only run query when token is available
     staleTime: 30 * 1000, // 30 seconds - scan events change frequently
     gcTime: 2 * 60 * 1000, // 2 minutes
   });
 };
 
-export const useScanEventsStats = (dateRange: string) => {
+export const useScanEventsStats = (dateRange: string, token?: string) => {
   return useQuery({
     queryKey: ['admin', 'scan-stats', dateRange],
     queryFn: async (): Promise<ScanEventsStats> => {
@@ -978,7 +982,7 @@ export const useScanEventsStats = (dateRange: string) => {
         `/api/admin/scan-events/stats?days=${dateRange}`,
         {
           headers: {
-            Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+            Authorization: `Bearer ${token}`,
           },
         }
       );
@@ -986,6 +990,7 @@ export const useScanEventsStats = (dateRange: string) => {
       if (!response.ok) throw new Error('Failed to fetch scan stats');
       return response.json();
     },
+    enabled: !!token, // Only run query when token is available
     staleTime: 2 * 60 * 1000, // 2 minutes
     gcTime: 5 * 60 * 1000, // 5 minutes
   });

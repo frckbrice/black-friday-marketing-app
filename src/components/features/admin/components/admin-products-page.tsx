@@ -42,6 +42,7 @@ import {
   useCreateProduct,
   useDeleteProduct,
   useProducts,
+  useShops,
   useUpdateProduct,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
@@ -61,6 +62,7 @@ import {
 } from '@tanstack/react-table';
 import {
   ArrowLeft,
+  Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -78,35 +80,39 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-interface CreateProductData {
-  name: string;
-  description: string;
-  price: number;
-  currency: string;
-  originalPrice?: number;
-  discountPercentage?: number;
-  images: string[];
-  category: string;
-  tags: string[];
-  isAvailable: boolean;
-  isFeatured: boolean;
-  isNew: boolean;
-  stockQuantity?: number;
-  // Lottery/Gaming Features
-  isLotteryEnabled: boolean;
-  lotteryPrice?: number;
-  // Product status
-  status: 'ACTIVE' | 'INACTIVE' | 'OUT_OF_STOCK';
-}
+// Consolidated form data using Product type to avoid divergence
+type ProductFormData = Pick<
+  Product,
+  | 'name'
+  | 'description'
+  | 'price'
+  | 'currency'
+  | 'originalPrice'
+  | 'discountPercentage'
+  | 'images'
+  | 'category'
+  | 'tags'
+  | 'isAvailable'
+  | 'isFeatured'
+  | 'isNew'
+  | 'stockQuantity'
+  | 'isLotteryEnabled'
+  | 'lotteryPrice'
+  | 'status'
+> & {
+  shopId: string; // UI-only field, transformed to product.shop on submit
+};
 
-export function AdminProductsPage() {
+// Internal component that uses useSearchParams
+function AdminProductsPageInternal({ shopId }: { shopId: string }) {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
+  // const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -121,7 +127,7 @@ export function AdminProductsPage() {
   const [loadingProductId, setLoadingProductId] = useState<string | null>(null);
 
   // Form data
-  const [formData, setFormData] = useState<CreateProductData>({
+  const [formData, setFormData] = useState<ProductFormData>({
     name: '',
     description: '',
     price: 0,
@@ -129,6 +135,7 @@ export function AdminProductsPage() {
     originalPrice: 0,
     discountPercentage: 0,
     images: [],
+    shopId: '', // Required shop selection
     category: '',
     tags: [],
     isAvailable: true,
@@ -150,13 +157,39 @@ export function AdminProductsPage() {
   } = useProducts();
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories();
+  const { data: shops = [], isLoading: loadingShops } = useShops();
   const createProductMutation = useCreateProduct();
   const updateProductMutation = useUpdateProduct();
   const deleteProductMutation = useDeleteProduct();
 
+  // Computed values for shop categories
+  const selectedShop = shops.find(shop => shop.id === formData.shopId);
+  const availableCategories = selectedShop?.categories || [];
+  const isCategoryValid =
+    !formData.category || availableCategories.includes(formData.category);
+
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Handle URL search params for shop filtering
+  useEffect(() => {
+    if (!mounted) return;
+
+    // const shopIdFromUrl = searchParams.get('shopId');
+    console.log('URL search params:', shopId); // Debug
+
+    if (shopId) {
+      // Add shop filter to column filters
+      setColumnFilters(prev => [
+        ...prev.filter(filter => filter.id !== 'shop'),
+        { id: 'shop', value: shopId },
+      ]);
+    } else {
+      // Clear shop filter if no shopId in URL
+      setColumnFilters(prev => prev.filter(filter => filter.id !== 'shop'));
+    }
+  }, [mounted, shopId]);
 
   // Define table columns
   const columns = useMemo<ColumnDef<Product>[]>(
@@ -199,6 +232,45 @@ export function AdminProductsPage() {
               </div>
             </div>
           );
+        },
+      },
+      {
+        accessorKey: 'shop',
+        header: ({ column }) => (
+          <Button
+            variant='ghost'
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+            className='h-auto p-0 hover:bg-transparent'
+          >
+            Shop
+            <ChevronDown className='ml-2 h-4 w-4' />
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const product = row.original;
+          const shop = product.shop;
+          return (
+            <div className='flex items-center gap-2'>
+              {shop?.logoUrl ? (
+                <img
+                  src={shop.logoUrl}
+                  alt={shop.name}
+                  className='h-6 w-6 rounded object-cover'
+                />
+              ) : (
+                <div className='h-6 w-6 rounded bg-orange-100 dark:bg-orange-900 flex items-center justify-center'>
+                  <Building2 className='h-3 w-3 text-orange-600' />
+                </div>
+              )}
+              <span className='text-sm font-medium text-gray-900 dark:text-white'>
+                {shop?.name || 'N/A'}
+              </span>
+            </div>
+          );
+        },
+        filterFn: (row, id, value) => {
+          const shopId = row.original.shop?.id;
+          return shopId === value;
         },
       },
       {
@@ -322,22 +394,49 @@ export function AdminProductsPage() {
         header: t('admin.status'),
         cell: ({ row }) => {
           const product = row.original;
+          const isUpdating = loadingProductId === product.id;
+
           return (
-            <div className='space-y-1'>
-              <Badge variant={product.isAvailable ? 'default' : 'secondary'}>
-                {product.isAvailable
-                  ? t('admin.available')
-                  : t('admin.unavailable')}
-              </Badge>
-              <div className='flex gap-1'>
+            <div className='space-y-2'>
+              {/* Status Toggle */}
+              <div className='flex items-center space-x-2'>
+                <Switch
+                  checked={product.status === 'ACTIVE'}
+                  onCheckedChange={() => handleToggleStatus(product)}
+                  disabled={isUpdating}
+                  className='data-[state=checked]:bg-green-500'
+                />
+                <div className='flex flex-col'>
+                  <span className='text-sm font-medium'>
+                    {product.status === 'ACTIVE'
+                      ? t('admin.products.statusActive')
+                      : product.status === 'INACTIVE'
+                        ? t('admin.products.statusInactive')
+                        : t('admin.products.statusOutOfStock')}
+                  </span>
+                  {isUpdating && (
+                    <span className='text-xs text-gray-500'>
+                      {t('common.updating')}...
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Additional Status Badges */}
+              <div className='flex gap-1 flex-wrap'>
                 {product.isFeatured && (
                   <Badge variant='outline' className='text-xs'>
-                    {t('admin.products.featured')}
+                    ⭐ {t('admin.products.featured')}
                   </Badge>
                 )}
                 {product.isNew && (
                   <Badge variant='outline' className='text-xs'>
-                    {t('admin.products.new')}
+                    🆕 {t('admin.products.new')}
+                  </Badge>
+                )}
+                {!product.isAvailable && (
+                  <Badge variant='secondary' className='text-xs'>
+                    {t('admin.unavailable')}
                   </Badge>
                 )}
               </div>
@@ -442,8 +541,33 @@ export function AdminProductsPage() {
   }, [user, loading, router]);
 
   const handleCreateProduct = async () => {
+    // Validate shop and category selection
+    if (!formData.shopId) {
+      toast.error(t('admin.products.selectShopRequired'));
+      return;
+    }
+
+    if (!formData.category) {
+      toast.error(t('admin.products.selectCategoryRequired'));
+      return;
+    }
+
+    if (!isCategoryValid) {
+      toast.error(t('admin.products.categoryNotBelongToShop'));
+      return;
+    }
+
     try {
-      await createProductMutation.mutateAsync(formData);
+      const { shopId, ...rest } = formData;
+      const payload: Partial<Product> = {
+        ...rest,
+        shop: {
+          id: shopId,
+          name: selectedShop?.name || '',
+          logoUrl: selectedShop?.logoUrl,
+        },
+      };
+      await createProductMutation.mutateAsync(payload);
       setShowCreateModal(false);
       resetFormData();
       toast.success(t('admin.products.productCreatedSuccessfully'));
@@ -455,10 +579,35 @@ export function AdminProductsPage() {
   const handleEditProduct = async () => {
     if (!selectedProduct) return;
 
+    // Validate shop and category selection
+    if (!formData.shopId) {
+      toast.error(t('admin.products.selectShopRequired'));
+      return;
+    }
+
+    if (!formData.category) {
+      toast.error(t('admin.products.selectCategoryRequired'));
+      return;
+    }
+
+    if (!isCategoryValid) {
+      toast.error(t('admin.products.categoryNotBelongToShop'));
+      return;
+    }
+
     try {
+      const { shopId, ...rest } = formData;
+      const payload: Partial<Product> = {
+        ...rest,
+        shop: {
+          id: shopId,
+          name: selectedShop?.name || '',
+          logoUrl: selectedShop?.logoUrl,
+        },
+      };
       await updateProductMutation.mutateAsync({
         id: selectedProduct.id,
-        data: formData,
+        data: payload,
       });
       setShowEditModal(false);
       setSelectedProduct(null);
@@ -493,6 +642,32 @@ export function AdminProductsPage() {
     }
   };
 
+  const handleToggleStatus = async (product: Product) => {
+    setLoadingProductId(product.id);
+    const newStatus = product.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+
+    try {
+      await updateProductMutation.mutateAsync({
+        id: product.id,
+        data: {
+          status: newStatus,
+          // Also update isAvailable to match the status for consistency
+          isAvailable: newStatus === 'ACTIVE',
+        },
+      });
+
+      toast.success(
+        newStatus === 'ACTIVE'
+          ? t('admin.products.productActivated')
+          : t('admin.products.productDeactivated')
+      );
+    } catch (error) {
+      toast.error(t('admin.products.failedToUpdateProductStatus'));
+    } finally {
+      setLoadingProductId(null);
+    }
+  };
+
   const resetFormData = () => {
     setFormData({
       name: '',
@@ -502,6 +677,7 @@ export function AdminProductsPage() {
       originalPrice: 0,
       discountPercentage: 0,
       images: [],
+      shopId: '', // Reset shop selection
       category: '',
       tags: [],
       isAvailable: true,
@@ -531,6 +707,7 @@ export function AdminProductsPage() {
       originalPrice: product.originalPrice || 0,
       discountPercentage: product.discountPercentage || 0,
       images: Array.isArray(product.images) ? product.images : [],
+      shopId: product.shop?.id || '', // Include shop ID from product
       category: product.category || '',
       tags: Array.isArray(product.tags) ? product.tags : [],
       isAvailable:
@@ -567,6 +744,18 @@ export function AdminProductsPage() {
       .map(tag => tag.trim())
       .filter(Boolean);
     setFormData(prev => ({ ...prev, tags }));
+  };
+
+  const handleShopChange = (shopId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      shopId,
+      category: '', // Reset category when shop changes
+    }));
+  };
+
+  const handleCategoryChange = (category: string) => {
+    setFormData(prev => ({ ...prev, category }));
   };
 
   if (!mounted || loading) {
@@ -607,6 +796,38 @@ export function AdminProductsPage() {
               <p className='text-gray-600 dark:text-gray-400 mt-1'>
                 {t('admin.products.description')}
               </p>
+              {/* Shop Filter Indicator */}
+              {(() => {
+                const shopFilter = columnFilters.find(
+                  filter => filter.id === 'shop'
+                );
+                const filteredShop = shopFilter
+                  ? shops.find(shop => shop.id === shopFilter.value)
+                  : null;
+                return filteredShop ? (
+                  <div className='mt-3 flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg'>
+                    <Building2 className='h-5 w-5 text-orange-600' />
+                    <span className='text-sm font-medium text-orange-800 dark:text-orange-200'>
+                      {t('admin.products.showingProductsFor', {
+                        shopName: filteredShop.name,
+                      })}
+                    </span>
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      onClick={() => {
+                        setColumnFilters(prev =>
+                          prev.filter(filter => filter.id !== 'shop')
+                        );
+                        router.push('/admin/products');
+                      }}
+                      className='ml-auto text-orange-600 hover:text-orange-700 hover:bg-orange-100 dark:hover:bg-orange-800'
+                    >
+                      {t('admin.clearFilter')}
+                    </Button>
+                  </div>
+                ) : null;
+              })()}
             </div>
 
             <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
@@ -710,52 +931,89 @@ export function AdminProductsPage() {
 
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                     <div>
+                      <Label htmlFor='shop'>{t('admin.shops.title')}</Label>
+                      <Select
+                        value={formData.shopId}
+                        onValueChange={handleShopChange}
+                        disabled={loadingShops}
+                      >
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={
+                              loadingShops
+                                ? t('common.loading')
+                                : t('admin.products.selectShopRequired')
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {shops.map(shop => (
+                            <SelectItem key={shop.id} value={shop.id}>
+                              {shop.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
                       <Label htmlFor='category'>
                         {t('admin.products.category')} *
                       </Label>
-                      <select
-                        id='category'
+                      <Select
                         value={formData.category}
-                        onChange={e =>
-                          setFormData({ ...formData, category: e.target.value })
+                        onValueChange={value =>
+                          setFormData({ ...formData, category: value })
                         }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
-                        disabled={loadingCategories}
+                        disabled={loadingCategories || !formData.shopId}
                       >
-                        <option value=''>
-                          {loadingCategories
-                            ? t('common.loading')
-                            : t('admin.products.categoryPlaceholder')}
-                        </option>
-                        {categories.map(category => (
-                          <option key={category.id} value={category.name}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
-                      {categories.length === 0 && !loadingCategories && (
-                        <p className='text-sm text-gray-500 mt-1'>
-                          {t('admin.products.noCategoriesAvailable')}
-                        </p>
-                      )}
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={
+                              loadingCategories
+                                ? t('common.loading')
+                                : t('admin.products.categoryPlaceholder')
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableCategories.map(categoryName => (
+                            <SelectItem key={categoryName} value={categoryName}>
+                              {categoryName}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {availableCategories.length === 0 &&
+                        formData.shopId &&
+                        !loadingCategories && (
+                          <p className='text-sm text-gray-500 mt-1'>
+                            {t('admin.products.noCategoriesAvailable')}
+                          </p>
+                        )}
                     </div>
 
                     <div>
                       <Label htmlFor='currency'>
                         {t('admin.products.currency')}
                       </Label>
-                      <select
-                        id='currency'
+                      <Select
                         value={formData.currency}
-                        onChange={e =>
-                          setFormData({ ...formData, currency: e.target.value })
+                        onValueChange={value =>
+                          setFormData({ ...formData, currency: value })
                         }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
                       >
-                        <option value='XAF'>XAF (FCFA)</option>
-                        <option value='USD'>USD ($)</option>
-                        <option value='EUR'>EUR (€)</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={t('admin.products.currency')}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='XAF'>XAF (FCFA)</SelectItem>
+                          <SelectItem value='USD'>USD ($)</SelectItem>
+                          <SelectItem value='EUR'>EUR (€)</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
@@ -964,9 +1222,11 @@ export function AdminProductsPage() {
                     onClick={handleCreateProduct}
                     disabled={
                       !formData.name ||
+                      !formData.shopId ||
                       !formData.category ||
                       !formData.price ||
                       formData.images.length === 0 ||
+                      !isCategoryValid ||
                       (formData.isLotteryEnabled &&
                         (!formData.lotteryPrice ||
                           formData.lotteryPrice <= 0)) ||
@@ -985,17 +1245,100 @@ export function AdminProductsPage() {
 
         {/* Search and Filters */}
         <Card className='p-6 mb-6'>
-          <div className='flex items-center justify-between'>
-            <div className='flex flex-1 items-center space-x-2'>
-              <div className='relative w-full max-w-sm'>
-                <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400' />
-                <Input
-                  placeholder={t('admin.products.searchPlaceholder')}
-                  value={globalFilter ?? ''}
-                  onChange={e => setGlobalFilter(e.target.value)}
-                  className='pl-10 max-w-sm'
-                />
-              </div>
+          <div className='flex flex-col sm:flex-row gap-4'>
+            {/* Search Input */}
+            <div className='relative flex-1 max-w-sm'>
+              <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400' />
+              <Input
+                placeholder={t('admin.products.searchPlaceholder')}
+                value={globalFilter ?? ''}
+                onChange={e => setGlobalFilter(e.target.value)}
+                className='pl-10'
+              />
+            </div>
+
+            {/* Shop Filter */}
+            <div className='w-full sm:w-64'>
+              <Select
+                value={(() => {
+                  const shopFilter = columnFilters.find(
+                    filter => filter.id === 'shop'
+                  );
+                  return (shopFilter?.value as string) || 'all';
+                })()}
+                onValueChange={value => {
+                  if (value === 'all') {
+                    setColumnFilters(prev =>
+                      prev.filter(filter => filter.id !== 'shop')
+                    );
+                    // Update URL to remove shopId parameter
+                    router.replace('/admin/products');
+                  } else {
+                    setColumnFilters(prev => [
+                      ...prev.filter(filter => filter.id !== 'shop'),
+                      { id: 'shop', value },
+                    ]);
+                    // Update URL with shopId parameter
+                    router.replace(`/admin/products?shopId=${value}`);
+                  }
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={t('admin.products.filterByShop')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>
+                    {t('admin.products.allShops')} ({products.length})
+                  </SelectItem>
+                  {shops.map(shop => {
+                    const productCount = products.filter(
+                      product => product.shop?.id === shop.id
+                    ).length;
+                    return (
+                      <SelectItem key={shop.id} value={shop.id}>
+                        <div className='flex items-center gap-2'>
+                          {shop.logoUrl ? (
+                            <img
+                              src={shop.logoUrl}
+                              alt={shop.name}
+                              className='h-4 w-4 rounded object-cover'
+                            />
+                          ) : (
+                            <Building2 className='h-4 w-4 text-gray-400' />
+                          )}
+                          <span>{shop.name}</span>
+                          <span className='text-xs text-gray-500'>
+                            ({productCount})
+                          </span>
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Filter Summary */}
+            <div className='flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400'>
+              {(() => {
+                const shopFilter = columnFilters.find(
+                  filter => filter.id === 'shop'
+                );
+                const filteredCount = table.getFilteredRowModel().rows.length;
+                const totalCount = products.length;
+
+                if (shopFilter || globalFilter) {
+                  return (
+                    <span>
+                      {t('admin.products.showingResults', {
+                        filtered: filteredCount,
+                        total: totalCount,
+                      })}
+                    </span>
+                  );
+                }
+                return null;
+              })()}
             </div>
           </div>
         </Card>
@@ -1212,52 +1555,87 @@ export function AdminProductsPage() {
 
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
+                  <Label htmlFor='edit-shop'>{t('admin.shops.title')}</Label>
+                  <Select
+                    value={formData.shopId}
+                    onValueChange={handleShopChange}
+                    disabled={loadingShops}
+                  >
+                    <SelectTrigger>
+                      <SelectValue
+                        placeholder={
+                          loadingShops
+                            ? t('common.loading')
+                            : t('admin.products.selectShopRequired')
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {shops.map(shop => (
+                        <SelectItem key={shop.id} value={shop.id}>
+                          {shop.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
                   <Label htmlFor='edit-category'>
                     {t('admin.products.category')} *
                   </Label>
-                  <select
-                    id='edit-category'
+                  <Select
                     value={formData.category}
-                    onChange={e =>
-                      setFormData({ ...formData, category: e.target.value })
+                    onValueChange={value =>
+                      setFormData({ ...formData, category: value })
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
-                    disabled={loadingCategories}
+                    disabled={loadingCategories || !formData.shopId}
                   >
-                    <option value=''>
-                      {loadingCategories
-                        ? t('common.loading')
-                        : t('admin.products.categoryPlaceholder')}
-                    </option>
-                    {categories.map(category => (
-                      <option key={category.id} value={category.name}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                  {categories.length === 0 && !loadingCategories && (
-                    <p className='text-sm text-gray-500 mt-1'>
-                      {t('admin.products.noCategoriesAvailable')}
-                    </p>
-                  )}
+                    <SelectTrigger>
+                      <SelectValue
+                        placeholder={
+                          loadingCategories
+                            ? t('common.loading')
+                            : t('admin.products.categoryPlaceholder')
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableCategories.map(categoryName => (
+                        <SelectItem key={categoryName} value={categoryName}>
+                          {categoryName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {availableCategories.length === 0 &&
+                    formData.shopId &&
+                    !loadingCategories && (
+                      <p className='text-sm text-gray-500 mt-1'>
+                        {t('admin.products.noCategoriesAvailable')}
+                      </p>
+                    )}
                 </div>
 
                 <div>
                   <Label htmlFor='edit-currency'>
                     {t('admin.products.currency')}
                   </Label>
-                  <select
-                    id='edit-currency'
+                  <Select
                     value={formData.currency}
-                    onChange={e =>
-                      setFormData({ ...formData, currency: e.target.value })
+                    onValueChange={value =>
+                      setFormData({ ...formData, currency: value })
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
                   >
-                    <option value='XAF'>XAF (FCFA)</option>
-                    <option value='USD'>USD ($)</option>
-                    <option value='EUR'>EUR (€)</option>
-                  </select>
+                    <SelectTrigger>
+                      <SelectValue placeholder={t('admin.products.currency')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='XAF'>XAF (FCFA)</SelectItem>
+                      <SelectItem value='USD'>USD ($)</SelectItem>
+                      <SelectItem value='EUR'>EUR (€)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -1468,6 +1846,21 @@ export function AdminProductsPage() {
         </Dialog>
       </div>
     </div>
+  );
+}
+
+// Wrapper component with Suspense for useSearchParams
+export function AdminProductsPage({ shopId }: { shopId: string }) {
+  return (
+    <Suspense
+      fallback={
+        <div className='flex items-center justify-center min-h-screen'>
+          <div className='animate-spin rounded-full h-32 w-32 border-b-2 border-orange-500'></div>
+        </div>
+      }
+    >
+      <AdminProductsPageInternal shopId={shopId} />
+    </Suspense>
   );
 }
 

@@ -135,7 +135,8 @@ describe('VendorGames', () => {
     jest.clearAllMocks();
 
     // Get the mocked function
-    const { useVendorGames } = require('@/hooks/useApi');
+    const api = require('@/hooks/useApi');
+    const { useVendorGames } = api;
     useVendorGames.mockReturnValue({
       data: mockGamesData,
       isLoading: false,

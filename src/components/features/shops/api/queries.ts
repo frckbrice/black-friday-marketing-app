@@ -173,9 +173,9 @@ export const useShop = (shopId: string) => {
     queryFn: async (): Promise<Shop | null> => {
       await simulateDelay();
 
-      if (isDev) {
-        return mockShops.find(shop => shop.id === shopId) || null;
-      }
+      // if (isDev) {
+      //   return mockShops.find(shop => shop.id === shopId) || null;
+      // }
 
       // Production API call
       const response = await fetch(`/api/shops/${shopId}`);
@@ -284,9 +284,10 @@ export const useTopShops = (limit: number = 6) => {
         console.error('❌ Top shops query error:', error);
 
         // Simple fallback
-        return mockShops
-          .sort((a, b) => (b.followersCount || 0) - (a.followersCount || 0))
-          .slice(0, limit);
+        // return mockShops
+        //   .sort((a, b) => (b.followersCount || 0) - (a.followersCount || 0))
+        //   .slice(0, limit);
+        return [];
       }
     },
     staleTime: 5 * 60 * 1000,

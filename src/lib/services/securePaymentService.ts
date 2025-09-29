@@ -165,7 +165,7 @@ class SecurePaymentService {
       }
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // Reduced to 10 seconds
 
       // Get Firebase Auth token for backend authentication
       const idToken = await user.getIdToken();
@@ -187,17 +187,49 @@ class SecurePaymentService {
       if (!response.ok) {
         const errorData = await response.json();
         console.error('Status check failed:', errorData);
-        return null;
+
+        // Handle specific error types for better user experience and circuit breaking
+        if (response.status === 503 && errorData.code === 'DATABASE_OFFLINE') {
+          // Database offline - don't retry immediately, wait for suggested retry time
+          throw new Error(`DATABASE_OFFLINE:${errorData.retryAfter || 15000}`);
+        }
+
+        if (response.status === 408 && errorData.code === 'TIMEOUT_ERROR') {
+          // Timeout error - can retry after short delay
+          throw new Error(`TIMEOUT_ERROR:${errorData.retryAfter || 3000}`);
+        }
+
+        if (response.status === 401 && errorData.code === 'AUTH_ERROR') {
+          // Auth error - don't retry, need to re-authenticate
+          throw new Error('AUTH_ERROR:Cannot retry - authentication required');
+        }
+
+        // For other errors, allow limited retries with backoff
+        throw new Error(`API_ERROR:${errorData.retryAfter || 5000}`);
       }
 
-      return await response.json();
+      const result = await response.json();
+      console.log('Payment status check result:', {
+        transactionId,
+        status: result.status,
+        success: result.success,
+        processingTime: result.processingTime,
+      });
+
+      return result;
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         console.error('Transaction status check timeout:', error);
-        return null;
+        throw new Error('TIMEOUT_ERROR:3000');
       }
+
+      // Re-throw specific errors for circuit breaker handling
+      if (error instanceof Error && error.message.includes(':')) {
+        throw error;
+      }
+
       console.error('Error checking transaction status:', error);
-      return null;
+      throw new Error('NETWORK_ERROR:5000');
     }
   }
 

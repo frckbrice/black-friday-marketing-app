@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useGamification } from '@/lib/hooks/useGamification';
-import { securePaymentService } from '@/lib/services/securePaymentService';
 import { realtimeService } from '@/lib/services/realtimeService';
+import { securePaymentService } from '@/lib/services/securePaymentService';
 import { formatCurrency } from '@/lib/utils/currency';
 import { generateAllTicketNumbers } from '@/lib/utils/ticket-utils';
 import { LotteryGame, Product } from '@/types';
@@ -86,6 +86,13 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         : product?.price) ||
       0;
     const itemCurrency = game?.currency || product?.currency || 'XAF';
+
+    // Circuit breaker state for preventing infinite loops
+    const [consecutiveFailures, setConsecutiveFailures] = useState(0);
+    const [lastFailureTime, setLastFailureTime] = useState<number>(0);
+    const [circuitBreakerOpen, setCircuitBreakerOpen] = useState(false);
+    const MAX_CONSECUTIVE_FAILURES = 5;
+    const CIRCUIT_BREAKER_TIMEOUT = 60000; // 1 minute
 
     // State management
     const [step, setStep] = useState<PaymentStep>('method');
@@ -209,39 +216,97 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     const [pollingInterval, setPollingInterval] =
       useState<NodeJS.Timeout | null>(null);
     const [isPolling, setIsPolling] = useState(false);
+    const [pollingAttempts, setPollingAttempts] = useState(0);
+    const MAX_POLLING_ATTEMPTS = 20; // 5 minutes at 15-second intervals
+
+    // Circuit breaker pattern to prevent infinite loops
+    const isCircuitBreakerOpen = useCallback(() => {
+      if (!circuitBreakerOpen) return false;
+
+      // Reset circuit breaker after timeout
+      if (Date.now() - lastFailureTime > CIRCUIT_BREAKER_TIMEOUT) {
+        setCircuitBreakerOpen(false);
+        setConsecutiveFailures(0);
+        return false;
+      }
+      return true;
+    }, [circuitBreakerOpen, lastFailureTime]);
+
+    const recordFailure = useCallback(() => {
+      const newFailures = consecutiveFailures + 1;
+      setConsecutiveFailures(newFailures);
+      setLastFailureTime(Date.now());
+
+      if (newFailures >= MAX_CONSECUTIVE_FAILURES) {
+        setCircuitBreakerOpen(true);
+        toast.error(
+          t('payment.errors.tooManyFailures') ||
+            'Too many failed attempts. Please wait 1 minute before trying again.'
+        );
+      }
+    }, [consecutiveFailures, t]);
+
+    const recordSuccess = useCallback(() => {
+      setConsecutiveFailures(0);
+      setCircuitBreakerOpen(false);
+    }, []);
+
+    // Stop polling
+    const stopPolling = useCallback(() => {
+      setPollingInterval(prev => {
+        if (prev) {
+          clearInterval(prev);
+        }
+        return null;
+      });
+      setIsPolling(false);
+      setPollingAttempts(0);
+    }, []);
 
     // Start automatic polling for payment status
     const startPolling = useCallback(() => {
       if (!currentTransactionId || isPolling) return;
 
       setIsPolling(true);
+      let attempts = 0;
+      const maxAttempts = 10; // 5 minutes at 30-second intervals
+
       const interval = setInterval(async () => {
+        attempts++;
+
+        // Stop polling after max attempts
+        if (attempts > maxAttempts) {
+          stopPolling();
+          setPaymentStatus(
+            t('payment.status.pollingTimeout') ||
+              'Status check timed out. Please check manually.'
+          );
+          return;
+        }
         try {
           const statusResult =
             await securePaymentService.checkTransactionStatus(
               currentTransactionId
             );
           if (statusResult?.status && statusResult.status !== 'PENDING') {
-            handlePaymentStatusChange(statusResult.status);
-            stopPolling();
+            setPaymentStatus(statusResult.status);
+            setStep(statusResult.status === 'SUCCESS' ? 'success' : 'failed');
+            setProcessing(false);
+            // Stop polling by clearing interval directly
+            setIsPolling(false);
+            setPollingInterval(prev => {
+              if (prev) clearInterval(prev);
+              return null;
+            });
           }
         } catch (error) {
           console.error('Polling error:', error);
           // Continue polling on error
         }
-      }, 10000); // Poll every 10 seconds
+      }, 30000); // Poll every 30 seconds to reduce load
 
       setPollingInterval(interval);
-    }, [currentTransactionId, isPolling, handlePaymentStatusChange]);
-
-    // Stop polling
-    const stopPolling = useCallback(() => {
-      if (pollingInterval) {
-        clearInterval(pollingInterval);
-        setPollingInterval(null);
-      }
-      setIsPolling(false);
-    }, [pollingInterval]);
+    }, [currentTransactionId, isPolling]);
 
     // Cleanup on modal close or unmount
     useEffect(() => {
@@ -252,6 +317,9 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         setProcessing(false);
         setCurrentTransactionId(null);
         setTicket(null);
+        setConsecutiveFailures(0);
+        setCircuitBreakerOpen(false);
+        setPollingAttempts(0);
       }
     }, [isOpen, stopPolling]);
 
@@ -262,14 +330,23 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       };
     }, [stopPolling]);
 
-    // Start polling when payment processing begins
+    // Payment Status Checking Strategy:
+    // 1. IMMEDIATE: Listen for payment gateway callbacks (real-time)
+    // 2. DELAYED: Start automatic polling 15 seconds after payment initiation
+    // 3. MANUAL: User can manually check status anytime via "Check Status" button
+    // 4. AUTOMATIC: Poll every 15 seconds until success/failure or 5 minutes timeout
     useEffect(() => {
-      if (processing && currentTransactionId && !isPolling) {
-        startPolling();
-      }
-    }, [processing, currentTransactionId, isPolling, startPolling]);
+      if (currentTransactionId && !isPolling) {
+        // Start polling 15 seconds after payment initiation to allow for immediate callback
+        const delayedStart = setTimeout(() => {
+          startPolling();
+        }, 15000);
 
-    // Real-time payment status listener
+        return () => clearTimeout(delayedStart);
+      }
+    }, [currentTransactionId, isPolling, startPolling]);
+
+    // Real-time payment callback listener - Always active when we have a transaction ID
     useEffect(() => {
       if (!currentTransactionId) {
         return;
@@ -614,11 +691,20 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       handlePayment();
     };
 
-    // Manual status check with improved error handling and timeout protection
+    // Manual status check with enhanced error handling and circuit breaker
     const handleManualCheck = async () => {
       if (!currentTransactionId) {
         toast.error(
           t('payment.errors.noTransactionId') || 'No transaction ID available'
+        );
+        return;
+      }
+
+      // Check circuit breaker
+      if (isCircuitBreakerOpen()) {
+        toast.error(
+          t('payment.errors.circuitBreakerOpen') ||
+            'Too many failed attempts. Please wait before trying again.'
         );
         return;
       }
@@ -640,7 +726,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         ])) as any;
 
         if (statusResult?.status) {
-          // console.log('Manual status check result:', statusResult.status);
+          recordSuccess();
           handlePaymentStatusChange(statusResult.status);
 
           // Don't show success toast for pending status
@@ -665,6 +751,8 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         }
       } catch (error: any) {
         console.error('Manual status check failed:', error);
+        recordFailure();
+
         setPaymentStatus(
           t('payment.errors.statusCheckFailed') || 'Status check failed'
         );
@@ -1110,7 +1198,9 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                   {t('payment.processing')}
                 </h3>
                 <p className='text-muted-foreground text-sm mb-4'>
-                  {t('payment.checkPhone')}
+                  {t('payment.checkPhone')} We&apos;re listening for payment
+                  callbacks and will start checking status automatically in 15
+                  seconds.
                 </p>
 
                 {/* Status indicator */}
@@ -1120,8 +1210,8 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                   ></div>
                   <span className='text-gray-600 dark:text-gray-400'>
                     {isPolling
-                      ? 'Checking status automatically...'
-                      : 'Manual check required'}
+                      ? 'Auto-checking every 15 seconds...'
+                      : 'Listening for callbacks'}
                   </span>
                 </div>
 

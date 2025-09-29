@@ -101,8 +101,8 @@ describe('ShopChat', () => {
   };
 
   beforeEach(() => {
-    const { useShop } = require('../../api/queries');
-    mockUseShop = useShop;
+    const queries = require('../../api/queries');
+    mockUseShop = queries.useShop;
 
     mockUseShop.mockReturnValue({
       data: mockShop,
@@ -210,7 +210,8 @@ describe('ShopChat', () => {
   });
 
   it('handles no user state', () => {
-    const { useAuth } = require('@/lib/contexts/AuthContext');
+    const authContext = require('@/lib/contexts/AuthContext');
+    const { useAuth } = authContext;
     useAuth.mockReturnValue({
       user: null,
       loading: false,

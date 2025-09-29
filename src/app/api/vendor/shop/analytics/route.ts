@@ -9,8 +9,10 @@ export async function GET(request: NextRequest) {
     const user = await requireRole(request, 'VENDOR');
 
     // Find the vendor's shop
-    const shops = await firestoreService.getShops({ limit: 1000 });
-    const vendorShop = shops.find((shop: Shop) => shop.ownerId === user.id);
+    const shopsResult = await firestoreService.getShops({ limit: 1000 });
+    const vendorShop = shopsResult.shops.find(
+      (shop: Shop) => shop.ownerId === user.id
+    );
 
     if (!vendorShop) {
       return NextResponse.json({ error: 'Shop not found' }, { status: 404 });

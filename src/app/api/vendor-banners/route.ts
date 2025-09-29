@@ -1,4 +1,3 @@
-import { VendorBanner } from '@/components/features/shops/api/types';
 import { db } from '@/lib/firebase/config';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
@@ -33,33 +32,49 @@ export async function GET(request: NextRequest) {
       ...doc.data(),
     })) as any[];
 
+    // console.log('shops', shops);
     // Extract banners from all shops and convert to vendor banner format
-    const allBanners: VendorBanner[] = [];
+    const allBanners: any[] = [];
 
     shops.forEach(shop => {
-      if (shop.banners && Array.isArray(shop.banners)) {
-        shop.banners.forEach((banner: any) => {
-          // Check if banner is active
-          if (banner.isActive) {
-            allBanners.push({
-              id: banner.id,
-              title: banner.title,
-              description: banner.subtitle || banner.title, // Use subtitle as description
-              imageUrl: banner.imageUrl,
-              linkUrl: banner.ctaLink,
-              shopId: shop.id,
-              isActive: banner.isActive,
-              priority: banner.order || 1, // Use order as priority
-              startDate: Date.now(), // Shop banners don't have date ranges
-              endDate: Date.now() + 365 * 24 * 60 * 60 * 1000, // 1 year from now
-              clickCount: 0,
-              impressionCount: 0,
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-            });
-          }
-        });
-      }
+      // if (shop.banners && Array.isArray(shop.banners) ) {
+      //   shop.banners.forEach((banner: any) => {
+      //     // Check if banner is active
+      //     if (banner.isActive) {
+      //       allBanners.push({
+      //         id: banner.id,
+      //         title: banner.title,
+      //         imageUrl: banner.imageUrl,
+      //         // linkUrl: banner.ctaLink,
+      //         // shopId: shop.id,
+      //         // isActive: banner.isActive,
+      //         priority: banner.order || 1, // Use order as priority
+      //         // startDate: Date.now(), // Shop banners don't have date ranges
+      //         // endDate: Date.now() + 365 * 24 * 60 * 60 * 1000, // 1 year from now
+      //         // clickCount: 0,
+      //         // impressionCount: 0,
+      //         // createdAt: Date.now(),
+      //         // updatedAt: Date.now(),
+      //       });
+      //     }
+      //   });
+      // }else {
+      allBanners.push({
+        id: shop.id,
+        title: shop.name,
+        imageUrl: shop.bannerUrl,
+        // linkUrl: shop.banner,
+        // shopId: shop.id,
+        // isActive: shop.status === 'active',
+        priority: shop.order || 1, // Use order as priority
+        // startDate: Date.now(), // Shop banners don't have date ranges
+        // endDate: Date.now() + 365 * 24 * 60 * 60 * 1000, // 1 year from now
+        // clickCount: 0,
+        // impressionCount: 0,
+        // createdAt: Date.now(),
+        // updatedAt: Date.now(),
+      });
+      // }
     });
 
     // Sort by priority (order) and limit results
@@ -67,6 +82,8 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.priority - b.priority)
       .slice(0, limit);
 
+    // console.log('sortedBanners', sortedBanners);
+    // console.log('allBanners', allBanners);
     return NextResponse.json({
       success: true,
       data: sortedBanners,

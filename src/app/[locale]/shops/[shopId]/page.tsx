@@ -23,17 +23,17 @@ async function getShopData(shopId: string) {
     }
 
     // Try API call
-    const baseUrl =
-      process.env.APP_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      'http://localhost:3000';
-    const response = await fetch(`${baseUrl}/api/shops/${shopId}`, {
-      cache: 'no-store', // Ensure fresh data
-    });
+    // const baseUrl =
+    //   process.env.APP_URL ||
+    //   process.env.NEXT_PUBLIC_APP_URL ||
+    //   'http://localhost:3000';
+    // const response = await fetch(`${baseUrl}/api/shops/${shopId}`, {
+    //   cache: 'no-store', // Ensure fresh data
+    // });
 
-    if (response.ok) {
-      return await response.json();
-    }
+    // if (response.ok) {
+    //   return await response.json();
+    // }
 
     // Development fallback to mock data
     if (process.env.NODE_ENV === 'development') {

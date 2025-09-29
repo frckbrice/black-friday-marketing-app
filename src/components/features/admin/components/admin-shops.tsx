@@ -46,7 +46,8 @@ import {
   useUpdateShop,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { Shop, ShopBanner } from '@/types';
+import { Shop } from '@/types';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Building2,
@@ -54,10 +55,10 @@ import {
   ChevronRight,
   Edit2,
   Eye,
-  EyeOff,
   Globe,
   Mail,
   MoreVertical,
+  Package,
   Phone,
   Plus,
   Search,
@@ -71,24 +72,24 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import OptimizedImage from '../../../performance/OptimizedImage';
 import { BannerManager } from './BannerManager';
 
-interface CreateShopData {
-  name: string;
-  description: string;
-  logoUrl?: string;
-  bannerUrl?: string;
-  categories: string[];
-  tags: string[];
-  contactEmail: string;
+// Use Shop type from main types file for consistency
+type CreateShopData = Omit<
+  Shop,
+  | 'id'
+  | 'rating'
+  | 'reviewsCount'
+  | 'followersCount'
+  | 'createdAt'
+  | 'updatedAt'
+> & {
+  // Override specific fields for creation
+  contactEmail: string; // Required for shop creation
   contactPhone?: string;
   website?: string;
-  isVerified: boolean;
-  isTopShop: boolean; // Admin marketing feature
-  status: 'active' | 'inactive' | 'suspended' | 'banned';
-  ownerId?: string; // Shop owner reference
-  banners?: ShopBanner[];
-}
+};
 
 interface BannerFormData {
   id: string;
@@ -101,7 +102,7 @@ interface BannerFormData {
   order: number;
 }
 
-export function AdminShopsPage() {
+export function AdminShopsPage({ locale }: { locale: string }) {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -125,22 +126,8 @@ export function AdminShopsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const [loadingShopId, setLoadingShopId] = useState<string | null>(null);
-  const [showBannerModal, setShowBannerModal] = useState(false);
-  const [editingBannerIndex, setEditingBannerIndex] = useState<number | null>(
-    null
-  );
-  const [bannerFormData, setBannerFormData] = useState<BannerFormData>({
-    id: '',
-    imageUrl: '',
-    title: '',
-    subtitle: '',
-    ctaText: '',
-    ctaLink: '',
-    isActive: true,
-    order: 1,
-  });
 
-  // Form state for create/edit
+  // Form state for create/edit - consistent with Shop type
   const [formData, setFormData] = useState<CreateShopData>({
     name: '',
     description: '',
@@ -156,6 +143,19 @@ export function AdminShopsPage() {
     status: 'active',
     ownerId: '',
     banners: [],
+    // Add required Shop fields with default values
+    contactInfo: {
+      email: '',
+      phone: '',
+      website: '',
+    },
+    productsCount: 0,
+    totalGames: 0,
+    activeGamesCount: 0,
+    totalSales: 0,
+    ordersCount: 0,
+    totalRevenue: 0,
+    viewCount: 0,
   });
 
   // TanStack Query hooks
@@ -177,7 +177,7 @@ export function AdminShopsPage() {
   // Auth protection
   useEffect(() => {
     if (!loading && (!user || user.role !== 'ADMIN')) {
-      router.replace('/');
+      router.replace(`/${locale}`);
     }
   }, [user, loading, router]);
 
@@ -274,14 +274,31 @@ export function AdminShopsPage() {
       toast.error(t('admin.shops.bannerRequired'));
       return;
     }
+
     try {
-      await createShopMutation.mutateAsync(formData);
+      // Ensure ownerId is always set for consistency
+      const shopData = {
+        ...formData,
+        ownerId: formData.ownerId || user?.id || 'admin', // Fallback hierarchy: form > current user > "admin"
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+
+      console.log('Creating shop with ownerId:', shopData.ownerId); // Debug log
+
+      await createShopMutation.mutateAsync(shopData);
       setShowCreateModal(false);
       resetFormData();
       toast.success(t('admin.shops.shopCreatedSuccessfully'));
     } catch (error) {
+      console.error('Failed to create shop:', error);
       toast.error(t('admin.shops.failedToCreateShop'));
     }
+  };
+
+  const handleNavigateToProductsPage = (shopId: string) => {
+    router.push(`/${locale}/admin/products?shopId=${shopId}`);
+    // window.location.href = `/admin/products?shopId=${shopId}`;
   };
 
   const handleEditShop = async () => {
@@ -330,17 +347,46 @@ export function AdminShopsPage() {
     }
   };
 
+  const queryClient = useQueryClient();
+
   const handleToggleStatus = async (shop: Shop) => {
     setLoadingShopId(shop.id);
     const newStatus = shop.status === 'active' ? 'inactive' : 'active';
 
+    // Optimistically update the shop status in the cache
+    const previousShops = queryClient.getQueryData(['shops']);
+
+    // Update the shops cache immediately for better UX
+    queryClient.setQueryData(['shops'], (oldShops: Shop[] | undefined) => {
+      if (!oldShops) return oldShops;
+      return oldShops.map(s =>
+        s.id === shop.id ? { ...s, status: newStatus } : s
+      );
+    });
+
     try {
       await updateShopMutation.mutateAsync({
         id: shop.id,
-        data: { status: newStatus },
+        data: { status: newStatus, updatedAt: Date.now() },
       });
+
+      // Show success toast
+      toast.success(
+        newStatus === 'active'
+          ? t('admin.shops.shopActivated') ||
+              `Shop "${shop.name}" has been activated`
+          : t('admin.shops.shopDeactivated') ||
+              `Shop "${shop.name}" has been deactivated`
+      );
     } catch (error) {
-      toast.error(t('admin.shops.failedToUpdateShopStatus'));
+      // Revert the optimistic update on error
+      queryClient.setQueryData(['shops'], previousShops);
+
+      console.error('Failed to toggle shop status:', error);
+      toast.error(
+        t('admin.shops.failedToUpdateShopStatus') ||
+          'Failed to update shop status. Please try again.'
+      );
     } finally {
       setLoadingShopId(null);
     }
@@ -973,14 +1019,22 @@ export function AdminShopsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className='w-[250px]'>
+                  <TableHead className='w-[300px]'>
                     {t('admin.shops.shopInfo')}
                   </TableHead>
-                  <TableHead>{t('admin.contact')}</TableHead>
-                  <TableHead>{t('admin.stats')}</TableHead>
-                  <TableHead>{t('admin.status')}</TableHead>
-                  <TableHead>{t('admin.verification')}</TableHead>
-                  <TableHead className='text-right'>
+                  <TableHead className='w-[200px]'>
+                    {t('admin.contact')}
+                  </TableHead>
+                  <TableHead className='w-[150px]'>
+                    {t('admin.stats')}
+                  </TableHead>
+                  <TableHead className='w-[100px]'>
+                    {t('admin.status')}
+                  </TableHead>
+                  <TableHead className='w-[150px]'>
+                    {t('admin.details')}
+                  </TableHead>
+                  <TableHead className='text-right w-[100px]'>
                     {t('admin.actions')}
                   </TableHead>
                 </TableRow>
@@ -990,8 +1044,12 @@ export function AdminShopsPage() {
                   Array.from({ length: 5 }).map((_, index) => (
                     <TableRow key={index}>
                       <TableCell colSpan={6}>
-                        <div className='animate-pulse'>
-                          <div className='h-4 bg-gray-200 rounded w-3/4'></div>
+                        <div className='animate-pulse flex items-center gap-3'>
+                          <div className='h-10 w-10 bg-gray-200 rounded-lg'></div>
+                          <div className='space-y-2 flex-1'>
+                            <div className='h-4 bg-gray-200 rounded w-1/2'></div>
+                            <div className='h-3 bg-gray-100 rounded w-3/4'></div>
+                          </div>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -1004,6 +1062,9 @@ export function AdminShopsPage() {
                         <p className='text-gray-500'>
                           {t('admin.shops.noShopsFound')}
                         </p>
+                        <p className='text-sm text-gray-400'>
+                          {t('admin.shops.noShopsHint')}
+                        </p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -1012,45 +1073,88 @@ export function AdminShopsPage() {
                     <TableRow key={shop.id}>
                       <TableCell>
                         <div className='flex items-center gap-3'>
-                          {shop.logoUrl && (
-                            <Image
+                          {shop.logoUrl ? (
+                            <OptimizedImage
                               src={shop.logoUrl}
                               alt={shop.name}
-                              className='h-10 w-10 rounded-lg object-cover'
-                              fill
+                              width={40}
+                              height={40}
+                              className='h-10 w-10 rounded-lg object-cover border border-gray-200 dark:border-gray-700'
                             />
+                          ) : (
+                            <div className='h-10 w-10 rounded-lg bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center'>
+                              <Building2 className='h-5 w-5 text-white' />
+                            </div>
                           )}
-                          <div>
-                            <div className='font-medium text-gray-900 dark:text-white'>
-                              {shop.name}
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex items-center gap-2'>
+                              <div className='font-medium text-gray-900 dark:text-white truncate'>
+                                {shop.name}
+                              </div>
+                              {shop.isVerified && (
+                                <Verified className='h-4 w-4 text-blue-500 flex-shrink-0' />
+                              )}
+                              {(shop as any).isTopShop && (
+                                <Star className='h-4 w-4 text-yellow-500 flex-shrink-0' />
+                              )}
                             </div>
                             <div className='text-sm text-gray-500 truncate max-w-[200px]'>
-                              {shop.description}
+                              {shop.description ||
+                                t('admin.shops.noDescription')}
                             </div>
+                            {shop.categories &&
+                              Array.isArray(shop.categories) &&
+                              shop.categories.length > 0 && (
+                                <div className='flex gap-1 mt-1'>
+                                  {shop.categories
+                                    .slice(0, 2)
+                                    .map((category, idx) => (
+                                      <span
+                                        key={idx}
+                                        className='inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                                      >
+                                        {category}
+                                      </span>
+                                    ))}
+                                  {shop.categories.length > 2 && (
+                                    <span className='text-xs text-gray-400'>
+                                      +{shop.categories.length - 2} more
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className='space-y-1'>
-                          {shop.contactInfo?.email && (
+                          {((shop as any).contactEmail ||
+                            shop.contactInfo?.email) && (
                             <div className='flex items-center gap-1 text-sm'>
-                              <Mail className='h-3 w-3' />
+                              <Mail className='h-3 w-3 text-gray-400' />
                               <span className='truncate max-w-[150px]'>
-                                {shop.contactInfo.email}
+                                {(shop as any).contactEmail ||
+                                  shop.contactInfo?.email}
                               </span>
                             </div>
                           )}
-                          {shop.contactInfo?.phone && (
+                          {((shop as any).contactPhone ||
+                            shop.contactInfo?.phone) && (
                             <div className='flex items-center gap-1 text-sm'>
-                              <Phone className='h-3 w-3' />
-                              <span>{shop.contactInfo.phone}</span>
+                              <Phone className='h-3 w-3 text-gray-400' />
+                              <span>
+                                {(shop as any).contactPhone ||
+                                  shop.contactInfo?.phone}
+                              </span>
                             </div>
                           )}
-                          {shop.contactInfo?.website && (
+                          {((shop as any).website ||
+                            shop.contactInfo?.website) && (
                             <div className='flex items-center gap-1 text-sm'>
-                              <Globe className='h-3 w-3' />
+                              <Globe className='h-3 w-3 text-gray-400' />
                               <span className='truncate max-w-[150px]'>
-                                {shop.contactInfo.website}
+                                {(shop as any).website ||
+                                  shop.contactInfo?.website}
                               </span>
                             </div>
                           )}
@@ -1061,48 +1165,100 @@ export function AdminShopsPage() {
                           <div className='flex items-center gap-1 text-sm'>
                             <Star className='h-3 w-3 text-yellow-500' />
                             <span>{shop.rating?.toFixed(1) || '0.0'}</span>
+                            <span className='text-xs text-gray-400'>
+                              ({shop.reviewsCount || 0})
+                            </span>
                           </div>
                           <div className='flex items-center gap-1 text-sm'>
-                            <Users className='h-3 w-3' />
-                            <span>{shop.followersCount || 0}</span>
+                            <Users className='h-3 w-3 text-blue-500' />
+                            <span>{shop.followersCount || 0} followers</span>
+                          </div>
+                          <div className='flex items-center gap-1 text-sm'>
+                            <Package className='h-3 w-3 text-green-500' />
+                            <span>{shop.productsCount || 0} products</span>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            shop.status === 'active'
-                              ? 'default'
-                              : shop.status === 'suspended'
-                                ? 'destructive'
-                                : 'secondary'
-                          }
-                        >
-                          {shop.status}
-                        </Badge>
+                        <div className='flex flex-col items-start gap-2'>
+                          <Badge
+                            variant={
+                              shop.status === 'active'
+                                ? 'default'
+                                : shop.status === 'suspended'
+                                  ? 'destructive'
+                                  : 'secondary'
+                            }
+                          >
+                            {shop.status}
+                          </Badge>
+                          {(shop.status === 'active' ||
+                            shop.status === 'inactive') && (
+                            <div className='flex items-center gap-2 p-1 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors duration-200 group'>
+                              <div className='relative'>
+                                <Switch
+                                  checked={shop.status === 'active'}
+                                  onCheckedChange={() =>
+                                    handleToggleStatus(shop)
+                                  }
+                                  disabled={loadingShopId === shop.id}
+                                  className='scale-75'
+                                />
+                                {loadingShopId === shop.id && (
+                                  <div className='absolute inset-0 flex items-center justify-center'>
+                                    <div className='w-3 h-3 border border-gray-400 border-t-transparent rounded-full animate-spin'></div>
+                                  </div>
+                                )}
+                              </div>
+                              <span
+                                className={`text-xs transition-colors duration-200 ${
+                                  loadingShopId === shop.id
+                                    ? 'text-orange-500'
+                                    : 'text-gray-500 group-hover:text-gray-700 dark:group-hover:text-gray-300'
+                                }`}
+                              >
+                                {loadingShopId === shop.id
+                                  ? t('admin.updating') || 'Updating...'
+                                  : shop.status === 'active'
+                                    ? t('admin.active')
+                                    : t('admin.inactive')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className='space-y-1'>
-                          {shop.isVerified ? (
-                            <div className='flex items-center gap-1 text-green-600'>
-                              <Verified className='h-4 w-4' />
-                              <span className='text-sm'>
-                                {t('admin.verified')}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className='text-sm text-gray-500'>
-                              {t('admin.unverified')}
-                            </span>
-                          )}
-                          {(shop as any).isTopShop && (
-                            <div className='flex items-center gap-1 text-orange-600'>
-                              <Star className='h-3 w-3' />
-                              <span className='text-xs font-medium'>
-                                {t('admin.shops.topShop')}
-                              </span>
+                          <div className='text-xs text-gray-500'>
+                            Created:{' '}
+                            {new Date(shop.createdAt || 0).toLocaleDateString()}
+                          </div>
+                          {shop.ownerId && (
+                            <div className='text-xs text-gray-500'>
+                              Owner: {shop.ownerId.substring(0, 8)}...
                             </div>
                           )}
+                          {(shop as any).tags &&
+                            Array.isArray((shop as any).tags) &&
+                            (shop as any).tags.length > 0 && (
+                              <div className='flex flex-wrap gap-1'>
+                                {(shop as any).tags
+                                  .slice(0, 2)
+                                  .map((tag: string, idx: number) => (
+                                    <span
+                                      key={idx}
+                                      className='inline-flex items-center px-1 py-0.5 rounded text-xs bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                                    >
+                                      #{tag}
+                                    </span>
+                                  ))}
+                                {(shop as any).tags.length > 2 && (
+                                  <span className='text-xs text-gray-400'>
+                                    +{(shop as any).tags.length - 2}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                         </div>
                       </TableCell>
                       <TableCell className='text-right'>
@@ -1120,19 +1276,12 @@ export function AdminShopsPage() {
                               {t('admin.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              onClick={() => handleToggleStatus(shop)}
+                              onClick={() =>
+                                handleNavigateToProductsPage(shop.id)
+                              }
                             >
-                              {shop.status === 'active' ? (
-                                <>
-                                  <EyeOff className='h-4 w-4 mr-2' />
-                                  {t('admin.deactivate')}
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className='h-4 w-4 mr-2' />
-                                  {t('admin.activate')}
-                                </>
-                              )}
+                              <Eye className='h-4 w-4 mr-2' />
+                              {t('admin.shops.viewProducts')}
                             </DropdownMenuItem>
                             <ConfirmationDialog
                               trigger={

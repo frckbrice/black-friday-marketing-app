@@ -10,7 +10,7 @@ interface AdminShopsClientProps {
 export function AdminShopsClient({ locale }: AdminShopsClientProps) {
   return (
     <AdminLayout>
-      <AdminShopsPage />
+      <AdminShopsPage locale={locale} />
     </AdminLayout>
   );
 }

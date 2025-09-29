@@ -61,6 +61,36 @@ export function VendorApplicationStatus() {
     }
   }, [user, application?.status]);
 
+  // Listen for real-time updates using optimistic approach
+  useEffect(() => {
+    if (user && application?.status === 'PENDING') {
+      // Set up optimistic polling that reduces frequency over time
+      let attempts = 0;
+      const maxAttempts = 20; // Total attempts before stopping
+
+      const optimisticCheck = () => {
+        attempts++;
+
+        // Exponential backoff: start with 15s, then 30s, then 60s
+        const delay = Math.min(
+          15000 * Math.pow(1.5, Math.floor(attempts / 3)),
+          60000
+        );
+
+        if (attempts <= maxAttempts) {
+          setTimeout(checkApplicationStatus, delay);
+        }
+      };
+
+      // Start optimistic checking after 15 seconds
+      const initialTimeout = setTimeout(optimisticCheck, 15000);
+
+      return () => {
+        clearTimeout(initialTimeout);
+      };
+    }
+  }, [user, application?.id]); // Depend on application.id to restart when application changes
+
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'PENDING':

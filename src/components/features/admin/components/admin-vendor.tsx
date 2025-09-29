@@ -115,42 +115,71 @@ export function AdminVendorApplicationsPage() {
         return;
       }
 
-      // Get Firebase auth token
-      const token = await firebaseUser?.getIdToken();
+      // Optimistic update: immediately update the UI
+      const previousApplications = [...applications];
+      setApplications(prevApps =>
+        prevApps.map(app =>
+          app.id === applicationId
+            ? {
+                ...app,
+                status: 'APPROVED',
+                processedAt: Date.now(),
+                processedBy: user!.id,
+              }
+            : app
+        )
+      );
 
-      const response = await fetch('/api/admin/vendor-applications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          action: 'approve',
-          applicationId,
-          adminId: user!.id,
-        }),
-      });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error('Unauthorized - Please log in again');
-        } else if (response.status === 403) {
-          throw new Error('Access denied - Admin role required');
-        } else {
-          const error = await response.json();
-          throw new Error(
-            error.error || `Failed to approve application (${response.status})`
-          );
-        }
-      }
-
+      // Show optimistic success message
       toast.success('Vendor application approved successfully');
-      loadVendorApplications(); // Reload the list
+
+      try {
+        // Get Firebase auth token
+        const token = await firebaseUser?.getIdToken();
+
+        const response = await fetch('/api/admin/vendor-applications', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'approve',
+            applicationId,
+            adminId: user!.id,
+          }),
+        });
+
+        if (!response.ok) {
+          // Rollback on error
+          setApplications(previousApplications);
+
+          if (response.status === 401) {
+            throw new Error('Unauthorized - Please log in again');
+          } else if (response.status === 403) {
+            throw new Error('Access denied - Admin role required');
+          } else {
+            const error = await response.json();
+            throw new Error(
+              error.error ||
+                `Failed to approve application (${response.status})`
+            );
+          }
+        }
+
+        // Success - verify the update by reloading data in background
+        setTimeout(() => loadVendorApplications(), 1000);
+      } catch (error) {
+        // Rollback optimistic update on error
+        setApplications(previousApplications);
+        console.error('Error approving application:', error);
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error occurred';
+        toast.error(`Failed to approve application: ${errorMessage}`);
+      }
     } catch (error) {
-      console.error('Error approving application:', error);
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error occurred';
-      toast.error(`Failed to approve application: ${errorMessage}`);
+      console.error('Unexpected error in handleApprove:', error);
+      toast.error('An unexpected error occurred');
     } finally {
       setProcessingAction(null);
     }
@@ -167,43 +196,72 @@ export function AdminVendorApplicationsPage() {
         return;
       }
 
-      // Get Firebase auth token
-      const token = await firebaseUser?.getIdToken();
+      // Optimistic update: immediately update the UI
+      const previousApplications = [...applications];
+      setApplications(prevApps =>
+        prevApps.map(app =>
+          app.id === applicationId
+            ? {
+                ...app,
+                status: 'REJECTED',
+                rejectionReason: reason,
+                processedAt: Date.now(),
+                processedBy: user!.id,
+              }
+            : app
+        )
+      );
 
-      const response = await fetch('/api/admin/vendor-applications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          action: 'reject',
-          applicationId,
-          adminId: user!.id,
-          rejectionReason: reason,
-        }),
-      });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error('Unauthorized - Please log in again');
-        } else if (response.status === 403) {
-          throw new Error('Access denied - Admin role required');
-        } else {
-          const error = await response.json();
-          throw new Error(
-            error.error || `Failed to reject application (${response.status})`
-          );
-        }
-      }
-
+      // Show optimistic success message
       toast.success('Vendor application rejected');
-      loadVendorApplications(); // Reload the list
+
+      try {
+        // Get Firebase auth token
+        const token = await firebaseUser?.getIdToken();
+
+        const response = await fetch('/api/admin/vendor-applications', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'reject',
+            applicationId,
+            adminId: user!.id,
+            rejectionReason: reason,
+          }),
+        });
+
+        if (!response.ok) {
+          // Rollback on error
+          setApplications(previousApplications);
+
+          if (response.status === 401) {
+            throw new Error('Unauthorized - Please log in again');
+          } else if (response.status === 403) {
+            throw new Error('Access denied - Admin role required');
+          } else {
+            const error = await response.json();
+            throw new Error(
+              error.error || `Failed to reject application (${response.status})`
+            );
+          }
+        }
+
+        // Success - verify the update by reloading data in background
+        setTimeout(() => loadVendorApplications(), 1000);
+      } catch (error) {
+        // Rollback optimistic update on error
+        setApplications(previousApplications);
+        console.error('Error rejecting application:', error);
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error occurred';
+        toast.error(`Failed to reject application: ${errorMessage}`);
+      }
     } catch (error) {
-      console.error('Error rejecting application:', error);
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error occurred';
-      toast.error(`Failed to reject application: ${errorMessage}`);
+      console.error('Unexpected error in handleReject:', error);
+      toast.error('An unexpected error occurred');
     } finally {
       setProcessingAction(null);
     }

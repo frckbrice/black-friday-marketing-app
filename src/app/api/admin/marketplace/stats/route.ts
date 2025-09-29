@@ -9,12 +9,15 @@ export async function GET(request: NextRequest) {
     await requireRole(request, 'ADMIN');
 
     // Fetch marketplace statistics from Firestore
-    const [shops, products, orders, vendorApplications] = await Promise.all([
-      firestoreService.getShops({ limit: 1000 }),
-      firestoreService.getProducts({ limit: 1000 }),
-      firestoreService.getOrders({ limit: 1000 }),
-      firestoreService.getVendorApplications({ status: 'pending' }),
-    ]);
+    const [shopsResult, products, orders, vendorApplications] =
+      await Promise.all([
+        firestoreService.getShops({ limit: 1000 }),
+        firestoreService.getProducts({ limit: 1000 }),
+        firestoreService.getOrders({ limit: 1000 }),
+        firestoreService.getVendorApplications({ status: 'pending' }),
+      ]);
+
+    const shops = shopsResult.shops;
 
     // Calculate statistics
     const totalShops = shops.length;

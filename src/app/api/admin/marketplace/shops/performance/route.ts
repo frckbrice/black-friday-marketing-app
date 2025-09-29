@@ -28,46 +28,48 @@ export async function GET(request: NextRequest) {
     }
 
     // Calculate performance metrics for each shop
-    const shopPerformance: ShopsPerformanceData[] = shops.map((shop: Shop) => {
-      const shopOrders = orders.filter(
-        (order: Order) => order.shopId === shop.id
-      );
-      const shopProducts = products.filter(
-        (product: Product) => product.shop.id === shop.id
-      );
+    const shopPerformance: ShopsPerformanceData[] = shops.shops.map(
+      (shop: Shop) => {
+        const shopOrders = orders.filter(
+          (order: Order) => order.shopId === shop.id
+        );
+        const shopProducts = products.filter(
+          (product: Product) => product.shop.id === shop.id
+        );
 
-      const revenue = shopOrders.reduce(
-        (sum: number, order: Order) => sum + (order.total || 0),
-        0
-      );
-      const orderCount = shopOrders.length;
-      const productCount = shopProducts.length;
+        const revenue = shopOrders.reduce(
+          (sum: number, order: Order) => sum + (order.total || 0),
+          0
+        );
+        const orderCount = shopOrders.length;
+        const productCount = shopProducts.length;
 
-      // Use correct property names from Product type
-      const likes = shopProducts.reduce(
-        (sum: number, product: Product) => sum + (product.likeCount || 0),
-        0
-      );
+        // Use correct property names from Product type
+        const likes = shopProducts.reduce(
+          (sum: number, product: Product) => sum + (product.likeCount || 0),
+          0
+        );
 
-      // Since viewsCount doesn't exist, we'll use a different metric for conversion rate
-      // We can use likes + reviews as a proxy for engagement
-      const engagement = likes + (shop.reviewCount || 0);
-      const conversionRate =
-        engagement > 0 ? (orderCount / engagement) * 100 : 0;
+        // Since viewsCount doesn't exist, we'll use a different metric for conversion rate
+        // We can use likes + reviews as a proxy for engagement
+        const engagement = likes + (shop.reviewCount || 0);
+        const conversionRate =
+          engagement > 0 ? (orderCount / engagement) * 100 : 0;
 
-      return {
-        shopId: shop.id,
-        shopName: shop.name,
-        revenue,
-        orders: orderCount,
-        products: productCount,
-        likes,
-        follows: shop.followerCount || 0,
-        reviews: shop.reviewCount || 0,
-        rating: shop.rating || 0,
-        conversionRate: Math.round(conversionRate * 100) / 100,
-      };
-    });
+        return {
+          shopId: shop.id,
+          shopName: shop.name,
+          revenue,
+          orders: orderCount,
+          products: productCount,
+          likes,
+          follows: shop.followerCount || 0,
+          reviews: shop.reviewCount || 0,
+          rating: shop.rating || 0,
+          conversionRate: Math.round(conversionRate * 100) / 100,
+        };
+      }
+    );
 
     // Sort by revenue (descending) and limit results
     const topShops = shopPerformance

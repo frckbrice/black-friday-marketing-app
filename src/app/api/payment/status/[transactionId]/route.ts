@@ -68,64 +68,90 @@ export async function GET(
       );
     }
 
-    // Get payment record from database with improved error handling
+    // Get payment record from database with improved error handling and circuit breaker
     let paymentDoc;
     try {
       paymentDoc = await withRetry(
         () => getDoc(doc(db, 'payments', transactionId)),
         {
-          maxAttempts: 5,
-          baseDelay: 1000,
-          maxDelay: 5000,
-          backoffFactor: 1.5,
+          maxAttempts: 3, // Reduced from 5 to prevent long delays
+          baseDelay: 500, // Reduced delay
+          maxDelay: 2000, // Reduced max delay
+          backoffFactor: 1.2, // Smaller backoff factor
         }
       );
     } catch (error: unknown) {
       console.error('Payment status check error:', error);
 
-      // Enhanced offline error handling
+      // Enhanced offline error handling with more specific error codes
       const errorCode = (error as any)?.code;
       const errorMessage = (error as any)?.message || '';
 
+      // Check for Firebase offline/network errors
       if (
         errorCode === 'unavailable' ||
+        errorCode === 'failed-precondition' ||
         errorMessage.includes('offline') ||
         errorMessage.includes('connection') ||
-        errorMessage.includes('network')
+        errorMessage.includes('network') ||
+        errorMessage.includes('client is offline') ||
+        errorMessage.includes('No connection established')
       ) {
         return NextResponse.json(
           {
             success: false,
             error:
-              'Database temporarily unavailable. Please check your connection and try again in 30 seconds.',
+              'Payment service temporarily offline. Please check your internet connection and try again.',
             code: 'DATABASE_OFFLINE',
-            retryAfter: 30000,
+            retryAfter: 15000, // Reduced retry time
             processingTime: Date.now() - startTime,
+            isRetryable: true,
           },
-          { status: 503 }
+          { status: 503, headers: { 'Retry-After': '15' } }
         );
       }
 
+      // Handle timeout errors
       if (errorCode === 'cancelled' || errorCode === 'deadline-exceeded') {
         return NextResponse.json(
           {
             success: false,
             error: 'Request timed out. Please try again.',
             code: 'TIMEOUT_ERROR',
-            retryAfter: 5000,
+            retryAfter: 3000, // Reduced retry time for timeouts
             processingTime: Date.now() - startTime,
+            isRetryable: true,
           },
           { status: 408 }
         );
       }
 
+      // Handle permission/auth errors
+      if (
+        errorCode === 'permission-denied' ||
+        errorCode === 'unauthenticated'
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Authentication required. Please refresh and try again.',
+            code: 'AUTH_ERROR',
+            processingTime: Date.now() - startTime,
+            isRetryable: false,
+          },
+          { status: 401 }
+        );
+      }
+
+      // Generic error with shorter retry time
       return NextResponse.json(
         {
           success: false,
-          error: 'Internal server error during status check',
+          error: 'Payment status check failed. Please try again.',
           code: 'INTERNAL_ERROR',
           processingTime: Date.now() - startTime,
-          retryAfter: 5000,
+          retryAfter: 3000, // Reduced from 5000
+          isRetryable: true,
         },
         { status: 500 }
       );

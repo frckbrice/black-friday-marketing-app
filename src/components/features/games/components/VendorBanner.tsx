@@ -34,7 +34,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
 
     // Auto-rotate banners
     useEffect(() => {
-      if (!mounted || !isAutoPlaying || banners.length <= 1) return;
+      if (!mounted || !isAutoPlaying || banners.length < 1) return;
 
       intervalRef.current = setInterval(() => {
         setCurrentIndex(prev => (prev + 1) % banners.length);
@@ -85,16 +85,16 @@ export const VendorBanner = React.memo<VendorBannerProps>(
     // Debug logging
     // console.log('VendorBanner render:', {
     //   mounted,
-    //   bannersLength: banners.length,
+    //   bannersLength: banners,
     //   currentIndex,
     //   isAutoPlaying,
     // });
 
     if (!mounted || banners.length === 0) {
-      console.log('VendorBanner: No banners to display', {
-        mounted,
-        bannersLength: banners.length,
-      });
+      // console.log('VendorBanner: No banners to display', {
+      //   mounted,
+      //   bannersLength: banners.length,
+      // });
       return (
         <div
           className={`relative h-48 sm:h-56 lg:h-72 xl:h-80 bg-gradient-to-r from-orange-100 to-red-100 dark:from-orange-900/20 dark:to-red-900/20 rounded-2xl overflow-hidden animate-pulse ${className}`}
@@ -138,7 +138,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                     src={banner.imageUrl}
                     alt={banner.title}
                     fill
-                    className='object-cover object-center transition-transform duration-500 group-hover:scale-102'
+                    className='object-cover w-full h-full  transition-transform duration-500 group-hover:scale-102'
                     priority={index === 0}
                     sizes='(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw'
                     quality={75}

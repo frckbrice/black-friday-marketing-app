@@ -78,7 +78,8 @@ describe('ChatButton', () => {
     const user = userEvent.setup();
     const mockPush = jest.fn();
 
-    require('next/navigation').useRouter.mockReturnValue({
+    const nextNavigation = require('next/navigation');
+    nextNavigation.useRouter.mockReturnValue({
       push: mockPush,
     });
 
@@ -100,7 +101,8 @@ describe('ChatButton', () => {
     const user = userEvent.setup();
     const mockPush = jest.fn();
 
-    require('next/navigation').useRouter.mockReturnValue({
+    const nextNavigation = require('next/navigation');
+    nextNavigation.useRouter.mockReturnValue({
       push: mockPush,
     });
 
@@ -119,9 +121,11 @@ describe('ChatButton', () => {
   it('shows success toast after successful navigation', async () => {
     const user = userEvent.setup();
     const mockPush = jest.fn();
-    const mockToast = require('sonner').toast;
+    const sonner = require('sonner');
+    const mockToast = sonner.toast;
 
-    require('next/navigation').useRouter.mockReturnValue({
+    const nextNavigation = require('next/navigation');
+    nextNavigation.useRouter.mockReturnValue({
       push: mockPush,
     });
 

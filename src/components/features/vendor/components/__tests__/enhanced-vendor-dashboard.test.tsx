@@ -40,9 +40,15 @@ jest.mock('@/hooks/useVendorApi', () => ({
 
 // Mock Next.js Link
 jest.mock('next/link', () => {
-  return ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  );
+  const MockLink = ({
+    children,
+    href,
+  }: {
+    children: React.ReactNode;
+    href: string;
+  }) => <a href={href}>{children}</a>;
+  MockLink.displayName = 'MockLink';
+  return MockLink;
 });
 
 // Mock Recharts components
@@ -69,22 +75,18 @@ jest.mock('recharts', () => ({
 }));
 
 // Mock the API hooks
-const mockUseVendorShopStats = require('@/hooks/useVendorApi')
-  .useVendorShopStats as jest.Mock;
-const mockUseVendorProducts = require('@/hooks/useVendorApi')
-  .useVendorProducts as jest.Mock;
-const mockUseVendorOrders = require('@/hooks/useVendorApi')
-  .useVendorOrders as jest.Mock;
-const mockUseVendorAnalytics = require('@/hooks/useVendorApi')
-  .useVendorAnalytics as jest.Mock;
-const mockUseVendorStats = require('@/hooks/useApi')
-  .useVendorStats as jest.Mock;
-const mockUseVendorGames = require('@/hooks/useApi')
-  .useVendorGames as jest.Mock;
-const mockUseVendorRevenueChart = require('@/hooks/useVendorApi')
-  .useVendorRevenueChart as jest.Mock;
-const mockUseVendorParticipationChart = require('@/hooks/useVendorApi')
-  .useVendorParticipationChart as jest.Mock;
+import * as vendorApi from '@/hooks/useVendorApi';
+import * as api from '@/hooks/useApi';
+
+const mockUseVendorShopStats = vendorApi.useVendorShopStats as jest.Mock;
+const mockUseVendorProducts = vendorApi.useVendorProducts as jest.Mock;
+const mockUseVendorOrders = vendorApi.useVendorOrders as jest.Mock;
+const mockUseVendorAnalytics = vendorApi.useVendorAnalytics as jest.Mock;
+const mockUseVendorStats = api.useVendorStats as jest.Mock;
+const mockUseVendorGames = api.useVendorGames as jest.Mock;
+const mockUseVendorRevenueChart = vendorApi.useVendorRevenueChart as jest.Mock;
+const mockUseVendorParticipationChart =
+  vendorApi.useVendorParticipationChart as jest.Mock;
 
 const mockShopStats = {
   totalRevenue: 50000,

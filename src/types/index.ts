@@ -850,9 +850,19 @@ export interface Shop {
   isTopShop?: boolean;
   lastActiveAt?: number;
   viewCount?: number;
+  // Product relationship fields
+  productIds?: string[]; // Array of product IDs for efficient querying
   createdAt: number;
   updatedAt: number;
 }
+
+// Extended Shop type with populated products for detailed views
+export interface ShopWithProducts extends Shop {
+  products?: Product[]; // Full product objects when needed
+}
+
+// Lightweight Shop type for listings (without products)
+export type ShopSummary = Omit<Shop, 'productIds'>;
 
 export interface ProductPerformanceData {
   productId: string;

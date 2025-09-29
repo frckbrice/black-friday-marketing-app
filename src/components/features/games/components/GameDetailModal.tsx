@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils/currency';
+import { logger } from '@/lib/utils/logger';
 import type { LotteryGame } from '@/types';
 import {
   ChevronLeft,
@@ -14,7 +15,7 @@ import {
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
+import EnhancedImageZoom from '../../../ui/enhanced-image-zoom';
 import { PaymentModal } from './PaymentModal';
 
 interface GameDetailModalProps {
@@ -70,14 +71,14 @@ export function GameDetailModal({
     })),
   ];
 
-  // Debug logging for images
-  console.log('GameDetailModal - Game:', game.title);
-  console.log('GameDetailModal - Product images:', game.product?.images);
-  console.log('GameDetailModal - All images:', allImages);
-  console.log(
-    'GameDetailModal - Main image:',
-    allImages[selectedImageIndex]?.url
-  );
+  // Debug logging for images (commented to prevent infinite loops)
+  // logger.debug('GameDetailModal - Game:', game.title);
+  // logger.debug('GameDetailModal - Product images:', game.product?.images);
+  // logger.debug('GameDetailModal - All images:', allImages);
+  // logger.debug(
+  //   'GameDetailModal - Main image:',
+  //   allImages[selectedImageIndex]?.url
+  // );
 
   const mainImage = allImages[selectedImageIndex]?.url;
   const isSponsored = false; // Sponsor functionality not implemented yet
@@ -156,11 +157,11 @@ export function GameDetailModal({
               {/* Image Container */}
               <div
                 className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden group'
-                style={{ 
+                style={{
                   minHeight: '400px',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
                 }}
               >
                 {mainImage ? (
@@ -173,13 +174,13 @@ export function GameDetailModal({
                       sizes='(max-width: 768px) 100vw, 50vw'
                       priority
                       onLoad={() => {
-                        console.log(
+                        logger.debug(
                           'Game image loaded successfully:',
                           mainImage
                         );
                       }}
                       onError={() => {
-                        console.error('Game image failed to load:', mainImage);
+                        logger.error('Game image failed to load:', mainImage);
                       }}
                     />
 
@@ -248,7 +249,10 @@ export function GameDetailModal({
                           height={64}
                           className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-200'
                           onError={() => {
-                            console.error('Thumbnail image failed to load:', image.url);
+                            logger.error(
+                              'Thumbnail image failed to load:',
+                              image.url
+                            );
                           }}
                         />
                         {/* Image type indicator */}

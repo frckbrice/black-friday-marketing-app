@@ -218,17 +218,21 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                 sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
                 priority={false}
                 fallbackSrc='/en/images/iphone15promax.webp'
-                onLoad={() =>
-                  console.log(
-                    `✅ Game card product image loaded: ${game.title}`
-                  )
-                }
-                onError={error =>
-                  console.error(
-                    `❌ Game card product image failed: ${game.title}`,
-                    error
-                  )
-                }
+                onLoad={() => {
+                  if (process.env.NODE_ENV === 'development') {
+                    console.log(
+                      `✅ Game card product image loaded: ${game.title}`
+                    );
+                  }
+                }}
+                onError={error => {
+                  if (process.env.NODE_ENV === 'development') {
+                    console.error(
+                      `❌ Game card product image failed: ${game.title}`,
+                      error
+                    );
+                  }
+                }}
               />
 
               {/* Hover overlay with tooltip */}

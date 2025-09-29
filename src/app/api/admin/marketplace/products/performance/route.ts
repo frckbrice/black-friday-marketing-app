@@ -25,7 +25,9 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Create shop lookup map
-    const shopMap = new Map(shops.map((shop: Shop) => [shop.id, shop.name]));
+    const shopMap = new Map(
+      shops.shops.map((shop: Shop) => [shop.id, shop.name])
+    );
 
     // Calculate performance metrics for each product
     const productPerformance: ProductPerformanceData[] = products.map(

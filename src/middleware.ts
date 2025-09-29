@@ -18,10 +18,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(`/${defaultLocale}`, request.url));
   }
 
-  // Redirect to default locale for other paths
-  return NextResponse.redirect(
-    new URL(`/${defaultLocale}${pathname}`, request.url)
-  );
+  // Redirect to default locale for other paths, preserving query parameters
+  const url = new URL(`/${defaultLocale}${pathname}`, request.url);
+  url.search = request.nextUrl.search; // Preserve query parameters
+  return NextResponse.redirect(url);
 }
 
 export const config = {
