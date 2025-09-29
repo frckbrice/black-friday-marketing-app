@@ -9,7 +9,13 @@ import {
 } from 'firebase/firestore';
 import { Product, Shop } from '../../../../types';
 import { mockProducts, mockShops, mockVendorBanners } from './data';
-import { MarketplaceStats, MarketplaceTrends, ProductPerformanceData, ShopPerformanceData, VendorBanner } from './types';
+import {
+  MarketplaceStats,
+  MarketplaceTrends,
+  ProductPerformanceData,
+  ShopPerformanceData,
+  VendorBanner,
+} from './types';
 
 // Development environment check
 const isDev = process.env.NODE_ENV === 'development';
@@ -50,44 +56,49 @@ export const useShops = (params?: {
         // console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
 
         // Normalize Firebase shop data to match expected Shop structure
-        const normalizedShops = firebaseShops.map((shop: any): Shop => ({
-          id: shop.id,
-          name: shop.name || '',
-          description: shop.description || '',
-          logoUrl: shop.logoUrl || shop.logo,
-          bannerUrl: shop.bannerUrl || shop.banner,
-          status: shop.status || 'active',
-          isVerified: shop.isVerified || false,
-          rating: shop.rating || 0,
-          reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
-          followersCount: shop.followersCount || shop.followerCount || 0,
-          productsCount: shop.productsCount || shop.productCount || 0,
-          ordersCount: shop.ordersCount || 0,
-          totalRevenue: shop.totalRevenue || 0,
-          averageResponseTime: shop.averageResponseTime || '24h',
-          contactInfo: {
-            email: shop.contactInfo?.email || shop.email || '',
-            phone: shop.contactInfo?.phone || shop.phone || '',
-            website: shop.contactInfo?.website || shop.website || '',
-          },
-          categories: shop.categories || (shop.category ? [shop.category] : ['General']),
-          tags: shop.tags || [],
-          ownerId: shop.ownerId || '',
-          banners: shop.banners || [],
-          totalGames: shop.totalGames || 0,
-          activeGamesCount: shop.activeGamesCount || 0,
-          totalSales: shop.totalSales || 0,
-          isTopShop: shop.isTopShop || false,
-          lastActiveAt: shop.lastActiveAt || Date.now(),
-          viewCount: shop.viewCount || 0,
-          createdAt: shop.createdAt || Date.now(),
-          updatedAt: shop.updatedAt || Date.now(),
-        }));
+        const normalizedShops = firebaseShops.map(
+          (shop: any): Shop => ({
+            id: shop.id,
+            name: shop.name || '',
+            description: shop.description || '',
+            logoUrl: shop.logoUrl || shop.logo,
+            bannerUrl: shop.bannerUrl || shop.banner,
+            status: shop.status || 'active',
+            isVerified: shop.isVerified || false,
+            rating: shop.rating || 0,
+            reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
+            followersCount: shop.followersCount || shop.followerCount || 0,
+            productsCount: shop.productsCount || shop.productCount || 0,
+            ordersCount: shop.ordersCount || 0,
+            totalRevenue: shop.totalRevenue || 0,
+            averageResponseTime: shop.averageResponseTime || '24h',
+            contactInfo: {
+              email: shop.contactInfo?.email || shop.email || '',
+              phone: shop.contactInfo?.phone || shop.phone || '',
+              website: shop.contactInfo?.website || shop.website || '',
+            },
+            categories:
+              shop.categories ||
+              (shop.category ? [shop.category] : ['General']),
+            tags: shop.tags || [],
+            ownerId: shop.ownerId || '',
+            banners: shop.banners || [],
+            totalGames: shop.totalGames || 0,
+            activeGamesCount: shop.activeGamesCount || 0,
+            totalSales: shop.totalSales || 0,
+            isTopShop: shop.isTopShop || false,
+            lastActiveAt: shop.lastActiveAt || Date.now(),
+            viewCount: shop.viewCount || 0,
+            createdAt: shop.createdAt || Date.now(),
+            updatedAt: shop.updatedAt || Date.now(),
+          })
+        );
 
         // Use only Firebase data for production, combine with mock data for development
-        const allShops = isDev 
-          ? [...normalizedShops, ...mockShops].filter((shop, index, self) => 
-              index === self.findIndex(s => s.id === shop.id)
+        const allShops = isDev
+          ? [...normalizedShops, ...mockShops].filter(
+              (shop, index, self) =>
+                index === self.findIndex(s => s.id === shop.id)
             )
           : normalizedShops;
 
@@ -106,9 +117,10 @@ export const useShops = (params?: {
             shop =>
               shop.name.toLowerCase().includes(searchTerm) ||
               shop.description.toLowerCase().includes(searchTerm) ||
-              (shop.tags && shop.tags.some((tag: string) =>
-                tag.toLowerCase().includes(searchTerm)
-              ))
+              (shop.tags &&
+                shop.tags.some((tag: string) =>
+                  tag.toLowerCase().includes(searchTerm)
+                ))
           );
         }
 
@@ -120,7 +132,7 @@ export const useShops = (params?: {
         return filteredShops;
       } catch (error) {
         console.error('❌ Shops query error:', error);
-        
+
         // Fallback to mock data
         let filteredShops = [...mockShops];
 
@@ -136,9 +148,10 @@ export const useShops = (params?: {
             shop =>
               shop.name.toLowerCase().includes(searchTerm) ||
               shop.description.toLowerCase().includes(searchTerm) ||
-              (shop.tags && shop.tags.some((tag: string) =>
-                tag.toLowerCase().includes(searchTerm)
-              ))
+              (shop.tags &&
+                shop.tags.some((tag: string) =>
+                  tag.toLowerCase().includes(searchTerm)
+                ))
           );
         }
 
@@ -202,50 +215,65 @@ export const useTopShops = (limit: number = 6) => {
         // console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
 
         // Normalize Firebase shop data to match expected Shop structure
-        const normalizedShops = firebaseShops.map((shop: any): Shop => ({
-          id: shop.id,
-          name: shop.name || '',
-          description: shop.description || '',
-          logoUrl: shop.logoUrl || shop.logo,
-          bannerUrl: shop.bannerUrl || shop.banner,
-          status: shop.status || 'active',
-          isVerified: shop.isVerified || false,
-          rating: shop.rating || 0,
-          reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
-          followersCount: shop.followersCount || shop.followerCount || 0,
-          productsCount: shop.productsCount || shop.productCount || 0,
-          ordersCount: shop.ordersCount || 0,
-          totalRevenue: shop.totalRevenue || 0,
-          averageResponseTime: shop.averageResponseTime || '24h',
-          contactInfo: {
-            email: shop.contactInfo?.email || shop.email || '',
-            phone: shop.contactInfo?.phone || shop.phone || '',
-            website: shop.contactInfo?.website || shop.website || '',
-          },
-          categories: shop.categories || (shop.category ? [shop.category] : ['General']),
-          tags: shop.tags || [],
-          ownerId: shop.ownerId || '',
-          banners: shop.banners || [],
-          totalGames: shop.totalGames || 0,
-          activeGamesCount: shop.activeGamesCount || 0,
-          totalSales: shop.totalSales || 0,
-          isTopShop: shop.isTopShop || false,
-          lastActiveAt: shop.lastActiveAt || Date.now(),
-          viewCount: shop.viewCount || 0,
-          createdAt: shop.createdAt || Date.now(),
-          updatedAt: shop.updatedAt || Date.now(),
-        }));
+        const normalizedShops = firebaseShops.map(
+          (shop: any): Shop => ({
+            id: shop.id,
+            name: shop.name || '',
+            description: shop.description || '',
+            logoUrl: shop.logoUrl || shop.logo,
+            bannerUrl: shop.bannerUrl || shop.banner,
+            status: shop.status || 'active',
+            isVerified: shop.isVerified || false,
+            rating: shop.rating || 0,
+            reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
+            followersCount: shop.followersCount || shop.followerCount || 0,
+            productsCount: shop.productsCount || shop.productCount || 0,
+            ordersCount: shop.ordersCount || 0,
+            totalRevenue: shop.totalRevenue || 0,
+            averageResponseTime: shop.averageResponseTime || '24h',
+            contactInfo: {
+              email: shop.contactInfo?.email || shop.email || '',
+              phone: shop.contactInfo?.phone || shop.phone || '',
+              website: shop.contactInfo?.website || shop.website || '',
+            },
+            categories:
+              shop.categories ||
+              (shop.category ? [shop.category] : ['General']),
+            tags: shop.tags || [],
+            ownerId: shop.ownerId || '',
+            banners: shop.banners || [],
+            totalGames: shop.totalGames || 0,
+            activeGamesCount: shop.activeGamesCount || 0,
+            totalSales: shop.totalSales || 0,
+            isTopShop: shop.isTopShop || false,
+            lastActiveAt: shop.lastActiveAt || Date.now(),
+            viewCount: shop.viewCount || 0,
+            createdAt: shop.createdAt || Date.now(),
+            updatedAt: shop.updatedAt || Date.now(),
+          })
+        );
 
         // Use only Firebase data for production, combine with mock data for development
-        const allShops = (isDev 
-          ? [...normalizedShops, ...mockShops].filter((shop, index, self) => 
-              index === self.findIndex(s => s.id === shop.id)
-            )
-          : normalizedShops)
-          .filter(shop => shop.status === 'active' && shop.name && shop.description)
+        const allShops = (
+          isDev
+            ? [...normalizedShops, ...mockShops].filter(
+                (shop, index, self) =>
+                  index === self.findIndex(s => s.id === shop.id)
+              )
+            : normalizedShops
+        )
+          .filter(
+            shop => shop.status === 'active' && shop.name && shop.description
+          )
           .sort((a, b) => {
-            const scoreA = (a.followersCount || 0) + (a.rating || 0) * 10 + (a.isVerified ? 100 : 0);
-            const scoreB = (b.followersCount || 0) + (b.rating || 0) * 10 + (b.isVerified ? 100 : 0);
+            const scoreA =
+              (a.followersCount || 0) +
+              (a.rating || 0) * 10 +
+              (a.isVerified ? 100 : 0);
+            const scoreB =
+              (b.followersCount || 0) +
+              (b.rating || 0) * 10 +
+              (b.isVerified ? 100 : 0);
             return scoreB - scoreA;
           })
           .slice(0, limit);
@@ -254,7 +282,7 @@ export const useTopShops = (limit: number = 6) => {
         return allShops;
       } catch (error) {
         console.error('❌ Top shops query error:', error);
-        
+
         // Simple fallback
         return mockShops
           .sort((a, b) => (b.followersCount || 0) - (a.followersCount || 0))
@@ -288,8 +316,10 @@ export const useShopsProducts = (params?: {
           if (params.sortBy) searchParams.set('sortBy', params.sortBy);
           if (params.limit) searchParams.set('limit', params.limit.toString());
 
-          const response = await fetch(`/api/shops/${params.shopId}/products?${searchParams}`);
-          
+          const response = await fetch(
+            `/api/shops/${params.shopId}/products?${searchParams}`
+          );
+
           if (!response.ok) {
             throw new Error('Failed to fetch shop products');
           }
@@ -300,11 +330,11 @@ export const useShopsProducts = (params?: {
 
         // For general product queries (no specific shop), use Firebase directly
         let constraints: any[] = [where('status', '==', 'ACTIVE')];
-        
+
         if (params?.category) {
           constraints.push(where('category', '==', params.category));
         }
-        
+
         if (params?.featured) {
           constraints.push(where('isFeatured', '==', true));
         }
@@ -322,11 +352,12 @@ export const useShopsProducts = (params?: {
         })) as Product[];
 
         // Use only Firebase data for production, combine with mock data for development
-        let filteredProducts = (isDev 
-          ? [...firebaseProducts, ...mockProducts].filter((product, index, self) => 
-              index === self.findIndex(p => p.id === product.id)
+        let filteredProducts = isDev
+          ? [...firebaseProducts, ...mockProducts].filter(
+              (product, index, self) =>
+                index === self.findIndex(p => p.id === product.id)
             )
-          : firebaseProducts);
+          : firebaseProducts;
 
         // Search filter
         if (params?.search) {
@@ -343,7 +374,9 @@ export const useShopsProducts = (params?: {
         if (params?.sortBy) {
           switch (params.sortBy) {
             case 'newest':
-              filteredProducts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              filteredProducts.sort(
+                (a, b) => (b.createdAt || 0) - (a.createdAt || 0)
+              );
               break;
             case 'price-low':
               filteredProducts.sort((a, b) => a.price - b.price);
@@ -352,10 +385,14 @@ export const useShopsProducts = (params?: {
               filteredProducts.sort((a, b) => b.price - a.price);
               break;
             case 'popular':
-              filteredProducts.sort((a, b) => (b.playedCount || 0) - (a.playedCount || 0));
+              filteredProducts.sort(
+                (a, b) => (b.playedCount || 0) - (a.playedCount || 0)
+              );
               break;
             case 'rating':
-              filteredProducts.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+              filteredProducts.sort(
+                (a, b) => (b.rating || 0) - (a.rating || 0)
+              );
               break;
           }
         }
@@ -363,7 +400,7 @@ export const useShopsProducts = (params?: {
         return filteredProducts.slice(0, params?.limit || 50);
       } catch (error) {
         console.error('❌ Products query error:', error);
-        
+
         // In production, return empty array when Firebase fails
         return [];
       }
@@ -418,16 +455,28 @@ export const useFeaturedProducts = (limit: number = 8) => {
 
         // console.log('📥 Fetched featured products from Firebase:', firebaseProducts.length);
         // Use only Firebase data for production, combine with mock data for development
-        const allProducts = (isDev 
-          ? [...firebaseProducts, ...mockProducts.filter(p => p.isFeatured)].filter((product, index, self) => 
-              index === self.findIndex(p => p.id === product.id)
-            )
-          : firebaseProducts)
+        const allProducts = (
+          isDev
+            ? [
+                ...firebaseProducts,
+                ...mockProducts.filter(p => p.isFeatured),
+              ].filter(
+                (product, index, self) =>
+                  index === self.findIndex(p => p.id === product.id)
+              )
+            : firebaseProducts
+        )
           .filter(product => product.status === 'ACTIVE' && product.isAvailable)
           .sort((a, b) => {
             // Simple scoring: featured + new + rating
-            const scoreA = (a.isFeatured ? 100 : 0) + (a.isNew ? 50 : 0) + (a.rating || 0) * 10;
-            const scoreB = (b.isFeatured ? 100 : 0) + (b.isNew ? 50 : 0) + (b.rating || 0) * 10;
+            const scoreA =
+              (a.isFeatured ? 100 : 0) +
+              (a.isNew ? 50 : 0) +
+              (a.rating || 0) * 10;
+            const scoreB =
+              (b.isFeatured ? 100 : 0) +
+              (b.isNew ? 50 : 0) +
+              (b.rating || 0) * 10;
             return scoreB - scoreA;
           })
           .slice(0, limit);
@@ -435,7 +484,7 @@ export const useFeaturedProducts = (limit: number = 8) => {
         return allProducts;
       } catch (error) {
         console.error('❌ Featured products query error:', error);
-        
+
         // In production, return empty array when Firebase fails
         return [];
       }
@@ -466,16 +515,25 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
 
         // console.log('📥 Fetched products for personalization:', firebaseProducts.length);
         // Use only Firebase data for production, combine with mock data for development
-        const allProducts = (isDev 
-          ? [...firebaseProducts, ...mockProducts].filter((product, index, self) => 
-              index === self.findIndex(p => p.id === product.id)
-            )
-          : firebaseProducts)
+        const allProducts = (
+          isDev
+            ? [...firebaseProducts, ...mockProducts].filter(
+                (product, index, self) =>
+                  index === self.findIndex(p => p.id === product.id)
+              )
+            : firebaseProducts
+        )
           .filter(product => product.status === 'ACTIVE' && product.isAvailable)
           .sort((a, b) => {
             // Simple scoring: new + popular + rating
-            const scoreA = (a.isNew ? 50 : 0) + (a.playedCount || 0) * 0.1 + (a.rating || 0) * 10;
-            const scoreB = (b.isNew ? 50 : 0) + (b.playedCount || 0) * 0.1 + (b.rating || 0) * 10;
+            const scoreA =
+              (a.isNew ? 50 : 0) +
+              (a.playedCount || 0) * 0.1 +
+              (a.rating || 0) * 10;
+            const scoreB =
+              (b.isNew ? 50 : 0) +
+              (b.playedCount || 0) * 0.1 +
+              (b.rating || 0) * 10;
             return scoreB - scoreA;
           })
           .slice(0, limit);
@@ -483,7 +541,7 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
         return allProducts;
       } catch (error) {
         console.error('❌ Personalized products query error:', error);
-        
+
         // Simple fallback: new + popular products
         return mockProducts
           .filter(p => p.isNew || p.playedCount > 100)
@@ -504,14 +562,7 @@ export const useVendorBanners = (limit?: number) => {
     queryFn: async (): Promise<VendorBanner[]> => {
       await simulateDelay(300);
 
-      if (isDev) {
-        const activeBanners = mockVendorBanners
-          .filter(banner => banner.isActive)
-          .sort((a, b) => a.priority - b.priority);
-
-        return limit ? activeBanners.slice(0, limit) : activeBanners;
-      }
-
+      // Always try API first, then fallback to mock data
       try {
         // Production API call
         const response = await fetch(
@@ -519,26 +570,31 @@ export const useVendorBanners = (limit?: number) => {
         );
 
         if (!response.ok) {
-          throw new Error(`API returned ${response.status}: ${response.statusText}`);
+          throw new Error(
+            `API returned ${response.status}: ${response.statusText}`
+          );
         }
 
         const result = await response.json();
-        
-        if (result.success && result.data) {
+
+        if (result.success && result.data && result.data.length > 0) {
+          console.log('✅ Vendor banners loaded from API:', result.data.length);
           return result.data;
         } else {
-          throw new Error(result.message || 'Invalid response format');
+          throw new Error('No banners returned from API');
         }
       } catch (error) {
         console.error('❌ Vendor banners API error:', error);
-        
-        // Fallback to mock data in production if API fails
+
+        // Fallback to mock data in both dev and production
         console.warn('⚠️ Falling back to mock vendor banners');
         const activeBanners = mockVendorBanners
           .filter(banner => banner.isActive)
           .sort((a, b) => a.priority - b.priority);
 
-        return limit ? activeBanners.slice(0, limit) : activeBanners;
+        const result = limit ? activeBanners.slice(0, limit) : activeBanners;
+        console.log('✅ Vendor banners loaded from mock data:', result.length);
+        return result;
       }
     },
     staleTime: 10 * 60 * 1000,
@@ -579,7 +635,7 @@ const generateMockShopPerformance = (): ShopPerformanceData[] => [
   },
   {
     shopId: '2',
-    shopName: 'Fashion Hub Cameroon', 
+    shopName: 'Fashion Hub Cameroon',
     revenue: 9870,
     orders: 76,
     products: 34,
@@ -662,7 +718,9 @@ export const useTopShopsPerformance = (limit: number = 10) => {
       }
 
       // Production API call
-      const response = await fetch(`/api/admin/marketplace/shops/performance?limit=${limit}`);
+      const response = await fetch(
+        `/api/admin/marketplace/shops/performance?limit=${limit}`
+      );
       if (!response.ok) {
         throw new Error('Failed to fetch shop performance data');
       }
@@ -683,8 +741,10 @@ export const useTopProductsPerformance = (limit: number = 10) => {
         return generateMockProductPerformance().slice(0, limit);
       }
 
-      // Production API call  
-      const response = await fetch(`/api/admin/marketplace/products/performance?limit=${limit}`);
+      // Production API call
+      const response = await fetch(
+        `/api/admin/marketplace/products/performance?limit=${limit}`
+      );
       if (!response.ok) {
         throw new Error('Failed to fetch product performance data');
       }
@@ -721,7 +781,9 @@ export const useMarketplaceTrends = (days: number = 30) => {
       }
 
       // Production API call
-      const response = await fetch(`/api/admin/marketplace/trends?days=${days}`);
+      const response = await fetch(
+        `/api/admin/marketplace/trends?days=${days}`
+      );
       if (!response.ok) {
         throw new Error('Failed to fetch marketplace trends');
       }
@@ -755,7 +817,8 @@ export const useChatMessages = (shopId: string, userId: string) => {
             },
             {
               id: 'msg-2',
-              message: "Hi! I'm interested in the latest products. What do you recommend?",
+              message:
+                "Hi! I'm interested in the latest products. What do you recommend?",
               senderId: userId || 'current-user',
               receiverId: 'shop-assistant',
               timestamp: Date.now() - 1 * 60 * 60 * 1000,
@@ -765,7 +828,8 @@ export const useChatMessages = (shopId: string, userId: string) => {
             },
             {
               id: 'msg-3',
-              message: "Great! Let me show you our bestsellers. We have some amazing new arrivals that I think you'll love!",
+              message:
+                "Great! Let me show you our bestsellers. We have some amazing new arrivals that I think you'll love!",
               senderId: 'shop-assistant',
               receiverId: userId || 'current-user',
               timestamp: Date.now() - 30 * 60 * 1000,
@@ -778,7 +842,9 @@ export const useChatMessages = (shopId: string, userId: string) => {
       }
 
       // Production: fetch real chat messages
-      const response = await fetch(`/api/chat/${shopId}/messages?userId=${userId}`);
+      const response = await fetch(
+        `/api/chat/${shopId}/messages?userId=${userId}`
+      );
       if (!response.ok) {
         throw new Error('Failed to fetch chat messages');
       }

@@ -30,7 +30,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
 
     useEffect(() => {
       setMounted(true);
-    }, []);  
+    }, []);
 
     // Auto-rotate banners
     useEffect(() => {
@@ -53,7 +53,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
 
       // Resume auto-play after 10 seconds
       setTimeout(() => setIsAutoPlaying(true), 10000);
-    }, []);  
+    }, []);
 
     const goToPrevious = useCallback(() => {
       const newIndex =
@@ -82,7 +82,19 @@ export const VendorBanner = React.memo<VendorBannerProps>(
       [onBannerClick]
     );
 
+    // Debug logging
+    console.log('VendorBanner render:', {
+      mounted,
+      bannersLength: banners.length,
+      currentIndex,
+      isAutoPlaying,
+    });
+
     if (!mounted || banners.length === 0) {
+      console.log('VendorBanner: No banners to display', {
+        mounted,
+        bannersLength: banners.length,
+      });
       return (
         <div
           className={`relative h-48 sm:h-56 lg:h-72 xl:h-80 bg-gradient-to-r from-orange-100 to-red-100 dark:from-orange-900/20 dark:to-red-900/20 rounded-2xl overflow-hidden animate-pulse ${className}`}
@@ -91,6 +103,10 @@ export const VendorBanner = React.memo<VendorBannerProps>(
             <div className='text-center'>
               <div className='w-16 h-4 bg-gray-300 dark:bg-gray-600 rounded mb-2 mx-auto' />
               <div className='w-24 h-3 bg-gray-200 dark:bg-gray-700 rounded mx-auto' />
+              <p className='text-xs text-gray-500 mt-2'>
+                Debug: mounted={mounted ? 'true' : 'false'}, banners=
+                {banners.length}
+              </p>
             </div>
           </div>
         </div>
@@ -126,7 +142,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                     priority={index === 0}
                     sizes='(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw'
                     quality={75}
-                    onError={(e) => {
+                    onError={e => {
                       // Fallback to a default banner image if the original fails to load
                       const target = e.target as HTMLImageElement;
                       if (target.src !== '/images/default-shop-banner.png') {
@@ -222,8 +238,8 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                   onClick={() => goToSlide(index)}
                   className={`w-2 h-2 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 rounded-full transition-all duration-300 ${
                     index === currentIndex
-                    ? 'bg-white scale-125 shadow-lg'
-                    : 'bg-white/50 hover:bg-white/80 hover:scale-110'
+                      ? 'bg-white scale-125 shadow-lg'
+                      : 'bg-white/50 hover:bg-white/80 hover:scale-110'
                   }`}
                   aria-label={`${t('marketplace.goToSlide')} ${index + 1}`}
                 />

@@ -48,10 +48,9 @@ export const EnhancedImageZoom = ({
   const MAX_ZOOM = 3;
   const ZOOM_STEP = 0.1;
 
-
   // console.log('EnhancedImageZoom - fill:', fill);
-// console.log('EnhancedImageZoom - src:', src);
-// Handle wheel zoom
+  // console.log('EnhancedImageZoom - src:', src);
+  // Handle wheel zoom
   const handleWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
       e.preventDefault();
@@ -63,7 +62,10 @@ export const EnhancedImageZoom = ({
       const centerY = rect.height / 2;
 
       const delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
-      const newZoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomLevel + delta));
+      const newZoomLevel = Math.max(
+        MIN_ZOOM,
+        Math.min(MAX_ZOOM, zoomLevel + delta)
+      );
 
       if (newZoomLevel !== zoomLevel) {
         setZoomLevel(newZoomLevel);
@@ -129,7 +131,7 @@ export const EnhancedImageZoom = ({
 
       setPanPosition({
         x: Math.max(-maxPanX, Math.min(maxPanX, newPanX)),
-        y: Math.max(-maxPanY, Math.min(maxPanY, newPanY))
+        y: Math.max(-maxPanY, Math.min(maxPanY, newPanY)),
       });
     },
     [isDragging, isZoomed, dragStart, lastPanPosition, zoomLevel]
@@ -178,7 +180,13 @@ export const EnhancedImageZoom = ({
 
   const handleTouchMove = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
-      if (!isDragging || !isZoomed || e.touches.length !== 1 || !containerRef.current) return;
+      if (
+        !isDragging ||
+        !isZoomed ||
+        e.touches.length !== 1 ||
+        !containerRef.current
+      )
+        return;
 
       e.preventDefault();
 
@@ -195,7 +203,7 @@ export const EnhancedImageZoom = ({
 
       setPanPosition({
         x: Math.max(-maxPanX, Math.min(maxPanX, newPanX)),
-        y: Math.max(-maxPanY, Math.min(maxPanY, newPanY))
+        y: Math.max(-maxPanY, Math.min(maxPanY, newPanY)),
       });
     },
     [isDragging, isZoomed, dragStart, lastPanPosition, zoomLevel]
@@ -209,7 +217,7 @@ export const EnhancedImageZoom = ({
   // Reset zoom when component unmounts or src changes
   useEffect(() => {
     // console.log('EnhancedImageZoom - src changed:', src);
-setZoomLevel(MIN_ZOOM);
+    setZoomLevel(MIN_ZOOM);
     setIsZoomed(false);
     setPanPosition({ x: 0, y: 0 });
     setLastPanPosition({ x: 0, y: 0 });
@@ -258,17 +266,21 @@ setZoomLevel(MIN_ZOOM);
           src={src}
           alt={alt}
           fill={fill}
-          width={!fill ? (width || 400) : undefined}
-          height={!fill ? (height || 400) : undefined}
+          width={!fill ? width || 400 : undefined}
+          height={!fill ? height || 400 : undefined}
           sizes={sizes}
           priority={priority}
           quality={quality}
           onLoad={() => {
-            // console.log('EnhancedImageZoom - Image loaded successfully:', src);
-onLoad?.();
+            console.log('EnhancedImageZoom - Image loaded successfully:', src);
+            onLoad?.();
           }}
-          onError={(error) => {
-            console.error('EnhancedImageZoom - Image failed to load:', src, error);
+          onError={error => {
+            console.error(
+              'EnhancedImageZoom - Image failed to load:',
+              src,
+              error
+            );
             onError?.();
           }}
           className={cn(

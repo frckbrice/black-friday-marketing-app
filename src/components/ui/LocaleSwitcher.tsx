@@ -56,7 +56,7 @@ export function LocaleSwitcher() {
     <div className='relative' ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className='flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-800 dark:text-white hover:text-orange-600 dark:hover:text-orange-300 transition-colors rounded-lg hover:bg-gray-100/80 dark:hover:bg-black/20 backdrop-blur-sm'
+        className='flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-300 transition-colors rounded-lg hover:bg-gray-100/80 dark:hover:bg-gray-800/50 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-900/80 shadow-sm'
         aria-label='Switch language'
       >
         <Globe className='w-4 h-4' />
@@ -152,7 +152,7 @@ export function LocaleSwitcherCompact() {
     <div className='relative' ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className='flex items-center space-x-1 px-2 py-1 text-sm text-gray-800 dark:text-white hover:text-orange-600 dark:hover:text-orange-300 transition-colors rounded hover:bg-gray-100/80 dark:hover:bg-black/20 backdrop-blur-sm'
+        className='flex items-center space-x-1 px-2 py-1 text-sm text-gray-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-300 transition-colors rounded hover:bg-gray-100/80 dark:hover:bg-gray-800/50 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 bg-white/60 dark:bg-gray-900/60 shadow-sm'
         aria-label='Switch language'
       >
         <Globe className='w-4 h-4' />

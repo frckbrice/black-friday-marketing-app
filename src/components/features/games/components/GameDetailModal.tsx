@@ -3,7 +3,14 @@
 import { Button } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
-import { ChevronLeft, ChevronRight, Clock, ExternalLink, Users, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  Users,
+  X,
+} from 'lucide-react';
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,33 +63,42 @@ export function GameDetailModal({
 
   // Get all available images (product images only)
   const allImages = [
-    ...(game.product?.images || []).map((url, index) => ({ url, id: `product-${index}`, type: 'product' }))
+    ...(game.product?.images || []).map((url, index) => ({
+      url,
+      id: `product-${index}`,
+      type: 'product',
+    })),
   ];
+
+  // Debug logging for images
+  console.log('GameDetailModal - Game:', game.title);
+  console.log('GameDetailModal - Product images:', game.product?.images);
+  console.log('GameDetailModal - All images:', allImages);
+  console.log(
+    'GameDetailModal - Main image:',
+    allImages[selectedImageIndex]?.url
+  );
 
   const mainImage = allImages[selectedImageIndex]?.url;
   const isSponsored = false; // Sponsor functionality not implemented yet
 
   // Navigation functions for image gallery
   const goToPreviousImage = () => {
-    setSelectedImageIndex(prev =>
-      prev > 0 ? prev - 1 : allImages.length - 1
-    );
+    setSelectedImageIndex(prev => (prev > 0 ? prev - 1 : allImages.length - 1));
   };
 
   const goToNextImage = () => {
-    setSelectedImageIndex(prev =>
-      prev < allImages.length - 1 ? prev + 1 : 0
-    );
+    setSelectedImageIndex(prev => (prev < allImages.length - 1 ? prev + 1 : 0));
   };
 
-  // Debug logging
+  // // Debug logging
   // console.log('GameDetailModal - Game data:', {
   //   title: game.title,
-  //   images: game.images,
-  //   imageUrl: game.imageUrl,
+  //   images: game.product?.images,
+  //   imageUrl: game.product?.images?.[0],
   //   product: game.product,
   //   mainImage,
-  //   product_image: game.product?.image
+  //   product_image: game.product?.images?.[0]
   // });
   // Ensure game has required properties with fallbacks
   const safeCategory = game.category || {
@@ -152,7 +168,13 @@ export function GameDetailModal({
                       sizes='(max-width: 768px) 100vw, 50vw'
                       priority
                       onLoad={() => {
-                        // console.log('Game image loaded successfully:', mainImage);
+                        console.log(
+                          'Game image loaded successfully:',
+                          mainImage
+                        );
+                      }}
+                      onError={() => {
+                        console.error('Game image failed to load:', mainImage);
                       }}
                     />
 
@@ -180,9 +202,17 @@ export function GameDetailModal({
                     )}
                   </>
                 ) : (
-                  <div className='w-full h-full flex items-center justify-center'>
-                    <div className='text-8xl opacity-30'>
-                      {safeCategory.icon || '🎁'}
+                  <div className='w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800'>
+                    <div className='text-center'>
+                      <div className='text-8xl opacity-30 mb-4'>
+                        {safeCategory.icon || '🎁'}
+                      </div>
+                      <p className='text-gray-500 dark:text-gray-400 text-sm'>
+                        {t(
+                          'games.gameDetail.noImagesAvailable',
+                          'No images available'
+                        )}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -192,17 +222,19 @@ export function GameDetailModal({
               {allImages.length > 1 && (
                 <div className='mt-4'>
                   <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    {t('games.gameDetail.allImages', 'All Images')} ({allImages.length})
+                    {t('games.gameDetail.allImages', 'All Images')} (
+                    {allImages.length})
                   </h4>
                   <div className='flex space-x-2 overflow-x-auto pb-2'>
                     {allImages.map((image, index) => (
                       <div
                         key={image.id}
                         onClick={() => setSelectedImageIndex(index)}
-                        className={`flex-shrink-0 w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border-2 transition-colors cursor-pointer group relative ${selectedImageIndex === index
-                          ? 'border-orange-500 ring-2 ring-orange-200'
-                          : 'border-transparent hover:border-orange-500'
-                          }`}
+                        className={`flex-shrink-0 w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border-2 transition-colors cursor-pointer group relative ${
+                          selectedImageIndex === index
+                            ? 'border-orange-500 ring-2 ring-orange-200'
+                            : 'border-transparent hover:border-orange-500'
+                        }`}
                       >
                         <Image
                           src={image.url}

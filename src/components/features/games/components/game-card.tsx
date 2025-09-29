@@ -207,17 +207,28 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
             <>
               <OptimizedImage
                 src={game.product.images[0]}
-                alt={game.product?.name || game.title || safeCategory.name || 'Product Image'}
+                alt={
+                  game.product?.name ||
+                  game.title ||
+                  safeCategory.name ||
+                  'Product Image'
+                }
                 fill
                 className='w-full h-full transition-transform duration-300 hover:scale-105 object-cover'
                 sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
                 priority={false}
                 fallbackSrc='/en/images/iphone15promax.webp'
-                onLoad={() => console.log(`✅ Game card product image loaded: ${game.title}`, {
-                  productName: game.product?.name,
-                  imageSrc: game.product?.images?.[0]
-                })}
-                onError={(error) => console.error(`❌ Game card product image failed: ${game.title}`, error)}
+                onLoad={() =>
+                  console.log(
+                    `✅ Game card product image loaded: ${game.title}`
+                  )
+                }
+                onError={error =>
+                  console.error(
+                    `❌ Game card product image failed: ${game.title}`,
+                    error
+                  )
+                }
               />
 
               {/* Hover overlay with tooltip */}

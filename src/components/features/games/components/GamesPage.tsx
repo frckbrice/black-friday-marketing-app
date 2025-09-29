@@ -16,7 +16,14 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -337,8 +344,13 @@ export function GamesPage({ locale }: { locale: string }) {
 
         {/* Vendor Banner */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
+          {console.log('GamesPage VendorBanner data:', {
+            vendorBannersLength: vendorBanners?.length || 0,
+            vendorBannersLoading: vendorBannersLoading,
+            vendorBannersError: vendorBannersError,
+          })}
           <VendorBanner
-            banners={vendorBanners}
+            banners={vendorBanners || []}
             onBannerClick={bannerId => {
               trackBannerClickMutation.mutate({ bannerId });
             }}
@@ -610,7 +622,7 @@ export function GamesPage({ locale }: { locale: string }) {
             ctaUrl='/vip'
             company={{
               name: 'BlackFriday',
-              logo: '/icons/lottery_logo.jpeg'
+              logo: '/icons/lottery_logo.jpeg',
             }}
             className='shadow-2xl border-0 bg-gradient-to-r from-blue-600 via-indigo-700 to-purple-800'
           />
