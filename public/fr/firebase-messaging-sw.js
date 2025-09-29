@@ -9,37 +9,31 @@ importScripts(
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js'
 );
 
-console.log('🔥 Firebase Messaging Service Worker v3.0 starting...');
+console.log('🔥 Firebase Messaging Service Worker v4.0 starting...');
 
 // Force immediate activation
-self.addEventListener('install', () => {
-  console.log('🚀 SW v3.0 installing, skipping waiting...');
+self.addEventListener('install', event => {
+  console.log('🚀 SW v4.0 installing, skipping waiting...');
   self.skipWaiting();
 });
 
-self.addEventListener('activate', () => {
-  console.log('✅ SW v3.0 activated, claiming clients...');
-  self.clients.claim();
+self.addEventListener('activate', event => {
+  console.log('✅ SW v4.0 activated, claiming clients...');
+  event.waitUntil(self.clients.claim());
 });
 
-// Default Firebase configuration - will be updated by the main app
-let firebaseConfig = {
-  apiKey: 'demo-api-key',
-  authDomain: 'demo-project.firebaseapp.com',
-  projectId: 'demo-project',
-  storageBucket: 'demo-project.appspot.com',
-  messagingSenderId: '123456789',
-  appId: 'demo-app-id',
-};
-
+// Firebase configuration will be received from the main app
+let firebaseConfig = null;
 let firebaseApp = null;
 let messaging = null;
 let isInitialized = false;
 
-// Simple Firebase initialization
+// Initialize Firebase with provided config
 function initializeFirebase(config) {
   try {
-    if (!isInitialized) {
+    if (!isInitialized && config && config.apiKey) {
+      console.log('🔄 Initializing Firebase in service worker...');
+      firebaseConfig = config;
       firebaseApp = firebase.initializeApp(config);
       messaging = firebase.messaging();
       isInitialized = true;
@@ -48,8 +42,9 @@ function initializeFirebase(config) {
         config.projectId
       );
       setupBackgroundMessageHandler();
+      return true;
     }
-    return true;
+    return false;
   } catch (error) {
     console.error('❌ Error initializing Firebase in service worker:', error);
     return false;
@@ -63,36 +58,37 @@ self.addEventListener('message', event => {
   if (event.data && event.data.type === 'FIREBASE_CONFIG') {
     const newConfig = event.data.config;
 
-    if (newConfig.apiKey !== 'demo-api-key' && !isInitialized) {
-      firebaseConfig = newConfig;
-      console.log('✅ Firebase config updated in service worker');
-      initializeFirebase(firebaseConfig);
+    if (
+      newConfig &&
+      newConfig.apiKey &&
+      newConfig.apiKey !== 'demo-api-key' &&
+      !isInitialized
+    ) {
+      console.log('✅ Received Firebase config in service worker');
+      initializeFirebase(newConfig);
     }
   }
 });
 
-// Initialize Firebase with default config initially (only if config is not demo)
-if (firebaseConfig.apiKey !== 'demo-api-key') {
-  initializeFirebase(firebaseConfig);
-} else {
-  console.log('⏳ Waiting for real Firebase config from main app...');
-}
-
-// Handle background messages - Simple setup
-let backgroundHandlerSetup = false;
+// Handle background messages
 function setupBackgroundMessageHandler() {
-  if (messaging && !backgroundHandlerSetup) {
+  if (messaging) {
     messaging.onBackgroundMessage(payload => {
       console.log('📱 Received background message:', payload);
 
       const notificationTitle =
-        payload.notification?.title || 'New Notification';
+        payload.notification?.title ||
+        payload.data?.title ||
+        'New Notification';
       const notificationOptions = {
-        body: payload.notification?.body || 'You have a new notification',
-        icon: '/en/icons/lottery_logo-192.png',
-        badge: '/en/icons/lottery_logo-96.png',
+        body:
+          payload.notification?.body ||
+          payload.data?.body ||
+          'You have a new notification',
+        icon: '/icons/lottery_logo.jpeg',
+        badge: '/icons/lottery_logo.jpeg',
         data: payload.data || {},
-        tag: payload.data?.tag || 'default',
+        tag: payload.data?.tag || 'lottery-notification',
         requireInteraction: true,
         actions: [
           {
@@ -101,7 +97,7 @@ function setupBackgroundMessageHandler() {
           },
           {
             action: 'close',
-            title: 'Close',
+            title: 'Dismiss',
           },
         ],
       };
@@ -111,7 +107,6 @@ function setupBackgroundMessageHandler() {
         notificationOptions
       );
     });
-    backgroundHandlerSetup = true;
     console.log('✅ Background message handler setup complete');
   }
 }
@@ -124,13 +119,27 @@ self.addEventListener('notificationclick', event => {
 
   if (event.action === 'open' || !event.action) {
     // Open the app
-    event.waitUntil(clients.openWindow('/'));
+    event.waitUntil(
+      clients.matchAll().then(clientList => {
+        // If app is already open, focus it
+        for (const client of clientList) {
+          if (client.url === '/' && 'focus' in client) {
+            return client.focus();
+          }
+        }
+        // Otherwise open a new window
+        if (clients.openWindow) {
+          return clients.openWindow('/');
+        }
+      })
+    );
   }
 });
 
 // Handle notification close events
 self.addEventListener('notificationclose', event => {
   console.log('❌ Notification closed:', event);
+  // Optional: Track notification dismissal analytics
 });
 
 console.log('✅ Firebase Messaging Service Worker loaded successfully');

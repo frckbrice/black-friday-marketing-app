@@ -1,6 +1,6 @@
 /**
- * Custom logger utility for development and production environments
- * Automatically handles console.log removal in production builds via next.config.js
+ * Custom logger utility - browser logging disabled for production optimization
+ * All console methods have been removed to prevent browser logging
  */
 
 type LogLevel = 'log' | 'info' | 'warn' | 'error' | 'debug';
@@ -35,58 +35,49 @@ class Logger {
     return [formattedMessage, ...args];
   }
 
-  log(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(...this.formatMessage('log', message, ...args));
-    }
+  log(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  info(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.info(...this.formatMessage('info', message, ...args));
-    }
+  info(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  warn(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.warn(...this.formatMessage('warn', message, ...args));
-    }
+  warn(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  error(message: string, ...args: any[]): void {
-    // Always log errors, even in production
-    console.error(...this.formatMessage('error', message, ...args));
+  error(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  debug(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.debug(...this.formatMessage('debug', message, ...args));
-    }
+  debug(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
   // Special methods for common use cases
-  api(message: string, ...args: any[]): void {
-    this.log(`🌐 API: ${message}`, ...args);
+  api(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  auth(message: string, ...args: any[]): void {
-    this.log(`🔐 AUTH: ${message}`, ...args);
+  auth(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  payment(message: string, ...args: any[]): void {
-    this.log(`💳 PAYMENT: ${message}`, ...args);
+  payment(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  notification(message: string, ...args: any[]): void {
-    this.log(`🔔 NOTIFICATION: ${message}`, ...args);
+  notification(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  performance(message: string, ...args: any[]): void {
-    this.log(`⚡ PERFORMANCE: ${message}`, ...args);
+  performance(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
-  database(message: string, ...args: any[]): void {
-    this.log(`🗄️ DATABASE: ${message}`, ...args);
+  database(_message: string, ..._args: any[]): void {
+    // No browser logging - removed for production optimization
   }
 
   // Create a child logger with a specific prefix

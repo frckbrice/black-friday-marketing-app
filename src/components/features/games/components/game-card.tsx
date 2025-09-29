@@ -15,7 +15,6 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import OptimizedImage from '../../../performance/OptimizedImage';
-// import { EnhancedImageZoom } from '../../../ui/enhanced-image-zoom';
 import { GameDetailModal } from './GameDetailModal';
 import { PaymentModal } from './PaymentModal';
 
@@ -219,19 +218,10 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                 priority={false}
                 fallbackSrc='/en/images/iphone15promax.webp'
                 onLoad={() => {
-                  if (process.env.NODE_ENV === 'development') {
-                    console.log(
-                      `✅ Game card product image loaded: ${game.title}`
-                    );
-                  }
+                  // Image loaded successfully
                 }}
-                onError={error => {
-                  if (process.env.NODE_ENV === 'development') {
-                    console.error(
-                      `❌ Game card product image failed: ${game.title}`,
-                      error
-                    );
-                  }
+                onError={() => {
+                  // Image failed to load
                 }}
               />
 
@@ -297,9 +287,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                 {t('games.gameCard.ticketPrice')}
               </div>
               <div className='font-bold text-gray-900 dark:text-white'>
-                {formatCurrency
-                  ? formatCurrency(game.ticketPrice, game.currency)
-                  : `$${(game.ticketPrice || 0).toFixed(2)}`}
+                {formatCurrency(game.ticketPrice, game.currency || 'XAF')}
               </div>
             </div>
 

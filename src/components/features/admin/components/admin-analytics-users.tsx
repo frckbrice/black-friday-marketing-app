@@ -150,12 +150,13 @@ export function AdminAnalyticsUsersPage() {
   const [pageLoading, setPageLoading] = useState(true);
 
   // Use the hook if available, otherwise fall back to mock data
-  const { data: userAnalytics, isLoading: analyticsLoading } = useUserAnalytics
-    ? useUserAnalytics({
-        timeRange,
-        enabled: user?.role === 'ADMIN',
-      })
-    : { data: null, isLoading: false };
+  const hookResult = useUserAnalytics({
+    timeRange,
+    enabled: user?.role === 'ADMIN',
+  });
+
+  const userAnalytics = hookResult.data;
+  const analyticsLoading = hookResult.isLoading;
 
   // Auth protection
   useEffect(() => {

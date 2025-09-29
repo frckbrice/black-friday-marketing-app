@@ -1,5 +1,5 @@
 import { getMessagingInstance } from '@/lib/firebase/config';
-import { getToken, onMessage } from 'firebase/messaging';
+import { getToken, Messaging, onMessage } from 'firebase/messaging';
 
 export interface NotificationData {
   userId: string;
@@ -38,61 +38,89 @@ export class NotificationServiceClient {
         throw new Error('Service workers not supported');
       }
 
-      // console.log('🔄 Initializing FCM...');
-      // Wait a bit for service worker to be ready
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Get Firebase Messaging instance with shorter timeout
+      let messaging: Messaging | null;
+      try {
+        messaging = await Promise.race([
+          getMessagingInstance(),
+          new Promise<null>((_, reject) =>
+            setTimeout(
+              () =>
+                reject(new Error('Firebase Messaging initialization timeout')),
+              3000
+            )
+          ),
+        ]);
+      } catch (timeoutError) {
+        console.warn('⚠️ Firebase Messaging initialization timeout');
+        throw new Error('Firebase Messaging initialization timeout');
+      }
 
-      // Get Firebase Messaging instance
-      // console.log('🔄 Getting Firebase Messaging instance...');
-      const messaging = await getMessagingInstance();
       if (!messaging) {
         console.warn(
           '⚠️ Firebase Messaging not available - using demo configuration or not supported'
         );
         throw new Error('Firebase Messaging not supported or not initialized');
       }
-      // console.log('✅ Firebase Messaging instance obtained');
-      // Request permission
+
+      // Request permission first
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         console.warn('Notification permission denied:', permission);
         throw new Error(`Notification permission ${permission}`);
       }
-      // console.log('✅ Notification permission granted');
+
       // Verify VAPID key exists
       const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
       if (!vapidKey) {
         throw new Error('VAPID key not configured');
       }
 
-      // Get FCM token with retry logic and service worker registration
-      let token = null;
+      // Try to get FCM token with simplified logic
+      let token: string | null = null;
       let attempts = 0;
-      const maxAttempts = 3;
+      const maxAttempts = 2; // Reduced attempts
 
       while (!token && attempts < maxAttempts) {
         try {
-          // Check if we have an active service worker registration
-          const registration = await navigator.serviceWorker.ready;
+          // Try to get token with default registration first (simpler approach)
+          token = (await Promise.race([
+            getToken(messaging, { vapidKey }),
+            new Promise((_, reject) =>
+              setTimeout(
+                () => reject(new Error('Token generation timeout')),
+                5000
+              )
+            ),
+          ])) as string | null;
 
-          if (
-            registration &&
-            registration.active &&
-            registration.active.scriptURL.includes('firebase-messaging-sw.js')
-          ) {
-            // Use the existing registration
-            token = await getToken(messaging, {
-              vapidKey,
-              serviceWorkerRegistration: registration,
-            });
-          } else {
-            // Fallback to default Firebase registration
-            token = await getToken(messaging, { vapidKey });
+          if (token) break;
+
+          // If default fails, try with specific service worker registration
+          const registrations =
+            await navigator.serviceWorker.getRegistrations();
+          const firebaseRegistration = registrations.find(reg =>
+            reg.active?.scriptURL?.includes('firebase-messaging-sw.js')
+          );
+
+          if (firebaseRegistration && firebaseRegistration.active) {
+            token = (await Promise.race([
+              getToken(messaging, {
+                vapidKey,
+                serviceWorkerRegistration: firebaseRegistration,
+              }),
+              new Promise((_, reject) =>
+                setTimeout(
+                  () => reject(new Error('Token generation timeout')),
+                  5000
+                )
+              ),
+            ])) as string | null;
           }
 
           if (token) break;
         } catch (tokenError) {
-          console.warn(`Token attempt ${attempts + 1} failed:`, tokenError);
+          console.warn(`FCM token attempt ${attempts + 1} failed:`, tokenError);
           attempts++;
           if (attempts < maxAttempts) {
             await new Promise(resolve => setTimeout(resolve, 1000));
@@ -103,8 +131,8 @@ export class NotificationServiceClient {
       if (token) {
         this.fcmToken = token;
         this.isInitialized = true;
-        // console.log('✅ FCM Token obtained successfully');
-        return token;
+        console.log('✅ FCM Token obtained successfully');
+        return token as string;
       } else {
         throw new Error('Failed to get FCM token after multiple attempts');
       }

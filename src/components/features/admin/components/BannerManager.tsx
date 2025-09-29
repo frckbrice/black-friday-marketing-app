@@ -263,7 +263,7 @@ export function BannerManager({
           <ImageIcon className='w-8 h-8 mx-auto text-gray-400 mb-2' />
           <p className='text-sm text-gray-500'>No banners added yet</p>
           <p className='text-xs text-gray-400'>
-            Click "Add Banner" to create promotional banners
+            Click &quot;Add Banner&quot; to create promotional banners
           </p>
         </div>
       )}

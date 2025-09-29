@@ -12,15 +12,24 @@ import { useFCM } from '@/hooks/useFCM';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { notificationServiceClient } from '@/lib/services/notificationServiceClient';
 import { Bell, Send, TestTube } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 export function NotificationTest() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { fcmToken, isInitialized } = useFCM();
+  const { fcmToken, isInitialized, error } = useFCM();
   const [isTesting, setIsTesting] = useState(false);
+  const [showingPlaceholder, setShowingPlaceholder] = useState(true);
+
+  // Show initialization status for max 5 seconds, then show the component anyway
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowingPlaceholder(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, []);
 
   const testNotification = async () => {
     if (!user?.id) {
@@ -93,7 +102,7 @@ export function NotificationTest() {
     }
   };
 
-  if (!isInitialized) {
+  if (!isInitialized && showingPlaceholder) {
     return (
       <Card className='w-full max-w-md mx-auto'>
         <CardHeader>
@@ -107,6 +116,9 @@ export function NotificationTest() {
           <div className='animate-pulse'>
             <div className='h-4 bg-gray-200 rounded w-3/4 mb-2'></div>
             <div className='h-4 bg-gray-200 rounded w-1/2'></div>
+          </div>
+          <div className='mt-4 text-sm text-gray-500'>
+            Taking longer than expected? The interface will load automatically.
           </div>
         </CardContent>
       </Card>
@@ -135,6 +147,16 @@ export function NotificationTest() {
           <div className='flex items-center gap-2'>
             <span>User: {user?.id ? '✅ Logged in' : '❌ Not logged in'}</span>
           </div>
+          <div className='flex items-center gap-2'>
+            <span>
+              Status: {isInitialized ? '✅ Initialized' : '⏳ Initializing'}
+            </span>
+          </div>
+          {error && (
+            <div className='text-red-500 text-xs bg-red-50 p-2 rounded'>
+              Error: {error}
+            </div>
+          )}
         </div>
 
         <div className='space-y-2'>

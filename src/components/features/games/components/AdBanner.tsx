@@ -1,10 +1,10 @@
 'use client';
 
 import { ExternalLink, X } from 'lucide-react';
+import Image from 'next/image';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ErrorBoundary from '../../../performance/ErrorBoundary';
-import OptimizedImage from '../../../performance/OptimizedImage';
 
 interface AdBannerProps {
   type: 'horizontal' | 'vertical' | 'square' | 'wide';
@@ -19,6 +19,8 @@ interface AdBannerProps {
   };
   onClose?: () => void;
   className?: string;
+  autoScroll?: boolean;
+  scrollInterval?: number;
 }
 
 export const AdBanner = ({
@@ -31,10 +33,18 @@ export const AdBanner = ({
   company,
   onClose,
   className = '',
+  autoScroll = true,
+  scrollInterval = 4000,
 }: AdBannerProps) => {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(true);
   const [imageError, setImageError] = useState(false);
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+
+  // Only use BlackFriday logo for consistent UX
+  const bannerImages = useMemo(() => {
+    return ['/images/blackfriday_logo.jpeg'];
+  }, []);
 
   // Memoize callbacks to prevent unnecessary re-renders
   const handleClose = useCallback(() => {
@@ -48,7 +58,7 @@ export const AdBanner = ({
     // console.log('Ad clicked:', { company: company.name, title, ctaUrl });
   }, [ctaUrl, company.name, title]);
 
-  // Memoize layout classes - more flexible heights
+  // Memoize layout classes - more flexible heights (restored)
   const layoutClasses = useMemo(() => {
     switch (type) {
       case 'horizontal':
@@ -83,42 +93,119 @@ export const AdBanner = ({
   return (
     <ErrorBoundary fallback={ErrorFallback}>
       <article
-        className={`group relative bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl overflow-hidden border-2 border-blue-200 dark:border-blue-800 hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-300 cursor-pointer ${className}`}
+        className={`group relative bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-2xl overflow-hidden border-2 border-blue-200 dark:border-blue-800 hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-300 cursor-pointer touch-manipulation ${className}`}
         onClick={handleClick}
         role='banner'
         aria-label={`Advertisement: ${title}`}
+        style={
+          {
+            // Add shimmer animation keyframes
+            '--shimmer': 'shimmer 3s ease-in-out infinite',
+          } as React.CSSProperties
+        }
       >
-        {/* Background Image */}
-        {imageUrl && !imageError ? (
-          <div className='relative'>
-            <OptimizedImage
-              src={imageUrl}
-              alt={title}
-              width={1240}
-              height={450}
-              sizes='(max-width: 768px) 100vw, 800px'
-              className='w-full h-auto group-hover:scale-105 transition-transform duration-300 !opacity-100'
-              onError={() => {
-                console.error(
-                  'AdBanner OptimizedImage failed to load:',
-                  imageUrl
-                );
-                setImageError(true);
-              }}
-              onLoad={() => {
-                // console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
-              }}
-              lazy={false}
-              priority={true}
-            />
+        {/* Add CSS animation styles */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+            @keyframes shimmer {
+              0% {
+                transform: translateX(-100%);
+              }
+              100% {
+                transform: translateX(100%);
+              }
+            }
+          `,
+          }}
+        />
+
+        {/* Single BlackFriday Logo Image */}
+        {bannerImages.length > 0 && failedImages.size < bannerImages.length ? (
+          <div className={`relative overflow-hidden ${layoutClasses}`}>
+            <div className='w-full h-full relative'>
+              {/* BlackFriday Logo with enhanced effects */}
+              {!failedImages.has('/images/blackfriday_logo.jpeg') ? (
+                <div className='relative w-full h-full overflow-hidden bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/10 dark:to-red-900/10'>
+                  <Image
+                    src='/images/blackfriday_logo.jpeg'
+                    alt='BlackFriday Logo'
+                    width={800}
+                    height={400}
+                    className='w-full h-full transition-all duration-500 ease-out group-hover:scale-110 object-contain p-8'
+                    onError={() => {
+                      setFailedImages(
+                        prev =>
+                          new Set(prev.add('/images/blackfriday_logo.jpeg'))
+                      );
+                    }}
+                    onLoad={() => {
+                      // BlackFriday logo loaded successfully
+                    }}
+                    priority={true}
+                    unoptimized={true}
+                  />
+                  {/* Special treatment for BlackFriday logo */}
+                  <div className='absolute inset-0 bg-gradient-to-t from-orange-500/5 to-transparent' />
+                  <div className='absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg'>
+                    BlackFriday
+                  </div>
+                </div>
+              ) : (
+                /* Fallback native img if Image fails */
+                <div className='relative w-full h-full overflow-hidden bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/10 dark:to-red-900/10'>
+                  <img
+                    src='/images/blackfriday_logo.jpeg'
+                    alt='BlackFriday Logo'
+                    className='w-full h-full transition-all duration-500 ease-out group-hover:scale-110 object-contain p-8'
+                    onError={e => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    onLoad={() => {
+                      // Native img loaded successfully
+                    }}
+                  />
+                  {/* Special treatment for BlackFriday logo */}
+                  <div className='absolute inset-0 bg-gradient-to-t from-orange-500/5 to-transparent' />
+                  <div className='absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg'>
+                    BlackFriday
+                  </div>
+                </div>
+              )}
+
+              {/* Animated overlay for visual appeal */}
+              <div
+                className='absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500'
+                style={{
+                  animation: 'var(--shimmer)',
+                }}
+              />
+
+              {/* Subtle border glow effect */}
+              <div className='absolute inset-0 border-2 border-transparent group-hover:border-white/20 transition-colors duration-500 rounded-lg' />
+            </div>
+
             {/* Light overlay for better text readability */}
             <div className='absolute inset-0 bg-black/10 group-hover:bg-black/5 transition-colors duration-300' />
+
+            {/* No scroll indicators needed for single image */}
           </div>
         ) : (
-          // Fallback when no image or image error
+          // Fallback gradient background when no images available
           <div
             className={`bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 ${layoutClasses}`}
-          />
+          >
+            <div className='flex items-center justify-center h-full'>
+              <div className='text-center p-4'>
+                <div className='w-16 h-16 mx-auto mb-4 bg-orange-500 rounded-full flex items-center justify-center'>
+                  <span className='text-2xl font-bold text-white'>BF</span>
+                </div>
+                <h3 className='text-lg font-bold text-gray-800 dark:text-gray-200'>
+                  BlackFriday
+                </h3>
+              </div>
+            </div>
+          </div>
         )}
 
         {/* Sponsored Label */}
@@ -148,13 +235,12 @@ export const AdBanner = ({
           <div className='flex items-center mb-1 sm:mb-2'>
             {company.logo && (
               <div className='w-5 h-5 sm:w-6 sm:h-6 rounded-full overflow-hidden mr-2 bg-white shadow-sm'>
-                <OptimizedImage
+                <Image
                   src={company.logo}
                   alt={`${company.name} logo`}
                   width={20}
                   height={20}
                   className='object-cover'
-                  lazy={true}
                 />
               </div>
             )}
@@ -214,15 +300,15 @@ export function AdBannerSkeleton({
   const getLayoutClasses = () => {
     switch (type) {
       case 'horizontal':
-        return 'min-h-32 sm:min-h-40';
+        return 'min-h-40 sm:min-h-48';
       case 'vertical':
-        return 'h-48 sm:h-64';
+        return 'min-h-64 sm:min-h-80';
       case 'square':
-        return 'aspect-square';
+        return 'aspect-square min-h-48';
       case 'wide':
-        return 'h-32 sm:h-56';
+        return 'min-h-48 sm:min-h-64';
       default:
-        return 'min-h-32 sm:min-h-40';
+        return 'min-h-40 sm:min-h-48';
     }
   };
 

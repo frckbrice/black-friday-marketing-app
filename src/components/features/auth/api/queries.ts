@@ -202,16 +202,12 @@ export const useEmailAvailability = (email: string) => {
       try {
         // Check if email is already in use
         // checkEmailAvailability method doesn't exist, implement basic check
-        try {
-          const users = await firestoreService.getUsers();
-          const emailExists = users.some(user => user.email === email);
-          return !emailExists;
-        } catch {
-          return false;
-        }
+        const users = await firestoreService.getUsers();
+        const emailExists = users.some(user => user.email === email);
+        return !emailExists;
       } catch (error) {
         console.error('Error checking email availability:', error);
-        return null;
+        return false;
       }
     },
     enabled: !!email && email.length >= 5,

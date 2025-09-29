@@ -33,16 +33,21 @@ export const firebaseConfig = {
   databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL!,
 };
 
-// ---- Clear old service workers on app start (only non-Firebase ones) ----
+// ---- Clear old service workers on app start (only conflicting ones) ----
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  // Only clear non-Firebase service workers
+  // Clear any potentially conflicting service workers but keep Firebase messaging
   navigator.serviceWorker.getRegistrations().then(regs => {
     regs.forEach(reg => {
-      // Only unregister non-Firebase service workers
+      const scriptURL = reg.active?.scriptURL || '';
+
+      // Unregister old/conflicting service workers but keep the main Firebase one
       if (
-        reg.scope !== `${window.location.origin}/` ||
-        !reg.active?.scriptURL?.includes('firebase-messaging-sw.js')
+        scriptURL.includes('/en/firebase-messaging-sw.js') ||
+        scriptURL.includes('/fr/firebase-messaging-sw.js') ||
+        (scriptURL.includes('sw.js') &&
+          !scriptURL.includes('firebase-messaging-sw.js'))
       ) {
+        console.log('🧹 Unregistering conflicting service worker:', scriptURL);
         reg.unregister();
       }
     });
@@ -83,11 +88,21 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 // ---- Services ----
 export const auth = getAuth(app);
 
-// Firestore with local cache for PWA offline support
-export const db = initializeFirestore(app, {
-  // cacheSizeBytes: 40 * 1024 * 1024, // 40MB
-  localCache: persistentLocalCache(),
-});
+// Firestore with enhanced cache configuration
+export const db = (() => {
+  try {
+    // Try to initialize with persistent cache first
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache(),
+    });
+  } catch (error) {
+    console.warn(
+      '⚠️ Persistent cache unavailable, falling back to memory cache'
+    );
+    // Fallback to basic Firestore without cache configuration
+    return initializeFirestore(app, {});
+  }
+})();
 
 // Initialize database only if databaseURL is properly set
 let database: ReturnType<typeof getDatabase> | null = null;
@@ -132,30 +147,100 @@ const initializeMessaging = async () => {
       return;
     }
 
-    // Simple service worker registration
-    logger.database('🔄 Registering Firebase messaging service worker...');
-    const registration = await navigator.serviceWorker.register(
-      '/firebase-messaging-sw.js',
-      {
-        scope: '/',
-        updateViaCache: 'none',
-      }
-    );
-    logger.database('✅ Firebase messaging service worker registered');
-    // Send config to service worker
-    if (registration.active) {
-      registration.active.postMessage({
-        type: 'FIREBASE_CONFIG',
-        config: firebaseConfig,
-      });
-    }
-
-    // Initialize messaging
+    // Initialize messaging first, then handle service worker separately
     messaging = getMessaging(app);
     messagingInitialized = true;
-    logger.database('✅ Firebase Messaging initialized successfully');
+    logger.database('✅ Firebase Messaging initialized (basic mode)');
+
+    // Handle service worker registration asynchronously without blocking
+    handleServiceWorkerRegistration().catch(error => {
+      logger.database(
+        'ℹ️ Service worker registration failed, using basic messaging:',
+        error.message
+      );
+    });
   } catch (error) {
     console.error('❌ Error initializing Firebase Messaging:', error);
+    // Don't throw, just log the error to prevent app crashes
+  }
+};
+
+// Separate function for service worker handling
+const handleServiceWorkerRegistration = async () => {
+  try {
+    // Check if firebase-messaging-sw.js is already registered
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    let swRegistration = registrations.find(
+      reg =>
+        reg.scope === window.location.origin + '/' &&
+        reg.active?.scriptURL?.includes('firebase-messaging-sw.js')
+    );
+
+    if (!swRegistration) {
+      // Register Firebase messaging service worker with timeout
+      logger.database('🔄 Registering Firebase messaging service worker...');
+      swRegistration = (await Promise.race([
+        navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+          scope: '/',
+          updateViaCache: 'none',
+        }),
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error('Service worker registration timeout')),
+            3000
+          )
+        ),
+      ])) as ServiceWorkerRegistration;
+
+      logger.database('✅ Firebase messaging service worker registered');
+    } else {
+      logger.database(
+        '✅ Firebase messaging service worker already registered'
+      );
+    }
+
+    // Send config to service worker with timeout
+    const sendConfigToSW = () => {
+      if (swRegistration?.active) {
+        swRegistration.active.postMessage({
+          type: 'FIREBASE_CONFIG',
+          config: firebaseConfig,
+        });
+        logger.database('✅ Firebase config sent to service worker');
+      }
+    };
+
+    if (swRegistration.active) {
+      sendConfigToSW();
+    } else {
+      // Wait for service worker to activate with timeout
+      const activationPromise = new Promise<void>(resolve => {
+        const handleStateChange = (event: Event) => {
+          const target = event.target as ServiceWorker;
+          if (target && target.state === 'activated') {
+            swRegistration?.removeEventListener(
+              'statechange',
+              handleStateChange
+            );
+            sendConfigToSW();
+            resolve();
+          }
+        };
+        swRegistration?.addEventListener('statechange', handleStateChange);
+      });
+
+      await Promise.race([
+        activationPromise,
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error('Service worker activation timeout')),
+            2000
+          )
+        ),
+      ]);
+    }
+  } catch (error: any) {
+    throw new Error(`Service worker setup failed: ${error.message}`);
   }
 };
 
@@ -210,49 +295,239 @@ if (isLocalEnv && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === 'true') {
 
 // ---- Enhanced Offline Persistence Setup ----
 export const setupOfflinePersistence = async () => {
-  // Check if IndexedDB is available before trying to enable persistence
-  const isIndexedDBAvailable =
-    typeof window !== 'undefined' &&
-    'indexedDB' in window &&
-    window.indexedDB !== null;
+  // Enhanced platform and IndexedDB detection
+  const isIndexedDBSupported = await checkIndexedDBSupport();
 
-  if (!isIndexedDBAvailable) {
-    console.warn('⚠️ IndexedDB not available, using memory cache only');
+  if (!isIndexedDBSupported) {
+    logger.database(
+      'ℹ️ IndexedDB not fully supported, using memory cache only'
+    );
     return;
   }
 
-  try {
-    // Enable Firestore offline persistence
-    await enableIndexedDbPersistence(db, {
-      forceOwnership: false, // Allow multiple tabs to share persistence
-    });
-    logger.database('✅ Firestore offline persistence enabled');
-  } catch (error: any) {
-    if (error.code === 'failed-precondition') {
-      console.warn(
-        '⚠️ Multiple tabs open, persistence can only be enabled in one tab at a time.'
+  // Check if this tab should be the primary tab for persistence
+  const shouldEnablePersistence = await checkIfPrimaryTab();
+
+  if (shouldEnablePersistence) {
+    try {
+      // Enable Firestore offline persistence with force ownership for primary tab
+      await enableIndexedDbPersistence(db, {
+        forceOwnership: true,
+      });
+      logger.database('✅ Firestore offline persistence enabled (primary tab)');
+
+      // Mark this tab as the primary persistence tab
+      localStorage.setItem('firebase-persistence-tab', window.location.href);
+      localStorage.setItem(
+        'firebase-persistence-tab-timestamp',
+        Date.now().toString()
       );
-    } else if (error.code === 'unimplemented') {
-      console.warn(
-        "⚠️ Current browser doesn't support persistence, using memory cache"
-      );
-    } else {
-      console.error('❌ Error enabling persistence:', error);
+
+      // Update timestamp periodically to indicate this tab is still active
+      const timestampInterval = setInterval(() => {
+        const currentPrimaryTab = localStorage.getItem(
+          'firebase-persistence-tab'
+        );
+        if (currentPrimaryTab === window.location.href) {
+          localStorage.setItem(
+            'firebase-persistence-tab-timestamp',
+            Date.now().toString()
+          );
+        } else {
+          clearInterval(timestampInterval);
+        }
+      }, 2000); // Update every 2 seconds
+
+      // Listen for tab close to clear primary status
+      window.addEventListener('beforeunload', () => {
+        const currentPrimaryTab = localStorage.getItem(
+          'firebase-persistence-tab'
+        );
+        if (currentPrimaryTab === window.location.href) {
+          localStorage.removeItem('firebase-persistence-tab');
+          localStorage.removeItem('firebase-persistence-tab-timestamp');
+        }
+        clearInterval(timestampInterval);
+      });
+    } catch (error: any) {
+      if (error.code === 'failed-precondition') {
+        // Another tab already has persistence enabled, this is expected
+        logger.database(
+          'ℹ️ Persistence already enabled in another tab, using memory cache'
+        );
+      } else if (error.code === 'unimplemented') {
+        logger.database('ℹ️ Platform IndexedDB incomplete, using memory cache');
+      } else {
+        logger.database(
+          'ℹ️ Persistence unavailable, using memory cache:',
+          error.message
+        );
+      }
     }
+  } else {
+    logger.database('ℹ️ Secondary tab detected, using memory cache only');
   }
 
-  // Set auth persistence
+  // Set auth persistence (this works across tabs)
   try {
     await setPersistence(auth, browserLocalPersistence);
     logger.auth('✅ Auth persistence enabled');
   } catch (error) {
-    console.error('❌ Error setting auth persistence:', error);
+    logger.auth('ℹ️ Auth persistence unavailable, using session persistence');
   }
 };
 
+// Enhanced IndexedDB support detection
+const checkIndexedDBSupport = async (): Promise<boolean> => {
+  if (typeof window === 'undefined') return false;
+
+  // Basic IndexedDB availability check
+  if (!('indexedDB' in window) || window.indexedDB === null) {
+    return false;
+  }
+
+  // Check for known problematic environments
+  const userAgent = navigator.userAgent.toLowerCase();
+  const isIncognito = await checkIncognitoMode();
+
+  // Skip IndexedDB test in known problematic environments
+  if (
+    isIncognito ||
+    userAgent.includes('googlebot') ||
+    userAgent.includes('bingbot')
+  ) {
+    return false;
+  }
+
+  // Test IndexedDB functionality
+  try {
+    return await new Promise(resolve => {
+      // Quick test to see if IndexedDB works
+      const testDBName = 'firebase-idb-test-' + Date.now();
+      const request = indexedDB.open(testDBName, 1);
+
+      request.onerror = () => resolve(false);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.close();
+        // Clean up test database
+        indexedDB.deleteDatabase(testDBName);
+        resolve(true);
+      };
+      request.onupgradeneeded = () => {
+        // Database creation succeeded
+      };
+
+      // Timeout after 500ms for faster detection
+      setTimeout(() => resolve(false), 500);
+    });
+  } catch (error) {
+    return false;
+  }
+};
+
+// Check if running in incognito/private mode
+const checkIncognitoMode = async (): Promise<boolean> => {
+  try {
+    // Test quota estimation to detect incognito mode
+    if ('storage' in navigator && 'estimate' in navigator.storage) {
+      const estimate = await navigator.storage.estimate();
+      // In incognito mode, quota is usually very small
+      return estimate.quota !== undefined && estimate.quota < 120000000; // Less than ~120MB
+    }
+    return false;
+  } catch {
+    return false;
+  }
+};
+
+// Helper function to determine if this tab should enable persistence
+const checkIfPrimaryTab = async (): Promise<boolean> => {
+  return new Promise(resolve => {
+    // Check if another tab already has persistence enabled
+    const existingPrimaryTab = localStorage.getItem('firebase-persistence-tab');
+
+    if (!existingPrimaryTab) {
+      // No primary tab, this can be the primary
+      resolve(true);
+      return;
+    }
+
+    // Check if BroadcastChannel is supported
+    if (!('BroadcastChannel' in window)) {
+      // Fallback: check timestamp-based approach
+      const lastUpdateKey = 'firebase-persistence-tab-timestamp';
+      const lastUpdate = localStorage.getItem(lastUpdateKey);
+      const now = Date.now();
+
+      if (!lastUpdate || now - parseInt(lastUpdate) > 5000) {
+        // Primary tab hasn't updated in 5 seconds, take over
+        localStorage.removeItem('firebase-persistence-tab');
+        resolve(true);
+      } else {
+        resolve(false);
+      }
+      return;
+    }
+
+    // Check if the existing primary tab is still active using BroadcastChannel
+    const channel = new BroadcastChannel('firebase-persistence-check');
+    let responseReceived = false;
+
+    // Listen for response from existing primary tab
+    channel.addEventListener('message', event => {
+      if (event.data.type === 'ping-response') {
+        responseReceived = true;
+        resolve(false); // Primary tab is still active
+        channel.close();
+      }
+    });
+
+    // Send ping to check if primary tab is still active
+    channel.postMessage({ type: 'ping' });
+
+    // If no response within 1 second, assume primary tab is closed
+    setTimeout(() => {
+      if (!responseReceived) {
+        localStorage.removeItem('firebase-persistence-tab');
+        resolve(true); // Become the new primary tab
+      }
+      channel.close();
+    }, 1000);
+  });
+};
+
+// Listen for primary tab check messages
+if (typeof window !== 'undefined') {
+  // Check if BroadcastChannel is supported
+  if ('BroadcastChannel' in window) {
+    const channel = new BroadcastChannel('firebase-persistence-check');
+
+    channel.addEventListener('message', event => {
+      if (event.data.type === 'ping') {
+        const currentPrimaryTab = localStorage.getItem(
+          'firebase-persistence-tab'
+        );
+        if (currentPrimaryTab === window.location.href) {
+          // This is the primary tab, respond to ping
+          channel.postMessage({ type: 'ping-response' });
+        }
+      }
+    });
+
+    // Clean up on page unload
+    window.addEventListener('beforeunload', () => {
+      channel.close();
+    });
+  }
+}
+
 // Initialize offline persistence on client side
 if (typeof window !== 'undefined') {
-  setupOfflinePersistence().catch(console.error);
+  setupOfflinePersistence().catch(() => {
+    // Silently ignore persistence setup errors
+    logger.database('ℹ️ Offline persistence setup completed with fallbacks');
+  });
 }
 
 // ---- Network Status Monitoring ----

@@ -98,9 +98,39 @@ export const useFCM = () => {
   // Initialize FCM when component mounts
   useEffect(() => {
     if (user && !isInitialized) {
-      initializeFCM();
+      // Add timeout to prevent hanging
+      const initTimer = setTimeout(() => {
+        if (!isInitialized) {
+          console.warn(
+            'FCM initialization taking too long, setting as initialized'
+          );
+          setIsInitialized(true);
+          setError('FCM initialization timeout - notifications may not work');
+        }
+      }, 10000); // 10 second timeout
+
+      initializeFCM().finally(() => {
+        clearTimeout(initTimer);
+      });
+
+      return () => clearTimeout(initTimer);
     }
   }, [user, isInitialized, initializeFCM]);
+
+  // Initialize even without user for basic functionality
+  useEffect(() => {
+    if (!user && !isInitialized) {
+      // For non-logged in users, still try to initialize basic functionality
+      const initTimer = setTimeout(() => {
+        if (!isInitialized) {
+          console.log('Setting initialized for non-logged in user');
+          setIsInitialized(true);
+        }
+      }, 3000); // Shorter timeout for non-logged users
+
+      return () => clearTimeout(initTimer);
+    }
+  }, [user, isInitialized]);
 
   // Update FCM token when user changes
   useEffect(() => {

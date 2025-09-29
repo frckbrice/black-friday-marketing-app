@@ -60,8 +60,8 @@ export default function AdminAnalyticsPage() {
     }
     // Fallback formatting
     const symbol =
-      currency === 'XAF' ? 'FCFA' : currency === 'USD' ? '$' : currency;
-    return `${symbol}${amount.toLocaleString()}`;
+      currency === 'XAF' ? 'FCFA' : currency === 'USD' ? 'USD' : currency;
+    return `${amount.toLocaleString()} ${symbol}`;
   };
 
   // Use the admin analytics hook with time range parameter

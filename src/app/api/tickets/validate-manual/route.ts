@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     // If it's a formatted number, also try without formatting
     if (validation.type === 'formatted' || validation.type === 'simple') {
-      const unformatted = normalizedNumber.replace(/[\-\s]/g, '');
+      const unformatted = normalizedNumber.replace(/[-\s]/g, '');
       searchQueries.push(
         adminFirestore
           .collection('tickets')

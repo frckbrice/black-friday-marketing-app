@@ -8,7 +8,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { Product, Shop } from '../../../../types';
-import { mockProducts, mockShops, mockVendorBanners } from './data';
+import { mockProducts, mockShops } from './data';
 import {
   MarketplaceStats,
   MarketplaceTrends,
@@ -253,15 +253,8 @@ export const useTopShops = (limit: number = 6) => {
           })
         );
 
-        // Use only Firebase data for production, combine with mock data for development
-        const allShops = (
-          isDev
-            ? [...normalizedShops, ...mockShops].filter(
-                (shop, index, self) =>
-                  index === self.findIndex(s => s.id === shop.id)
-              )
-            : normalizedShops
-        )
+        // Use only Firebase data - no mock data
+        const allShops = normalizedShops
           .filter(
             shop => shop.status === 'active' && shop.name && shop.description
           )
@@ -455,18 +448,8 @@ export const useFeaturedProducts = (limit: number = 8) => {
         })) as Product[];
 
         // console.log('📥 Fetched featured products from Firebase:', firebaseProducts.length);
-        // Use only Firebase data for production, combine with mock data for development
-        const allProducts = (
-          isDev
-            ? [
-                ...firebaseProducts,
-                ...mockProducts.filter(p => p.isFeatured),
-              ].filter(
-                (product, index, self) =>
-                  index === self.findIndex(p => p.id === product.id)
-              )
-            : firebaseProducts
-        )
+        // Use only Firebase data - no mock data
+        const allProducts = firebaseProducts
           .filter(product => product.status === 'ACTIVE' && product.isAvailable)
           .sort((a, b) => {
             // Simple scoring: featured + new + rating
@@ -587,15 +570,9 @@ export const useVendorBanners = (limit?: number) => {
       } catch (error) {
         console.error('❌ Vendor banners API error:', error);
 
-        // Fallback to mock data in both dev and production
-        console.warn('⚠️ Falling back to mock vendor banners');
-        const activeBanners = mockVendorBanners
-          .filter(banner => banner.isActive)
-          .sort((a, b) => a.priority - b.priority);
-
-        const result = limit ? activeBanners.slice(0, limit) : activeBanners;
-        console.log('✅ Vendor banners loaded from mock data:', result.length);
-        return result;
+        // Return empty array when API fails - no mock data fallback
+        console.warn('⚠️ No vendor banners available');
+        return [];
       }
     },
     staleTime: 10 * 60 * 1000,
