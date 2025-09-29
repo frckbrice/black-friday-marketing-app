@@ -67,9 +67,15 @@ export const useCartSummary = (userId?: string) => {
 
       if (isDev) {
         // Development mode - calculate from mock data
-        const itemCount = mockCart.items.reduce((sum, item) => sum + item.quantity, 0);
-        const totalAmount = mockCart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        
+        const itemCount = mockCart.items.reduce(
+          (sum, item) => sum + item.quantity,
+          0
+        );
+        const totalAmount = mockCart.items.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0
+        );
+
         return { itemCount, totalAmount };
       }
 
@@ -129,7 +135,10 @@ export const useCartTotal = (userId?: string) => {
 
       if (isDev) {
         // Development mode - calculate from mock data
-        return mockCart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        return mockCart.items.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0
+        );
       }
 
       // Production mode - fetch from Firestore

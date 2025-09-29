@@ -269,8 +269,6 @@
 //   );
 // }
 
-
-
 // 'use client';
 
 // import { ExternalLink, X } from 'lucide-react';
@@ -513,7 +511,6 @@
 //   );
 // }
 
-
 'use client';
 
 import { ExternalLink, X } from 'lucide-react';
@@ -558,13 +555,11 @@ export const AdBanner = ({
     onClose?.();
   }, [onClose]);
 
-
   const handleClick = useCallback(() => {
     // window.open(ctaUrl, '_blank', 'noopener,noreferrer');
-
     // Track ad click (in production, send to analytics)
     // console.log('Ad clicked:', { company: company.name, title, ctaUrl });
-}, [ctaUrl, company.name, title]);
+  }, [ctaUrl, company.name, title]);
 
   // Memoize layout classes - more flexible heights
   const layoutClasses = useMemo(() => {
@@ -614,15 +609,18 @@ export const AdBanner = ({
               alt={title}
               width={1240}
               height={450}
-              sizes="(max-width: 768px) 100vw, 800px"
+              sizes='(max-width: 768px) 100vw, 800px'
               className='w-full h-auto group-hover:scale-105 transition-transform duration-300 !opacity-100'
               onError={() => {
-                console.error('AdBanner OptimizedImage failed to load:', imageUrl);
+                console.error(
+                  'AdBanner OptimizedImage failed to load:',
+                  imageUrl
+                );
                 setImageError(true);
               }}
               onLoad={() => {
                 // console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
-}}
+              }}
               lazy={false}
               priority={true}
             />
@@ -631,7 +629,9 @@ export const AdBanner = ({
           </div>
         ) : (
           // Fallback when no image or image error
-          <div className={`bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 ${layoutClasses}`} />
+          <div
+            className={`bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-900/20 ${layoutClasses}`}
+          />
         )}
 
         {/* Sponsored Label */}
@@ -721,7 +721,7 @@ export function AdBannerSkeleton({
   type,
   className = '',
 }: {
-    type: 'horizontal' | 'vertical' | 'square' | 'wide';
+  type: 'horizontal' | 'vertical' | 'square' | 'wide';
   className?: string;
 }) {
   const getLayoutClasses = () => {

@@ -9,7 +9,8 @@ interface HelpCenterPageProps {
 
 export const metadata: Metadata = {
   title: 'Help Center - Lottery App',
-  description: 'Get help with your lottery gaming experience. Find answers to common questions and contact our support team.',
+  description:
+    'Get help with your lottery gaming experience. Find answers to common questions and contact our support team.',
   keywords: 'help center, support, FAQ, contact, lottery help',
 };
 

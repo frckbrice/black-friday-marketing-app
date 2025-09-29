@@ -11,6 +11,7 @@ This directory contains build automation scripts for the lottery app.
 **Why**: Due to i18n routing (`/app/[locale]/`), Firebase service workers need to be available at both root and locale-specific paths to avoid redirect issues.
 
 **What it does**:
+
 - Copies `public/firebase-messaging-sw.js` to:
   - `public/en/firebase-messaging-sw.js`
   - `public/fr/firebase-messaging-sw.js`
@@ -19,6 +20,7 @@ This directory contains build automation scripts for the lottery app.
 - Provides detailed logging and error handling
 
 **Usage**:
+
 ```bash
 # Manual sync (if needed)
 yarn sync-sw
@@ -28,11 +30,13 @@ yarn build
 ```
 
 **Integration**:
+
 - Automatically runs before every `yarn build`
 - Integrated into CI/CD pipeline
 - Part of quality checks process
 
 **Benefits**:
+
 - ✅ Eliminates manual copying
 - ✅ Prevents out-of-sync files
 - ✅ Production-ready automation
@@ -40,6 +44,7 @@ yarn build
 - ✅ Zero maintenance overhead
 
 **Files Managed**:
+
 - Source: `public/firebase-messaging-sw.js`
 - Targets: `public/{en,fr}/firebase-messaging-sw.js`
 
@@ -64,14 +69,16 @@ yarn quality-check # Includes build (so includes sync)
 To add a new locale (e.g., `es`):
 
 1. Update `scripts/sync-service-worker.js`:
+
 ```javascript
 const targets = [
   // ... existing targets
-  path.join(__dirname, '../public/es/firebase-messaging-sw.js')
+  path.join(__dirname, '../public/es/firebase-messaging-sw.js'),
 ];
 ```
 
 2. Update Next.js headers in `next.config.js`:
+
 ```javascript
 {
   source: '/es/firebase-messaging-sw.js',

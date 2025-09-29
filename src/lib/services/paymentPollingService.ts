@@ -20,7 +20,8 @@ interface PaymentStatusUpdate {
 
 class PaymentPollingService {
   private activePolls: Map<string, NodeJS.Timeout> = new Map();
-  private statusCache: Map<string, { status: string; timestamp: number }> = new Map();
+  private statusCache: Map<string, { status: string; timestamp: number }> =
+    new Map();
   private readonly CACHE_TTL = 5000; // 5 seconds cache
 
   /**
@@ -66,8 +67,14 @@ class PaymentPollingService {
         if (cachedStatus) {
           const currentStatus = cachedStatus.status;
           // Stop polling if payment is in final state
-          if (['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(currentStatus)) {
-            console.log(`Payment ${paymentId} reached final status: ${currentStatus}`);
+          if (
+            ['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(
+              currentStatus
+            )
+          ) {
+            console.log(
+              `Payment ${paymentId} reached final status: ${currentStatus}`
+            );
             this.stopPolling(paymentId);
             return;
           }
@@ -78,7 +85,7 @@ class PaymentPollingService {
           () => getDoc(doc(db, 'payments', paymentId)),
           { maxAttempts: 3, baseDelay: 1000 }
         );
-        
+
         if (!paymentDoc.exists()) {
           console.warn(`Payment ${paymentId} not found during polling`);
           this.stopPolling(paymentId);
@@ -95,8 +102,10 @@ class PaymentPollingService {
         if (
           ['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(currentStatus)
         ) {
-           console.log(`Payment ${paymentId} reached final status: ${currentStatus}`);
-this.stopPolling(paymentId);
+          console.log(
+            `Payment ${paymentId} reached final status: ${currentStatus}`
+          );
+          this.stopPolling(paymentId);
           return;
         }
 
@@ -143,7 +152,10 @@ this.stopPolling(paymentId);
 
         // Handle network errors with exponential backoff
         if (isNetworkError(error)) {
-          const backoffDelay = Math.min(intervalMs * Math.pow(2, attempts - 1), 60000);
+          const backoffDelay = Math.min(
+            intervalMs * Math.pow(2, attempts - 1),
+            60000
+          );
           console.log(`Network error, backing off for ${backoffDelay}ms`);
           const timeoutId = setTimeout(poll, backoffDelay);
           this.activePolls.set(paymentId, timeoutId);
@@ -200,7 +212,9 @@ this.stopPolling(paymentId);
   /**
    * Get cached status if available and not expired
    */
-  private getCachedStatus(paymentId: string): { status: string; timestamp: number } | null {
+  private getCachedStatus(
+    paymentId: string
+  ): { status: string; timestamp: number } | null {
     const cached = this.statusCache.get(paymentId);
     if (cached && Date.now() - cached.timestamp < this.CACHE_TTL) {
       return cached;
@@ -214,7 +228,7 @@ this.stopPolling(paymentId);
   private setCachedStatus(paymentId: string, status: string): void {
     this.statusCache.set(paymentId, {
       status,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
   }
 
@@ -277,12 +291,17 @@ this.stopPolling(paymentId);
   ): Promise<void> {
     try {
       await withRetry(
-        () => updateDoc(doc(db, 'payments', paymentId), {
-          status: update.status,
-          updatedAt: update.updatedAt,
-          lastPollingUpdate: new Date(),
-          ...(update.nokashData && typeof update.nokashData === 'object' && update.nokashData !== null ? { nokashData: update.nokashData } : {}),
-        }),
+        () =>
+          updateDoc(doc(db, 'payments', paymentId), {
+            status: update.status,
+            updatedAt: update.updatedAt,
+            lastPollingUpdate: new Date(),
+            ...(update.nokashData &&
+            typeof update.nokashData === 'object' &&
+            update.nokashData !== null
+              ? { nokashData: update.nokashData }
+              : {}),
+          }),
         { maxAttempts: 3, baseDelay: 1000, maxDelay: 5000 }
       );
 

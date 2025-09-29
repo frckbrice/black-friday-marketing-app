@@ -79,17 +79,11 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
 
     // Handle navigation based on notification type
     const data = notification.data as Record<string, any>;
-    if (
-      data?.type === 'game-started' &&
-      data.gameId
-    ) {
+    if (data?.type === 'game-started' && data.gameId) {
       router.push(`/games/${data.gameId}`);
     } else if (data?.type === 'new-message') {
       router.push('/profile/messages');
-    } else if (
-      data?.type === 'order-confirmed' &&
-      data.orderId
-    ) {
+    } else if (data?.type === 'order-confirmed' && data.orderId) {
       router.push(`/profile/orders/${data.orderId}`);
     }
   };

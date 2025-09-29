@@ -315,7 +315,12 @@ export const CreateGamePage = memo(() => {
   } = form;
 
   // Watch values for computed fields
-  const watchedValues = watch(['ticketPrice', 'maxParticipants', 'shopId', 'categoryId']);
+  const watchedValues = watch([
+    'ticketPrice',
+    'maxParticipants',
+    'shopId',
+    'categoryId',
+  ]);
   const totalPrizePool = useMemo(
     () => (watchedValues[0] || 0) * (watchedValues[1] || 0),
     [watchedValues]
@@ -327,8 +332,10 @@ export const CreateGamePage = memo(() => {
     const selectedCategory = watchedValues[3];
     if (!selectedShopId || !selectedCategory) return [];
 
-    return products.filter(product =>
-      product.shop?.id === selectedShopId && product.category === selectedCategory
+    return products.filter(
+      product =>
+        product.shop?.id === selectedShopId &&
+        product.category === selectedCategory
     );
   }, [products, watchedValues[2], watchedValues[3]]);
 
@@ -576,7 +583,9 @@ export const CreateGamePage = memo(() => {
       const selectedCategory = categories.find(
         cat => cat.id === data.categoryId
       );
-      const selectedProduct = shopProducts.find(prod => prod.id === data.productId);
+      const selectedProduct = shopProducts.find(
+        prod => prod.id === data.productId
+      );
       const selectedShop = shops.find(shop => shop.id === data.shopId);
 
       if (!selectedCategory || !selectedProduct || !selectedShop) {
@@ -910,7 +919,7 @@ export const CreateGamePage = memo(() => {
                           </FormLabel>
                           <div className='flex items-center space-x-2'>
                             <Select
-                              onValueChange={(value) => {
+                              onValueChange={value => {
                                 field.onChange(value);
                                 // Reset category and product when shop changes
                                 setValue('categoryId', '');
@@ -1327,7 +1336,7 @@ export const CreateGamePage = memo(() => {
                           </FormLabel>
                           <div className='flex items-center space-x-2'>
                             <Select
-                              onValueChange={(value) => {
+                              onValueChange={value => {
                                 field.onChange(value);
                                 // Reset product when category changes
                                 setValue('productId', '');
@@ -1338,12 +1347,18 @@ export const CreateGamePage = memo(() => {
                               <FormControl>
                                 <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
                                   <SelectValue
-                                    placeholder={watch('shopId') ? t('admin.selectCategory') : t('admin.selectShopFirst')}
+                                    placeholder={
+                                      watch('shopId')
+                                        ? t('admin.selectCategory')
+                                        : t('admin.selectShopFirst')
+                                    }
                                   />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
-                                {watch('shopId') && shopCategories && shopCategories.length > 0 ? (
+                                {watch('shopId') &&
+                                shopCategories &&
+                                shopCategories.length > 0 ? (
                                   shopCategories.map(category => (
                                     <SelectItem
                                       key={category}
@@ -1571,7 +1586,8 @@ export const CreateGamePage = memo(() => {
                                 </div>
                                 <div>
                                   <FormLabel className='text-lottery-200'>
-                                    {t('admin.productImagesUpload')} ({newProductForm.images.length}/5)
+                                    {t('admin.productImagesUpload')} (
+                                    {newProductForm.images.length}/5)
                                   </FormLabel>
                                   <FileUpload
                                     folder='lottery-app/products/images'
@@ -1590,7 +1606,10 @@ export const CreateGamePage = memo(() => {
                                       if (newProductForm.images.length < 5) {
                                         setNewProductForm({
                                           ...newProductForm,
-                                          images: [...newProductForm.images, url],
+                                          images: [
+                                            ...newProductForm.images,
+                                            url,
+                                          ],
                                         });
                                       }
                                     }}
@@ -1600,27 +1619,38 @@ export const CreateGamePage = memo(() => {
                                   />
                                   {newProductForm.images.length > 0 && (
                                     <div className='mt-2 grid grid-cols-5 gap-2'>
-                                      {newProductForm.images.map((image, index) => (
-                                        <div key={index} className='relative group'>
-                                          <OptimizedImage
-                                            src={image}
-                                            alt={`Product image ${index + 1}`}
-                                            width={80}
-                                            height={80}
-                                            className='w-20 h-20 object-cover rounded-lg'
-                                          />
-                                          <button
-                                            type='button'
-                                            onClick={() => {
-                                              const newImages = newProductForm.images.filter((_, i) => i !== index);
-                                              setNewProductForm({ ...newProductForm, images: newImages });
-                                            }}
-                                            className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity'
+                                      {newProductForm.images.map(
+                                        (image, index) => (
+                                          <div
+                                            key={index}
+                                            className='relative group'
                                           >
-                                            ×
-                                          </button>
-                                        </div>
-                                      ))}
+                                            <OptimizedImage
+                                              src={image}
+                                              alt={`Product image ${index + 1}`}
+                                              width={80}
+                                              height={80}
+                                              className='w-20 h-20 object-cover rounded-lg'
+                                            />
+                                            <button
+                                              type='button'
+                                              onClick={() => {
+                                                const newImages =
+                                                  newProductForm.images.filter(
+                                                    (_, i) => i !== index
+                                                  );
+                                                setNewProductForm({
+                                                  ...newProductForm,
+                                                  images: newImages,
+                                                });
+                                              }}
+                                              className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity'
+                                            >
+                                              ×
+                                            </button>
+                                          </div>
+                                        )
+                                      )}
                                     </div>
                                   )}
                                 </div>
@@ -1691,7 +1721,7 @@ export const CreateGamePage = memo(() => {
                                   disabled
                                   className='text-lottery-400 italic'
                                 >
-                                    {t('admin.noProductsForCategory')}
+                                  {t('admin.noProductsForCategory')}
                                 </SelectItem>
                               )
                             ) : !watch('shopId') ? (
@@ -1702,14 +1732,14 @@ export const CreateGamePage = memo(() => {
                               >
                                 {t('admin.selectShopFirst')}
                               </SelectItem>
-                              ) : (
-                                <SelectItem
-                                  value='select-category-first'
-                                  disabled
-                                  className='text-lottery-400 italic'
-                                >
-                                  {t('admin.selectCategoryFirst')}
-                                </SelectItem>
+                            ) : (
+                              <SelectItem
+                                value='select-category-first'
+                                disabled
+                                className='text-lottery-400 italic'
+                              >
+                                {t('admin.selectCategoryFirst')}
+                              </SelectItem>
                             )}
                           </SelectContent>
                         </Select>
@@ -1888,12 +1918,14 @@ export const CreateGamePage = memo(() => {
                     </>
                   )}
                 </Button>
-                {(!categories.length || !shops.length || !products.length || (!!watchedValues[2] && shopProducts.length === 0)) && (
+                {(!categories.length ||
+                  !shops.length ||
+                  !products.length ||
+                  (!!watchedValues[2] && shopProducts.length === 0)) && (
                   <p className='text-center text-lottery-400 text-sm mt-2'>
                     {!!watchedValues[2] && shopProducts.length === 0
                       ? t('admin.createGameDisabledNoProducts')
-                      : t('admin.createGameDisabledMessage')
-                    }
+                      : t('admin.createGameDisabledMessage')}
                   </p>
                 )}
               </div>

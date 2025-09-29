@@ -39,7 +39,7 @@ import {
   RefreshCw,
   Search,
   TrendingUp,
-  Users
+  Users,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -52,7 +52,8 @@ const VENDOR_REPORT_TEMPLATES = [
   {
     id: 'vendor-games-performance',
     name: 'Games Performance Report',
-    description: 'Detailed analysis of your games performance and participation',
+    description:
+      'Detailed analysis of your games performance and participation',
     type: 'GAMES' as const,
     icon: <Gamepad2 className='w-5 h-5' />,
     defaultFormat: 'PDF' as const,
@@ -215,8 +216,12 @@ export function VendorReports() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<typeof VENDOR_REPORT_TEMPLATES[0] | null>(null);
-  const [reportParameters, setReportParameters] = useState<Record<string, string>>({});
+  const [selectedTemplate, setSelectedTemplate] = useState<
+    (typeof VENDOR_REPORT_TEMPLATES)[0] | null
+  >(null);
+  const [reportParameters, setReportParameters] = useState<
+    Record<string, string>
+  >({});
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
 
@@ -242,7 +247,7 @@ export function VendorReports() {
       // In a real implementation, this would fetch vendor-specific reports
       // For now, we'll use mock data
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       const mockReports: VendorReport[] = [
         {
           id: 'report-1',
@@ -270,7 +275,7 @@ export function VendorReports() {
           generatedBy: user?.id || '',
         },
       ];
-      
+
       setReports(mockReports);
     } catch (error) {
       console.error('Error loading vendor reports:', error);
@@ -307,7 +312,7 @@ export function VendorReports() {
       };
 
       await createReportMutation.mutateAsync(reportData);
-      
+
       toast.success('Report generation started successfully');
       setShowCreateDialog(false);
       setSelectedTemplate(null);
@@ -335,13 +340,10 @@ export function VendorReports() {
       FAILED: { color: 'bg-red-100 text-red-800', label: 'Failed' },
     };
 
-    const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING;
-    
-    return (
-      <Badge className={config.color}>
-        {config.label}
-      </Badge>
-    );
+    const config =
+      statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING;
+
+    return <Badge className={config.color}>{config.label}</Badge>;
   };
 
   const getTypeIcon = (type: string) => {
@@ -352,7 +354,11 @@ export function VendorReports() {
       CUSTOM: <BarChart3 className='w-4 h-4' />,
     };
 
-    return iconConfig[type as keyof typeof iconConfig] || <FileText className='w-4 h-4' />;
+    return (
+      iconConfig[type as keyof typeof iconConfig] || (
+        <FileText className='w-4 h-4' />
+      )
+    );
   };
 
   const formatFileSize = (bytes?: number) => {
@@ -374,11 +380,12 @@ export function VendorReports() {
 
   // Filter reports
   const filteredReports = reports.filter(report => {
-    const matchesSearch = report.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         report.description.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      report.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      report.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = !statusFilter || report.status === statusFilter;
     const matchesType = !typeFilter || report.type === typeFilter;
-    
+
     return matchesSearch && matchesStatus && matchesType;
   });
 
@@ -399,7 +406,10 @@ export function VendorReports() {
         </div>
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
           {[...Array(6)].map((_, i) => (
-            <div key={i} className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse' />
+            <div
+              key={i}
+              className='h-32 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse'
+            />
           ))}
         </div>
       </div>
@@ -415,10 +425,16 @@ export function VendorReports() {
             {t('vendor.reports.title', 'Reports')}
           </h1>
           <p className='text-gray-600 dark:text-gray-400 mt-1'>
-            {t('vendor.reports.description', 'Generate and manage your business reports')}
+            {t(
+              'vendor.reports.description',
+              'Generate and manage your business reports'
+            )}
           </p>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)} className='flex items-center gap-2'>
+        <Button
+          onClick={() => setShowCreateDialog(true)}
+          className='flex items-center gap-2'
+        >
           <Plus className='w-4 h-4' />
           {t('vendor.reports.create', 'Create Report')}
         </Button>
@@ -433,32 +449,62 @@ export function VendorReports() {
               <Input
                 placeholder={t('vendor.reports.search', 'Search reports...')}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={e => setSearchTerm(e.target.value)}
                 className='pl-10'
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger>
-                <SelectValue placeholder={t('vendor.reports.filterByStatus', 'Filter by status')} />
+                <SelectValue
+                  placeholder={t(
+                    'vendor.reports.filterByStatus',
+                    'Filter by status'
+                  )}
+                />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value=''>{t('vendor.reports.allStatuses', 'All statuses')}</SelectItem>
-                <SelectItem value='PENDING'>{t('vendor.reports.pending', 'Pending')}</SelectItem>
-                <SelectItem value='GENERATING'>{t('vendor.reports.generating', 'Generating')}</SelectItem>
-                <SelectItem value='COMPLETED'>{t('vendor.reports.completed', 'Completed')}</SelectItem>
-                <SelectItem value='FAILED'>{t('vendor.reports.failed', 'Failed')}</SelectItem>
+                <SelectItem value=''>
+                  {t('vendor.reports.allStatuses', 'All statuses')}
+                </SelectItem>
+                <SelectItem value='PENDING'>
+                  {t('vendor.reports.pending', 'Pending')}
+                </SelectItem>
+                <SelectItem value='GENERATING'>
+                  {t('vendor.reports.generating', 'Generating')}
+                </SelectItem>
+                <SelectItem value='COMPLETED'>
+                  {t('vendor.reports.completed', 'Completed')}
+                </SelectItem>
+                <SelectItem value='FAILED'>
+                  {t('vendor.reports.failed', 'Failed')}
+                </SelectItem>
               </SelectContent>
             </Select>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger>
-                <SelectValue placeholder={t('vendor.reports.filterByType', 'Filter by type')} />
+                <SelectValue
+                  placeholder={t(
+                    'vendor.reports.filterByType',
+                    'Filter by type'
+                  )}
+                />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value=''>{t('vendor.reports.allTypes', 'All types')}</SelectItem>
-                <SelectItem value='GAMES'>{t('vendor.reports.games', 'Games')}</SelectItem>
-                <SelectItem value='FINANCIAL'>{t('vendor.reports.financial', 'Financial')}</SelectItem>
-                <SelectItem value='USERS'>{t('vendor.reports.users', 'Users')}</SelectItem>
-                <SelectItem value='CUSTOM'>{t('vendor.reports.custom', 'Custom')}</SelectItem>
+                <SelectItem value=''>
+                  {t('vendor.reports.allTypes', 'All types')}
+                </SelectItem>
+                <SelectItem value='GAMES'>
+                  {t('vendor.reports.games', 'Games')}
+                </SelectItem>
+                <SelectItem value='FINANCIAL'>
+                  {t('vendor.reports.financial', 'Financial')}
+                </SelectItem>
+                <SelectItem value='USERS'>
+                  {t('vendor.reports.users', 'Users')}
+                </SelectItem>
+                <SelectItem value='CUSTOM'>
+                  {t('vendor.reports.custom', 'Custom')}
+                </SelectItem>
               </SelectContent>
             </Select>
             <Button
@@ -482,7 +528,8 @@ export function VendorReports() {
         <CardHeader>
           <CardTitle className='flex items-center gap-2'>
             <FileText className='w-5 h-5' />
-            {t('vendor.reports.reportsList', 'Reports')} ({filteredReports.length})
+            {t('vendor.reports.reportsList', 'Reports')} (
+            {filteredReports.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -493,7 +540,10 @@ export function VendorReports() {
                 {t('vendor.reports.noReports', 'No reports found')}
               </h3>
               <p className='text-gray-600 dark:text-gray-400 mb-6'>
-                {t('vendor.reports.noReportsDescription', 'Create your first report to get started')}
+                {t(
+                  'vendor.reports.noReportsDescription',
+                  'Create your first report to get started'
+                )}
               </p>
               <Button onClick={() => setShowCreateDialog(true)}>
                 {t('vendor.reports.createFirst', 'Create Report')}
@@ -506,15 +556,23 @@ export function VendorReports() {
                   <TableRow>
                     <TableHead>{t('vendor.reports.name', 'Name')}</TableHead>
                     <TableHead>{t('vendor.reports.type', 'Type')}</TableHead>
-                    <TableHead>{t('vendor.reports.format', 'Format')}</TableHead>
-                    <TableHead>{t('vendor.reports.status', 'Status')}</TableHead>
+                    <TableHead>
+                      {t('vendor.reports.format', 'Format')}
+                    </TableHead>
+                    <TableHead>
+                      {t('vendor.reports.status', 'Status')}
+                    </TableHead>
                     <TableHead>{t('vendor.reports.size', 'Size')}</TableHead>
-                    <TableHead>{t('vendor.reports.created', 'Created')}</TableHead>
-                    <TableHead>{t('vendor.reports.actions', 'Actions')}</TableHead>
+                    <TableHead>
+                      {t('vendor.reports.created', 'Created')}
+                    </TableHead>
+                    <TableHead>
+                      {t('vendor.reports.actions', 'Actions')}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedReports.map((report) => (
+                  {paginatedReports.map(report => (
                     <TableRow key={report.id}>
                       <TableCell>
                         <div>
@@ -540,21 +598,24 @@ export function VendorReports() {
                       <TableCell>{formatDate(report.createdAt)}</TableCell>
                       <TableCell>
                         <div className='flex items-center gap-2'>
-                          {report.status === 'COMPLETED' && report.downloadUrl && (
-                            <Button
-                              size='sm'
-                              variant='outline'
-                              onClick={() => handleDownloadReport(report)}
-                              className='flex items-center gap-1'
-                            >
-                              <Download className='w-3 h-3' />
-                              {t('vendor.reports.download', 'Download')}
-                            </Button>
-                          )}
+                          {report.status === 'COMPLETED' &&
+                            report.downloadUrl && (
+                              <Button
+                                size='sm'
+                                variant='outline'
+                                onClick={() => handleDownloadReport(report)}
+                                className='flex items-center gap-1'
+                              >
+                                <Download className='w-3 h-3' />
+                                {t('vendor.reports.download', 'Download')}
+                              </Button>
+                            )}
                           {report.status === 'GENERATING' && (
                             <div className='flex items-center gap-1 text-blue-600'>
                               <RefreshCw className='w-3 h-3 animate-spin' />
-                              <span className='text-sm'>{t('vendor.reports.generating', 'Generating')}</span>
+                              <span className='text-sm'>
+                                {t('vendor.reports.generating', 'Generating')}
+                              </span>
                             </div>
                           )}
                         </div>
@@ -570,7 +631,11 @@ export function VendorReports() {
           {totalPages > 1 && (
             <div className='flex items-center justify-between mt-6'>
               <div className='text-sm text-gray-600 dark:text-gray-400'>
-                {t('vendor.reports.showing', 'Showing')} {(currentPage - 1) * itemsPerPage + 1} - {Math.min(currentPage * itemsPerPage, filteredReports.length)} {t('vendor.reports.of', 'of')} {filteredReports.length} {t('vendor.reports.reports', 'reports')}
+                {t('vendor.reports.showing', 'Showing')}{' '}
+                {(currentPage - 1) * itemsPerPage + 1} -{' '}
+                {Math.min(currentPage * itemsPerPage, filteredReports.length)}{' '}
+                {t('vendor.reports.of', 'of')} {filteredReports.length}{' '}
+                {t('vendor.reports.reports', 'reports')}
               </div>
               <div className='flex items-center gap-2'>
                 <Button
@@ -587,7 +652,9 @@ export function VendorReports() {
                 <Button
                   variant='outline'
                   size='sm'
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  onClick={() =>
+                    setCurrentPage(prev => Math.min(prev + 1, totalPages))
+                  }
                   disabled={currentPage === totalPages}
                 >
                   {t('vendor.reports.next', 'Next')}
@@ -602,18 +669,25 @@ export function VendorReports() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className='max-w-2xl'>
           <DialogHeader>
-            <DialogTitle>{t('vendor.reports.createNew', 'Create New Report')}</DialogTitle>
+            <DialogTitle>
+              {t('vendor.reports.createNew', 'Create New Report')}
+            </DialogTitle>
             <DialogDescription>
-              {t('vendor.reports.createDescription', 'Select a report template and configure the parameters')}
+              {t(
+                'vendor.reports.createDescription',
+                'Select a report template and configure the parameters'
+              )}
             </DialogDescription>
           </DialogHeader>
 
           <div className='space-y-6'>
             {/* Template Selection */}
             <div>
-              <Label className='text-base font-medium'>{t('vendor.reports.selectTemplate', 'Select Template')}</Label>
+              <Label className='text-base font-medium'>
+                {t('vendor.reports.selectTemplate', 'Select Template')}
+              </Label>
               <div className='grid grid-cols-1 gap-3 mt-3'>
-                {VENDOR_REPORT_TEMPLATES.map((template) => (
+                {VENDOR_REPORT_TEMPLATES.map(template => (
                   <div
                     key={template.id}
                     className={`p-4 border rounded-lg cursor-pointer transition-colors ${
@@ -638,11 +712,17 @@ export function VendorReports() {
                         {template.icon}
                       </div>
                       <div className='flex-1'>
-                        <h3 className='font-medium text-gray-900 dark:text-white'>{template.name}</h3>
-                        <p className='text-sm text-gray-600 dark:text-gray-400 mt-1'>{template.description}</p>
+                        <h3 className='font-medium text-gray-900 dark:text-white'>
+                          {template.name}
+                        </h3>
+                        <p className='text-sm text-gray-600 dark:text-gray-400 mt-1'>
+                          {template.description}
+                        </p>
                         <div className='flex items-center gap-2 mt-2'>
                           <Badge variant='outline'>{template.type}</Badge>
-                          <Badge variant='outline'>{template.defaultFormat}</Badge>
+                          <Badge variant='outline'>
+                            {template.defaultFormat}
+                          </Badge>
                         </div>
                       </div>
                     </div>
@@ -654,25 +734,46 @@ export function VendorReports() {
             {/* Parameters */}
             {selectedTemplate && (
               <div>
-                <Label className='text-base font-medium'>{t('vendor.reports.parameters', 'Parameters')}</Label>
+                <Label className='text-base font-medium'>
+                  {t('vendor.reports.parameters', 'Parameters')}
+                </Label>
                 <div className='grid grid-cols-1 gap-4 mt-3'>
-                  {selectedTemplate.parameters.map((param) => (
+                  {selectedTemplate.parameters.map(param => (
                     <div key={param.name}>
-                      <Label htmlFor={param.name} className='text-sm font-medium'>
+                      <Label
+                        htmlFor={param.name}
+                        className='text-sm font-medium'
+                      >
                         {param.label}
-                        {param.required && <span className='text-red-500 ml-1'>*</span>}
+                        {param.required && (
+                          <span className='text-red-500 ml-1'>*</span>
+                        )}
                       </Label>
                       {param.type === 'select' ? (
                         <Select
-                          value={reportParameters[param.name] || param.defaultValue || ''}
-                          onValueChange={(value) => setReportParameters(prev => ({ ...prev, [param.name]: value }))}
+                          value={
+                            reportParameters[param.name] ||
+                            param.defaultValue ||
+                            ''
+                          }
+                          onValueChange={value =>
+                            setReportParameters(prev => ({
+                              ...prev,
+                              [param.name]: value,
+                            }))
+                          }
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder={`Select ${param.label}`} />
+                            <SelectValue
+                              placeholder={`Select ${param.label}`}
+                            />
                           </SelectTrigger>
                           <SelectContent>
-                            {param.options?.map((option) => (
-                              <SelectItem key={option.value} value={option.value}>
+                            {param.options?.map(option => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
                                 {option.label}
                               </SelectItem>
                             ))}
@@ -683,7 +784,12 @@ export function VendorReports() {
                           id={param.name}
                           type={param.type}
                           value={reportParameters[param.name] || ''}
-                          onChange={(e) => setReportParameters(prev => ({ ...prev, [param.name]: e.target.value }))}
+                          onChange={e =>
+                            setReportParameters(prev => ({
+                              ...prev,
+                              [param.name]: e.target.value,
+                            }))
+                          }
                           placeholder={`Enter ${param.label}`}
                         />
                       )}
@@ -695,7 +801,10 @@ export function VendorReports() {
           </div>
 
           <DialogFooter>
-            <Button variant='outline' onClick={() => setShowCreateDialog(false)}>
+            <Button
+              variant='outline'
+              onClick={() => setShowCreateDialog(false)}
+            >
               {t('vendor.reports.cancel', 'Cancel')}
             </Button>
             <Button

@@ -113,10 +113,11 @@ export function validatePaymentData(
     userId: String(paymentData.userId),
     paymentMethod: String(paymentData.paymentMethod).toUpperCase() as any,
     phoneNumber: String(paymentData.phoneNumber),
-    paymentType: (paymentData.paymentType || (paymentData.gameId ? 'GAME' : 'PRODUCT')) as
-      | 'GAME'
-      | 'PRODUCT',
-    metadata: paymentData.metadata ? sanitizeMetadata(paymentData.metadata) : undefined,
+    paymentType: (paymentData.paymentType ||
+      (paymentData.gameId ? 'GAME' : 'PRODUCT')) as 'GAME' | 'PRODUCT',
+    metadata: paymentData.metadata
+      ? sanitizeMetadata(paymentData.metadata)
+      : undefined,
   };
 
   // Add gameId or productId based on payment type
@@ -296,7 +297,7 @@ export async function processSecurePayment(
 
     // Process payment based on method
     let paymentResult;
-    
+
     switch (paymentData.paymentMethod) {
       case 'MTN_MOMO':
         paymentResult = await processMTNPayment(paymentData, paymentId);
@@ -450,7 +451,7 @@ async function processMTNPayment(
     });
 
     const result = await response.json();
-    
+
     if (result.success) {
       return {
         success: true,
@@ -465,7 +466,10 @@ async function processMTNPayment(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'MTN payment processing failed',
+      error:
+        error instanceof Error
+          ? error.message
+          : 'MTN payment processing failed',
     };
   }
 }
@@ -492,7 +496,7 @@ async function processOrangePayment(
     });
 
     const result = await response.json();
-    
+
     if (result.success) {
       return {
         success: true,
@@ -507,7 +511,10 @@ async function processOrangePayment(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Orange payment processing failed',
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Orange payment processing failed',
     };
   }
 }

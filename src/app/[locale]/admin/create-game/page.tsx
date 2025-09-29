@@ -9,10 +9,7 @@ export async function generateMetadata({
   const { locale } = await params;
 
   return generateSEOMetadata({
-    title:
-      locale === 'fr'
-        ? 'Créer un Jeu - Admin'
-        : 'Create Game - Admin',
+    title: locale === 'fr' ? 'Créer un Jeu - Admin' : 'Create Game - Admin',
     description:
       locale === 'fr'
         ? 'Créez un nouveau jeu sur la plateforme depuis le tableau de bord administrateur'

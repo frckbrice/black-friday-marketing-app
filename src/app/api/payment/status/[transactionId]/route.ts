@@ -71,8 +71,8 @@ export async function GET(
     // Get payment record from database with improved error handling
     let paymentDoc;
     try {
-      paymentDoc = await withRetry(() =>
-        getDoc(doc(db, 'payments', transactionId)),
+      paymentDoc = await withRetry(
+        () => getDoc(doc(db, 'payments', transactionId)),
         {
           maxAttempts: 5,
           baseDelay: 1000,
@@ -87,14 +87,17 @@ export async function GET(
       const errorCode = (error as any)?.code;
       const errorMessage = (error as any)?.message || '';
 
-      if (errorCode === 'unavailable' || 
-          errorMessage.includes('offline') || 
-          errorMessage.includes('connection') ||
-          errorMessage.includes('network')) {
+      if (
+        errorCode === 'unavailable' ||
+        errorMessage.includes('offline') ||
+        errorMessage.includes('connection') ||
+        errorMessage.includes('network')
+      ) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Database temporarily unavailable. Please check your connection and try again in 30 seconds.',
+            error:
+              'Database temporarily unavailable. Please check your connection and try again in 30 seconds.',
             code: 'DATABASE_OFFLINE',
             retryAfter: 30000,
             processingTime: Date.now() - startTime,

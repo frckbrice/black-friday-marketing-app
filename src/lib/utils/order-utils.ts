@@ -10,7 +10,9 @@ import { Order, OrderItem } from '@/types';
 export function generateOrderNumber(): string {
   const year = new Date().getFullYear();
   const timestamp = Date.now().toString().slice(-6);
-  const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+  const random = Math.floor(Math.random() * 1000)
+    .toString()
+    .padStart(3, '0');
   return `ORD-${year}-${timestamp}${random}`;
 }
 
@@ -93,11 +95,11 @@ export function canCancelOrder(order: Order): boolean {
  */
 export function canReturnOrder(order: Order): boolean {
   if (order.status !== 'DELIVERED') return false;
-  
+
   const deliveredDate = order.actualDeliveryDate || order.updatedAt;
   const now = Date.now();
   const daysSinceDelivery = (now - deliveredDate) / (1000 * 60 * 60 * 24);
-  
+
   return daysSinceDelivery <= 30; // 30-day return policy
 }
 
@@ -108,17 +110,17 @@ export function getEstimatedDeliveryText(order: Order): string {
   if (order.status === 'DELIVERED' && order.actualDeliveryDate) {
     return `Delivered on ${new Date(order.actualDeliveryDate).toLocaleDateString()}`;
   }
-  
+
   if (order.status === 'CANCELLED') {
     return 'Order cancelled';
   }
-  
+
   if (order.estimatedDeliveryDate) {
     const estimatedDate = new Date(order.estimatedDeliveryDate);
     const today = new Date();
     const diffTime = estimatedDate.getTime() - today.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays < 0) {
       return 'Delivery overdue';
     } else if (diffDays === 0) {
@@ -129,7 +131,7 @@ export function getEstimatedDeliveryText(order: Order): string {
       return `Estimated delivery in ${diffDays} days`;
     }
   }
-  
+
   return 'Delivery date pending';
 }
 
@@ -140,12 +142,10 @@ export function validateOrderItems(items: any[]): boolean {
   if (!Array.isArray(items) || items.length === 0) {
     return false;
   }
-  
-  return items.every(item => 
-    item.productId &&
-    item.productName &&
-    item.quantity > 0 &&
-    item.price >= 0
+
+  return items.every(
+    item =>
+      item.productId && item.productName && item.quantity > 0 && item.price >= 0
   );
 }
 
@@ -154,7 +154,7 @@ export function validateOrderItems(items: any[]): boolean {
  */
 export function calculateOrderWeight(items: OrderItem[]): number {
   // Simplified weight calculation - in real app, you'd have product weights
-  return items.reduce((weight, item) => weight + (item.quantity * 0.5), 0); // 0.5kg per item
+  return items.reduce((weight, item) => weight + item.quantity * 0.5, 0); // 0.5kg per item
 }
 
 /**
@@ -187,7 +187,9 @@ export function getOrderTrackingSteps(order: Order) {
       status: 'DELIVERED',
       title: 'Delivered',
       description: 'Your order has been delivered',
-      date: order.actualDeliveryDate || (order.status === 'DELIVERED' ? order.updatedAt : null),
+      date:
+        order.actualDeliveryDate ||
+        (order.status === 'DELIVERED' ? order.updatedAt : null),
       completed: order.status === 'DELIVERED',
     },
   ];

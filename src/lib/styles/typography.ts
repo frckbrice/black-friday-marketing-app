@@ -1,6 +1,6 @@
 /**
  * Modern Typography Configuration
- * 
+ *
  * This file contains typography utilities and configurations
  * following modern web standards for optimal readability and ergonomics.
  */
@@ -17,7 +17,7 @@ export const typography = {
       'Oxygen',
       'Ubuntu',
       'Cantarell',
-      'sans-serif'
+      'sans-serif',
     ],
     mono: [
       'JetBrains Mono',
@@ -26,8 +26,8 @@ export const typography = {
       'Consolas',
       'Liberation Mono',
       'Courier New',
-      'monospace'
-    ]
+      'monospace',
+    ],
   },
 
   // Font sizes with proper scaling
@@ -104,7 +104,7 @@ export const typography = {
     // Special text
     code: 'text-sm font-mono leading-relaxed',
     quote: 'text-lg italic leading-relaxed tracking-wide',
-  }
+  },
 };
 
 // CSS classes for common typography patterns
@@ -131,10 +131,11 @@ export const typographyClasses = {
   // Special
   code: 'text-sm font-mono leading-relaxed',
   quote: 'text-lg italic leading-relaxed tracking-wide font-normal',
-  
+
   // Interactive elements
   link: 'text-base font-medium tracking-wide underline-offset-4 hover:underline transition-all duration-200',
-  linkLarge: 'text-lg font-medium tracking-wide underline-offset-4 hover:underline transition-all duration-200',
+  linkLarge:
+    'text-lg font-medium tracking-wide underline-offset-4 hover:underline transition-all duration-200',
 };
 
 // Responsive typography utilities
@@ -148,7 +149,7 @@ export const responsiveTypography = {
     body: 'text-sm leading-relaxed tracking-wide font-normal',
     bodyLarge: 'text-base leading-relaxed tracking-wide font-normal',
   },
-  
+
   // Tablet and up
   tablet: {
     h1: 'md:text-4xl md:font-bold md:tracking-tight md:leading-tight',
@@ -158,7 +159,7 @@ export const responsiveTypography = {
     body: 'md:text-base md:leading-relaxed md:tracking-wide md:font-normal',
     bodyLarge: 'md:text-lg md:leading-relaxed md:tracking-wide md:font-normal',
   },
-  
+
   // Desktop and up
   desktop: {
     h1: 'lg:text-5xl lg:font-bold lg:tracking-tight lg:leading-tight',
@@ -167,7 +168,7 @@ export const responsiveTypography = {
     h4: 'lg:text-2xl lg:font-semibold lg:tracking-tight lg:leading-snug',
     body: 'lg:text-base lg:leading-relaxed lg:tracking-wide lg:font-normal',
     bodyLarge: 'lg:text-lg lg:leading-relaxed lg:tracking-wide lg:font-normal',
-  }
+  },
 };
 
 export default typography;

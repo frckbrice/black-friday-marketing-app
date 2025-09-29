@@ -10,14 +10,16 @@ import {
   query,
   serverTimestamp,
   updateDoc,
-  where
+  where,
 } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 // Validation schemas
 const updateOrderSchema = z.object({
-  status: z.enum(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']).optional(),
+  status: z
+    .enum(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'])
+    .optional(),
   trackingNumber: z.string().optional(),
   estimatedDeliveryDate: z.number().optional(),
   actualDeliveryDate: z.number().optional(),
@@ -33,7 +35,10 @@ export async function GET(
     // Verify Firebase authentication
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Missing authorization token' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Missing authorization token' },
+        { status: 401 }
+      );
     }
 
     const token = authHeader.split('Bearer ')[1];
@@ -54,7 +59,7 @@ export async function GET(
 
     // Get order document
     const orderDoc = await getDoc(doc(db, 'orders', orderId));
-    
+
     if (!orderDoc.exists()) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
@@ -66,16 +71,16 @@ export async function GET(
     if (userRole === 'USER' && orderData.userId !== decodedToken.uid) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
-    
+
     if (userRole === 'VENDOR') {
       // Vendor can only see orders for their shops
       const vendorShopsQuery = query(
-        collection(db, 'shops'), 
+        collection(db, 'shops'),
         where('ownerId', '==', decodedToken.uid)
       );
       const vendorShops = await getDocs(vendorShopsQuery);
       const vendorShopIds = vendorShops.docs.map(doc => doc.id);
-      
+
       if (!vendorShopIds.includes(orderData.shopId)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
@@ -87,18 +92,21 @@ export async function GET(
       ...orderData,
       createdAt: orderData.createdAt?.toMillis() || Date.now(),
       updatedAt: orderData.updatedAt?.toMillis() || Date.now(),
-      estimatedDeliveryDate: orderData.estimatedDeliveryDate?.toMillis() || null,
+      estimatedDeliveryDate:
+        orderData.estimatedDeliveryDate?.toMillis() || null,
       actualDeliveryDate: orderData.actualDeliveryDate?.toMillis() || null,
     };
 
     return NextResponse.json({ success: true, order });
-
   } catch (error) {
     console.error('Get order error:', error);
-    return NextResponse.json({
-      error: 'Failed to get order',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: 'Failed to get order',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 }
+    );
   }
 }
 
@@ -111,7 +119,10 @@ export async function PATCH(
     // Verify Firebase authentication
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Missing authorization token' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Missing authorization token' },
+        { status: 401 }
+      );
     }
 
     const token = authHeader.split('Bearer ')[1];
@@ -133,7 +144,7 @@ export async function PATCH(
     }
 
     const currentOrder = orderDoc.data();
-    
+
     // Get user data to check role
     const userDoc = await getDoc(doc(db, 'users', decodedToken.uid));
     if (!userDoc.exists()) {
@@ -146,23 +157,32 @@ export async function PATCH(
     if (userRole === 'USER') {
       // Users can only cancel their own orders and only if pending
       if (validatedData.status && validatedData.status !== 'CANCELLED') {
-        return NextResponse.json({ error: 'Users can only cancel orders' }, { status: 403 });
+        return NextResponse.json(
+          { error: 'Users can only cancel orders' },
+          { status: 403 }
+        );
       }
       if (currentOrder.userId !== decodedToken.uid) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
-      if (currentOrder.status === 'SHIPPED' || currentOrder.status === 'DELIVERED') {
-        return NextResponse.json({ error: 'Cannot cancel shipped or delivered orders' }, { status: 400 });
+      if (
+        currentOrder.status === 'SHIPPED' ||
+        currentOrder.status === 'DELIVERED'
+      ) {
+        return NextResponse.json(
+          { error: 'Cannot cancel shipped or delivered orders' },
+          { status: 400 }
+        );
       }
     } else if (userRole === 'VENDOR') {
       // Vendors can update orders for their shops
       const vendorShopsQuery = query(
-        collection(db, 'shops'), 
+        collection(db, 'shops'),
         where('ownerId', '==', decodedToken.uid)
       );
       const vendorShops = await getDocs(vendorShopsQuery);
       const vendorShopIds = vendorShops.docs.map(doc => doc.id);
-      
+
       if (!vendorShopIds.includes(currentOrder.shopId)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
@@ -176,9 +196,12 @@ export async function PATCH(
 
     if (validatedData.status) {
       updateData.status = validatedData.status;
-      
+
       // Set delivery date if status is DELIVERED
-      if (validatedData.status === 'DELIVERED' && !validatedData.actualDeliveryDate) {
+      if (
+        validatedData.status === 'DELIVERED' &&
+        !validatedData.actualDeliveryDate
+      ) {
         updateData.actualDeliveryDate = new Date();
       }
     }
@@ -188,11 +211,15 @@ export async function PATCH(
     }
 
     if (validatedData.estimatedDeliveryDate) {
-      updateData.estimatedDeliveryDate = new Date(validatedData.estimatedDeliveryDate);
+      updateData.estimatedDeliveryDate = new Date(
+        validatedData.estimatedDeliveryDate
+      );
     }
 
     if (validatedData.actualDeliveryDate) {
-      updateData.actualDeliveryDate = new Date(validatedData.actualDeliveryDate);
+      updateData.actualDeliveryDate = new Date(
+        validatedData.actualDeliveryDate
+      );
     }
 
     if (validatedData.notes) {
@@ -211,8 +238,10 @@ export async function PATCH(
       ...updatedOrderData,
       createdAt: updatedOrderData?.createdAt?.toMillis() || Date.now(),
       updatedAt: updatedOrderData?.updatedAt?.toMillis() || Date.now(),
-      estimatedDeliveryDate: updatedOrderData?.estimatedDeliveryDate?.toMillis() || null,
-      actualDeliveryDate: updatedOrderData?.actualDeliveryDate?.toMillis() || null,
+      estimatedDeliveryDate:
+        updatedOrderData?.estimatedDeliveryDate?.toMillis() || null,
+      actualDeliveryDate:
+        updatedOrderData?.actualDeliveryDate?.toMillis() || null,
     };
 
     // Send notifications and emails for status changes
@@ -228,7 +257,11 @@ export async function PATCH(
           type: 'ORDER_STATUS_UPDATED',
           title: 'Order Status Updated',
           message: `Your order #${currentOrder.orderNumber} status has been updated to ${validatedData.status}.`,
-          data: { orderId, orderNumber: currentOrder.orderNumber, status: validatedData.status },
+          data: {
+            orderId,
+            orderNumber: currentOrder.orderNumber,
+            status: validatedData.status,
+          },
           timestamp: Date.now(),
         });
 
@@ -239,30 +272,42 @@ export async function PATCH(
             customerName: currentOrder.deliveryAddress?.fullName || 'Customer',
             status: validatedData.status.toLowerCase() as any,
             trackingNumber: validatedData.trackingNumber,
-            estimatedDelivery: updatedOrder.estimatedDeliveryDate ? new Date(updatedOrder.estimatedDeliveryDate).toLocaleDateString() : undefined,
+            estimatedDelivery: updatedOrder.estimatedDeliveryDate
+              ? new Date(
+                  updatedOrder.estimatedDeliveryDate
+                ).toLocaleDateString()
+              : undefined,
           });
         }
       } catch (notificationError) {
-        console.error('Failed to send order update notifications:', notificationError);
+        console.error(
+          'Failed to send order update notifications:',
+          notificationError
+        );
       }
     }
 
     return NextResponse.json({ success: true, order: updatedOrder });
-
   } catch (error) {
     console.error('Update order error:', error);
-    
+
     if (error instanceof z.ZodError) {
-      return NextResponse.json({
-        error: 'Validation error',
-        details: error.issues
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: 'Validation error',
+          details: error.issues,
+        },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json({
-      error: 'Failed to update order',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: 'Failed to update order',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 }
+    );
   }
 }
 
@@ -275,7 +320,10 @@ export async function DELETE(
     // Verify Firebase authentication
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Missing authorization token' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Missing authorization token' },
+        { status: 401 }
+      );
     }
 
     const token = authHeader.split('Bearer ')[1];
@@ -314,13 +362,18 @@ export async function DELETE(
       updatedAt: serverTimestamp(),
     });
 
-    return NextResponse.json({ success: true, message: 'Order deleted successfully' });
-
+    return NextResponse.json({
+      success: true,
+      message: 'Order deleted successfully',
+    });
   } catch (error) {
     console.error('Delete order error:', error);
-    return NextResponse.json({
-      error: 'Failed to delete order',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: 'Failed to delete order',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 }
+    );
   }
 }

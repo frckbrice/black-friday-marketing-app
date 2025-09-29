@@ -6,7 +6,8 @@ import type { PaymentStatus } from '@/lib/services/securePaymentService';
 
 // Query keys
 export const paymentQueryKeys = {
-  paymentStatus: (transactionId: string) => ['payment', 'status', transactionId] as const,
+  paymentStatus: (transactionId: string) =>
+    ['payment', 'status', transactionId] as const,
   paymentHistory: (userId: string) => ['payment', 'history', userId] as const,
   paymentMethods: ['payment', 'methods'] as const,
   exchangeRates: ['payment', 'exchange-rates'] as const,
@@ -19,9 +20,10 @@ export const usePaymentStatus = (transactionId: string, userId?: string) => {
     queryKey: paymentQueryKeys.paymentStatus(transactionId),
     queryFn: async (): Promise<PaymentStatus | null> => {
       if (!transactionId) return null;
-      
+
       try {
-        const response = await securePaymentService.checkTransactionStatus(transactionId);
+        const response =
+          await securePaymentService.checkTransactionStatus(transactionId);
         return response?.status || null;
       } catch (error) {
         console.error('Error fetching payment status:', error);
@@ -32,7 +34,7 @@ export const usePaymentStatus = (transactionId: string, userId?: string) => {
     staleTime: 30 * 1000, // 30 seconds - payment status can change quickly
     gcTime: 2 * 60 * 1000, // 2 minutes
     retry: 3,
-    refetchInterval: (query) => {
+    refetchInterval: query => {
       const data = query.state.data;
       // Stop polling if payment is completed or failed
       if (data === 'SUCCESS' || data === 'FAILED') {
@@ -50,7 +52,7 @@ export const usePaymentHistory = (userId: string, limit: number = 50) => {
     queryKey: paymentQueryKeys.paymentHistory(userId),
     queryFn: async (): Promise<TransactionHistory[]> => {
       if (!userId) return [];
-      
+
       try {
         // getUserPaymentHistory method not implemented yet
         const history: TransactionHistory[] = [];
@@ -74,7 +76,10 @@ export const usePaymentMethods = () => {
     queryFn: async () => {
       try {
         // getAvailablePaymentMethods method not implemented yet
-        const methods = [{ id: '1', name: 'MTN MOMO', type: 'mobile' }, { id: '2', name: 'Orange Money', type: 'mobile' }];
+        const methods = [
+          { id: '1', name: 'MTN MOMO', type: 'mobile' },
+          { id: '2', name: 'Orange Money', type: 'mobile' },
+        ];
         return methods;
       } catch (error) {
         console.error('Error fetching payment methods:', error);
@@ -114,7 +119,7 @@ export const useUserPayments = (userId: string) => {
     queryKey: paymentQueryKeys.userPayments(userId),
     queryFn: async (): Promise<PaymentRecord[]> => {
       if (!userId) return [];
-      
+
       try {
         // getUserPayments method not implemented yet
         const payments: PaymentRecord[] = [];

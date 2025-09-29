@@ -2,8 +2,12 @@
 // This file must be in the public directory to be accessible at root level
 
 // Import Firebase scripts
-importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+importScripts(
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js'
+);
+importScripts(
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js'
+);
 
 console.log('🔥 Firebase Messaging Service Worker v3.0 starting...');
 
@@ -20,12 +24,12 @@ self.addEventListener('activate', () => {
 
 // Default Firebase configuration - will be updated by the main app
 let firebaseConfig = {
-  apiKey: "demo-api-key",
-  authDomain: "demo-project.firebaseapp.com", 
-  projectId: "demo-project",
-  storageBucket: "demo-project.appspot.com",
-  messagingSenderId: "123456789",
-  appId: "demo-app-id",
+  apiKey: 'demo-api-key',
+  authDomain: 'demo-project.firebaseapp.com',
+  projectId: 'demo-project',
+  storageBucket: 'demo-project.appspot.com',
+  messagingSenderId: '123456789',
+  appId: 'demo-app-id',
 };
 
 let firebaseApp = null;
@@ -39,7 +43,10 @@ function initializeFirebase(config) {
       firebaseApp = firebase.initializeApp(config);
       messaging = firebase.messaging();
       isInitialized = true;
-      console.log('✅ Firebase initialized in service worker:', config.projectId);
+      console.log(
+        '✅ Firebase initialized in service worker:',
+        config.projectId
+      );
       setupBackgroundMessageHandler();
     }
     return true;
@@ -50,12 +57,12 @@ function initializeFirebase(config) {
 }
 
 // Listen for configuration from the main app
-self.addEventListener('message', (event) => {
+self.addEventListener('message', event => {
   console.log('📨 Service worker received message:', event.data);
-  
+
   if (event.data && event.data.type === 'FIREBASE_CONFIG') {
     const newConfig = event.data.config;
-    
+
     if (newConfig.apiKey !== 'demo-api-key' && !isInitialized) {
       firebaseConfig = newConfig;
       console.log('✅ Firebase config updated in service worker');
@@ -78,7 +85,8 @@ function setupBackgroundMessageHandler() {
     messaging.onBackgroundMessage(payload => {
       console.log('📱 Received background message:', payload);
 
-      const notificationTitle = payload.notification?.title || 'New Notification';
+      const notificationTitle =
+        payload.notification?.title || 'New Notification';
       const notificationOptions = {
         body: payload.notification?.body || 'You have a new notification',
         icon: '/en/icons/lottery_logo-192.png',
@@ -111,14 +119,12 @@ function setupBackgroundMessageHandler() {
 // Handle notification click events
 self.addEventListener('notificationclick', event => {
   console.log('👆 Notification clicked:', event);
-  
+
   event.notification.close();
-  
+
   if (event.action === 'open' || !event.action) {
     // Open the app
-    event.waitUntil(
-      clients.openWindow('/')
-    );
+    event.waitUntil(clients.openWindow('/'));
   }
 });
 

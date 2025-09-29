@@ -170,10 +170,7 @@ export class CloudinaryService {
       }
 
       // Get upload signature from server
-      const uploadConfig = await this.getUploadSignature(
-        folder,
-        resourceType
-      );
+      const uploadConfig = await this.getUploadSignature(folder, resourceType);
 
       // Create form data
       const formData = new FormData();

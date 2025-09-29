@@ -20,7 +20,7 @@ import {
   Phone,
   Star,
   Users,
-  Verified
+  Verified,
 } from 'lucide-react';
 
 // Generic column factories that can be reused across features
@@ -34,7 +34,10 @@ export function createTextColumn<T>(
   options?: {
     sortable?: boolean;
     className?: string;
-    render?: (value: string | number | boolean | null, row: T) => React.ReactNode;
+    render?: (
+      value: string | number | boolean | null,
+      row: T
+    ) => React.ReactNode;
   }
 ): ColumnDef<T> {
   const { sortable = true, className, render } = options || {};
@@ -61,7 +64,9 @@ export function createTextColumn<T>(
       const value = getValue();
       return (
         <div className={className}>
-          {render ? render(value as string | number | boolean | null, row.original) : String(value || '')}
+          {render
+            ? render(value as string | number | boolean | null, row.original)
+            : String(value || '')}
         </div>
       );
     },
@@ -76,7 +81,11 @@ export function createStatusColumn<T>(
   headerKey: string,
   statusConfig: Record<
     string,
-    { variant: 'default' | 'secondary' | 'destructive' | 'outline'; label?: string; className?: string }
+    {
+      variant: 'default' | 'secondary' | 'destructive' | 'outline';
+      label?: string;
+      className?: string;
+    }
   >
 ): ColumnDef<T> {
   return {
@@ -207,7 +216,9 @@ export function createImageColumn<T>(
     header: headerKey,
     cell: ({ row, getValue }) => {
       const imageUrl = getValue() as string;
-      const name = nameAccessor ? (row.original as Record<string, string>)[nameAccessor as string] || '' : '';
+      const name = nameAccessor
+        ? (row.original as Record<string, string>)[nameAccessor as string] || ''
+        : '';
 
       if (!imageUrl) {
         return (
@@ -243,7 +254,11 @@ export function createContactColumn<T>(
     accessorKey: accessorKey as string,
     header: headerKey,
     cell: ({ getValue }) => {
-      const contactInfo = getValue() as { email?: string; phone?: string; website?: string } | null;
+      const contactInfo = getValue() as {
+        email?: string;
+        phone?: string;
+        website?: string;
+      } | null;
       if (!contactInfo) return <span className='text-gray-400'>-</span>;
 
       return (
@@ -296,11 +311,15 @@ export function createRatingColumn<T>(
         <ArrowUpDown className='ml-2 h-4 w-4' />
       </Button>
     ),
-    accessorFn: row => (row as Record<string, number>)[ratingAccessor as string] || 0,
+    accessorFn: row =>
+      (row as Record<string, number>)[ratingAccessor as string] || 0,
     cell: ({ row }) => {
-      const rating = (row.original as Record<string, number>)[ratingAccessor as string] || 0;
+      const rating =
+        (row.original as Record<string, number>)[ratingAccessor as string] || 0;
       const followers = followersAccessor
-        ? (row.original as Record<string, number>)[followersAccessor as string] || 0
+        ? (row.original as Record<string, number>)[
+            followersAccessor as string
+          ] || 0
         : null;
 
       return (

@@ -156,7 +156,12 @@ export function GameDetailModal({
               {/* Image Container */}
               <div
                 className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden group'
-                style={{ minHeight: '400px' }}
+                style={{ 
+                  minHeight: '400px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
               >
                 {mainImage ? (
                   <>
@@ -164,7 +169,7 @@ export function GameDetailModal({
                       src={mainImage}
                       alt={game.title}
                       fill
-                      className='object-contain'
+                      className='w-full h-full object-contain'
                       sizes='(max-width: 768px) 100vw, 50vw'
                       priority
                       onLoad={() => {
@@ -242,6 +247,9 @@ export function GameDetailModal({
                           width={64}
                           height={64}
                           className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-200'
+                          onError={() => {
+                            console.error('Thumbnail image failed to load:', image.url);
+                          }}
                         />
                         {/* Image type indicator */}
                         <div className='absolute top-1 right-1 bg-black/70 text-white text-xs px-1 py-0.5 rounded'>

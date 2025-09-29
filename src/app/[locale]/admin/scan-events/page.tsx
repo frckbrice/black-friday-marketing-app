@@ -11,7 +11,10 @@ export const metadata: Metadata = {
 };
 
 const DynamicAdminScanEvents = dynamic(
-  () => import('@/components/features/admin/components/admin-scan-events').then(mod => ({ default: mod.AdminScanEvents })),
+  () =>
+    import('@/components/features/admin/components/admin-scan-events').then(
+      mod => ({ default: mod.AdminScanEvents })
+    ),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
   }

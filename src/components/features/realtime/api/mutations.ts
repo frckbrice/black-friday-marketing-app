@@ -75,7 +75,7 @@ export const useDeleteNotification = () => {
         // Assuming realtimeService has a delete method
         // await realtimeService.deleteNotification(notificationId);
         // console.log('Deleting notification:', notificationId);
-return { success: true, notificationId };
+        return { success: true, notificationId };
       } catch (error) {
         console.error('Error deleting notification:', error);
         throw error;
@@ -117,7 +117,7 @@ export const useUpdateNotificationSettings = () => {
         // Assuming realtimeService has an updateSettings method
         // await realtimeService.updateNotificationSettings(settings);
         // console.log('Updating notification settings:', settings);
-return { success: true, settings };
+        return { success: true, settings };
       } catch (error) {
         console.error('Error updating notification settings:', error);
         throw error;
@@ -149,7 +149,7 @@ export const useSendRealtimeEvent = () => {
         // Assuming realtimeService has a sendEvent method
         // await realtimeService.sendEvent(event);
         // console.log('Sending realtime event:', event);
-return { success: true, event };
+        return { success: true, event };
       } catch (error) {
         console.error('Error sending realtime event:', error);
         throw error;
@@ -175,7 +175,7 @@ export const useConnectToRealtime = () => {
         // Assuming realtimeService has a connect method
         // await realtimeService.connect(userId);
         // console.log('Connecting to realtime service for user:', userId);
-return { success: true, userId };
+        return { success: true, userId };
       } catch (error) {
         console.error('Error connecting to realtime service:', error);
         throw error;
@@ -203,7 +203,7 @@ export const useDisconnectFromRealtime = () => {
         // Assuming realtimeService has a disconnect method
         // await realtimeService.disconnect(userId);
         // console.log('Disconnecting from realtime service for user:', userId);
-return { success: true, userId };
+        return { success: true, userId };
       } catch (error) {
         console.error('Error disconnecting from realtime service:', error);
         throw error;

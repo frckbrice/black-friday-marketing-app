@@ -2,7 +2,7 @@
 
 /**
  * Notification System Test Script
- * 
+ *
  * This script tests the notification system setup and provides
  * guidance on what needs to be configured.
  */
@@ -16,7 +16,7 @@ console.log('🔔 BlackFriday Notification System Test\n');
 console.log('📋 Checking Environment Variables:');
 const requiredEnvVars = [
   'NEXT_PUBLIC_FIREBASE_API_KEY',
-  'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 
+  'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
   'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
   'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
   'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID',
@@ -24,7 +24,7 @@ const requiredEnvVars = [
   'NEXT_PUBLIC_FIREBASE_VAPID_KEY',
   'FIREBASE_PROJECT_ID',
   'FIREBASE_CLIENT_EMAIL',
-  'FIREBASE_PRIVATE_KEY'
+  'FIREBASE_PRIVATE_KEY',
 ];
 
 let missingVars = [];
@@ -40,19 +40,23 @@ requiredEnvVars.forEach(varName => {
   }
 });
 
-console.log(`\n📊 Summary: ${configuredVars.length}/${requiredEnvVars.length} variables configured`);
+console.log(
+  `\n📊 Summary: ${configuredVars.length}/${requiredEnvVars.length} variables configured`
+);
 
 if (missingVars.length > 0) {
   console.log('\n⚠️  Missing Environment Variables:');
   missingVars.forEach(varName => {
     console.log(`  - ${varName}`);
   });
-  
+
   console.log('\n📝 To fix this:');
   console.log('1. Create a .env.local file in your project root');
   console.log('2. Add the missing variables with their values');
   console.log('3. Restart your development server');
-  console.log('\n📖 See docs/setup/NOTIFICATION_SETUP.md for detailed instructions');
+  console.log(
+    '\n📖 See docs/setup/NOTIFICATION_SETUP.md for detailed instructions'
+  );
 } else {
   console.log('\n✅ All required environment variables are configured!');
 }
@@ -62,7 +66,7 @@ console.log('\n🔧 Checking Firebase Service Worker:');
 const swPath = path.join(process.cwd(), 'public', 'firebase-messaging-sw.js');
 if (fs.existsSync(swPath)) {
   console.log('  ✅ firebase-messaging-sw.js exists');
-  
+
   const swContent = fs.readFileSync(swPath, 'utf8');
   if (swContent.includes('firebase.initializeApp')) {
     console.log('  ✅ Service worker has Firebase initialization');
@@ -77,7 +81,7 @@ if (fs.existsSync(swPath)) {
 console.log('\n🛠️  Checking API Routes:');
 const apiRoutes = [
   'src/app/api/notifications/send-fcm/route.ts',
-  'src/app/api/admin/send-notification/route.ts'
+  'src/app/api/admin/send-notification/route.ts',
 ];
 
 apiRoutes.forEach(route => {
@@ -94,7 +98,7 @@ console.log('\n🧩 Checking Components:');
 const components = [
   'src/components/ui/NotificationPermission.tsx',
   'src/hooks/useFCM.ts',
-  'src/lib/services/notificationService.ts'
+  'src/lib/services/notificationService.ts',
 ];
 
 components.forEach(component => {
@@ -124,6 +128,8 @@ console.log('- Check that service worker is properly registered');
 console.log('\n📚 Documentation:');
 console.log('- Setup Guide: docs/setup/NOTIFICATION_SETUP.md');
 console.log('- Firebase Console: https://console.firebase.google.com/');
-console.log('- FCM Documentation: https://firebase.google.com/docs/cloud-messaging');
+console.log(
+  '- FCM Documentation: https://firebase.google.com/docs/cloud-messaging'
+);
 
 console.log('\n✨ Notification system test complete!');

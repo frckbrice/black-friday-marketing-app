@@ -44,7 +44,13 @@ class PaymentNotificationService {
   private isProcessing = false;
   private readonly maxRetries = 3;
   private readonly retryDelay = 1000; // 1 second
-  private readonly userCache = new Map<string, { data: { id: string; email?: string; fcmToken?: string } | null; timestamp: number }>();
+  private readonly userCache = new Map<
+    string,
+    {
+      data: { id: string; email?: string; fcmToken?: string } | null;
+      timestamp: number;
+    }
+  >();
   private readonly USER_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
   /**
@@ -76,10 +82,13 @@ class PaymentNotificationService {
       // Process queue asynchronously
       this.processNotificationQueue();
 
-      logger.info(`Payment notification queued for user ${notification.userId}`, {
-        type: notification.type,
-        transactionId: notification.transactionId,
-      });
+      logger.info(
+        `Payment notification queued for user ${notification.userId}`,
+        {
+          type: notification.type,
+          transactionId: notification.transactionId,
+        }
+      );
     } catch (error) {
       logger.error('Failed to queue payment notification:', error);
       // Don't throw error to avoid breaking the payment flow
@@ -110,11 +119,18 @@ class PaymentNotificationService {
       const userData = await Promise.allSettled(userDataPromises);
 
       // Process each user's notifications with prefetched data
-      const promises = Object.entries(userNotifications).map(([userId, userNotifs], index) => {
-        const userResult = userData[index];
-        const user = userResult.status === 'fulfilled' ? userResult.value : null;
-        return this.processUserNotificationsWithData(userId, userNotifs, user);
-      });
+      const promises = Object.entries(userNotifications).map(
+        ([userId, userNotifs], index) => {
+          const userResult = userData[index];
+          const user =
+            userResult.status === 'fulfilled' ? userResult.value : null;
+          return this.processUserNotificationsWithData(
+            userId,
+            userNotifs,
+            user
+          );
+        }
+      );
 
       await Promise.allSettled(promises);
 
@@ -128,7 +144,6 @@ class PaymentNotificationService {
       this.isProcessing = false;
     }
   }
-
 
   /**
    * Process notifications for a specific user with prefetched data
@@ -161,14 +176,12 @@ class PaymentNotificationService {
     notification: PaymentNotification
   ): Promise<void> {
     const template = this.getNotificationTemplate(notification);
-    
+
     // Send via multiple channels in parallel
     const promises: Promise<void>[] = [];
 
     // 1. In-app notification (always sent)
-    promises.push(
-      this.sendInAppNotification(user.id, template, notification)
-    );
+    promises.push(this.sendInAppNotification(user.id, template, notification));
 
     // 2. Push notification (if FCM token available)
     if (user.fcmToken) {
@@ -199,20 +212,21 @@ class PaymentNotificationService {
     try {
       // Store notification in Firestore for in-app display with retry
       await withRetry(
-        () => firestoreService.createNotification({
-          userId,
-          title: template.title,
-          message: template.body,
-          type: this.mapNotificationType(notification.type),
-          data: {
-            ...template.data,
-            paymentNotification: true,
-            transactionId: notification.transactionId,
-            gameId: notification.gameId,
-            ticketId: notification.ticketId,
-          },
-          priority: notification.priority || 'normal',
-        }),
+        () =>
+          firestoreService.createNotification({
+            userId,
+            title: template.title,
+            message: template.body,
+            type: this.mapNotificationType(notification.type),
+            data: {
+              ...template.data,
+              paymentNotification: true,
+              transactionId: notification.transactionId,
+              gameId: notification.gameId,
+              ticketId: notification.ticketId,
+            },
+            priority: notification.priority || 'normal',
+          }),
         { maxAttempts: 3, baseDelay: 1000, maxDelay: 5000 }
       );
     } catch (error) {
@@ -231,23 +245,27 @@ class PaymentNotificationService {
   ): Promise<void> {
     try {
       await withRetry(
-        () => notificationService.sendPushNotification({
-          userId: notification.userId,
-          title: template.title,
-          message: template.body,
-          type: this.mapNotificationType(notification.type),
-          data: {
-            ...template.data,
-            click_action: this.getClickAction(notification),
-          },
-          timestamp: Date.now(),
-          fcmToken,
-        }),
+        () =>
+          notificationService.sendPushNotification({
+            userId: notification.userId,
+            title: template.title,
+            message: template.body,
+            type: this.mapNotificationType(notification.type),
+            data: {
+              ...template.data,
+              click_action: this.getClickAction(notification),
+            },
+            timestamp: Date.now(),
+            fcmToken,
+          }),
         { maxAttempts: 2, baseDelay: 1000, maxDelay: 3000 }
       );
     } catch (error) {
       if (isNetworkError(error)) {
-        logger.warn('Network error sending push notification, will retry later:', error);
+        logger.warn(
+          'Network error sending push notification, will retry later:',
+          error
+        );
         // Could implement a retry queue here
       } else {
         logger.error('Failed to send push notification:', error);
@@ -267,18 +285,19 @@ class PaymentNotificationService {
       // This would integrate with your email service
       // For now, we'll store it for batch email processing with retry
       await withRetry(
-        () => firestoreService.createNotification({
-          userId: notification.userId,
-          type: 'email',
-          title: template.title,
-          message: template.body,
-          data: {
-            email,
-            template: 'payment_notification',
-            notificationType: notification.type,
-          },
-          priority: notification.priority || 'normal',
-        }),
+        () =>
+          firestoreService.createNotification({
+            userId: notification.userId,
+            type: 'email',
+            title: template.title,
+            message: template.body,
+            data: {
+              email,
+              template: 'payment_notification',
+              notificationType: notification.type,
+            },
+            priority: notification.priority || 'normal',
+          }),
         { maxAttempts: 3, baseDelay: 1000, maxDelay: 5000 }
       );
     } catch (error) {
@@ -289,7 +308,9 @@ class PaymentNotificationService {
   /**
    * Get notification template based on type
    */
-  private getNotificationTemplate(notification: PaymentNotification): NotificationTemplate {
+  private getNotificationTemplate(
+    notification: PaymentNotification
+  ): NotificationTemplate {
     const baseData = {
       transactionId: notification.transactionId,
       gameId: notification.gameId,
@@ -302,7 +323,8 @@ class PaymentNotificationService {
       case 'payment_success':
         return {
           title: 'Payment Successful! 🎉',
-          body: notification.message || 
+          body:
+            notification.message ||
             `Your payment of ${notification.amount} ${notification.currency} for ${notification.gameTitle || 'lottery ticket'} was successful.`,
           icon: '/icons/success.png',
           badge: '/icons/badge.png',
@@ -312,7 +334,8 @@ class PaymentNotificationService {
       case 'payment_failed':
         return {
           title: 'Payment Failed ❌',
-          body: notification.message || 
+          body:
+            notification.message ||
             `Your payment of ${notification.amount} ${notification.currency} failed. Please try again.`,
           icon: '/icons/error.png',
           badge: '/icons/badge.png',
@@ -322,7 +345,8 @@ class PaymentNotificationService {
       case 'payment_timeout':
         return {
           title: 'Payment Timeout ⏰',
-          body: notification.message || 
+          body:
+            notification.message ||
             'Your payment request timed out. Please try again if the payment was not processed.',
           icon: '/icons/warning.png',
           badge: '/icons/badge.png',
@@ -332,7 +356,8 @@ class PaymentNotificationService {
       case 'payment_cancelled':
         return {
           title: 'Payment Cancelled 🚫',
-          body: notification.message || 
+          body:
+            notification.message ||
             'Your payment was cancelled. No charges were made.',
           icon: '/icons/cancel.png',
           badge: '/icons/badge.png',
@@ -353,7 +378,9 @@ class PaymentNotificationService {
   /**
    * Map notification type to internal type
    */
-  private mapNotificationType(type: PaymentNotification['type']): 'success' | 'info' | 'warning' | 'error' {
+  private mapNotificationType(
+    type: PaymentNotification['type']
+  ): 'success' | 'info' | 'warning' | 'error' {
     switch (type) {
       case 'payment_success':
         return 'success';
@@ -391,7 +418,9 @@ class PaymentNotificationService {
   /**
    * Get user data with caching and retry logic
    */
-  private async getUserData(userId: string): Promise<{ id: string; email?: string; fcmToken?: string } | null> {
+  private async getUserData(
+    userId: string
+  ): Promise<{ id: string; email?: string; fcmToken?: string } | null> {
     try {
       // Check cache first
       const cached = this.userCache.get(userId);
@@ -399,11 +428,12 @@ class PaymentNotificationService {
         return cached.data;
       }
 
-      const user = await withRetry(
-        () => firestoreService.getUser(userId),
-        { maxAttempts: 3, baseDelay: 500, maxDelay: 2000 }
-      );
-      
+      const user = await withRetry(() => firestoreService.getUser(userId), {
+        maxAttempts: 3,
+        baseDelay: 500,
+        maxDelay: 2000,
+      });
+
       if (!user) {
         // Cache null result to avoid repeated failed lookups
         this.userCache.set(userId, { data: null, timestamp: Date.now() });
@@ -420,7 +450,10 @@ class PaymentNotificationService {
       this.userCache.set(userId, { data: userData, timestamp: Date.now() });
       return userData;
     } catch (error) {
-      logger.error(`Failed to get user data for ${userId} after retries:`, error);
+      logger.error(
+        `Failed to get user data for ${userId} after retries:`,
+        error
+      );
       return null;
     }
   }
@@ -428,15 +461,20 @@ class PaymentNotificationService {
   /**
    * Group notifications by user for efficient processing
    */
-  private groupNotificationsByUser(notifications: PaymentNotification[]): Record<string, PaymentNotification[]> {
-    return notifications.reduce((groups, notification) => {
-      const userId = notification.userId;
-      if (!groups[userId]) {
-        groups[userId] = [];
-      }
-      groups[userId].push(notification);
-      return groups;
-    }, {} as Record<string, PaymentNotification[]>);
+  private groupNotificationsByUser(
+    notifications: PaymentNotification[]
+  ): Record<string, PaymentNotification[]> {
+    return notifications.reduce(
+      (groups, notification) => {
+        const userId = notification.userId;
+        if (!groups[userId]) {
+          groups[userId] = [];
+        }
+        groups[userId].push(notification);
+        return groups;
+      },
+      {} as Record<string, PaymentNotification[]>
+    );
   }
 
   /**
@@ -492,7 +530,7 @@ class PaymentNotificationService {
    */
   cleanup(): void {
     const now = Date.now();
-    
+
     // Clean up rate limiting data
     for (const [userId, entry] of rateLimitMap.entries()) {
       if (now > entry.resetTime) {
@@ -523,7 +561,10 @@ export const paymentNotificationService = new PaymentNotificationService();
 
 // Periodic cleanup of cache and rate limiting data
 if (typeof window !== 'undefined') {
-  setInterval(() => {
-    paymentNotificationService.cleanup();
-  }, 5 * 60 * 1000); // Clean every 5 minutes
+  setInterval(
+    () => {
+      paymentNotificationService.cleanup();
+    },
+    5 * 60 * 1000
+  ); // Clean every 5 minutes
 }

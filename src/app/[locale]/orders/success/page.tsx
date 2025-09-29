@@ -20,6 +20,6 @@ interface PageProps {
 
 export default async function OrderSuccessPage({ searchParams }: PageProps) {
   const resolvedSearchParams = await searchParams;
-  
+
   return <OrderSuccessClient searchParams={resolvedSearchParams} />;
 }

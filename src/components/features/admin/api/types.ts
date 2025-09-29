@@ -103,8 +103,19 @@ export interface ReportParameter {
   defaultValue?: unknown;
 }
 
-export type ReportStatusFilter = 'all' | 'PENDING' | 'GENERATING' | 'COMPLETED' | 'FAILED';
-export type ReportTypeFilter = 'all' | 'FINANCIAL' | 'USERS' | 'GAMES' | 'VENDORS' | 'CUSTOM';
+export type ReportStatusFilter =
+  | 'all'
+  | 'PENDING'
+  | 'GENERATING'
+  | 'COMPLETED'
+  | 'FAILED';
+export type ReportTypeFilter =
+  | 'all'
+  | 'FINANCIAL'
+  | 'USERS'
+  | 'GAMES'
+  | 'VENDORS'
+  | 'CUSTOM';
 
 export interface ReportsQueryParams {
   search?: string;

@@ -6,7 +6,7 @@ import {
   VendorGame,
   VendorGameLimits,
   VendorGamesParams,
-  VendorGamesResponse
+  VendorGamesResponse,
 } from './types';
 
 // Query Keys
@@ -54,32 +54,34 @@ export const useVendorGames = (
     queryFn: async (): Promise<VendorGamesResponse> => {
       const response = await vendorService.getVendorGames(vendorId, params);
       // Transform PaginatedResponse<LotteryGame> to VendorGamesResponse
-      const transformedData: VendorGame[] = response.data.map((game: LotteryGame) => ({
-        id: game.id,
-        vendorId: game.createdBy, // Use createdBy as vendorId
-        title: game.title,
-        description: game.description,
-        category: game.categoryId,
-        ticketPrice: game.ticketPrice,
-        currency: game.currency,
-        maxParticipants: game.maxParticipants,
-        currentParticipants: game.currentParticipants,
-        totalPrizePool: game.totalPrizePool,
-        status: game.status as 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED',
-        isActive: game.isActive,
-        startDate: game.startDate,
-        endDate: game.endDate,
-        drawDate: game.drawDate,
-        createdAt: game.createdAt,
-        updatedAt: game.updatedAt,
-        analytics: {
-          totalViews: game.viewCount || 0,
-          totalTickets: game.totalTicketsSold || 0,
-          totalRevenue: game.ticketPrice * (game.currentParticipants || 0),
-          conversionRate: 0, // Calculate if needed
-        },
-      }));
-      
+      const transformedData: VendorGame[] = response.data.map(
+        (game: LotteryGame) => ({
+          id: game.id,
+          vendorId: game.createdBy, // Use createdBy as vendorId
+          title: game.title,
+          description: game.description,
+          category: game.categoryId,
+          ticketPrice: game.ticketPrice,
+          currency: game.currency,
+          maxParticipants: game.maxParticipants,
+          currentParticipants: game.currentParticipants,
+          totalPrizePool: game.totalPrizePool,
+          status: game.status as 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED',
+          isActive: game.isActive,
+          startDate: game.startDate,
+          endDate: game.endDate,
+          drawDate: game.drawDate,
+          createdAt: game.createdAt,
+          updatedAt: game.updatedAt,
+          analytics: {
+            totalViews: game.viewCount || 0,
+            totalTickets: game.totalTicketsSold || 0,
+            totalRevenue: game.ticketPrice * (game.currentParticipants || 0),
+            conversionRate: 0, // Calculate if needed
+          },
+        })
+      );
+
       return {
         data: transformedData,
         total: response.total,

@@ -9,14 +9,13 @@ interface ShopsPageProps {
   }>;
 }
 
-export async function generateMetadata({ params }: ShopsPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: ShopsPageProps): Promise<Metadata> {
   const { locale } = await params;
 
   return generateSEOMetadata({
-    title:
-      locale === 'fr'
-        ? 'Boutiques - BlackFriday'
-        : 'Shops - BlackFriday',
+    title: locale === 'fr' ? 'Boutiques - BlackFriday' : 'Shops - BlackFriday',
     description:
       locale === 'fr'
         ? 'Découvrez des boutiques incroyables avec des produits de qualité et un excellent service sur la plateforme BlackFriday'
@@ -28,15 +27,9 @@ export async function generateMetadata({ params }: ShopsPageProps): Promise<Meta
             'magasins',
             'produits',
             'boutiques vérifiées',
-            'BlackFriday'
+            'BlackFriday',
           ]
-        : [
-            'shops',
-            'marketplace',
-            'products',
-            'verified shops',
-            'BlackFriday'
-          ],
+        : ['shops', 'marketplace', 'products', 'verified shops', 'BlackFriday'],
     url: '/shops',
     locale,
     section: 'Shops',

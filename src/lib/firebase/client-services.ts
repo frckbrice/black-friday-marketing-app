@@ -208,8 +208,10 @@ const updateDocumentWithTimestamp = async <T>(
   });
 };
 
-const mapFirestoreDocs = <T>(querySnapshot: { docs: Array<{ id: string; data: () => any }> }): T[] => {
-  return querySnapshot.docs.map((doc) => ({
+const mapFirestoreDocs = <T>(querySnapshot: {
+  docs: Array<{ id: string; data: () => any }>;
+}): T[] => {
+  return querySnapshot.docs.map(doc => ({
     id: doc.id,
     ...doc.data(),
   })) as T[];
@@ -310,7 +312,7 @@ export const authService = {
           const userData = createGoogleUserData(user);
           await setDoc(doc(db, 'users', user.uid), userData);
           // console.log('Created new user document for Google sign-in');
-}
+        }
       } catch (firestoreError) {
         console.warn(
           'Error handling user document, continuing with auth:',
@@ -320,7 +322,7 @@ export const authService = {
       }
 
       return user;
-      } catch (error: any) {
+    } catch (error: any) {
       console.error('Google sign-in error:', error);
 
       // Handle various popup-related errors
@@ -332,7 +334,7 @@ export const authService = {
         error.message?.includes('popup')
       ) {
         // console.log('Popup issue detected, falling back to redirect method');
-try {
+        try {
           await signInWithRedirect(auth, provider);
           throw new Error('Redirecting to Google sign-in...');
         } catch (redirectError) {
@@ -514,14 +516,14 @@ export const firestoreService = {
   async getCategories(): Promise<GameCategory[]> {
     try {
       // console.log('Fetching categories from Firestore...');
-const querySnapshot = await getDocs(
+      const querySnapshot = await getDocs(
         query(collection(db, 'categories'), orderBy('sortOrder', 'asc'))
       );
       // console.log('Categories query snapshot:', querySnapshot);
-// console.log('Categories docs count:', querySnapshot.docs.length);
-const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
+      // console.log('Categories docs count:', querySnapshot.docs.length);
+      const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
       // console.log('Mapped categories:', categories);
-// Get games count for each category
+      // Get games count for each category
       const gamesSnapshot = await getDocs(collection(db, 'games'));
       const games = mapFirestoreDocs<any>(gamesSnapshot);
 
@@ -533,11 +535,11 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
       }));
 
       // // console.log('Final categories with games count:', categoriesWithGamesCount);
-// If no categories exist, create some default ones
+      // If no categories exist, create some default ones
       if (categoriesWithGamesCount.length === 0) {
         if (process.env.NODE_ENV === 'development') {
           // console.log('No categories found, creating default categories...');
-}
+        }
         const defaultCategories = [
           {
             name: 'Electronics',
@@ -614,7 +616,7 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
             await this.createCategory(categoryData);
             if (process.env.NODE_ENV === 'development') {
               // console.log(`Created default category: ${category.name}`);
-}
+            }
           } catch (createError) {
             console.error(
               `Failed to create category ${category.name}:`,
@@ -822,7 +824,10 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
     }
   },
 
-  async getUserNotifications(userId: string, limitCount: number = 50): Promise<any[]> {
+  async getUserNotifications(
+    userId: string,
+    limitCount: number = 50
+  ): Promise<any[]> {
     try {
       const querySnapshot = await getDocs(
         query(
@@ -855,7 +860,10 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
     }
   },
 
-  async updateNotification(id: string, updates: Record<string, any>): Promise<void> {
+  async updateNotification(
+    id: string,
+    updates: Record<string, any>
+  ): Promise<void> {
     try {
       await updateDoc(doc(db, 'notifications', id), {
         ...updates,
@@ -1034,7 +1042,10 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
     return createDocumentWithTimestamps('shops', shopData);
   },
 
-  async updateShop(shopId: string, data: Record<string, unknown>): Promise<void> {
+  async updateShop(
+    shopId: string,
+    data: Record<string, unknown>
+  ): Promise<void> {
     await updateDocumentWithTimestamp('shops', shopId, data);
   },
 
@@ -1082,7 +1093,7 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
         )
       );
       const featured = mapFirestoreDocs<Product>(querySnapshot);
-      
+
       // If not enough featured products, add some regular products
       if (featured.length < limitCount) {
         const regularQuery = await getDocs(
@@ -1094,7 +1105,7 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
           )
         );
         const regular = mapFirestoreDocs<Product>(regularQuery);
-        
+
         // Combine and remove duplicates
         const combined = [...featured];
         regular.forEach((product: Product) => {
@@ -1102,10 +1113,10 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
             combined.push(product);
           }
         });
-        
+
         return combined.slice(0, limitCount);
       }
-      
+
       return featured;
     } catch (error) {
       console.error('Error fetching featured products:', error);
@@ -1122,7 +1133,10 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
   },
 
   // Get recommended products (simple version for now)
-  async getRecommendedProducts(userId?: string, limitCount: number = 6): Promise<Product[]> {
+  async getRecommendedProducts(
+    userId?: string,
+    limitCount: number = 6
+  ): Promise<Product[]> {
     try {
       // For now, return trending or new products
       const querySnapshot = await getDocs(
@@ -1134,7 +1148,7 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
         )
       );
       const trending = mapFirestoreDocs<Product>(querySnapshot);
-      
+
       if (trending.length < limitCount) {
         // Add new products if not enough trending
         const newQuery = await getDocs(
@@ -1146,17 +1160,17 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
           )
         );
         const newProducts = mapFirestoreDocs<Product>(newQuery);
-        
+
         const combined = [...trending];
         newProducts.forEach((product: Product) => {
           if (!combined.find((p: Product) => p.id === product.id)) {
             combined.push(product);
           }
         });
-        
+
         return combined.slice(0, limitCount);
       }
-      
+
       return trending;
     } catch (error) {
       console.error('Error fetching recommended products:', error);
@@ -1356,7 +1370,11 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
     data: any
   ): Promise<void> {
     try {
-      await updateDocumentWithTimestamp('vendorApplications', applicationId, data);
+      await updateDocumentWithTimestamp(
+        'vendorApplications',
+        applicationId,
+        data
+      );
     } catch (error) {
       handleFirestoreError(error as Error, 'updating vendor application');
       throw error;
@@ -1400,7 +1418,10 @@ const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
     }
   },
 
-  async updateProduct(productId: string, data: Record<string, unknown>): Promise<void> {
+  async updateProduct(
+    productId: string,
+    data: Record<string, unknown>
+  ): Promise<void> {
     try {
       await updateDocumentWithTimestamp('products', productId, data, false);
     } catch (error) {
@@ -1430,7 +1451,10 @@ export const productService = {
     }
   },
 
-  async updateProduct(productId: string, data: Record<string, unknown>): Promise<void> {
+  async updateProduct(
+    productId: string,
+    data: Record<string, unknown>
+  ): Promise<void> {
     try {
       await updateDocumentWithTimestamp('products', productId, data, false);
     } catch (error) {
@@ -1491,7 +1515,10 @@ export const realtimeService = {
     });
   },
 
-  onGameCounterChange(gameId: string, callback: (data: Record<string, unknown> | null) => void) {
+  onGameCounterChange(
+    gameId: string,
+    callback: (data: Record<string, unknown> | null) => void
+  ) {
     if (!database) {
       console.warn('Realtime Database not available');
       return;

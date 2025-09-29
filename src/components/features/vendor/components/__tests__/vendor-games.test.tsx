@@ -7,7 +7,15 @@ jest.mock('next/navigation', () => ({}));
 
 // Mock next/link
 jest.mock('next/link', () => {
-  const MockLink = ({ children, href, ...props }: { children: React.ReactNode; href: string;[key: string]: unknown }) => (
+  const MockLink = ({
+    children,
+    href,
+    ...props
+  }: {
+    children: React.ReactNode;
+    href: string;
+    [key: string]: unknown;
+  }) => (
     <a href={href} {...props}>
       {children}
     </a>
@@ -348,7 +356,8 @@ describe('VendorGames', () => {
         .closest('div');
 
       // Active game should not have edit button
-      const editButtonInActiveGame = activeGame?.querySelector('a[href*="/edit"]');
+      const editButtonInActiveGame =
+        activeGame?.querySelector('a[href*="/edit"]');
       expect(editButtonInActiveGame).not.toBeInTheDocument();
     });
   });

@@ -29,7 +29,15 @@ type TicketCreationData = {
 };
 
 // Create a type for ticket creation that extends LotteryTicket with additional fields needed for creation
-type TicketCreationPayload = Omit<LotteryTicket, 'id' | 'ticketNumber' | 'alternativeNumbers' | 'purchaseDate' | 'createdAt' | 'updatedAt'> & {
+type TicketCreationPayload = Omit<
+  LotteryTicket,
+  | 'id'
+  | 'ticketNumber'
+  | 'alternativeNumbers'
+  | 'purchaseDate'
+  | 'createdAt'
+  | 'updatedAt'
+> & {
   paymentId: string;
   nokashTransactionId: string;
   phoneNumber: string;
@@ -39,7 +47,10 @@ type TicketCreationPayload = Omit<LotteryTicket, 'id' | 'ticketNumber' | 'altern
 };
 
 // Type for notification data with proper types
-type TicketNotificationData = Pick<LotteryTicket, 'id' | 'ticketNumber' | 'price' | 'currency' | 'status' | 'isWinner'> & {
+type TicketNotificationData = Pick<
+  LotteryTicket,
+  'id' | 'ticketNumber' | 'price' | 'currency' | 'status' | 'isWinner'
+> & {
   purchaseDate: number;
   paymentId: string;
   nokashTransactionId: string;
@@ -180,18 +191,22 @@ export async function createTicketSafely(
     });
 
     // Send notifications asynchronously (don't block response)
-    sendTicketNotifications(userDoc.data() as User, itemData as LotteryGame | Product, {
-      id: ticketRef.id,
-      ticketNumber,
-      price: newTicketData.price,
-      currency: newTicketData.currency,
-      status: newTicketData.status,
-      isWinner: newTicketData.isWinner,
-      purchaseDate: Date.now(), // Use current timestamp for notifications
-      paymentId: newTicketData.paymentId,
-      nokashTransactionId: newTicketData.nokashTransactionId,
-      phoneNumber: newTicketData.phoneNumber,
-    }).catch(error => {
+    sendTicketNotifications(
+      userDoc.data() as User,
+      itemData as LotteryGame | Product,
+      {
+        id: ticketRef.id,
+        ticketNumber,
+        price: newTicketData.price,
+        currency: newTicketData.currency,
+        status: newTicketData.status,
+        isWinner: newTicketData.isWinner,
+        purchaseDate: Date.now(), // Use current timestamp for notifications
+        paymentId: newTicketData.paymentId,
+        nokashTransactionId: newTicketData.nokashTransactionId,
+        phoneNumber: newTicketData.phoneNumber,
+      }
+    ).catch(error => {
       console.error('Notification sending failed:', {
         paymentId: ticketData.paymentId,
         ticketId: ticketRef.id,
@@ -283,21 +298,23 @@ async function sendTicketEmail(
         price: ticketData.price,
         currency: ticketData.currency,
         purchaseDate: new Date().toLocaleDateString(),
-        drawDate: 'drawDate' in gameData && gameData.drawDate
-          ? new Date(typeof gameData.drawDate === 'number' ? gameData.drawDate : (gameData.drawDate as { seconds: number }).seconds * 1000).toLocaleDateString()
-          : 'TBD',
+        drawDate:
+          'drawDate' in gameData && gameData.drawDate
+            ? new Date(
+                typeof gameData.drawDate === 'number'
+                  ? gameData.drawDate
+                  : (gameData.drawDate as { seconds: number }).seconds * 1000
+              ).toLocaleDateString()
+            : 'TBD',
         qrCode: await generateTicketQRCodeDataURL(ticketData.id),
       },
     };
 
-    const response = await fetch(
-      `${APP_URL}/api/email`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(emailData),
-      }
-    );
+    const response = await fetch(`${APP_URL}/api/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(emailData),
+    });
 
     if (!response.ok) {
       throw new Error(`Email API error: ${response.status}`);
@@ -307,7 +324,7 @@ async function sendTicketEmail(
       ticketNumber: ticketData.ticketNumber,
       email: userData.email,
     });
-} catch (error) {
+  } catch (error) {
     console.error('Error sending ticket email:', error);
     throw error;
   }
@@ -328,14 +345,11 @@ async function sendTicketSMS(
       ticketId: ticketNumber,
     };
 
-    const response = await fetch(
-      `${APP_URL}/api/notifications/send-sms`,
-      { 
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(smsData),
-      }
-    );
+    const response = await fetch(`${APP_URL}/api/notifications/send-sms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(smsData),
+    });
 
     if (!response.ok) {
       throw new Error(`SMS API error: ${response.status}`);

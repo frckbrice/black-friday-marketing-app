@@ -83,12 +83,12 @@ export const VendorBanner = React.memo<VendorBannerProps>(
     );
 
     // Debug logging
-    console.log('VendorBanner render:', {
-      mounted,
-      bannersLength: banners.length,
-      currentIndex,
-      isAutoPlaying,
-    });
+    // console.log('VendorBanner render:', {
+    //   mounted,
+    //   bannersLength: banners.length,
+    //   currentIndex,
+    //   isAutoPlaying,
+    // });
 
     if (!mounted || banners.length === 0) {
       console.log('VendorBanner: No banners to display', {
@@ -133,12 +133,12 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                 }`}
               >
                 {/* Background Image */}
-                <div className='absolute inset-0'>
+                <div className='absolute inset-0 w-full h-full'>
                   <OptimizedImage
                     src={banner.imageUrl}
                     alt={banner.title}
                     fill
-                    className='object-cover object-center w-full h-full transition-transform duration-500 group-hover:scale-102'
+                    className='object-cover object-center transition-transform duration-500 group-hover:scale-102'
                     priority={index === 0}
                     sizes='(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw'
                     quality={75}

@@ -55,7 +55,7 @@ import {
   Report,
   ReportStatusFilter,
   ReportTemplate,
-  ReportTypeFilter
+  ReportTypeFilter,
 } from '../api/types';
 
 // Type aliases for cleaner code
@@ -282,11 +282,14 @@ export function AdminReportsPage() {
 
       // Production: Download real report file
       try {
-        const response = await fetch(`/api/admin/reports/${reportId}/download`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('authToken')}`,
-          },
-        });
+        const response = await fetch(
+          `/api/admin/reports/${reportId}/download`,
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+            },
+          }
+        );
 
         if (!response.ok) {
           throw new Error('Failed to download report');
@@ -297,7 +300,8 @@ export function AdminReportsPage() {
         let filename = `${report.name.toLowerCase().replace(/\s+/g, '-')}.${report.format.toLowerCase()}`;
 
         if (contentDisposition) {
-          const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+          const filenameMatch =
+            contentDisposition.match(/filename="?([^"]+)"?/);
           if (filenameMatch) {
             filename = filenameMatch[1];
           }
@@ -315,7 +319,10 @@ export function AdminReportsPage() {
         // Clean up
         window.URL.revokeObjectURL(url);
       } catch (downloadError) {
-        console.warn('Real download failed, using mock download:', downloadError);
+        console.warn(
+          'Real download failed, using mock download:',
+          downloadError
+        );
 
         // Fallback: Create mock download for development
         const mockData = {
@@ -809,7 +816,7 @@ export function AdminReportsPage() {
             <div className='space-y-6'>
               <div className='flex items-center justify-between'>
                 <div className='flex items-center space-x-3'>
-                    {(selectedTemplate as ReportTemplateWithIcon).icon}
+                  {(selectedTemplate as ReportTemplateWithIcon).icon}
                   <div>
                     <h3 className='text-lg font-medium'>
                       {selectedTemplate.name}

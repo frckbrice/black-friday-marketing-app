@@ -27,7 +27,10 @@ export interface OfflineServiceOptions {
 }
 
 export class OfflineError extends Error {
-  constructor(message: string, public operation?: OfflineOperation) {
+  constructor(
+    message: string,
+    public operation?: OfflineOperation
+  ) {
     super(message);
     this.name = 'OfflineError';
   }
@@ -116,7 +119,9 @@ export class OfflineService {
           throw new OfflineError('Operation queued for when online');
         }
 
-        throw new OfflineError('Operation failed - offline and no fallback available');
+        throw new OfflineError(
+          'Operation failed - offline and no fallback available'
+        );
       }
       throw error;
     }
@@ -160,19 +165,27 @@ export class OfflineService {
 
     this.writeQueue.push(operation);
     await this.persistQueueToStorage();
-    logger.database(`📝 Queued operation: ${operation.type} on ${operation.collection}`);
+    logger.database(
+      `📝 Queued operation: ${operation.type} on ${operation.collection}`
+    );
   }
 
   /**
    * Process queued operations when online
    */
   private async processWriteQueue(): Promise<void> {
-    if (this.processingQueue || !this.isOnline || this.writeQueue.length === 0) {
+    if (
+      this.processingQueue ||
+      !this.isOnline ||
+      this.writeQueue.length === 0
+    ) {
       return;
     }
 
     this.processingQueue = true;
-    logger.database(`🔄 Processing ${this.writeQueue.length} queued operations`);
+    logger.database(
+      `🔄 Processing ${this.writeQueue.length} queued operations`
+    );
 
     const operationsToProcess = [...this.writeQueue];
     this.writeQueue = [];
@@ -182,14 +195,19 @@ export class OfflineService {
         await this.executeQueuedOperation(operation);
         logger.database(`✅ Processed queued operation: ${operation.id}`);
       } catch (error) {
-        logger.database(`❌ Failed to process queued operation: ${operation.id}`, error);
-        
+        logger.database(
+          `❌ Failed to process queued operation: ${operation.id}`,
+          error
+        );
+
         // Retry if we haven't exceeded max retries
         if (operation.retryCount < operation.maxRetries) {
           operation.retryCount++;
           this.writeQueue.push(operation);
         } else {
-          logger.database(`🚫 Max retries exceeded for operation: ${operation.id}`);
+          logger.database(
+            `🚫 Max retries exceeded for operation: ${operation.id}`
+          );
         }
       }
 
@@ -206,11 +224,15 @@ export class OfflineService {
   /**
    * Execute a queued operation (placeholder - to be implemented by specific services)
    */
-  private async executeQueuedOperation(operation: OfflineOperation): Promise<void> {
+  private async executeQueuedOperation(
+    operation: OfflineOperation
+  ): Promise<void> {
     // This is a placeholder - specific services should override this
     // or provide their own implementation
-    logger.database(`🔄 Executing queued operation: ${operation.type} on ${operation.collection}`);
-    
+    logger.database(
+      `🔄 Executing queued operation: ${operation.type} on ${operation.collection}`
+    );
+
     // Simulate operation execution
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -220,7 +242,7 @@ export class OfflineService {
    */
   addConnectionListener(callback: (online: boolean) => void): () => void {
     this.listeners.push(callback);
-    
+
     // Return unsubscribe function
     return () => {
       const index = this.listeners.indexOf(callback);
@@ -283,7 +305,10 @@ export class OfflineService {
     if (typeof window === 'undefined') return;
 
     try {
-      localStorage.setItem('offline-write-queue', JSON.stringify(this.writeQueue));
+      localStorage.setItem(
+        'offline-write-queue',
+        JSON.stringify(this.writeQueue)
+      );
     } catch (error) {
       logger.database('❌ Failed to persist write queue:', error);
     }
@@ -299,7 +324,9 @@ export class OfflineService {
       const stored = localStorage.getItem('offline-write-queue');
       if (stored) {
         this.writeQueue = JSON.parse(stored);
-        logger.database(`📥 Loaded ${this.writeQueue.length} queued operations from storage`);
+        logger.database(
+          `📥 Loaded ${this.writeQueue.length} queued operations from storage`
+        );
       }
     } catch (error) {
       logger.database('❌ Failed to load write queue from storage:', error);
@@ -338,5 +365,9 @@ export const executeWithOfflineSupport = async <T>(
   fallback?: () => T | Promise<T>,
   operationData?: Partial<OfflineOperation>
 ): Promise<T> => {
-  return offlineService.executeWithOfflineSupport(operation, fallback, operationData);
+  return offlineService.executeWithOfflineSupport(
+    operation,
+    fallback,
+    operationData
+  );
 };

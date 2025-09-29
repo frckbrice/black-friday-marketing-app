@@ -104,22 +104,25 @@ export async function POST(request: NextRequest) {
     } else if (type === 'ticket') {
       // Handle ticket email
       const ticketData = data;
-      
+
       // Generate secure QR code
       let secureQRCode = ticketData.qrCode || '';
       if (ticketData.ticketId) {
         try {
-          secureQRCode = await generateTicketQRCodeDataURL(ticketData.ticketId, {
-            width: 150,
-            errorCorrectionLevel: 'M'
-          });
+          secureQRCode = await generateTicketQRCodeDataURL(
+            ticketData.ticketId,
+            {
+              width: 150,
+              errorCorrectionLevel: 'M',
+            }
+          );
         } catch (error) {
           console.error('Failed to generate secure QR code for email:', error);
           // Fallback to provided QR code
           secureQRCode = ticketData.qrCode || '';
         }
       }
-      
+
       emailSubject = `🎫 Your BlackFriday Ticket - ${ticketData.ticketNumber}`;
       emailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -175,11 +178,11 @@ export async function POST(request: NextRequest) {
             </div>
             
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${process.env.APP_URL||process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile" 
+              <a href="${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile" 
                  style="background: #FF5722; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
                 View My Tickets
               </a>
-              <a href="${process.env.APP_URL||process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/games" 
+              <a href="${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/games" 
                  style="background: #4CAF50; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
                 Play More Games
               </a>

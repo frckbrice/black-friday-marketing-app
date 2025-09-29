@@ -268,7 +268,7 @@ export class CurrencyService {
     }
 
     // console.log('EXCHANGE_RATE_API_KEY', EXCHANGE_RATE_API_KEY);
-const url = `${this.EXCHANGE_RATE_API_BASE}/${EXCHANGE_RATE_API_KEY}/pair/${fromCurrency}/${toCurrency}`;
+    const url = `${this.EXCHANGE_RATE_API_BASE}/${EXCHANGE_RATE_API_KEY}/pair/${fromCurrency}/${toCurrency}`;
 
     const controller = new AbortController();
     const timeoutId = setTimeout(

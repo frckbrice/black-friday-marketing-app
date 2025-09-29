@@ -58,13 +58,13 @@ export class GameService {
   public clearCache(): void {
     this.cache.clear();
     // console.log('Cache cleared');
-}
+  }
 
   // Public method to refresh specific cache entry
   public refreshCache(key: string): void {
     this.cache.delete(key);
     // console.log(`Cache entry '${key}' refreshed`);
-}
+  }
 
   async getCategories(): Promise<GameCategory[]> {
     // 1. Check cache first
@@ -73,13 +73,13 @@ export class GameService {
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
       // console.log('Using cached categories data');
-return cachedData as GameCategory[];
+      return cachedData as GameCategory[];
     }
 
     try {
       // 2. Fetch from API
       // console.log('Fetching categories from API...');
-const categoriesRef = collection(db, 'categories');
+      const categoriesRef = collection(db, 'categories');
       const q = query(
         categoriesRef,
         where('isActive', '==', true),
@@ -126,13 +126,13 @@ const categoriesRef = collection(db, 'categories');
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
       // console.log('Using cached games data');
-return cachedData as LotteryGame[];
+      return cachedData as LotteryGame[];
     }
 
     try {
       // 2. Fetch from API
       // console.log('Fetching games from API...');
-const gamesRef = collection(db, 'games');
+      const gamesRef = collection(db, 'games');
       let q = query(gamesRef, where('isActive', '==', true));
 
       if (categoryId && categoryId !== 'all') {
@@ -192,13 +192,13 @@ const gamesRef = collection(db, 'games');
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
       // console.log('Using cached featured games data');
-return cachedData as LotteryGame[];
+      return cachedData as LotteryGame[];
     }
 
     try {
       // 2. Fetch from API
       // console.log('Fetching featured games from API...');
-const gamesRef = collection(db, 'games');
+      const gamesRef = collection(db, 'games');
       const q = query(
         gamesRef,
         where('isActive', '==', true),

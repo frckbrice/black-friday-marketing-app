@@ -395,10 +395,10 @@ class VendorService {
         where('gameId', 'in', vendorGameIds)
       );
       const ticketsSnapshot = await getDocs(ticketsQuery);
-      
+
       const earnings = ticketsSnapshot.docs.map(doc => {
         const ticket = doc.data();
-        const vendorShare = (ticket.price * 0.7); // 70% revenue share to vendor
+        const vendorShare = ticket.price * 0.7; // 70% revenue share to vendor
         return {
           amount: vendorShare,
           date: ticket.purchaseDate?.toDate?.() || new Date(),
@@ -409,16 +409,21 @@ class VendorService {
       });
 
       // Calculate totals
-      const totalEarnings = earnings.reduce((sum, earning) => sum + earning.amount, 0);
-      
+      const totalEarnings = earnings.reduce(
+        (sum, earning) => sum + earning.amount,
+        0
+      );
+
       // Calculate monthly earnings (current month)
       const currentMonth = new Date().getMonth();
       const currentYear = new Date().getFullYear();
       const monthlyEarnings = earnings
         .filter(earning => {
           const earningDate = new Date(earning.date);
-          return earningDate.getMonth() === currentMonth && 
-                 earningDate.getFullYear() === currentYear;
+          return (
+            earningDate.getMonth() === currentMonth &&
+            earningDate.getFullYear() === currentYear
+          );
         })
         .reduce((sum, earning) => sum + earning.amount, 0);
 
@@ -444,7 +449,6 @@ class VendorService {
         paidOut,
         earningsHistory,
       };
-
     } catch (error) {
       console.error('Error calculating vendor earnings:', error);
       return {

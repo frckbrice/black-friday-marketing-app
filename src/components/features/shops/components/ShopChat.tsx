@@ -63,7 +63,7 @@ const MessageBubble = memo(
     message: ChatMessage;
     isCurrentUser: boolean;
     userAvatar: string;
-      t: (key: string) => string;
+    t: (key: string) => string;
   }) => {
     return (
       <div
@@ -197,9 +197,12 @@ function ShopChatInner({ shopId }: ShopChatProps): React.JSX.Element {
   } = useShop(shopId);
 
   // Chat messages query with real-time updates
-  const { data: chatData, isLoading: messagesLoading } = useChatMessages(shopId, user?.id || '');
+  const { data: chatData, isLoading: messagesLoading } = useChatMessages(
+    shopId,
+    user?.id || ''
+  );
 
-  // Send message mutation with optimistic updates  
+  // Send message mutation with optimistic updates
   const sendMessageMutation = useSendChatMessage(shopId, user?.id || '');
 
   // Memoized messages for performance
@@ -386,7 +389,7 @@ function ShopChatInner({ shopId }: ShopChatProps): React.JSX.Element {
         clearTimeout(typingTimeoutRef.current);
       }
     };
-  }, []);  
+  }, []);
 
   if (!user) {
     return (

@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
     }
 
     // console.log(`Found ${stuckPayments.length} stuck payments to check`);
-// Check status for each stuck payment
+    // Check status for each stuck payment
     let updatedCount = 0;
     const results = [];
 
@@ -246,8 +246,14 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
 
     if (nokashStatus.status === 'REQUEST_OK' && nokashStatus.data) {
       const { data } = nokashStatus;
-      const nokashData = data as { status?: string; statusReason?: string; amount?: string };
-      const internalStatus = mapNokashStatusToInternal(nokashData?.status || '');
+      const nokashData = data as {
+        status?: string;
+        statusReason?: string;
+        amount?: string;
+      };
+      const internalStatus = mapNokashStatusToInternal(
+        nokashData?.status || ''
+      );
 
       // Update if status changed
       if (internalStatus !== payment.status) {
@@ -289,7 +295,8 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
         await updateDoc(doc(db, 'payments', payment.id), {
           lastBackgroundCheck: serverTimestamp(),
           backgroundCheckCount:
-            ((payment as StuckPayment & { backgroundCheckCount?: number }).backgroundCheckCount || 0) + 1,
+            ((payment as StuckPayment & { backgroundCheckCount?: number })
+              .backgroundCheckCount || 0) + 1,
         });
       }
     } else {
@@ -297,7 +304,9 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
       await updateDoc(doc(db, 'payments', payment.id), {
         lastBackgroundCheck: serverTimestamp(),
         lastBackgroundCheckError: nokashStatus.message,
-        backgroundCheckCount: ((payment as StuckPayment & { backgroundCheckCount?: number }).backgroundCheckCount || 0) + 1,
+        backgroundCheckCount:
+          ((payment as StuckPayment & { backgroundCheckCount?: number })
+            .backgroundCheckCount || 0) + 1,
       });
     }
 

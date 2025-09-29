@@ -9,7 +9,7 @@ import {
   GenerateReferralCodeRequest,
   LoyaltyProfileResponse,
   MarkNotificationReadRequest,
-  StreakResponse
+  StreakResponse,
 } from './types';
 
 const API_BASE = '/api/gamification';
@@ -30,7 +30,7 @@ const getAuthToken = async (): Promise<string | null> => {
 
 const postWithAuth = async (url: string, body: unknown) => {
   const token = await getAuthToken();
-  
+
   if (!token) {
     throw new Error('Authentication required - no valid token found');
   }
@@ -56,7 +56,7 @@ const postWithAuth = async (url: string, body: unknown) => {
 
 const patchWithAuth = async (url: string, body: unknown) => {
   const token = await getAuthToken();
-  
+
   if (!token) {
     throw new Error('Authentication required - no valid token found');
   }
@@ -139,7 +139,10 @@ export const useGamificationMutations = (userId?: string) => {
       postWithAuth(`${API_BASE}/streak`, {}),
     retry: (failureCount, error) => {
       // Don't retry on authentication errors
-      if (error.message.includes('Authentication required') || error.message.includes('401')) {
+      if (
+        error.message.includes('Authentication required') ||
+        error.message.includes('401')
+      ) {
         return false;
       }
       // Reduce retries to prevent excessive calls
@@ -149,7 +152,9 @@ export const useGamificationMutations = (userId?: string) => {
     // Add rate limiting to prevent excessive calls
     onMutate: () => {
       if (!userId || !streakRateLimiter.canUpdate(userId)) {
-        throw new Error('Rate limited: Please wait before updating streak again');
+        throw new Error(
+          'Rate limited: Please wait before updating streak again'
+        );
       }
     },
     onSuccess: data => {
@@ -175,7 +180,10 @@ export const useGamificationMutations = (userId?: string) => {
       console.error('Streak update error:', error);
       // Don't show error toast for streak updates as they should be silent
       // If it's an authentication error, don't retry
-      if (error.message.includes('Authentication required') || error.message.includes('401')) {
+      if (
+        error.message.includes('Authentication required') ||
+        error.message.includes('401')
+      ) {
         console.warn('Authentication failed for streak update, skipping retry');
       }
     },

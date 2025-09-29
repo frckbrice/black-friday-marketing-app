@@ -8,7 +8,7 @@ console.log('📋 Copying Firebase service worker to locale directories...');
 const sourceFile = path.join(__dirname, '../public/firebase-messaging-sw.js');
 const targetFiles = [
   path.join(__dirname, '../public/en/firebase-messaging-sw.js'),
-  path.join(__dirname, '../public/fr/firebase-messaging-sw.js')
+  path.join(__dirname, '../public/fr/firebase-messaging-sw.js'),
 ];
 
 // Check if source exists
@@ -39,4 +39,6 @@ targetFiles.forEach(target => {
   }
 });
 
-console.log('🎉 Firebase service worker copied successfully to all locale directories!');
+console.log(
+  '🎉 Firebase service worker copied successfully to all locale directories!'
+);

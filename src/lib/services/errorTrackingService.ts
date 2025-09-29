@@ -90,8 +90,8 @@ class ErrorTrackingService {
       console.group(`🚨 Error Captured (${errorData.errorId})`);
       console.error('Error:', errorData.error);
       // console.log('Context:', errorData.context);
-// console.log('Stack:', errorData.stackTrace);
-console.groupEnd();
+      // console.log('Stack:', errorData.stackTrace);
+      console.groupEnd();
     }
   }
 

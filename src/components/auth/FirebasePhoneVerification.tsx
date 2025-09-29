@@ -66,7 +66,10 @@ export default function FirebasePhoneVerification({
       setStep('code');
     } catch (error: unknown) {
       console.error('Send code error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to send verification code';
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'Failed to send verification code';
       toast.error(errorMessage);
       onError?.(errorMessage);
     } finally {
@@ -91,7 +94,8 @@ export default function FirebasePhoneVerification({
       }
     } catch (error: unknown) {
       console.error('Verify code error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to verify code';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to verify code';
       toast.error(errorMessage);
       onError?.(errorMessage);
     } finally {

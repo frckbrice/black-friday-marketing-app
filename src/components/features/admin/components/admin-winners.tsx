@@ -16,20 +16,23 @@ import {
   Gift,
   Search,
   Trophy,
-  Users
+  Users,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-
 export function AdminWinnersPage() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const { data: winners = [], isLoading: loadingWinners, error: winnersError } = useEnrichedWinners();
+  const {
+    data: winners = [],
+    isLoading: loadingWinners,
+    error: winnersError,
+  } = useEnrichedWinners();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<
     'ALL' | 'PENDING' | 'CLAIMED' | 'EXPIRED'
@@ -38,7 +41,7 @@ export function AdminWinnersPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   useEffect(() => {
     if (!loading && user && user.role !== 'ADMIN') {
@@ -100,10 +103,14 @@ export function AdminWinnersPage() {
 
   const filteredWinners = winners.filter(winner => {
     const matchesSearch =
-      `${winner.user.firstName} ${winner.user.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      `${winner.user.firstName} ${winner.user.lastName}`
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
       winner.user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       winner.game.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      winner.ticket.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase());
+      winner.ticket.ticketNumber
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
 
     const matchesStatus =
       statusFilter === 'ALL' || winner.status === statusFilter;
@@ -286,7 +293,9 @@ export function AdminWinnersPage() {
           <Card className='p-8 text-center'>
             <div className='text-red-500 mb-4'>
               <Trophy className='w-16 h-16 mx-auto mb-4' />
-              <h3 className='text-lg font-medium mb-2'>Error loading winners</h3>
+              <h3 className='text-lg font-medium mb-2'>
+                Error loading winners
+              </h3>
               <p className='text-sm text-gray-600 dark:text-gray-400'>
                 {winnersError.message || 'Failed to load winners data'}
               </p>

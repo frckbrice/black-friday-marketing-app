@@ -6,7 +6,12 @@ import { useGameWinners } from './useApi';
  * Hook to fetch and enrich winners data for admin display
  */
 export const useEnrichedWinners = (gameId?: string) => {
-  const { data: rawWinners = [], isLoading, error, ...rest } = useGameWinners(gameId);
+  const {
+    data: rawWinners = [],
+    isLoading,
+    error,
+    ...rest
+  } = useGameWinners(gameId);
 
   return useQuery({
     queryKey: ['enriched-winners', gameId],

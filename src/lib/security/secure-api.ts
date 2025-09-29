@@ -173,13 +173,13 @@ export function createSecurePaymentAPI(
 ) {
   return createSecureAPI(
     async (req: NextRequest, context: SecureAPIContext) => {
-        // Additional payment-specific validation
-        if (context.body) {
-          const bodyData = context.body as Record<string, any>;
-          const paymentValidation = validatePaymentData(
-            context.body,
-            bodyData.userId
-          );
+      // Additional payment-specific validation
+      if (context.body) {
+        const bodyData = context.body as Record<string, any>;
+        const paymentValidation = validatePaymentData(
+          context.body,
+          bodyData.userId
+        );
 
         if (!paymentValidation.isValid) {
           logSecurityEvent(
@@ -333,7 +333,7 @@ export function validateRequestSource(req: NextRequest): boolean {
     'localhost:3000',
     '127.0.0.1:3000',
     process.env.NEXT_PUBLIC_APP_URL,
-    process.env.APP_URL
+    process.env.APP_URL,
   ].filter(Boolean);
 
   if (!referer && !origin) {
@@ -347,7 +347,9 @@ export function validateRequestSource(req: NextRequest): boolean {
 // Example usage functions for common API patterns
 export const secureApiHandlers = {
   // Protected route that requires authentication
-  createProtectedRoute: (handler: (req: unknown, res: unknown) => Promise<any>) =>
+  createProtectedRoute: (
+    handler: (req: unknown, res: unknown) => Promise<any>
+  ) =>
     createSecureAPI(handler, {
       requireAuth: true,
       rateLimit: { maxRequests: 100, windowMs: 60000 },
@@ -382,12 +384,14 @@ async function getUserPaymentHistory(userId: string): Promise<{
   accountAge: number;
 }> {
   try {
-    const { collection, query, where, getDocs, orderBy, limit } = await import('firebase/firestore');
+    const { collection, query, where, getDocs, orderBy, limit } = await import(
+      'firebase/firestore'
+    );
     const { db } = await import('@/lib/firebase/config');
 
     // Get recent payments (last 24 hours)
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    
+
     const paymentsQuery = query(
       collection(db, 'payments'),
       where('userId', '==', userId),
@@ -403,17 +407,20 @@ async function getUserPaymentHistory(userId: string): Promise<{
       .filter(payment => payment.status === 'COMPLETED')
       .reduce((sum, payment) => sum + (payment.amount || 0), 0);
 
-    const failedAttempts = recentPayments
-      .filter(payment => payment.status === 'FAILED')
-      .length;
+    const failedAttempts = recentPayments.filter(
+      payment => payment.status === 'FAILED'
+    ).length;
 
     // Get user account age
-    const userDoc = await import('firebase/firestore').then(({ doc, getDoc }) => 
+    const userDoc = await import('firebase/firestore').then(({ doc, getDoc }) =>
       getDoc(doc(db, 'users', userId))
     );
-    
-    const accountAge = userDoc.exists() 
-      ? Math.floor((Date.now() - userDoc.data().createdAt?.toDate()?.getTime()) / (1000 * 60 * 60 * 24))
+
+    const accountAge = userDoc.exists()
+      ? Math.floor(
+          (Date.now() - userDoc.data().createdAt?.toDate()?.getTime()) /
+            (1000 * 60 * 60 * 24)
+        )
       : 0;
 
     return {
@@ -422,7 +429,6 @@ async function getUserPaymentHistory(userId: string): Promise<{
       failedAttempts,
       accountAge: Math.max(accountAge, 0),
     };
-
   } catch (error) {
     console.error('Error fetching user payment history:', error);
     // Return safe defaults if database fetch fails

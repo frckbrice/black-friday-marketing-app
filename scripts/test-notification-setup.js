@@ -20,21 +20,30 @@ if (!fs.existsSync(packageJsonPath)) {
 console.log('✅ In project root directory');
 
 // Check Firebase config file
-const firebaseConfigPath = path.join(process.cwd(), 'src/lib/firebase/config.ts');
+const firebaseConfigPath = path.join(
+  process.cwd(),
+  'src/lib/firebase/config.ts'
+);
 if (fs.existsSync(firebaseConfigPath)) {
   console.log('✅ Firebase config file exists');
-  
+
   const configContent = fs.readFileSync(firebaseConfigPath, 'utf8');
-  
+
   // Check if messaging is enabled
-  if (configContent.includes('getMessaging') && configContent.includes('isSupported')) {
+  if (
+    configContent.includes('getMessaging') &&
+    configContent.includes('isSupported')
+  ) {
     console.log('✅ Firebase Messaging is enabled in config');
   } else {
     console.log('❌ Firebase Messaging not properly enabled');
   }
-  
+
   // Check if service worker communication is set up
-  if (configContent.includes('FIREBASE_CONFIG') && configContent.includes('postMessage')) {
+  if (
+    configContent.includes('FIREBASE_CONFIG') &&
+    configContent.includes('postMessage')
+  ) {
     console.log('✅ Service worker communication is configured');
   } else {
     console.log('❌ Service worker communication not configured');
@@ -47,14 +56,14 @@ if (fs.existsSync(firebaseConfigPath)) {
 const swPath = path.join(process.cwd(), 'public', 'firebase-messaging-sw.js');
 if (fs.existsSync(swPath)) {
   console.log('✅ Service worker exists');
-  
+
   const swContent = fs.readFileSync(swPath, 'utf8');
   if (swContent.includes('onBackgroundMessage')) {
     console.log('✅ Service worker has background message handler');
   } else {
     console.log('❌ Service worker missing background message handler');
   }
-  
+
   if (swContent.includes('notificationclick')) {
     console.log('✅ Service worker has notification click handler');
   } else {
@@ -67,7 +76,7 @@ if (fs.existsSync(swPath)) {
 // Check API routes
 const apiRoutes = [
   'src/app/api/notifications/send-fcm/route.ts',
-  'src/app/api/admin/send-notification/route.ts'
+  'src/app/api/admin/send-notification/route.ts',
 ];
 
 console.log('\n📡 Checking API Routes:');
@@ -86,7 +95,7 @@ const components = [
   'src/components/ui/NotificationTest.tsx',
   'src/components/ui/NotificationDiagnostics.tsx',
   'src/hooks/useFCM.ts',
-  'src/lib/services/notificationService.ts'
+  'src/lib/services/notificationService.ts',
 ];
 
 console.log('\n🧩 Checking Components:');

@@ -238,7 +238,10 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
           <div className='flex items-center space-x-2 mb-2'>
             {hasDiscount && (
               <span className='text-sm text-gray-500 dark:text-gray-400 line-through'>
-                {formatCurrency(product.originalPrice!, product.currency || 'XAF')}
+                {formatCurrency(
+                  product.originalPrice!,
+                  product.currency || 'XAF'
+                )}
               </span>
             )}
             <span className='text-lg font-bold text-gray-900 dark:text-white'>
@@ -271,7 +274,10 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
             <Play className='w-4 h-4 mr-1' />
             <span className='underline'>
               {t('marketplace.playFor')}{' '}
-              {formatCurrency(Math.floor(product.price * 0.1), product.currency || 'XAF')}
+              {formatCurrency(
+                Math.floor(product.price * 0.1),
+                product.currency || 'XAF'
+              )}
             </span>
           </button>
         )}

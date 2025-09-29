@@ -8,7 +8,7 @@ import {
   PhoneAuthProvider,
   RecaptchaVerifier,
   signInWithPhoneNumber,
-  User
+  User,
 } from 'firebase/auth';
 
 interface PhoneAuthError extends Error {
@@ -51,7 +51,7 @@ class FirebasePhoneAuthService {
 
     this.isInitializing = true;
     this.initPromise = this._initializeRecaptchaInternal(containerId);
-    
+
     try {
       await this.initPromise;
     } finally {
@@ -60,7 +60,9 @@ class FirebasePhoneAuthService {
     }
   }
 
-  private async _initializeRecaptchaInternal(containerId: string): Promise<void> {
+  private async _initializeRecaptchaInternal(
+    containerId: string
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
         // Check if DOM element exists
@@ -91,7 +93,9 @@ class FirebasePhoneAuthService {
           'error-callback': (error: unknown) => {
             console.error('reCAPTCHA error:', error);
             this.cleanup();
-            reject(new Error('reCAPTCHA failed. Please refresh and try again.'));
+            reject(
+              new Error('reCAPTCHA failed. Please refresh and try again.')
+            );
           },
         });
 
@@ -106,10 +110,14 @@ class FirebasePhoneAuthService {
             clearTimeout(renderTimeout);
             resolve();
           })
-          .catch((error) => {
+          .catch(error => {
             clearTimeout(renderTimeout);
             console.error('reCAPTCHA render error:', error);
-            reject(new Error('Failed to load reCAPTCHA. Please check your internet connection.'));
+            reject(
+              new Error(
+                'Failed to load reCAPTCHA. Please check your internet connection.'
+              )
+            );
           });
       } catch (error) {
         console.error('reCAPTCHA initialization error:', error);
@@ -133,7 +141,9 @@ class FirebasePhoneAuthService {
       // Validate and format phone number
       const formattedPhone = this.formatPhoneNumber(phoneNumber);
       if (!this.isValidPhoneNumber(formattedPhone)) {
-        throw new Error('Invalid phone number format. Please enter a valid phone number.');
+        throw new Error(
+          'Invalid phone number format. Please enter a valid phone number.'
+        );
       }
 
       // Clear any existing confirmation result
@@ -153,7 +163,10 @@ class FirebasePhoneAuthService {
         }, 60000); // 60 second timeout
       });
 
-      this.confirmationResult = await Promise.race([sendPromise, timeoutPromise]);
+      this.confirmationResult = await Promise.race([
+        sendPromise,
+        timeoutPromise,
+      ]);
 
       return 'Verification code sent successfully';
     } catch (error: unknown) {
@@ -168,16 +181,16 @@ class FirebasePhoneAuthService {
   private formatPhoneNumber(phoneNumber: string): string {
     // Remove all non-digit characters except +
     const cleaned = phoneNumber.replace(/[^\d+]/g, '');
-    
+
     if (cleaned.startsWith('+')) {
       return cleaned;
     }
-    
+
     // Default to Cameroon (+237) if no country code
     if (cleaned.startsWith('237')) {
       return `+${cleaned}`;
     }
-    
+
     return `+237${cleaned}`;
   }
 
@@ -240,7 +253,9 @@ class FirebasePhoneAuthService {
   ): Promise<void> {
     try {
       if (!this.confirmationResult?.verificationId) {
-        throw new Error('No verification ID available. Please send a verification code first.');
+        throw new Error(
+          'No verification ID available. Please send a verification code first.'
+        );
       }
 
       if (!currentUser) {
@@ -268,7 +283,7 @@ class FirebasePhoneAuthService {
       });
 
       await Promise.race([linkPromise, timeoutPromise]);
-      
+
       // Clear confirmation result after successful linking
       this.confirmationResult = null;
     } catch (error: unknown) {
@@ -289,7 +304,7 @@ class FirebasePhoneAuthService {
     } catch (error) {
       console.warn('Error during recaptcha cleanup:', error);
     }
-    
+
     this.confirmationResult = null;
     this.isInitializing = false;
     this.initPromise = null;
@@ -298,30 +313,45 @@ class FirebasePhoneAuthService {
   /**
    * Handle Firebase Auth errors with user-friendly messages
    */
-  private handleAuthError(error: PhoneAuthError, operation: 'send' | 'verify' | 'link'): Error {
+  private handleAuthError(
+    error: PhoneAuthError,
+    operation: 'send' | 'verify' | 'link'
+  ): Error {
     const code = error.code;
-    
+
     switch (code) {
       case 'auth/too-many-requests':
         return new Error('Too many attempts. Please wait before trying again.');
       case 'auth/invalid-phone-number':
-        return new Error('Invalid phone number format. Please check and try again.');
+        return new Error(
+          'Invalid phone number format. Please check and try again.'
+        );
       case 'auth/quota-exceeded':
         return new Error('SMS quota exceeded. Please try again later.');
       case 'auth/invalid-verification-code':
-        return new Error('Invalid verification code. Please check and try again.');
+        return new Error(
+          'Invalid verification code. Please check and try again.'
+        );
       case 'auth/code-expired':
-        return new Error('Verification code has expired. Please request a new one.');
+        return new Error(
+          'Verification code has expired. Please request a new one.'
+        );
       case 'auth/session-expired':
         return new Error('Session expired. Please start over.');
       case 'auth/credential-already-in-use':
-        return new Error('This phone number is already linked to another account.');
+        return new Error(
+          'This phone number is already linked to another account.'
+        );
       case 'auth/provider-already-linked':
         return new Error('Phone number is already linked to this account.');
       case 'auth/weak-password':
-        return new Error('Password is too weak. Please choose a stronger password.');
+        return new Error(
+          'Password is too weak. Please choose a stronger password.'
+        );
       case 'auth/network-request-failed':
-        return new Error('Network error. Please check your connection and try again.');
+        return new Error(
+          'Network error. Please check your connection and try again.'
+        );
       case 'auth/internal-error':
         return new Error('Internal error. Please try again later.');
       case 'auth/app-not-authorized':
@@ -330,7 +360,9 @@ class FirebasePhoneAuthService {
         return new Error('reCAPTCHA verification failed. Please try again.');
       default:
         console.error(`Unhandled auth error during ${operation}:`, error);
-        return new Error(`Failed to ${operation === 'send' ? 'send verification code' : operation === 'verify' ? 'verify code' : 'link phone number'}. Please try again.`);
+        return new Error(
+          `Failed to ${operation === 'send' ? 'send verification code' : operation === 'verify' ? 'verify code' : 'link phone number'}. Please try again.`
+        );
     }
   }
 

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { getAuth } from 'firebase/auth';
 import {
-    BadgesResponse,
-    LoyaltyProfileResponse,
-    NotificationsResponse,
-    ReferralProfileResponse,
-    StreakResponse,
+  BadgesResponse,
+  LoyaltyProfileResponse,
+  NotificationsResponse,
+  ReferralProfileResponse,
+  StreakResponse,
 } from './types';
 
 const API_BASE = '/api/gamification';
@@ -26,7 +26,7 @@ const getAuthToken = async (): Promise<string | null> => {
 
 const fetchWithAuth = async (url: string) => {
   const token = await getAuthToken();
-  
+
   if (!token) {
     throw new Error('Authentication required - no valid token found');
   }

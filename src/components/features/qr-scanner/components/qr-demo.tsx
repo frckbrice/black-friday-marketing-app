@@ -16,7 +16,7 @@ export const QRDemo = () => {
   const handleScanResult = (result: string) => {
     setScanResult(result);
     // console.log('QR Scan Result:', result);
-};
+  };
 
   const mockTicketId =
     'ticket-' + Date.now() + Math.random().toString(36).substr(2, 9);

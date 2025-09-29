@@ -69,7 +69,6 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
     [imageSrc, fallbackSrc, onError]
   );
 
-
   // Generate blur data URL if not provided
   const getBlurDataURL = () => {
     if (blurDataURL) return blurDataURL;
@@ -81,7 +80,6 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   // Don't render the image until it's in view (unless priority or lazy is disabled)
   // Priority images should ALWAYS render immediately
   const shouldRender = priority || !lazy || isIntersecting || forceRender;
-
 
   // Add a timeout fallback for intersection observer
   useEffect(() => {
@@ -107,13 +105,13 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   useEffect(() => {
     if (priority && !isIntersecting && !forceRender) {
       // // console.log('OptimizedImage: Priority image - forcing immediate render');
-setForceRender(true);
+      setForceRender(true);
     }
   }, [priority, isIntersecting, forceRender]);
 
   if (!shouldRender) {
     // // console.log('OptimizedImage: Not rendering - showing skeleton');
-return (
+    return (
       <div
         ref={intersectionRef}
         className={`bg-gray-200 dark:bg-gray-700 animate-pulse ${className}`}
@@ -156,20 +154,29 @@ return (
           priority={priority}
           quality={quality}
           placeholder={placeholder}
-          blurDataURL={
-            placeholder === 'blur' ? getBlurDataURL() : undefined
-          }
-          className={`${className} ${className?.includes('!opacity') ? '' :
-            `transition-opacity duration-300 ${isLoaded ? 'opacity-100' : priority ? 'opacity-100' : 'opacity-0'
-            }`
+          blurDataURL={placeholder === 'blur' ? getBlurDataURL() : undefined}
+          className={`${className} ${
+            className?.includes('!opacity')
+              ? ''
+              : `transition-opacity duration-300 ${
+                  isLoaded
+                    ? 'opacity-100'
+                    : priority
+                      ? 'opacity-100'
+                      : 'opacity-0'
+                }`
           }`}
           style={{ zIndex: 2 }}
           onLoad={() => {
             // // console.log('OptimizedImage: Next.js Image loaded successfully:', imageSrc);
-handleLoad();
+            handleLoad();
           }}
-          onError={(error) => {
-            console.error('OptimizedImage: Next.js Image failed to load:', imageSrc, error);
+          onError={error => {
+            console.error(
+              'OptimizedImage: Next.js Image failed to load:',
+              imageSrc,
+              error
+            );
             handleError(error);
           }}
           // Performance optimizations

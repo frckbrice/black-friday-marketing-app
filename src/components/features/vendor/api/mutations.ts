@@ -2,7 +2,12 @@ import { vendorService } from '@/lib/api/vendorService';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { GameFormData, OptimisticGame, VendorGame, VendorGamesResponse } from './types';
+import {
+  GameFormData,
+  OptimisticGame,
+  VendorGame,
+  VendorGamesResponse,
+} from './types';
 
 export const useCreateGame = () => {
   const queryClient = useQueryClient();
@@ -272,7 +277,8 @@ export const useCreateVendorReport = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vendor-reports'] });
       toast.success(
-        t('vendor.reportCreatedSuccess') || 'Report creation started successfully!'
+        t('vendor.reportCreatedSuccess') ||
+          'Report creation started successfully!'
       );
     },
     onError: error => {

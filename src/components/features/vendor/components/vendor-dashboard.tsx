@@ -313,7 +313,7 @@ export function VendorDashboard() {
                   <Pie
                     data={participationChart.map(item => ({
                       name: item.week,
-                      value: item.participants
+                      value: item.participants,
                     }))}
                     cx='50%'
                     cy='50%'

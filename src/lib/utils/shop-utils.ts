@@ -32,12 +32,15 @@ export function generateShopCtaLink(shopId: string): string {
  * Generate a shop CTA link with fallback to slug-based routing
  * This provides backward compatibility while ensuring proper routing
  */
-export function generateShopCtaLinkWithFallback(shopId: string, shopName: string): string {
+export function generateShopCtaLinkWithFallback(
+  shopId: string,
+  shopName: string
+): string {
   // Primary: Use shopId for routing (matches existing system)
   if (shopId && shopId !== '') {
     return `/shops/${encodeURIComponent(shopId)}`;
   }
-  
+
   // Fallback: Generate slug from shop name
   const slug = generateShopSlug(shopName);
   return `/shops/${encodeURIComponent(slug)}`;
@@ -50,7 +53,7 @@ export function isValidShopCtaLink(ctaLink: string): boolean {
   if (!ctaLink || typeof ctaLink !== 'string') {
     return false;
   }
-  
+
   // Check if it's a valid shop URL format
   const shopUrlPattern = /^\/shops\/[^/]+$/;
   return shopUrlPattern.test(ctaLink);
@@ -63,7 +66,7 @@ export function extractShopIdFromCtaLink(ctaLink: string): string | null {
   if (!isValidShopCtaLink(ctaLink)) {
     return null;
   }
-  
+
   const match = ctaLink.match(/^\/shops\/(.+)$/);
   return match ? decodeURIComponent(match[1]) : null;
 }
@@ -75,7 +78,7 @@ export function sanitizeShopName(input: string): string {
   if (!input || typeof input !== 'string') {
     return '';
   }
-  
+
   return input
     .replace(/<[^>]*>/g, '') // Remove HTML tags
     .trim()
@@ -97,7 +100,7 @@ export function generateShopBanner(
 ) {
   const sanitizedName = sanitizeShopName(shopName);
   const ctaLink = generateShopCtaLink(shopId);
-  
+
   return {
     id: `banner-${shopId}-${Date.now()}`,
     imageUrl: bannerData.imageUrl,
@@ -113,14 +116,18 @@ export function generateShopBanner(
 /**
  * Update existing shop banner CTA links to use proper routing
  */
-export function updateShopBannerCtaLink(banner: ShopBanner, shopId: string, shopName?: string): ShopBanner {
+export function updateShopBannerCtaLink(
+  banner: ShopBanner,
+  shopId: string,
+  shopName?: string
+): ShopBanner {
   if (!banner || typeof banner !== 'object') {
     return banner;
   }
-  
+
   // Generate proper CTA link
   const newCtaLink = generateShopCtaLink(shopId);
-  
+
   return {
     ...banner,
     ctaLink: newCtaLink,
@@ -138,6 +145,8 @@ export function updateShopBannersCtaLinks(
   if (!Array.isArray(banners)) {
     return [];
   }
-  
-  return banners.map(banner => updateShopBannerCtaLink(banner, shopId, shopName));
+
+  return banners.map(banner =>
+    updateShopBannerCtaLink(banner, shopId, shopName)
+  );
 }

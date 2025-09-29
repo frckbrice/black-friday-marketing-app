@@ -33,14 +33,14 @@ export class NotificationService {
       const messagingInstance = await getMessagingInstance();
       if (!messagingInstance) {
         // console.log('Firebase Messaging not supported in this browser');
-return null;
+        return null;
       }
 
       // Request notification permission
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         // console.log('Notification permission denied');
-return null;
+        return null;
       }
 
       // Get FCM token
@@ -68,7 +68,7 @@ return null;
   private setupForegroundMessageListener(messagingInstance: Messaging) {
     onMessage(messagingInstance, payload => {
       // console.log('Foreground message received:', payload);
-// Show in-app notification
+      // Show in-app notification
       this.showInAppNotification(payload);
 
       // Also show browser notification if permission granted
@@ -79,23 +79,31 @@ return null;
   }
 
   // Show in-app notification using toast
-  private showInAppNotification(payload: { notification?: { title?: string; body?: string; data?: Record<string, unknown> } }) {
+  private showInAppNotification(payload: {
+    notification?: {
+      title?: string;
+      body?: string;
+      data?: Record<string, unknown>;
+    };
+  }) {
     // Show toast notification for in-app notifications
     if (payload.notification) {
       // Use toast notification system
-      import('react-hot-toast').then((toast) => {
-        if (payload.notification?.title && payload.notification?.body) {
-          toast.default.success(
-            `${payload.notification.title}: ${payload.notification.body}`,
-            { duration: 5000 }
-          );
-        }
-      }).catch(() => {
-        // Fallback if toast is not available
-        console.log('In-app notification:', payload.notification);
-      });
+      import('react-hot-toast')
+        .then(toast => {
+          if (payload.notification?.title && payload.notification?.body) {
+            toast.default.success(
+              `${payload.notification.title}: ${payload.notification.body}`,
+              { duration: 5000 }
+            );
+          }
+        })
+        .catch(() => {
+          // Fallback if toast is not available
+          console.log('In-app notification:', payload.notification);
+        });
     }
-    
+
     // Dispatch custom event for other components to listen
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -107,7 +115,13 @@ return null;
   }
 
   // Show browser notification
-  private showBrowserNotification(payload: { notification?: { title?: string; body?: string; data?: Record<string, unknown> } }) {
+  private showBrowserNotification(payload: {
+    notification?: {
+      title?: string;
+      body?: string;
+      data?: Record<string, unknown>;
+    };
+  }) {
     const notificationTitle = payload.notification?.title || 'New Notification';
     const notificationOptions: NotificationOptions = {
       body: payload.notification?.body || 'You have a new notification',
@@ -127,7 +141,7 @@ return null;
       // Check if browser supports notifications
       if (!('Notification' in window)) {
         console.warn('This browser does not support notifications');
-return;
+        return;
       }
 
       // Request permission if not granted
@@ -135,7 +149,7 @@ return;
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') {
           console.warn('Notification permission denied');
-return;
+          return;
         }
       }
 
@@ -159,7 +173,7 @@ return;
     try {
       if (!notification.userEmail) {
         console.warn('No user email provided for email notification');
-return;
+        return;
       }
 
       // Store notification in Firestore for record keeping
@@ -222,7 +236,7 @@ return;
 
       if (response.ok) {
         // console.log('FCM notification sent successfully via API');
-} else {
+      } else {
         console.error('Failed to send FCM notification via API');
       }
     } catch (error) {
@@ -268,7 +282,7 @@ return;
         const emailSent = response.ok;
         if (emailSent) {
           // console.log('Vendor application approval email sent successfully');
-}
+        }
       } catch (error) {
         console.error('Error sending vendor application email:', error);
       }
@@ -310,7 +324,7 @@ return;
         const emailSent = response.ok;
         if (emailSent) {
           // console.log('Vendor application rejection email sent successfully');
-}
+        }
       } catch (error) {
         console.error('Error sending vendor application email:', error);
       }
@@ -693,7 +707,9 @@ return;
   }
 
   // Notification preferences management
-  async getUserNotificationPreferences(userId: string): Promise<UserNotificationPreferences> {
+  async getUserNotificationPreferences(
+    userId: string
+  ): Promise<UserNotificationPreferences> {
     try {
       const user = await firestoreService.getUser(userId);
       return (

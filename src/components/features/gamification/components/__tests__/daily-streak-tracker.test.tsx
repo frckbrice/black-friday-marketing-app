@@ -80,9 +80,8 @@ describe('DailyStreakTracker', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    const { useGamificationQueries,
-      useGamificationMutations,
-     } = jest.requireActual("../../api");
+    const { useGamificationQueries, useGamificationMutations } =
+      jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue(mockUseGamificationQueries);
     useGamificationMutations.mockReturnValue(mockUseGamificationMutations);
   });
@@ -131,7 +130,7 @@ describe('DailyStreakTracker', () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
 
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: {
@@ -158,7 +157,7 @@ describe('DailyStreakTracker', () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
 
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: {
@@ -206,7 +205,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('shows previously achieved milestones', () => {
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: {
@@ -228,7 +227,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('shows pending milestones with points', () => {
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: {
@@ -260,7 +259,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('handles loading state', () => {
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: null,
@@ -275,7 +274,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('handles no user state', () => {
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: null,
@@ -306,7 +305,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('displays empty state when no streak data', () => {
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: null,
@@ -328,7 +327,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('handles check-in button disabled state', () => {
-    const { useGamificationMutations  } = jest.requireActual("../../api");
+    const { useGamificationMutations } = jest.requireActual('../../api');
     useGamificationMutations.mockReturnValue({
       updateStreak: {
         mutate: jest.fn(),
@@ -339,7 +338,7 @@ describe('DailyStreakTracker', () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
 
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: {
@@ -369,7 +368,7 @@ describe('DailyStreakTracker', () => {
     ];
 
     testCases.forEach(({ streak, expectedIcon }) => {
-      const { useGamificationQueries  } = jest.requireActual("../../api");
+      const { useGamificationQueries } = jest.requireActual('../../api');
       useGamificationQueries.mockReturnValue({
         streak: {
           data: {
@@ -400,7 +399,7 @@ describe('DailyStreakTracker', () => {
     ];
 
     testCases.forEach(({ current, expected }) => {
-      const { useGamificationQueries  } = jest.requireActual("../../api");
+      const { useGamificationQueries } = jest.requireActual('../../api');
       useGamificationQueries.mockReturnValue({
         streak: {
           data: {
@@ -430,7 +429,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('does not auto-update if already pending', () => {
-    const { useGamificationMutations  } = jest.requireActual("../../api");
+    const { useGamificationMutations } = jest.requireActual('../../api');
     useGamificationMutations.mockReturnValue({
       updateStreak: {
         mutate: jest.fn(),
@@ -445,7 +444,7 @@ describe('DailyStreakTracker', () => {
   });
 
   it('handles empty streak bonuses array', () => {
-    const { useGamificationQueries  } = jest.requireActual("../../api");
+    const { useGamificationQueries } = jest.requireActual('../../api');
     useGamificationQueries.mockReturnValue({
       streak: {
         data: {

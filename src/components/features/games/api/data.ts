@@ -196,7 +196,7 @@ export const invalidateGamesCache = (): void => {
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
     // console.log('🧹 Cleared games cache');
-}
+  }
 };
 
 export const invalidateShopsCache = (): void => {
@@ -213,7 +213,7 @@ export const invalidateShopsCache = (): void => {
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
     // console.log('🧹 Cleared shops cache');
-}
+  }
 };
 
 // Query keys for React Query

@@ -49,7 +49,7 @@ export interface Order {
   completedAt?: Timestamp;
 }
 
-export type OrderStatus = 
+export type OrderStatus =
   | 'PENDING'
   | 'CONFIRMED'
   | 'PROCESSING'
@@ -58,7 +58,7 @@ export type OrderStatus =
   | 'CANCELLED'
   | 'REFUNDED';
 
-export type PaymentStatus = 
+export type PaymentStatus =
   | 'PENDING'
   | 'PAID'
   | 'FAILED'

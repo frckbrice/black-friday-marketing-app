@@ -113,7 +113,16 @@ export const useCreateOrder = () => {
       queryClient.setQueryData(
         ['orders', { userId: newOrder.userId }],
         (old: PaginatedResponse<Order> | undefined) => {
-          if (!old) return { data: [newOrder], total: 1, page: 1, pageSize: 10, totalPages: 1, hasNext: false, hasPrevious: false };
+          if (!old)
+            return {
+              data: [newOrder],
+              total: 1,
+              page: 1,
+              pageSize: 10,
+              totalPages: 1,
+              hasNext: false,
+              hasPrevious: false,
+            };
           return {
             ...old,
             data: [newOrder, ...old.data],

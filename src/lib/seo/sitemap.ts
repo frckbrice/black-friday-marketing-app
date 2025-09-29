@@ -108,7 +108,7 @@ export async function getDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       updatedAt: doc.data().updatedAt?.toDate() || new Date(),
     }));
 
-    // Fetch products  
+    // Fetch products
     const productsSnapshot = await getDocs(collection(db, 'products'));
     products = productsSnapshot.docs.map(doc => ({
       id: doc.id,
@@ -123,7 +123,6 @@ export async function getDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       title: doc.data().title || 'Unknown Game',
       updatedAt: doc.data().updatedAt?.toDate() || new Date(),
     }));
-
   } catch (error) {
     console.error('Error fetching sitemap data:', error);
     // Fallback to empty arrays if database fetch fails

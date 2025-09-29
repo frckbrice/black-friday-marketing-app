@@ -66,7 +66,7 @@ export function VendorApplicationPage() {
   // Ensure component is mounted before accessing theme
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Check for existing application
   useEffect(() => {

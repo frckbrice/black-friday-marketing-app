@@ -8,7 +8,7 @@ console.log('🔄 Syncing Firebase service worker to locale directories...');
 const source = path.join(__dirname, '../public/firebase-messaging-sw.js');
 const targets = [
   path.join(__dirname, '../public/en/firebase-messaging-sw.js'),
-  path.join(__dirname, '../public/fr/firebase-messaging-sw.js')
+  path.join(__dirname, '../public/fr/firebase-messaging-sw.js'),
 ];
 
 // Check if source file exists
@@ -31,7 +31,9 @@ let syncCount = 0;
 targets.forEach(target => {
   try {
     fs.copyFileSync(source, target);
-    console.log(`✅ Synced firebase-messaging-sw.js → ${path.relative(process.cwd(), target)}`);
+    console.log(
+      `✅ Synced firebase-messaging-sw.js → ${path.relative(process.cwd(), target)}`
+    );
     syncCount++;
   } catch (error) {
     console.error(`❌ Failed to sync to ${target}:`, error.message);
@@ -39,12 +41,18 @@ targets.forEach(target => {
 });
 
 if (syncCount === targets.length) {
-  console.log(`🎉 Successfully synced Firebase service worker to ${syncCount} locale directories!`);
+  console.log(
+    `🎉 Successfully synced Firebase service worker to ${syncCount} locale directories!`
+  );
 } else {
-  console.error(`⚠️ Only ${syncCount}/${targets.length} files synced successfully`);
+  console.error(
+    `⚠️ Only ${syncCount}/${targets.length} files synced successfully`
+  );
   process.exit(1);
 }
 
 // Optional: Show file stats for verification
 const stats = fs.statSync(source);
-console.log(`📊 Service worker size: ${Math.round(stats.size / 1024)}KB, modified: ${stats.mtime.toISOString()}`);
+console.log(
+  `📊 Service worker size: ${Math.round(stats.size / 1024)}KB, modified: ${stats.mtime.toISOString()}`
+);

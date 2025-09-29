@@ -1,20 +1,23 @@
 'use server';
 
-import { 
-  PaymentValidationData, 
-  UserPaymentHistory, 
+import {
+  PaymentValidationData,
+  UserPaymentHistory,
   PaymentValidationResult,
   FraudDetectionResult,
   ValidationRule,
   InputValidationResult,
   FormValidationResult,
-  SecurityEventDetails
+  SecurityEventDetails,
 } from '@/types';
 
 // Server Actions for payment security
 
 // Server action for payment validation
-export async function validatePaymentAction(data: PaymentValidationData, userId: string): Promise<PaymentValidationResult> {
+export async function validatePaymentAction(
+  data: PaymentValidationData,
+  userId: string
+): Promise<PaymentValidationResult> {
   // Basic validation logic
   if (!data || !userId) {
     return {
@@ -30,7 +33,10 @@ export async function validatePaymentAction(data: PaymentValidationData, userId:
 }
 
 // Server action for fraud detection
-export async function detectFraudAction(paymentData: PaymentValidationData, userHistory: UserPaymentHistory): Promise<FraudDetectionResult> {
+export async function detectFraudAction(
+  paymentData: PaymentValidationData,
+  userHistory: UserPaymentHistory
+): Promise<FraudDetectionResult> {
   return {
     isFraudulent: false,
     riskScore: 0,
@@ -86,5 +92,5 @@ export async function logSecurityEventAction(
 ): Promise<boolean> {
   // Server-side logging
   // console.log(`[SECURITY] ${event}:`, details);
-return true;
+  return true;
 }

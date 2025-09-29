@@ -72,7 +72,7 @@ export function ShopBannerUpload({
   const firebaseUpload = useFileUpload({
     directory: directory,
     userId,
-    validation: validation as FileValidation || {
+    validation: (validation as FileValidation) || {
       maxSize: 15 * 1024 * 1024, // 15MB
       allowedTypes: ['image/'],
     },

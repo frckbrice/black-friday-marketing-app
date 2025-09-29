@@ -269,13 +269,15 @@ class AdminService {
           const email = (user.email || '').toLowerCase();
           const role = (user.role || '').toLowerCase();
           const phoneNumber = (user.phoneNumber || '').toLowerCase();
-          
-          return firstName.includes(searchTerm) ||
-                 lastName.includes(searchTerm) ||
-                 email.includes(searchTerm) ||
-                 role.includes(searchTerm) ||
-                 phoneNumber.includes(searchTerm) ||
-                 `${firstName} ${lastName}`.includes(searchTerm);
+
+          return (
+            firstName.includes(searchTerm) ||
+            lastName.includes(searchTerm) ||
+            email.includes(searchTerm) ||
+            role.includes(searchTerm) ||
+            phoneNumber.includes(searchTerm) ||
+            `${firstName} ${lastName}`.includes(searchTerm)
+          );
         });
       }
 

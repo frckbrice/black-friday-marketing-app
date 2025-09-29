@@ -12,7 +12,7 @@ import type {
   Shop,
   User,
   VendorApplication,
-  Winner
+  Winner,
 } from '@/types';
 import {
   useMutation,
@@ -197,7 +197,10 @@ export const queryKeys = {
 
 // Categories
 export const useCategories = (
-  options?: Omit<UseQueryOptions<GameCategory[], ApiError>, 'queryKey' | 'queryFn'>
+  options?: Omit<
+    UseQueryOptions<GameCategory[], ApiError>,
+    'queryKey' | 'queryFn'
+  >
 ) => {
   return useQuery({
     queryKey: queryKeys.categories,
@@ -546,14 +549,19 @@ export const useWinners = (
 };
 
 // Admin Stats
-export const useAdminStats = (options?: UseQueryOptions<{
-  totalUsers: number;
-  totalGames: number;
-  totalWinners: number;
-  pendingApplications: number;
-  totalRevenue: number;
-  activeGames: number;
-}, ApiError>) => {
+export const useAdminStats = (
+  options?: UseQueryOptions<
+    {
+      totalUsers: number;
+      totalGames: number;
+      totalWinners: number;
+      pendingApplications: number;
+      totalRevenue: number;
+      activeGames: number;
+    },
+    ApiError
+  >
+) => {
   return useQuery({
     queryKey: queryKeys.adminStats,
     queryFn: async () => {
@@ -576,11 +584,13 @@ export const useAdminStats = (options?: UseQueryOptions<{
           totalGames: games.length || 0,
           totalWinners: winners.length || 0,
           pendingApplications:
-            applications.filter((app: { status: string }) => app.status === 'PENDING')
-              .length || 0,
+            applications.filter(
+              (app: { status: string }) => app.status === 'PENDING'
+            ).length || 0,
           totalRevenue,
           activeGames:
-            games.filter((game: { status: string }) => game.status === 'ACTIVE').length || 0,
+            games.filter((game: { status: string }) => game.status === 'ACTIVE')
+              .length || 0,
         };
       } catch (error) {
         console.error('Error fetching admin stats:', error);
@@ -602,7 +612,9 @@ export const useAdminStats = (options?: UseQueryOptions<{
 };
 
 // App Settings
-export const useAppSettings = (options?: UseQueryOptions<Record<string, unknown>, ApiError>) => {
+export const useAppSettings = (
+  options?: UseQueryOptions<Record<string, unknown>, ApiError>
+) => {
   return useQuery({
     queryKey: ['settings', 'app'],
     queryFn: async () => {
@@ -620,12 +632,17 @@ export const useAppSettings = (options?: UseQueryOptions<Record<string, unknown>
 };
 
 export const useUpdateAppSettings = (
-  options?: UseMutationOptions<void, ApiError, Record<string, string | number | boolean>>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    Record<string, string | number | boolean>
+  >
 ) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (settings: Record<string, string | number | boolean>) => firestoreService.updateAppSettings(settings),
+    mutationFn: (settings: Record<string, string | number | boolean>) =>
+      firestoreService.updateAppSettings(settings),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings', 'app'] });
       toast.success('Settings updated successfully');
@@ -677,13 +694,22 @@ export const useCreateNotification = (
 };
 
 export const useUpdateNotification = (
-  options?: UseMutationOptions<void, ApiError, { id: string; updates: Record<string, string | number | boolean> }>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    { id: string; updates: Record<string, string | number | boolean> }
+  >
 ) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, updates }: { id: string; updates: Record<string, string | number | boolean> }) =>
-      firestoreService.updateNotification(id, updates),
+    mutationFn: ({
+      id,
+      updates,
+    }: {
+      id: string;
+      updates: Record<string, string | number | boolean>;
+    }) => firestoreService.updateNotification(id, updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
       toast.success('Notification updated successfully');
@@ -727,7 +753,6 @@ export interface CreateCategoryData {
   isActive: boolean;
   sortOrder: number;
 }
-
 
 // Category Mutations
 export const useCreateCategory = (
@@ -789,7 +814,11 @@ export const useUpdateCategory = (
     },
     onError: (error, _variables, context: unknown) => {
       // Revert the optimistic update on error
-      if (context && typeof context === 'object' && 'previousCategories' in context) {
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousCategories' in context
+      ) {
         queryClient.setQueryData(
           queryKeys.categories,
           (context as OptimisticContext).previousCategories
@@ -839,7 +868,11 @@ export const useDeleteCategory = (
     },
     onError: (error, _deletedCategoryId, context: unknown) => {
       // Revert the optimistic update on error
-      if (context && typeof context === 'object' && 'previousCategories' in context) {
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousCategories' in context
+      ) {
         queryClient.setQueryData(
           queryKeys.categories,
           (context as OptimisticContext).previousCategories
@@ -869,9 +902,10 @@ export const useCreateGameAdmin = (
   return useMutation({
     mutationFn: async (data: CreateGameData) => {
       // Fetch the category details to construct the full category object
-      const categories = queryClient.getQueryData<GameCategory[]>(queryKeys.categories) || [];
+      const categories =
+        queryClient.getQueryData<GameCategory[]>(queryKeys.categories) || [];
       const category = categories.find(cat => cat.id === data.categoryId);
-      
+
       // Create the complete LotteryGame object
       const gameData: Omit<LotteryGame, 'id'> = {
         ...data,
@@ -895,7 +929,7 @@ export const useCreateGameAdmin = (
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      
+
       return firestoreService.createGame(gameData);
     },
     onSuccess: () => {
@@ -924,7 +958,11 @@ export const useCreateGameAdmin = (
 };
 
 export const useUpdateGame = (
-  options?: UseMutationOptions<void, ApiError, { id: string; data: Partial<LotteryGame> }>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    { id: string; data: Partial<LotteryGame> }
+  >
 ) => {
   const queryClient = useQueryClient();
 
@@ -1048,18 +1086,19 @@ export const useCreateUser = (
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: Partial<User>) => firestoreService.createUser({
-      ...data,
-      email: data.email || '',
-      firstName: data.firstName || '',
-      lastName: data.lastName || '',
-      role: data.role || 'USER',
-      status: data.status || 'ACTIVE',
-      emailVerified: false,
-      phoneVerified: false,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    }),
+    mutationFn: (data: Partial<User>) =>
+      firestoreService.createUser({
+        ...data,
+        email: data.email || '',
+        firstName: data.firstName || '',
+        lastName: data.lastName || '',
+        role: data.role || 'USER',
+        status: data.status || 'ACTIVE',
+        emailVerified: false,
+        phoneVerified: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.users });
       queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
@@ -1073,7 +1112,11 @@ export const useCreateUser = (
 };
 
 export const useUpdateUser = (
-  options?: UseMutationOptions<void, ApiError, { id: string; data: Partial<User> }>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    { id: string; data: Partial<User> }
+  >
 ) => {
   const queryClient = useQueryClient();
 
@@ -1118,7 +1161,8 @@ export const useSubmitVendorApplication = (
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: VendorApplicationData) => firestoreService.submitVendorApplication(data),
+    mutationFn: (data: VendorApplicationData) =>
+      firestoreService.submitVendorApplication(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.vendorApplications });
       toast.success('Vendor application submitted successfully');
@@ -1133,7 +1177,10 @@ export const useSubmitVendorApplication = (
 // Vendor Application Query
 export const useVendorApplication = (
   userId: string,
-  options?: Omit<UseQueryOptions<VendorApplication | null, ApiError>, 'queryKey' | 'queryFn'>
+  options?: Omit<
+    UseQueryOptions<VendorApplication | null, ApiError>,
+    'queryKey' | 'queryFn'
+  >
 ) => {
   return useQuery({
     queryKey: queryKeys.vendorApplication(userId),
@@ -1162,14 +1209,15 @@ export const useCreateTicket = (
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: TicketCreateData) => firestoreService.createTicket({
-      ...data,
-      status: 'valid' as const,
-      isWinner: false,
-      purchaseDate: Date.now(),
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    }),
+    mutationFn: (data: TicketCreateData) =>
+      firestoreService.createTicket({
+        ...data,
+        status: 'valid' as const,
+        isWinner: false,
+        purchaseDate: Date.now(),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.userTickets(variables.userId),
@@ -1187,7 +1235,11 @@ export const useCreateTicket = (
 };
 
 export const useUpdateTicket = (
-  options?: UseMutationOptions<void, ApiError, { id: string; data: Partial<LotteryTicket> }>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    { id: string; data: Partial<LotteryTicket> }
+  >
 ) => {
   const queryClient = useQueryClient();
 
@@ -1224,12 +1276,13 @@ export const useCreatePayment = (
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: PaymentCreateData) => firestoreService.createPayment({
-      ...data,
-      status: 'PENDING' as const,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    }),
+    mutationFn: (data: PaymentCreateData) =>
+      firestoreService.createPayment({
+        ...data,
+        status: 'PENDING' as const,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.userPayments(variables.userId),
@@ -1245,7 +1298,11 @@ export const useCreatePayment = (
 };
 
 export const useUpdatePayment = (
-  options?: UseMutationOptions<void, ApiError, { id: string; data: Partial<Payment> }>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    { id: string; data: Partial<Payment> }
+  >
 ) => {
   const queryClient = useQueryClient();
 
@@ -1282,12 +1339,13 @@ export const useCreateWinner = (
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: WinnerCreateData) => firestoreService.createWinner({
-      ...data,
-      status: 'PENDING' as const,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    }),
+    mutationFn: (data: WinnerCreateData) =>
+      firestoreService.createWinner({
+        ...data,
+        status: 'PENDING' as const,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.winners });
       queryClient.invalidateQueries({
@@ -1380,7 +1438,11 @@ export const useCreateShop = (
 };
 
 export const useUpdateShop = (
-  options?: UseMutationOptions<Shop, ApiError, { id: string; data: Partial<Shop> }>
+  options?: UseMutationOptions<
+    Shop,
+    ApiError,
+    { id: string; data: Partial<Shop> }
+  >
 ) => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -1439,11 +1501,25 @@ export const useUpdateShop = (
     },
     onError: (error, _variables, context: unknown) => {
       // Revert optimistic updates on error
-      if (context && typeof context === 'object' && 'previousShops' in context) {
-        queryClient.setQueryData(queryKeys.shops, (context as OptimisticContext).previousShops);
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousShops' in context
+      ) {
+        queryClient.setQueryData(
+          queryKeys.shops,
+          (context as OptimisticContext).previousShops
+        );
       }
-      if (context && typeof context === 'object' && 'previousTopShops' in context) {
-        queryClient.setQueryData(['shops', 'top', 6], (context as OptimisticContext).previousTopShops);
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousTopShops' in context
+      ) {
+        queryClient.setQueryData(
+          ['shops', 'top', 6],
+          (context as OptimisticContext).previousTopShops
+        );
       }
       toast.error(error.message || 'Failed to update shop');
     },
@@ -1468,9 +1544,9 @@ export const useDeleteShop = (
     mutationFn: async (id: string) => {
       try {
         // console.log('🗑️ Deleting shop:', id);
-await firestoreService.deleteShop(id);
+        await firestoreService.deleteShop(id);
         // console.log('✅ Shop deleted successfully');
-return id;
+        return id;
       } catch (error) {
         console.error('❌ Shop deletion error:', error);
         throw error;
@@ -1503,11 +1579,25 @@ return id;
     },
     onError: (error, _deletedShopId, context: unknown) => {
       // Revert optimistic updates on error
-      if (context && typeof context === 'object' && 'previousShops' in context) {
-        queryClient.setQueryData(queryKeys.shops, (context as OptimisticContext).previousShops);
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousShops' in context
+      ) {
+        queryClient.setQueryData(
+          queryKeys.shops,
+          (context as OptimisticContext).previousShops
+        );
       }
-      if (context && typeof context === 'object' && 'previousTopShops' in context) {
-        queryClient.setQueryData(['shops', 'top', 6], (context as OptimisticContext).previousTopShops);
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousTopShops' in context
+      ) {
+        queryClient.setQueryData(
+          ['shops', 'top', 6],
+          (context as OptimisticContext).previousTopShops
+        );
       }
       // Invalidate queries on error to refetch data
       queryClient.invalidateQueries({ queryKey: queryKeys.shops });
@@ -1527,7 +1617,11 @@ return id;
 };
 
 export const useUpdateWinner = (
-  options?: UseMutationOptions<void, ApiError, { id: string; data: Partial<Winner> }>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    { id: string; data: Partial<Winner> }
+  >
 ) => {
   const queryClient = useQueryClient();
 
@@ -1563,13 +1657,13 @@ export const useCreateProduct = (
 
         const productId = await firestoreService.createProduct(productData);
         // console.log('✅ Product created in Firebase:', productId);
-        
+
         const extendedData = data as Partial<Product> & {
           brand?: string;
           stock?: number;
           shop?: Product['shop'];
         };
-        
+
         return {
           id: productId,
           name: data.name || '',
@@ -1636,23 +1730,33 @@ export const useCreateProduct = (
 };
 
 export const useUpdateProduct = (
-  options?: UseMutationOptions<Product, ApiError, { id: string; data: Partial<Product> }>
+  options?: UseMutationOptions<
+    Product,
+    ApiError,
+    { id: string; data: Partial<Product> }
+  >
 ) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Product> }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Partial<Product>;
+    }) => {
       try {
         // console.log('🔄 Updating product:', id);
         await firestoreService.updateProduct(id, data);
         // console.log('✅ Product updated successfully');
-        
+
         const extendedData = data as Partial<Product> & {
           brand?: string;
           stock?: number;
           shop?: Product['shop'];
         };
-        
+
         return {
           id,
           name: data.name || '',
@@ -1699,19 +1803,29 @@ export const useUpdateProduct = (
       const previousProducts = queryClient.getQueryData(queryKeys.products);
 
       // Optimistically update
-      queryClient.setQueryData(queryKeys.products, (old: Product[] | undefined) => {
-        if (!old) return old;
-        return old.map(product =>
-          product.id === id ? { ...product, ...data } : product
-        );
-      });
+      queryClient.setQueryData(
+        queryKeys.products,
+        (old: Product[] | undefined) => {
+          if (!old) return old;
+          return old.map(product =>
+            product.id === id ? { ...product, ...data } : product
+          );
+        }
+      );
 
       return { previousProducts };
     },
     onError: (error, _variables, context: unknown) => {
       // Revert optimistic updates on error
-      if (context && typeof context === 'object' && 'previousProducts' in context) {
-        queryClient.setQueryData(queryKeys.products, (context as OptimisticContext).previousProducts);
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousProducts' in context
+      ) {
+        queryClient.setQueryData(
+          queryKeys.products,
+          (context as OptimisticContext).previousProducts
+        );
       }
       toast.error(error.message || 'Failed to update product');
     },
@@ -1777,9 +1891,9 @@ export const useDeleteProduct = (
     mutationFn: async (id: string) => {
       try {
         // console.log('🗑️ Deleting product:', id);
-await firestoreService.deleteProduct(id);
+        await firestoreService.deleteProduct(id);
         // console.log('✅ Product deleted successfully');
-return id;
+        return id;
       } catch (error) {
         console.error('❌ Product deletion error:', error);
         throw error;
@@ -1793,17 +1907,27 @@ return id;
       const previousProducts = queryClient.getQueryData(queryKeys.products);
 
       // Optimistically remove the product
-      queryClient.setQueryData(queryKeys.products, (old: Product[] | undefined) => {
-        if (!old) return old;
-        return old.filter(product => product.id !== deletedProductId);
-      });
+      queryClient.setQueryData(
+        queryKeys.products,
+        (old: Product[] | undefined) => {
+          if (!old) return old;
+          return old.filter(product => product.id !== deletedProductId);
+        }
+      );
 
       return { previousProducts };
     },
     onError: (error, _deletedProductId, context: unknown) => {
       // Revert optimistic updates on error
-      if (context && typeof context === 'object' && 'previousProducts' in context) {
-        queryClient.setQueryData(queryKeys.products, (context as OptimisticContext).previousProducts);
+      if (
+        context &&
+        typeof context === 'object' &&
+        'previousProducts' in context
+      ) {
+        queryClient.setQueryData(
+          queryKeys.products,
+          (context as OptimisticContext).previousProducts
+        );
       }
       toast.error(error.message || 'Failed to delete product');
     },
@@ -1834,13 +1958,22 @@ export const useVendors = <T>(
 };
 
 export const useUpdateUserStatus = (
-  options?: UseMutationOptions<void, ApiError, { userId: string; status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' }>
+  options?: UseMutationOptions<
+    void,
+    ApiError,
+    { userId: string; status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' }
+  >
 ) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ userId, status }: { userId: string; status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' }) =>
-      firestoreService.updateUser(userId, { status }),
+    mutationFn: ({
+      userId,
+      status,
+    }: {
+      userId: string;
+      status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+    }) => firestoreService.updateUser(userId, { status }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.users });
       queryClient.invalidateQueries({
@@ -1859,16 +1992,19 @@ export const useUpdateUserStatus = (
 // Vendor-specific hooks
 export const useVendorStats = (
   vendorId: string,
-  options?: UseQueryOptions<{
-    totalGames: number;
-    activeGames: number;
-    totalRevenue: number;
-    monthlyRevenue: number;
-    totalParticipants: number;
-    averageParticipation: number;
-    conversionRate: number;
-    pendingApprovals: number;
-  }, ApiError>
+  options?: UseQueryOptions<
+    {
+      totalGames: number;
+      activeGames: number;
+      totalRevenue: number;
+      monthlyRevenue: number;
+      totalParticipants: number;
+      averageParticipation: number;
+      conversionRate: number;
+      pendingApprovals: number;
+    },
+    ApiError
+  >
 ) => {
   return useQuery({
     queryKey: ['vendor', 'stats', vendorId],
@@ -1885,12 +2021,18 @@ export const useVendorStats = (
         const vendorGames = games.filter(
           (game: { createdBy: string }) => game.createdBy === vendorId
         );
-        const vendorGameIds = vendorGames.map((game: { id: string }) => game.id);
+        const vendorGameIds = vendorGames.map(
+          (game: { id: string }) => game.id
+        );
         const vendorTickets = tickets.filter((ticket: { gameId: string }) =>
           vendorGameIds.includes(ticket.gameId)
         );
-        const vendorPayments = payments.filter((payment: Payment) =>
-          payment.ticketId && vendorTickets.some((ticket: { id: string }) => ticket.id === payment.ticketId)
+        const vendorPayments = payments.filter(
+          (payment: Payment) =>
+            payment.ticketId &&
+            vendorTickets.some(
+              (ticket: { id: string }) => ticket.id === payment.ticketId
+            )
         );
 
         // Calculate real statistics
@@ -1899,8 +2041,13 @@ export const useVendorStats = (
           (game: { status: string }) => game.status === 'ACTIVE'
         ).length;
         const totalRevenue = vendorPayments
-          .filter((payment: { status: string }) => payment.status === 'COMPLETED')
-          .reduce((sum: number, payment: { amount: number }) => sum + payment.amount, 0);
+          .filter(
+            (payment: { status: string }) => payment.status === 'COMPLETED'
+          )
+          .reduce(
+            (sum: number, payment: { amount: number }) => sum + payment.amount,
+            0
+          );
 
         // Calculate monthly revenue (last 30 days)
         const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
@@ -1910,7 +2057,10 @@ export const useVendorStats = (
               payment.status === 'COMPLETED' &&
               payment.createdAt > thirtyDaysAgo
           )
-          .reduce((sum: number, payment: { amount: number }) => sum + payment.amount, 0);
+          .reduce(
+            (sum: number, payment: { amount: number }) => sum + payment.amount,
+            0
+          );
 
         const totalParticipants = vendorTickets.length;
         const averageParticipation =
@@ -1969,7 +2119,9 @@ export const useVendorGames = (
     queryFn: async () => {
       // Get games created by this vendor
       const games = await firestoreService.getGames();
-      return games.filter((game: { createdBy: string }) => game.createdBy === vendorId);
+      return games.filter(
+        (game: { createdBy: string }) => game.createdBy === vendorId
+      );
     },
     enabled: !!vendorId,
     ...options,
@@ -1995,13 +2147,17 @@ export const useVendorRevenueChart = (
         const vendorGames = games.filter(
           (game: { createdBy: string }) => game.createdBy === vendorId
         );
-        const vendorGameIds = vendorGames.map((game: { id: string }) => game.id);
+        const vendorGameIds = vendorGames.map(
+          (game: { id: string }) => game.id
+        );
         const vendorTickets = tickets.filter((ticket: { gameId: string }) =>
           vendorGameIds.includes(ticket.gameId)
         );
         const vendorPayments = payments.filter(
           (payment: Payment) =>
-            payment.ticketId && payment.status === 'COMPLETED' && vendorTickets.some(
+            payment.ticketId &&
+            payment.status === 'COMPLETED' &&
+            vendorTickets.some(
               (ticket: { id: string }) => ticket.id === payment.ticketId
             )
         );
@@ -2042,7 +2198,11 @@ export const useVendorRevenueChart = (
               (payment: { createdAt: number }) =>
                 payment.createdAt >= monthStart && payment.createdAt <= monthEnd
             )
-            .reduce((sum: number, payment: { amount: number }) => sum + payment.amount, 0);
+            .reduce(
+              (sum: number, payment: { amount: number }) =>
+                sum + payment.amount,
+              0
+            );
 
           chartData.push({
             month: months[monthDate.getMonth()],
@@ -2094,32 +2254,35 @@ export const useVendorParticipationChart = (
 // User Analytics
 export const useUserAnalytics = (
   params?: { timeRange?: string; enabled?: boolean },
-  options?: UseQueryOptions<{
-    metrics: {
-      totalUsers: number;
-      activeUsers: number;
-      newUsers: number;
-      gameParticipants: number;
-      conversionRate: number;
-      avgSessionDuration: number;
-      retentionRate: number;
-      userGrowth: number;
-    };
-    behaviorData: Array<{
-      date: string;
-      newUsers: number;
-      activeUsers: number;
-      gameParticipants: number;
-      conversionRate: number;
-      avgSessionDuration: number;
-    }>;
-    segments: Array<{
-      name: string;
-      count: number;
-      percentage: number;
-      color: string;
-    }>;
-  }, ApiError>
+  options?: UseQueryOptions<
+    {
+      metrics: {
+        totalUsers: number;
+        activeUsers: number;
+        newUsers: number;
+        gameParticipants: number;
+        conversionRate: number;
+        avgSessionDuration: number;
+        retentionRate: number;
+        userGrowth: number;
+      };
+      behaviorData: Array<{
+        date: string;
+        newUsers: number;
+        activeUsers: number;
+        gameParticipants: number;
+        conversionRate: number;
+        avgSessionDuration: number;
+      }>;
+      segments: Array<{
+        name: string;
+        count: number;
+        percentage: number;
+        color: string;
+      }>;
+    },
+    ApiError
+  >
 ) => {
   return useQuery({
     queryKey: ['analytics', 'users', params?.timeRange],
@@ -2169,7 +2332,9 @@ export const useUserAnalytics = (
         ).length;
         const newUsers = recentUsers.length;
         const gameParticipants = [
-          ...new Set(recentTickets.map((ticket: { userId: string }) => ticket.userId)),
+          ...new Set(
+            recentTickets.map((ticket: { userId: string }) => ticket.userId)
+          ),
         ].length;
         const conversionRate =
           activeUsers > 0 ? (gameParticipants / activeUsers) * 100 : 0;
@@ -2191,7 +2356,8 @@ export const useUserAnalytics = (
           const dayEnd = dayStart + 24 * 60 * 60 * 1000;
 
           const dayNewUsers = users.filter(
-            (user: { createdAt: number }) => user.createdAt >= dayStart && user.createdAt < dayEnd
+            (user: { createdAt: number }) =>
+              user.createdAt >= dayStart && user.createdAt < dayEnd
           ).length;
 
           const dayActiveUsers = users.filter((user: { id: string }) =>
@@ -2282,7 +2448,10 @@ export const useUserAnalytics = (
 // User Profile hooks
 export const useUserTickets = (
   userId: string,
-  options?: Omit<UseQueryOptions<LotteryTicket[], ApiError>, 'queryKey' | 'queryFn'>
+  options?: Omit<
+    UseQueryOptions<LotteryTicket[], ApiError>,
+    'queryKey' | 'queryFn'
+  >
 ) => {
   return useQuery({
     queryKey: queryKeys.userTickets(userId),
@@ -2298,7 +2467,10 @@ export const useUserTickets = (
 
 export const useUserGames = (
   userId: string,
-  options?: Omit<UseQueryOptions<LotteryGame[], ApiError>, 'queryKey' | 'queryFn'>
+  options?: Omit<
+    UseQueryOptions<LotteryGame[], ApiError>,
+    'queryKey' | 'queryFn'
+  >
 ) => {
   return useQuery({
     queryKey: ['user', 'games', userId],
@@ -2308,7 +2480,9 @@ export const useUserGames = (
       if (!tickets.length) return [];
 
       // Get unique games from tickets
-      const gameIds = [...new Set(tickets.map((ticket: { gameId: string }) => ticket.gameId))];
+      const gameIds = [
+        ...new Set(tickets.map((ticket: { gameId: string }) => ticket.gameId)),
+      ];
       const games = await Promise.all(
         gameIds.map(id => firestoreService.getGame(id))
       );

@@ -1,11 +1,9 @@
 import { auth, db } from '@/lib/firebase/config';
 import {
-    deleteVerificationCode,
-    getVerificationCode,
+  deleteVerificationCode,
+  getVerificationCode,
 } from '@/lib/services/verificationCodeStore';
-import {
-    createUserWithEmailAndPassword
-} from 'firebase/auth';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -198,7 +196,10 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           error: 'Failed to create user account',
-          details: firebaseError instanceof Error ? firebaseError.message : 'Unknown error',
+          details:
+            firebaseError instanceof Error
+              ? firebaseError.message
+              : 'Unknown error',
         },
         { status: 500 }
       );

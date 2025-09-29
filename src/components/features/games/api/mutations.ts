@@ -40,21 +40,25 @@ export const useJoinGame = () => {
       const previousGames = queryClient.getQueryData(QUERY_KEYS.games);
 
       // Optimistically update game participants
-      queryClient.setQueryData(QUERY_KEYS.games, (oldData: PaginatedResponse<LotteryGame> | undefined) => {
-        if (!oldData?.data) return oldData;
+      queryClient.setQueryData(
+        QUERY_KEYS.games,
+        (oldData: PaginatedResponse<LotteryGame> | undefined) => {
+          if (!oldData?.data) return oldData;
 
-        return {
-          ...oldData,
-          data: oldData.data.map((game: LotteryGame) =>
-            game.id === gameId
-              ? {
-                  ...game,
-                  currentParticipants: game.currentParticipants + (ticketCount || 1),
-                }
-              : game
-          ),
-        };
-      });
+          return {
+            ...oldData,
+            data: oldData.data.map((game: LotteryGame) =>
+              game.id === gameId
+                ? {
+                    ...game,
+                    currentParticipants:
+                      game.currentParticipants + (ticketCount || 1),
+                  }
+                : game
+            ),
+          };
+        }
+      );
 
       return { previousGames };
     },

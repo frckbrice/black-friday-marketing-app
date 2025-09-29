@@ -27,13 +27,13 @@ export async function generateTicketQRCodeDataURL(
     margin = 2,
     errorCorrectionLevel = 'M',
     type = 'image/png',
-    quality = 0.92
+    quality = 0.92,
   } = options;
 
   try {
     // Generate secure QR code data
     const qrData = generateQRCodeData(ticketId);
-    
+
     // Generate QR code as data URL
     const qrOptions: any = {
       width,
@@ -41,8 +41,8 @@ export async function generateTicketQRCodeDataURL(
       errorCorrectionLevel,
       color: {
         dark: '#000000',
-        light: '#FFFFFF'
-      }
+        light: '#FFFFFF',
+      },
     };
 
     // Add quality only for JPEG/WebP formats
@@ -71,16 +71,12 @@ export async function generateTicketQRCodeBuffer(
   ticketId: string,
   options: QRCodeOptions = {}
 ): Promise<Buffer> {
-  const {
-    width = 200,
-    margin = 2,
-    errorCorrectionLevel = 'M'
-  } = options;
+  const { width = 200, margin = 2, errorCorrectionLevel = 'M' } = options;
 
   try {
     // Generate secure QR code data
     const qrData = generateQRCodeData(ticketId);
-    
+
     // Generate QR code as buffer
     const buffer = await QRCode.toBuffer(qrData, {
       width,
@@ -89,8 +85,8 @@ export async function generateTicketQRCodeBuffer(
       type: 'png',
       color: {
         dark: '#000000',
-        light: '#FFFFFF'
-      }
+        light: '#FFFFFF',
+      },
     });
 
     return buffer;
@@ -111,7 +107,7 @@ export async function generateTicketValidationQRCode(
     // Create validation URL with encrypted ticket data
     const qrData = generateQRCodeData(ticketId);
     const validationUrl = `${APP_URL}/validate?data=${encodeURIComponent(qrData)}`;
-    
+
     // Generate QR code with validation URL
     const dataURL = await QRCode.toDataURL(validationUrl, {
       width: options.width || 200,
@@ -119,8 +115,8 @@ export async function generateTicketValidationQRCode(
       errorCorrectionLevel: options.errorCorrectionLevel || 'M',
       color: {
         dark: '#000000',
-        light: '#FFFFFF'
-      }
+        light: '#FFFFFF',
+      },
     });
 
     return dataURL;
@@ -140,7 +136,7 @@ export async function generatePrintableTicketQR(
   const sizeMap = {
     small: 150,
     medium: 200,
-    large: 300
+    large: 300,
   };
 
   return generateTicketQRCodeDataURL(ticketId, {

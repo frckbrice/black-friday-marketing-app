@@ -40,7 +40,8 @@ jest.mock('@/components/features/social', () => ({
 // Add display names for mock components
 const mockSocial = require('@/components/features/social');
 if (mockSocial.ChatButton) mockSocial.ChatButton.displayName = 'ChatButton';
-if (mockSocial.FollowButton) mockSocial.FollowButton.displayName = 'FollowButton';
+if (mockSocial.FollowButton)
+  mockSocial.FollowButton.displayName = 'FollowButton';
 
 describe('TopShops', () => {
   const mockShops = [

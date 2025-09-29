@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { GameCategory } from '@/types';
@@ -15,46 +13,48 @@ interface CategoryTabsProps {
 }
 
 // Memoized category item component for better performance
-const CategoryItem = memo(({
-  category,
-  isSelected,
-  count,
-  onCategoryChange,
-  t
-}: {
-  category: GameCategory;
-  isSelected: boolean;
-  count: number;
-  onCategoryChange: (categoryId: string) => void;
-  t: (key: string) => string;
-}) => (
-  <button
-    key={category.id}
-    onClick={() => onCategoryChange(category.id)}
-    className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] px-1 ${isSelected
-      ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-md shadow-orange-500/25'
-      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-sm border border-gray-200 dark:border-gray-700'
+const CategoryItem = memo(
+  ({
+    category,
+    isSelected,
+    count,
+    onCategoryChange,
+    t,
+  }: {
+    category: GameCategory;
+    isSelected: boolean;
+    count: number;
+    onCategoryChange: (categoryId: string) => void;
+    t: (key: string) => string;
+  }) => (
+    <button
+      key={category.id}
+      onClick={() => onCategoryChange(category.id)}
+      className={`flex-shrink-0 group relative rounded-xl transition-all duration-300 ease-out min-w-[100px] px-1 ${
+        isSelected
+          ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-md shadow-orange-500/25'
+          : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-sm border border-gray-200 dark:border-gray-700'
       }`}
-    role='tab'
-    aria-selected={isSelected}
-  >
-    <div className='text-center space-y-2'>
-      <div className='flex flex-col items-center gap-2'>
-        <h3 className='font-medium text-xs line-clamp-1'>
-          {category.name}
-        </h3>
-        <div
-          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${isSelected
-            ? 'bg-white/20 text-white/90'
-            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+      role='tab'
+      aria-selected={isSelected}
+    >
+      <div className='text-center space-y-2'>
+        <div className='flex flex-col items-center gap-2'>
+          <h3 className='font-medium text-xs line-clamp-1'>{category.name}</h3>
+          <div
+            className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold ${
+              isSelected
+                ? 'bg-white/20 text-white/90'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
             }`}
-        >
-          {count} {count === 1 ? t('categories.game') : t('categories.games')}
+          >
+            {count} {count === 1 ? t('categories.game') : t('categories.games')}
+          </div>
         </div>
       </div>
-    </div>
-  </button>
-));
+    </button>
+  )
+);
 
 CategoryItem.displayName = 'CategoryItem';
 
@@ -84,8 +84,10 @@ export const CategoryTabs = memo(function CategoryTabs({
         const newShowRight = scrollLeft < scrollWidth - clientWidth - 10;
 
         // Only update state if values changed to prevent unnecessary re-renders
-        setShowLeftButton(prev => prev !== newShowLeft ? newShowLeft : prev);
-        setShowRightButton(prev => prev !== newShowRight ? newShowRight : prev);
+        setShowLeftButton(prev => (prev !== newShowLeft ? newShowLeft : prev));
+        setShowRightButton(prev =>
+          prev !== newShowRight ? newShowRight : prev
+        );
       } else {
         // If not scrollable, hide both buttons
         setShowLeftButton(false);
@@ -250,55 +252,55 @@ export const CategoryTabs = memo(function CategoryTabs({
             className='flex overflow-x-auto scrollbar-hide space-x-4 px-12 py-4'
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
-          {categories.map(category => {
-            const isSelected = selectedCategory === category.id;
-            const count = gamesCounts[category.id] || 0;
+            {categories.map(category => {
+              const isSelected = selectedCategory === category.id;
+              const count = gamesCounts[category.id] || 0;
 
-            return (
-              <button
-                key={category.id}
-                onClick={() => onCategoryChange(category.id)}
-                className={`flex-shrink-0 group relative rounded-2xl transition-all duration-300 ease-out min-w-[140px] max-w-[160px] h-[120px] ${
-                  isSelected
-                  ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/25 transform scale-105 ring-2 ring-orange-300/50'
-                  : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-md hover:shadow-orange-500/10 hover:scale-102 border border-gray-200 dark:border-gray-700 hover:border-orange-300/50'
-                }`}
-                role='tab'
-                aria-selected={isSelected}
-                aria-controls={`category-${category.id}-panel`}
-              >
-                <div className='relative p-4 text-center h-full flex flex-col justify-center'>
-                  {/* Category Name */}
-                  <div className='flex-1 flex flex-col justify-center'>
-                    <h3
-                      className={`font-bold text-base mb-3 line-clamp-2 transition-colors duration-300 ${
-                        isSelected
-                        ? 'text-white'
-                          : 'text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400'
-                      }`}
-                    >
-                      {category.name}
-                    </h3>
+              return (
+                <button
+                  key={category.id}
+                  onClick={() => onCategoryChange(category.id)}
+                  className={`flex-shrink-0 group relative rounded-2xl transition-all duration-300 ease-out min-w-[140px] max-w-[160px] h-[120px] ${
+                    isSelected
+                      ? 'bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/25 transform scale-105 ring-2 ring-orange-300/50'
+                      : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:shadow-md hover:shadow-orange-500/10 hover:scale-102 border border-gray-200 dark:border-gray-700 hover:border-orange-300/50'
+                  }`}
+                  role='tab'
+                  aria-selected={isSelected}
+                  aria-controls={`category-${category.id}-panel`}
+                >
+                  <div className='relative p-4 text-center h-full flex flex-col justify-center'>
+                    {/* Category Name */}
+                    <div className='flex-1 flex flex-col justify-center'>
+                      <h3
+                        className={`font-bold text-base mb-3 line-clamp-2 transition-colors duration-300 ${
+                          isSelected
+                            ? 'text-white'
+                            : 'text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400'
+                        }`}
+                      >
+                        {category.name}
+                      </h3>
 
-                    {/* Games Count */}
-                    <div
-                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 ${
-                        isSelected
-                        ? 'bg-white/20 text-white/95'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-900/30 dark:group-hover:text-orange-300'
-                      }`}
-                    >
-                      <span className='w-1.5 h-1.5 rounded-full bg-current opacity-60' />
-                      {count}{' '}
-                      {count === 1
-                        ? t('categories.game')
-                        : t('categories.games')}
+                      {/* Games Count */}
+                      <div
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 ${
+                          isSelected
+                            ? 'bg-white/20 text-white/95'
+                            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 group-hover:bg-orange-50 group-hover:text-orange-700 dark:group-hover:bg-orange-900/30 dark:group-hover:text-orange-300'
+                        }`}
+                      >
+                        <span className='w-1.5 h-1.5 rounded-full bg-current opacity-60' />
+                        {count}{' '}
+                        {count === 1
+                          ? t('categories.game')
+                          : t('categories.games')}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
           </div>
         </div>
 

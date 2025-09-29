@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     const response = await admin.messaging().send(message);
 
     // console.log('Successfully sent FCM message:', response);
-return NextResponse.json({
+    return NextResponse.json({
       success: true,
       messageId: response,
     });

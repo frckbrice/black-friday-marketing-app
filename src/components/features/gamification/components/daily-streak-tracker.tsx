@@ -23,7 +23,9 @@ export const DailyStreakTracker: React.FC = () => {
   useEffect(() => {
     if (user?.id && !hasAttemptedMutation.current && !updateStreak.isPending) {
       // Check if we've already updated today
-      const lastUpdate = localStorage.getItem(`streak_component_update_${user.id}`);
+      const lastUpdate = localStorage.getItem(
+        `streak_component_update_${user.id}`
+      );
       const today = new Date().toDateString();
 
       if (lastUpdate !== today) {

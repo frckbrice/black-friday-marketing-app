@@ -21,7 +21,9 @@ interface AdminVendorApplicationsClientProps {
   locale: string;
 }
 
-export function AdminVendorApplicationsClient({ locale }: AdminVendorApplicationsClientProps) {
+export function AdminVendorApplicationsClient({
+  locale,
+}: AdminVendorApplicationsClientProps) {
   return (
     <AdminLayout>
       <Suspense fallback={<LoadingSkeleton type='table' />}>

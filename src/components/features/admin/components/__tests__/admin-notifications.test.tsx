@@ -225,7 +225,7 @@ describe('AdminNotificationsPage', () => {
         } else {
           // If no view buttons found, skip this test
           // console.log('No view buttons found, skipping view modal test');
-}
+        }
       });
     });
   });
@@ -247,7 +247,7 @@ describe('AdminNotificationsPage', () => {
         } else {
           // If no edit buttons found, skip this test
           // console.log('No edit buttons found, skipping edit modal test');
-}
+        }
       });
     });
   });

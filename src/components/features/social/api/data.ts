@@ -76,12 +76,36 @@ export const REVIEW_CONFIG = {
 // Mock social data for development
 export const MOCK_SOCIAL_DATA = {
   likes: [
-    { id: 'like_1', userId: 'user_1', contentType: 'product', contentId: 'prod_1', timestamp: Date.now() },
-    { id: 'like_2', userId: 'user_2', contentType: 'product', contentId: 'prod_1', timestamp: Date.now() - 3600000 },
+    {
+      id: 'like_1',
+      userId: 'user_1',
+      contentType: 'product',
+      contentId: 'prod_1',
+      timestamp: Date.now(),
+    },
+    {
+      id: 'like_2',
+      userId: 'user_2',
+      contentType: 'product',
+      contentId: 'prod_1',
+      timestamp: Date.now() - 3600000,
+    },
   ],
   follows: [
-    { id: 'follow_1', followerId: 'user_1', followeeId: 'shop_1', followeeType: 'shop', timestamp: Date.now() },
-    { id: 'follow_2', followerId: 'user_2', followeeId: 'user_1', followeeType: 'user', timestamp: Date.now() - 86400000 },
+    {
+      id: 'follow_1',
+      followerId: 'user_1',
+      followeeId: 'shop_1',
+      followeeType: 'shop',
+      timestamp: Date.now(),
+    },
+    {
+      id: 'follow_2',
+      followerId: 'user_2',
+      followeeId: 'user_1',
+      followeeType: 'user',
+      timestamp: Date.now() - 86400000,
+    },
   ],
   reviews: [
     {
@@ -91,7 +115,8 @@ export const MOCK_SOCIAL_DATA = {
       contentId: 'prod_1',
       rating: 5,
       title: 'Great product!',
-      comment: 'Really happy with this purchase. Fast delivery and excellent quality.',
+      comment:
+        'Really happy with this purchase. Fast delivery and excellent quality.',
       timestamp: Date.now() - 86400000,
       helpful: 3,
       verified: true,
@@ -130,12 +155,17 @@ export const getContentTypeInfo = (contentType: string) => {
   return CONTENT_TYPES[contentType as keyof typeof CONTENT_TYPES] || null;
 };
 
-export const isActionAllowedForContent = (actionId: string, contentType: string): boolean => {
+export const isActionAllowedForContent = (
+  actionId: string,
+  contentType: string
+): boolean => {
   const contentInfo = getContentTypeInfo(contentType);
   return contentInfo ? contentInfo.actions.includes(actionId) : false;
 };
 
-export const calculateSocialScore = (actions: Array<{ action: string; count: number }>): number => {
+export const calculateSocialScore = (
+  actions: Array<{ action: string; count: number }>
+): number => {
   return actions.reduce((total, { action, count }) => {
     const actionInfo = getSocialActionInfo(action);
     return total + (actionInfo ? actionInfo.weight * count : 0);
@@ -146,7 +176,9 @@ export const formatRating = (rating: number): string => {
   return '⭐'.repeat(Math.floor(rating)) + (rating % 1 >= 0.5 ? '✨' : '');
 };
 
-export const getAverageRating = (reviews: Array<{ rating: number }>): number => {
+export const getAverageRating = (
+  reviews: Array<{ rating: number }>
+): number => {
   if (reviews.length === 0) return 0;
   const total = reviews.reduce((sum, review) => sum + review.rating, 0);
   return Math.round((total / reviews.length) * 10) / 10;

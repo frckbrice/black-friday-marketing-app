@@ -81,7 +81,10 @@ function validatePaymentRequest(body: PaymentInitiateRequest): string[] {
     errors.push('User ID is required');
   }
 
-  if (!body.paymentType || !['GAME', 'PRODUCT', 'ORDER'].includes(body.paymentType)) {
+  if (
+    !body.paymentType ||
+    !['GAME', 'PRODUCT', 'ORDER'].includes(body.paymentType)
+  ) {
     errors.push('Payment type is required (GAME, PRODUCT, or ORDER)');
   }
 
@@ -262,9 +265,10 @@ export async function POST(request: NextRequest) {
         paymentMethod,
         getCountryFromPhone(formattedPhone.phone!)
       ),
-      callback_url: body.paymentType === 'ORDER' 
-        ? `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/order-callback`
-        : `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/callback/nokash`,
+      callback_url:
+        body.paymentType === 'ORDER'
+          ? `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/order-callback`
+          : `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/callback/nokash`,
       user_data: {
         user_phone: formattedPhone.phone!,
       },

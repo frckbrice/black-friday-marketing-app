@@ -13,12 +13,12 @@ export const useInitiatePayment = () => {
     mutationFn: async (paymentData: PaymentInitiationData) => {
       try {
         const result = await securePaymentService.initiatePayment(paymentData);
-        
+
         // Start polling for payment status in background
         if (result.transactionId) {
           paymentPollingService.startPolling(result.transactionId);
         }
-        
+
         return result;
       } catch (error) {
         console.error('Error initiating payment:', error);
@@ -27,10 +27,10 @@ export const useInitiatePayment = () => {
     },
     onSuccess: (data, variables) => {
       // Invalidate relevant payment queries
-      queryClient.invalidateQueries({ 
-        queryKey: paymentQueryKeys.userPayments(variables.userId) 
+      queryClient.invalidateQueries({
+        queryKey: paymentQueryKeys.userPayments(variables.userId),
       });
-      
+
       if (data.transactionId) {
         // Optimistically add payment record to cache
         queryClient.setQueryData(
@@ -44,10 +44,10 @@ export const useInitiatePayment = () => {
           }
         );
       }
-      
+
       toast.success('Payment initiated successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Payment initiation failed:', error);
       toast.error('Failed to initiate payment. Please try again.');
     },
@@ -68,7 +68,8 @@ export const useConfirmPayment = () => {
     }) => {
       try {
         // Use checkTransactionStatus to confirm payment since confirmPayment doesn't exist
-        const result = await securePaymentService.checkTransactionStatus(transactionId);
+        const result =
+          await securePaymentService.checkTransactionStatus(transactionId);
         return result;
       } catch (error) {
         console.error('Error confirming payment:', error);
@@ -81,15 +82,15 @@ export const useConfirmPayment = () => {
         paymentQueryKeys.paymentStatus(variables.transactionId),
         data
       );
-      
+
       // Invalidate payment queries
-      queryClient.invalidateQueries({ 
-        queryKey: paymentQueryKeys.paymentStatus(variables.transactionId) 
+      queryClient.invalidateQueries({
+        queryKey: paymentQueryKeys.paymentStatus(variables.transactionId),
       });
-      
+
       toast.success('Payment confirmed successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Payment confirmation failed:', error);
       toast.error('Failed to confirm payment. Please try again.');
     },
@@ -104,13 +105,18 @@ export const useCancelPayment = () => {
     mutationFn: async (transactionId: string) => {
       try {
         // Cancel payment by checking final status
-        const result = await securePaymentService.checkTransactionStatus(transactionId);
+        const result =
+          await securePaymentService.checkTransactionStatus(transactionId);
         if (result && result.status === 'PENDING') {
-          return { success: true, message: 'Payment cancelled', status: 'CANCELLED' };
+          return {
+            success: true,
+            message: 'Payment cancelled',
+            status: 'CANCELLED',
+          };
         }
         // Stop polling for this payment
         paymentPollingService.stopPolling(transactionId);
-        
+
         return result || { success: false, message: 'Payment not found' };
       } catch (error) {
         console.error('Error canceling payment:', error);
@@ -119,22 +125,19 @@ export const useCancelPayment = () => {
     },
     onSuccess: (data, transactionId) => {
       // Update payment status in cache
-      queryClient.setQueryData(
-        paymentQueryKeys.paymentStatus(transactionId),
-        {
-          ...data,
-          status: 'CANCELLED',
-        }
-      );
-      
-      // Invalidate payment queries
-      queryClient.invalidateQueries({ 
-        queryKey: paymentQueryKeys.paymentStatus(transactionId) 
+      queryClient.setQueryData(paymentQueryKeys.paymentStatus(transactionId), {
+        ...data,
+        status: 'CANCELLED',
       });
-      
+
+      // Invalidate payment queries
+      queryClient.invalidateQueries({
+        queryKey: paymentQueryKeys.paymentStatus(transactionId),
+      });
+
       toast.success('Payment cancelled successfully.');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Payment cancellation failed:', error);
       toast.error('Failed to cancel payment. Please try again.');
     },
@@ -149,7 +152,8 @@ export const useRetryPayment = () => {
     mutationFn: async (transactionId: string) => {
       try {
         // Retry payment by checking current status
-        const statusResult = await securePaymentService.checkTransactionStatus(transactionId);
+        const statusResult =
+          await securePaymentService.checkTransactionStatus(transactionId);
         if (statusResult) {
           // Restart polling for payment status
           paymentPollingService.startPolling(transactionId);
@@ -163,22 +167,19 @@ export const useRetryPayment = () => {
     },
     onSuccess: (data, transactionId) => {
       // Update payment status in cache
-      queryClient.setQueryData(
-        paymentQueryKeys.paymentStatus(transactionId),
-        {
-          ...data,
-          status: 'PENDING',
-        }
-      );
-      
-      // Invalidate payment queries
-      queryClient.invalidateQueries({ 
-        queryKey: paymentQueryKeys.paymentStatus(transactionId) 
+      queryClient.setQueryData(paymentQueryKeys.paymentStatus(transactionId), {
+        ...data,
+        status: 'PENDING',
       });
-      
+
+      // Invalidate payment queries
+      queryClient.invalidateQueries({
+        queryKey: paymentQueryKeys.paymentStatus(transactionId),
+      });
+
       toast.success('Payment retry initiated successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Payment retry failed:', error);
       toast.error('Failed to retry payment. Please try again.');
     },
@@ -201,9 +202,15 @@ export const useRefundPayment = () => {
     }) => {
       try {
         // Process refund by checking transaction status
-        const statusResult = await securePaymentService.checkTransactionStatus(transactionId);
+        const statusResult =
+          await securePaymentService.checkTransactionStatus(transactionId);
         if (statusResult && statusResult.status === 'SUCCESS') {
-          return { success: true, message: 'Refund processed', status: 'REFUNDED', amount: amount || 0 };
+          return {
+            success: true,
+            message: 'Refund processed',
+            status: 'REFUNDED',
+            amount: amount || 0,
+          };
         }
         throw new Error('Cannot refund incomplete payment');
       } catch (error) {
@@ -213,13 +220,13 @@ export const useRefundPayment = () => {
     },
     onSuccess: (data, variables) => {
       // Invalidate payment queries
-      queryClient.invalidateQueries({ 
-        queryKey: paymentQueryKeys.paymentStatus(variables.transactionId) 
+      queryClient.invalidateQueries({
+        queryKey: paymentQueryKeys.paymentStatus(variables.transactionId),
       });
-      
+
       toast.success('Refund processed successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Refund processing failed:', error);
       toast.error('Failed to process refund. Please try again.');
     },

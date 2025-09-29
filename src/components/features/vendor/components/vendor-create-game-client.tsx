@@ -7,7 +7,9 @@ interface VendorCreateGameClientProps {
   locale: string;
 }
 
-export function VendorCreateGameClient({ locale }: VendorCreateGameClientProps) {
+export function VendorCreateGameClient({
+  locale,
+}: VendorCreateGameClientProps) {
   return (
     <VendorLayout>
       <CreateGame />

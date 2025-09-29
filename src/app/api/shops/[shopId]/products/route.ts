@@ -1,5 +1,12 @@
 import { db } from '@/lib/firebase/config';
-import { collection, getDocs, query, where, orderBy, limit as firestoreLimit } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  limit as firestoreLimit,
+} from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 import { Product } from '@/types';
 
@@ -10,7 +17,7 @@ export async function GET(
   try {
     const { shopId } = await params;
     const { searchParams } = new URL(request.url);
-    
+
     const search = searchParams.get('search') || '';
     const category = searchParams.get('category') || '';
     const sortBy = searchParams.get('sortBy') || 'newest';
@@ -71,13 +78,13 @@ export async function GET(
 
     // Execute Firebase query
     const productsQuery = query(
-      collection(db, 'products'), 
+      collection(db, 'products'),
       ...whereConstraints,
       ...orderConstraints,
       limitConstraint
     );
     const snapshot = await getDocs(productsQuery);
-    
+
     let products = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
@@ -86,10 +93,11 @@ export async function GET(
     // Apply search filter on the client side (Firebase doesn't support full-text search)
     if (search) {
       const searchTerm = search.toLowerCase();
-      products = products.filter(product =>
-        product.name?.toLowerCase().includes(searchTerm) ||
-        product.description?.toLowerCase().includes(searchTerm) ||
-        product.tags?.some(tag => tag.toLowerCase().includes(searchTerm))
+      products = products.filter(
+        product =>
+          product.name?.toLowerCase().includes(searchTerm) ||
+          product.description?.toLowerCase().includes(searchTerm) ||
+          product.tags?.some(tag => tag.toLowerCase().includes(searchTerm))
       );
     }
 

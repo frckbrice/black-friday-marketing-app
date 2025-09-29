@@ -27,7 +27,8 @@ interface CouponDisplayProps {
 
 const CouponDisplay: React.FC<CouponDisplayProps> = ({ coupon, t }) => {
   const couponObj = coupon as Record<string, unknown>;
-  const amountOff = typeof couponObj.amountOff === 'number' ? couponObj.amountOff : 0;
+  const amountOff =
+    typeof couponObj.amountOff === 'number' ? couponObj.amountOff : 0;
   const code = typeof couponObj.code === 'string' ? couponObj.code : 'N/A';
 
   return (
@@ -369,7 +370,9 @@ export const QRScanner: React.FC<QRScannerProps> = ({
             )}
           </div>
 
-          {scanResult.coupon && typeof scanResult.coupon === 'object' && scanResult.coupon !== null ? (
+          {scanResult.coupon &&
+          typeof scanResult.coupon === 'object' &&
+          scanResult.coupon !== null ? (
             <CouponDisplay coupon={scanResult.coupon} t={t} />
           ) : null}
 

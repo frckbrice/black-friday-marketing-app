@@ -271,6 +271,13 @@ export function GamesPage({ locale }: { locale: string }) {
 
   const loading = gamesLoading || categoriesLoading;
 
+  // Debug logging
+  console.log('GamesPage VendorBanner data:', {
+    vendorBannersLength: vendorBanners?.length || 0,
+    vendorBannersLoading: bannersLoading,
+    vendorBannersError: null,
+  });
+
   if (categoriesError || gamesError) {
     return (
       <div className='min-h-screen flex items-center justify-center'>
@@ -344,11 +351,6 @@ export function GamesPage({ locale }: { locale: string }) {
 
         {/* Vendor Banner */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-          {console.log('GamesPage VendorBanner data:', {
-            vendorBannersLength: vendorBanners?.length || 0,
-            vendorBannersLoading: vendorBannersLoading,
-            vendorBannersError: vendorBannersError,
-          })}
           <VendorBanner
             banners={vendorBanners || []}
             onBannerClick={bannerId => {

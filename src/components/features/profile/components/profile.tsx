@@ -79,7 +79,7 @@ export const ProfilePage = () => {
   // Ensure component is mounted before accessing theme
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Redirect to home if user is not authenticated
   useEffect(() => {

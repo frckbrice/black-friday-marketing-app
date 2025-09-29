@@ -5,8 +5,10 @@ import type { LiveNotification } from './types';
 
 // Query keys
 export const realtimeQueryKeys = {
-  notifications: (userId: string) => ['realtime', 'notifications', userId] as const,
-  gameCounters: (gameId: string) => ['realtime', 'game-counters', gameId] as const,
+  notifications: (userId: string) =>
+    ['realtime', 'notifications', userId] as const,
+  gameCounters: (gameId: string) =>
+    ['realtime', 'game-counters', gameId] as const,
   systemStatus: ['realtime', 'system-status'] as const,
   activeUsers: ['realtime', 'active-users'] as const,
 } as const;
@@ -17,10 +19,13 @@ export const useNotificationsHistory = (userId: string, limit: number = 50) => {
     queryKey: realtimeQueryKeys.notifications(userId),
     queryFn: async (): Promise<LiveNotification[]> => {
       if (!userId) return [];
-      
+
       try {
         // Fetch user-specific notifications from Firestore
-        const notifications = await firestoreService.getUserNotifications(userId, limit);
+        const notifications = await firestoreService.getUserNotifications(
+          userId,
+          limit
+        );
         return notifications.map(notification => ({
           id: notification.id,
           userId: notification.userId,
@@ -51,7 +56,7 @@ export const useGameCounter = (gameId: string) => {
     queryKey: realtimeQueryKeys.gameCounters(gameId),
     queryFn: async () => {
       if (!gameId) return null;
-      
+
       try {
         const counter = await realtimeService.getGameCounter(gameId);
         return counter;
@@ -119,9 +124,10 @@ export const useUnreadNotificationsCount = (userId: string) => {
     queryKey: ['realtime', 'unread-count', userId],
     queryFn: async (): Promise<number> => {
       if (!userId) return 0;
-      
+
       try {
-        const count = await firestoreService.getUnreadNotificationsCount(userId);
+        const count =
+          await firestoreService.getUnreadNotificationsCount(userId);
         return count;
       } catch (error) {
         console.error('Error fetching unread notifications count:', error);

@@ -39,25 +39,27 @@ export class NotificationServiceClient {
       }
 
       // console.log('🔄 Initializing FCM...');
-// Wait a bit for service worker to be ready
+      // Wait a bit for service worker to be ready
       await new Promise(resolve => setTimeout(resolve, 1000));
 
       // Get Firebase Messaging instance
       // console.log('🔄 Getting Firebase Messaging instance...');
       const messaging = await getMessagingInstance();
       if (!messaging) {
-        console.warn('⚠️ Firebase Messaging not available - using demo configuration or not supported');
+        console.warn(
+          '⚠️ Firebase Messaging not available - using demo configuration or not supported'
+        );
         throw new Error('Firebase Messaging not supported or not initialized');
       }
       // console.log('✅ Firebase Messaging instance obtained');
-// Request permission
+      // Request permission
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         console.warn('Notification permission denied:', permission);
         throw new Error(`Notification permission ${permission}`);
       }
       // console.log('✅ Notification permission granted');
-// Verify VAPID key exists
+      // Verify VAPID key exists
       const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
       if (!vapidKey) {
         throw new Error('VAPID key not configured');
@@ -72,18 +74,22 @@ export class NotificationServiceClient {
         try {
           // Check if we have an active service worker registration
           const registration = await navigator.serviceWorker.ready;
-          
-          if (registration && registration.active && registration.active.scriptURL.includes('firebase-messaging-sw.js')) {
+
+          if (
+            registration &&
+            registration.active &&
+            registration.active.scriptURL.includes('firebase-messaging-sw.js')
+          ) {
             // Use the existing registration
-            token = await getToken(messaging, { 
+            token = await getToken(messaging, {
               vapidKey,
-              serviceWorkerRegistration: registration
+              serviceWorkerRegistration: registration,
             });
           } else {
             // Fallback to default Firebase registration
             token = await getToken(messaging, { vapidKey });
           }
-          
+
           if (token) break;
         } catch (tokenError) {
           console.warn(`Token attempt ${attempts + 1} failed:`, tokenError);
@@ -98,7 +104,7 @@ export class NotificationServiceClient {
         this.fcmToken = token;
         this.isInitialized = true;
         // console.log('✅ FCM Token obtained successfully');
-return token;
+        return token;
       } else {
         throw new Error('Failed to get FCM token after multiple attempts');
       }
@@ -110,7 +116,9 @@ return token;
   }
 
   // Send push notification (client-side only)
-  async sendPushNotification(notificationData: NotificationData): Promise<void> {
+  async sendPushNotification(
+    notificationData: NotificationData
+  ): Promise<void> {
     try {
       if (!this.fcmToken) {
         await this.initializeFCM();
@@ -142,14 +150,16 @@ return token;
       }
 
       // console.log('✅ Push notification sent successfully');
-} catch (error) {
+    } catch (error) {
       console.error('Error sending push notification:', error);
       throw error;
     }
   }
 
   // Show browser notification
-  async showBrowserNotification(notificationData: NotificationData): Promise<void> {
+  async showBrowserNotification(
+    notificationData: NotificationData
+  ): Promise<void> {
     try {
       if (Notification.permission !== 'granted') {
         throw new Error('Notification permission not granted');
@@ -176,7 +186,7 @@ return token;
       }, 5000);
 
       // console.log('✅ Browser notification shown');
-} catch (error) {
+    } catch (error) {
       console.error('Error showing browser notification:', error);
       throw error;
     }
@@ -186,16 +196,17 @@ return token;
   setupForegroundListener(): void {
     if (typeof window === 'undefined') return;
 
-    getMessagingInstance().then((messaging) => {
+    getMessagingInstance().then(messaging => {
       if (messaging) {
-        onMessage(messaging, (payload) => {
+        onMessage(messaging, payload => {
           // console.log('Message received in foreground:', payload);
-// Show notification
+          // Show notification
           if (payload.notification) {
             this.showBrowserNotification({
               userId: '',
               title: payload.notification.title || 'New Notification',
-              message: payload.notification.body || 'You have a new notification',
+              message:
+                payload.notification.body || 'You have a new notification',
               type: 'info',
               timestamp: Date.now(),
               data: payload.data,
@@ -221,7 +232,7 @@ return token;
     try {
       const permission = await Notification.requestPermission();
       // console.log('Notification permission:', permission);
-return permission;
+      return permission;
     } catch (error) {
       console.error('Error requesting notification permission:', error);
       throw error;
@@ -235,4 +246,5 @@ return permission;
 }
 
 // Export singleton instance
-export const notificationServiceClient = NotificationServiceClient.getInstance();
+export const notificationServiceClient =
+  NotificationServiceClient.getInstance();

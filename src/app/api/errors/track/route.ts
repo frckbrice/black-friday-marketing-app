@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     // Store in database
     try {
       await saveErrorToDatabase(logEntry);
-      
+
       // Send alerts for critical errors
       if (errorData.context.severity === 'critical') {
         await sendCriticalErrorAlert(logEntry);
@@ -85,7 +85,9 @@ export async function POST(request: NextRequest) {
 // Helper function to save error to database
 async function saveErrorToDatabase(errorEntry: any): Promise<void> {
   try {
-    const { addDoc, collection, serverTimestamp } = await import('firebase/firestore');
+    const { addDoc, collection, serverTimestamp } = await import(
+      'firebase/firestore'
+    );
     const { db } = await import('@/lib/firebase/config');
 
     await addDoc(collection(db, 'errorLogs'), {

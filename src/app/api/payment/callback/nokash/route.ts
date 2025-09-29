@@ -1,12 +1,12 @@
 // a removed - now handled in ticket creation service
 import { db } from '@/lib/firebase/config';
 import {
-    addDoc,
-    collection,
-    doc,
-    getDoc,
-    serverTimestamp,
-    updateDoc,
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  serverTimestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -465,14 +465,16 @@ async function sendRealtimeUpdate(
   try {
     // Import Firebase Realtime Database
     const { database } = await import('@/lib/firebase/config');
-    
+
     if (!database) {
-      console.warn('Firebase Realtime Database not available, skipping real-time update');
+      console.warn(
+        'Firebase Realtime Database not available, skipping real-time update'
+      );
       return;
     }
-    
+
     const { ref, set } = await import('firebase/database');
-    
+
     // Send real-time update to client
     const realtimeData = {
       status,
@@ -484,12 +486,12 @@ async function sendRealtimeUpdate(
       updatedAt: Date.now(),
       timestamp: new Date().toISOString(),
       confirmed: status === 'SUCCESS',
-      fees: payload.fees ? parseFloat(payload.fees) : 0
+      fees: payload.fees ? parseFloat(payload.fees) : 0,
     };
-    
+
     // Write to Firebase Realtime Database
     await set(ref(database, `payments/${paymentId}/status`), realtimeData);
-    
+
     console.log('Real-time update sent successfully:', {
       paymentId,
       status,

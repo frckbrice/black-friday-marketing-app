@@ -440,7 +440,10 @@ export function AdvancedDataTable<TData, TValue>({
 
       {/* Pagination */}
       {showPagination && (
-        <DataTablePagination<TData> table={table} showSelection={showRowSelection} />
+        <DataTablePagination<TData>
+          table={table}
+          showSelection={showRowSelection}
+        />
       )}
     </div>
   );

@@ -233,14 +233,23 @@ export const getNotificationTypeInfo = (typeId: string) => {
 };
 
 export const getNotificationPriorityInfo = (priority: string) => {
-  return NOTIFICATION_PRIORITIES[priority as keyof typeof NOTIFICATION_PRIORITIES] || NOTIFICATION_PRIORITIES.medium;
+  return (
+    NOTIFICATION_PRIORITIES[priority as keyof typeof NOTIFICATION_PRIORITIES] ||
+    NOTIFICATION_PRIORITIES.medium
+  );
 };
 
 export const getNotificationCategoryInfo = (category: string) => {
-  return NOTIFICATION_CATEGORIES[category as keyof typeof NOTIFICATION_CATEGORIES] || NOTIFICATION_CATEGORIES.games;
+  return (
+    NOTIFICATION_CATEGORIES[category as keyof typeof NOTIFICATION_CATEGORIES] ||
+    NOTIFICATION_CATEGORIES.games
+  );
 };
 
-export const shouldNotificationExpire = (timestamp: number, priority: string): boolean => {
+export const shouldNotificationExpire = (
+  timestamp: number,
+  priority: string
+): boolean => {
   const priorityInfo = getNotificationPriorityInfo(priority);
   return Date.now() - timestamp > priorityInfo.ttl;
 };
@@ -249,20 +258,25 @@ export const sortNotificationsByPriority = (notifications: any[]): any[] => {
   return notifications.sort((a, b) => {
     const priorityA = getNotificationPriorityInfo(a.priority);
     const priorityB = getNotificationPriorityInfo(b.priority);
-    
+
     // First sort by priority weight (descending)
     if (priorityA.weight !== priorityB.weight) {
       return priorityB.weight - priorityA.weight;
     }
-    
+
     // Then sort by timestamp (newest first)
     return b.timestamp - a.timestamp;
   });
 };
 
-export const filterNotificationsByCategory = (notifications: any[], categories: string[]): any[] => {
+export const filterNotificationsByCategory = (
+  notifications: any[],
+  categories: string[]
+): any[] => {
   if (categories.length === 0) return notifications;
-  return notifications.filter(notification => categories.includes(notification.category));
+  return notifications.filter(notification =>
+    categories.includes(notification.category)
+  );
 };
 
 export const getUnreadNotificationsCount = (notifications: any[]): number => {

@@ -16,10 +16,12 @@ export function usePWALoading() {
 
     // Check if running as PWA
     const checkPWA = () => {
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+      const isStandalone = window.matchMedia(
+        '(display-mode: standalone)'
+      ).matches;
       const isIOSPWA = (window.navigator as any).standalone === true;
       const isInApp = window.navigator.userAgent.includes('wv'); // WebView
-      
+
       return isStandalone || isIOSPWA || isInApp;
     };
 
@@ -29,7 +31,7 @@ export function usePWALoading() {
     // Only show loading screen if PWA is detected
     if (pwaDetected) {
       setIsLoading(true);
-      
+
       // Simulate loading time for PWA
       const loadingTimer = setTimeout(() => {
         setIsLoading(false);
@@ -46,7 +48,10 @@ export function usePWALoading() {
 
       return () => {
         clearTimeout(loadingTimer);
-        window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+        window.removeEventListener(
+          'beforeinstallprompt',
+          handleBeforeInstallPrompt
+        );
       };
     }
   }, []);

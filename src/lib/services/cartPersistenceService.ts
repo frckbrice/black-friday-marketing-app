@@ -1,6 +1,6 @@
 /**
  * Cart Persistence Service
- * 
+ *
  * Provides persistent cart storage using Firebase Firestore
  * Solves issues with sessionStorage data loss on browser close
  */
@@ -65,9 +65,7 @@ class CartPersistenceService {
    */
   async getCart(userId: string): Promise<Cart | null> {
     try {
-      const cartDoc = await withRetry(() => 
-        getDoc(doc(db, 'carts', userId))
-      );
+      const cartDoc = await withRetry(() => getDoc(doc(db, 'carts', userId)));
 
       if (!cartDoc.exists()) {
         return null;
@@ -102,12 +100,10 @@ class CartPersistenceService {
 
       // Check if cart exists
       const existingCart = await this.getCart(userId);
-      
+
       if (existingCart) {
         // Update existing cart
-        await withRetry(() =>
-          updateDoc(doc(db, 'carts', userId), cartData)
-        );
+        await withRetry(() => updateDoc(doc(db, 'carts', userId), cartData));
       } else {
         // Create new cart
         await withRetry(() =>
@@ -128,17 +124,21 @@ class CartPersistenceService {
   /**
    * Add item to cart
    */
-  async addItem(userId: string, newItem: Omit<CartItem, 'id' | 'addedAt' | 'updatedAt'>): Promise<boolean> {
+  async addItem(
+    userId: string,
+    newItem: Omit<CartItem, 'id' | 'addedAt' | 'updatedAt'>
+  ): Promise<boolean> {
     try {
       const currentCart = await this.getCart(userId);
       const items = currentCart?.items || [];
 
       // Check if item already exists (same product, size, color, variant)
-      const existingItemIndex = items.findIndex(item =>
-        item.productId === newItem.productId &&
-        item.size === newItem.size &&
-        item.color === newItem.color &&
-        item.variant === newItem.variant
+      const existingItemIndex = items.findIndex(
+        item =>
+          item.productId === newItem.productId &&
+          item.size === newItem.size &&
+          item.color === newItem.color &&
+          item.variant === newItem.variant
       );
 
       const now = Date.now();
@@ -171,15 +171,17 @@ class CartPersistenceService {
   /**
    * Update item quantity
    */
-  async updateItemQuantity(userId: string, itemId: string, quantity: number): Promise<boolean> {
+  async updateItemQuantity(
+    userId: string,
+    itemId: string,
+    quantity: number
+  ): Promise<boolean> {
     try {
       const currentCart = await this.getCart(userId);
       if (!currentCart) return false;
 
       const items = currentCart.items.map(item =>
-        item.id === itemId
-          ? { ...item, quantity, updatedAt: Date.now() }
-          : item
+        item.id === itemId ? { ...item, quantity, updatedAt: Date.now() } : item
       );
 
       return await this.saveCart(userId, items);
@@ -236,7 +238,12 @@ class CartPersistenceService {
   async getCartTotal(userId: string): Promise<number> {
     try {
       const cart = await this.getCart(userId);
-      return cart?.items.reduce((sum, item) => sum + (item.price * item.quantity), 0) || 0;
+      return (
+        cart?.items.reduce(
+          (sum, item) => sum + item.price * item.quantity,
+          0
+        ) || 0
+      );
     } catch (error) {
       console.error('Error getting cart total:', error);
       return 0;
@@ -246,7 +253,10 @@ class CartPersistenceService {
   /**
    * Subscribe to cart changes (real-time updates)
    */
-  subscribeToCart(userId: string, callback: (cart: Cart | null) => void): Unsubscribe {
+  subscribeToCart(
+    userId: string,
+    callback: (cart: Cart | null) => void
+  ): Unsubscribe {
     // Cleanup any existing listener for this user
     const existingUnsubscribe = this.cartListeners.get(userId);
     if (existingUnsubscribe) {
@@ -255,7 +265,7 @@ class CartPersistenceService {
 
     const unsubscribe = onSnapshot(
       doc(db, 'carts', userId),
-      (doc) => {
+      doc => {
         if (doc.exists()) {
           const data = doc.data();
           const cart: Cart = {
@@ -271,7 +281,7 @@ class CartPersistenceService {
           callback(null);
         }
       },
-      (error) => {
+      error => {
         console.error('Error subscribing to cart:', error);
         callback(null);
       }
@@ -330,10 +340,10 @@ class CartPersistenceService {
       });
 
       const finalItems = Array.from(mergedItems.values());
-      
+
       // Save merged cart back to server
       await this.saveCart(userId, finalItems);
-      
+
       return finalItems;
     } catch (error) {
       console.error('Error syncing cart:', error);
@@ -347,9 +357,11 @@ class CartPersistenceService {
   async migrateLocalCart(userId: string): Promise<boolean> {
     try {
       // Try to get data from sessionStorage first, then localStorage
-      const sessionData = sessionStorage.getItem('checkoutItems') || sessionStorage.getItem('cart');
+      const sessionData =
+        sessionStorage.getItem('checkoutItems') ||
+        sessionStorage.getItem('cart');
       const localData = localStorage.getItem('cart');
-      
+
       let localItems: CartItem[] = [];
 
       if (sessionData) {

@@ -45,7 +45,7 @@ const AdminLayout = memo(function AdminLayout({ children }: AdminLayoutProps) {
                 Admin Dashboard
               </h1>
             </div>
-            
+
             {/* Header Controls */}
             <div className='flex items-center space-x-3'>
               <LocaleSwitcherCompact />
@@ -53,7 +53,7 @@ const AdminLayout = memo(function AdminLayout({ children }: AdminLayoutProps) {
             </div>
           </div>
         </header>
-        
+
         {/* Main Content */}
         <main className='flex-1 p-0'>{children}</main>
       </div>

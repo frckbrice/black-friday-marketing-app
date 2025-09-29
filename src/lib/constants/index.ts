@@ -648,7 +648,7 @@ export * from './mockData';
 // script to get the app url based on environment
 export const app_url = () => {
   if (process.env.NODE_ENV === 'production') {
-    return process.env.APP_URL||process.env.NEXT_PUBLIC_APP_URL!;
+    return process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL!;
   }
   return process.env.NEXT_PUBLIC_LOCAL_APP_URL || 'http://localhost:3000';
 };

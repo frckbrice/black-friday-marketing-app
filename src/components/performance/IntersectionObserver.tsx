@@ -42,7 +42,7 @@ export const useIntersectionObserver = ({
   useEffect(() => {
     if (initialIsIntersecting && !isIntersecting) {
       // // console.log('IntersectionObserver: Force setting initial intersection to true');
-setIsIntersecting(true);
+      setIsIntersecting(true);
     }
   }, [initialIsIntersecting, isIntersecting]);
 

@@ -24,6 +24,6 @@ interface PageProps {
 
 export default async function PaymentSuccessPage({ searchParams }: PageProps) {
   const resolvedSearchParams = await searchParams;
-  
+
   return <PaymentSuccessClient searchParams={resolvedSearchParams} />;
 }

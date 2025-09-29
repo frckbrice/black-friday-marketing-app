@@ -63,13 +63,14 @@ export class ConnectionManager {
     if (typeof window === 'undefined') return;
 
     // Get connection information if available
-    this.connection = (navigator as any).connection || 
-                     (navigator as any).mozConnection || 
-                     (navigator as any).webkitConnection;
+    this.connection =
+      (navigator as any).connection ||
+      (navigator as any).mozConnection ||
+      (navigator as any).webkitConnection;
 
     if (this.connection) {
       this.updateConnectionInfo();
-      
+
       // Listen for connection changes
       if (this.connection.addEventListener) {
         this.connection.addEventListener('change', () => {
@@ -185,15 +186,15 @@ export class ConnectionManager {
    */
   private notifyListeners(): void {
     const now = Date.now();
-    
+
     // Throttle notifications to prevent excessive calls
     if (now - this.lastThrottleTime < this.throttleDelay) {
       return;
     }
-    
+
     this.lastThrottleTime = now;
 
-    this.listeners.forEach((listener) => {
+    this.listeners.forEach(listener => {
       try {
         // Apply listener-specific throttling
         if (listener.options?.throttle) {
@@ -231,7 +232,8 @@ export class ConnectionManager {
     return (
       this.currentState.effectiveType === 'slow-2g' ||
       this.currentState.effectiveType === '2g' ||
-      (this.currentState.downlink !== undefined && this.currentState.downlink < 1)
+      (this.currentState.downlink !== undefined &&
+        this.currentState.downlink < 1)
     );
   }
 

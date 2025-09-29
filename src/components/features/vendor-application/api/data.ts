@@ -3,7 +3,8 @@
 // File upload configurations for Cloudinary
 export const CLOUDINARY_CONFIG = {
   cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_NAME || 'dmlcp00jo',
-  uploadPreset: process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'lottery-app',
+  uploadPreset:
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'lottery-app',
   folders: {
     logos: 'vendor-applications/logos',
     documents: 'vendor-applications/documents',
@@ -17,11 +18,11 @@ export const CLOUDINARY_CONFIG = {
     logos: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
     documents: [
       'application/pdf',
-      'image/jpeg', 
-      'image/png', 
+      'image/jpeg',
+      'image/png',
       'image/webp',
       'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ],
   },
 } as const;
@@ -42,7 +43,10 @@ export const APPLICATION_STATUS = {
     description: 'Your application is currently being reviewed',
     color: 'blue',
     icon: '👀',
-    nextSteps: ['Wait for review completion', 'Prepare additional documents if needed'],
+    nextSteps: [
+      'Wait for review completion',
+      'Prepare additional documents if needed',
+    ],
   },
   APPROVED: {
     id: 'APPROVED',
@@ -50,7 +54,11 @@ export const APPLICATION_STATUS = {
     description: 'Congratulations! Your vendor application has been approved',
     color: 'green',
     icon: '✅',
-    nextSteps: ['Access vendor dashboard', 'Create your first game', 'Set up your shop'],
+    nextSteps: [
+      'Access vendor dashboard',
+      'Create your first game',
+      'Set up your shop',
+    ],
   },
   REJECTED: {
     id: 'REJECTED',
@@ -58,7 +66,11 @@ export const APPLICATION_STATUS = {
     description: 'Your application was not approved at this time',
     color: 'red',
     icon: '❌',
-    nextSteps: ['Review rejection reason', 'Address issues', 'Reapply when ready'],
+    nextSteps: [
+      'Review rejection reason',
+      'Address issues',
+      'Reapply when ready',
+    ],
   },
 } as const;
 
@@ -70,7 +82,13 @@ export const PRODUCT_CATEGORIES = {
     description: 'Phones, computers, gadgets, and electronic devices',
     icon: '📱',
     color: '#3B82F6',
-    examples: ['Smartphones', 'Laptops', 'Tablets', 'Headphones', 'Gaming consoles'],
+    examples: [
+      'Smartphones',
+      'Laptops',
+      'Tablets',
+      'Headphones',
+      'Gaming consoles',
+    ],
   },
   FASHION: {
     id: 'fashion',
@@ -177,9 +195,11 @@ export const MOCK_VENDOR_APPLICATIONS = [
     contactEmail: 'contact@smithelectronics.com',
     contactPhone: '+237123456789',
     companyLogoUrl: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
-    businessCertificateUrl: 'https://res.cloudinary.com/demo/raw/upload/sample.pdf',
+    businessCertificateUrl:
+      'https://res.cloudinary.com/demo/raw/upload/sample.pdf',
     productCategory: 'electronics',
-    description: 'We specialize in high-quality electronics including smartphones, laptops, and accessories.',
+    description:
+      'We specialize in high-quality electronics including smartphones, laptops, and accessories.',
     status: 'APPROVED',
     submittedAt: Date.now() - 7 * 24 * 60 * 60 * 1000, // 7 days ago
     reviewedAt: Date.now() - 5 * 24 * 60 * 60 * 1000, // 5 days ago
@@ -199,7 +219,8 @@ export const MOCK_VENDOR_APPLICATIONS = [
     companyLogoUrl: null,
     businessCertificateUrl: null,
     productCategory: 'fashion',
-    description: 'Premium fashion store offering the latest trends in clothing and accessories.',
+    description:
+      'Premium fashion store offering the latest trends in clothing and accessories.',
     status: 'PENDING',
     submittedAt: Date.now() - 2 * 24 * 60 * 60 * 1000, // 2 days ago
     reviewedAt: null,
@@ -210,11 +231,17 @@ export const MOCK_VENDOR_APPLICATIONS = [
 
 // Utility functions
 export const getApplicationStatusInfo = (status: string) => {
-  return APPLICATION_STATUS[status as keyof typeof APPLICATION_STATUS] || APPLICATION_STATUS.PENDING;
+  return (
+    APPLICATION_STATUS[status as keyof typeof APPLICATION_STATUS] ||
+    APPLICATION_STATUS.PENDING
+  );
 };
 
 export const getProductCategoryInfo = (categoryId: string) => {
-  return PRODUCT_CATEGORIES[categoryId as keyof typeof PRODUCT_CATEGORIES] || PRODUCT_CATEGORIES.OTHER;
+  return (
+    PRODUCT_CATEGORIES[categoryId as keyof typeof PRODUCT_CATEGORIES] ||
+    PRODUCT_CATEGORIES.OTHER
+  );
 };
 
 export const getReviewTimelineProgress = (status: string): number => {
@@ -245,19 +272,27 @@ export const getEstimatedReviewTime = (status: string): string => {
   }
 };
 
-export const validateFileType = (file: File, type: 'logo' | 'document'): boolean => {
-  const allowedTypes = type === 'logo' 
-    ? CLOUDINARY_CONFIG.allowedTypes.logos
-    : CLOUDINARY_CONFIG.allowedTypes.documents;
-  
+export const validateFileType = (
+  file: File,
+  type: 'logo' | 'document'
+): boolean => {
+  const allowedTypes =
+    type === 'logo'
+      ? CLOUDINARY_CONFIG.allowedTypes.logos
+      : CLOUDINARY_CONFIG.allowedTypes.documents;
+
   return (allowedTypes as readonly string[]).includes(file.type);
 };
 
-export const validateFileSize = (file: File, type: 'logo' | 'document'): boolean => {
-  const maxSize = type === 'logo' 
-    ? CLOUDINARY_CONFIG.limits.logoMaxSize
-    : CLOUDINARY_CONFIG.limits.documentMaxSize;
-  
+export const validateFileSize = (
+  file: File,
+  type: 'logo' | 'document'
+): boolean => {
+  const maxSize =
+    type === 'logo'
+      ? CLOUDINARY_CONFIG.limits.logoMaxSize
+      : CLOUDINARY_CONFIG.limits.documentMaxSize;
+
   return file.size <= maxSize;
 };
 

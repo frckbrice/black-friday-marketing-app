@@ -19,7 +19,7 @@ export const useGamification = (options: UseGamificationOptions = {}) => {
       // Only update once per day to prevent excessive calls
       const lastUpdate = localStorage.getItem(`streak_update_${user.id}`);
       const today = new Date().toDateString();
-      
+
       if (lastUpdate !== today) {
         updateStreak.mutate();
         localStorage.setItem(`streak_update_${user.id}`, today);
@@ -43,9 +43,8 @@ export const useGamification = (options: UseGamificationOptions = {}) => {
         );
 
         // Update referral progress
-        const loyaltyProfile = await clientGamificationService.getUserLoyaltyProfile(
-          user.id
-        );
+        const loyaltyProfile =
+          await clientGamificationService.getUserLoyaltyProfile(user.id);
         if (loyaltyProfile) {
           await clientGamificationService.updateReferralProgress(
             user.id,

@@ -8,7 +8,11 @@ const corsOptions = {
   origin:
     process.env.NODE_ENV === 'development'
       ? ['http://localhost:3000', 'http://127.0.0.1:3000']
-      : [process.env.APP_URL||process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain.com'],
+      : [
+          process.env.APP_URL ||
+            process.env.NEXT_PUBLIC_APP_URL ||
+            'https://your-domain.com',
+        ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
   credentials: true,

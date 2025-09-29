@@ -196,37 +196,53 @@ export const getPaymentMethodInfo = (methodId: string) => {
 };
 
 export const getPaymentStatusInfo = (status: string) => {
-  return PAYMENT_STATUS_CONFIG[status as keyof typeof PAYMENT_STATUS_CONFIG] || null;
+  return (
+    PAYMENT_STATUS_CONFIG[status as keyof typeof PAYMENT_STATUS_CONFIG] || null
+  );
 };
 
 export const getCurrencyInfo = (currencyCode: string) => {
   return CURRENCY_CONFIG[currencyCode as keyof typeof CURRENCY_CONFIG] || null;
 };
 
-export const formatPaymentAmount = (amount: number, currency: string): string => {
+export const formatPaymentAmount = (
+  amount: number,
+  currency: string
+): string => {
   const currencyInfo = getCurrencyInfo(currency);
   if (!currencyInfo) return `${amount}`;
-  
-  const formattedAmount = currencyInfo.decimals > 0 
-    ? (amount / Math.pow(10, currencyInfo.decimals)).toFixed(currencyInfo.decimals)
-    : amount.toString();
-  
-  return currencyInfo.position === 'before' 
+
+  const formattedAmount =
+    currencyInfo.decimals > 0
+      ? (amount / Math.pow(10, currencyInfo.decimals)).toFixed(
+          currencyInfo.decimals
+        )
+      : amount.toString();
+
+  return currencyInfo.position === 'before'
     ? `${currencyInfo.symbol}${formattedAmount}`
     : `${formattedAmount} ${currencyInfo.symbol}`;
 };
 
-export const calculatePaymentFees = (amount: number, methodId: string): number => {
+export const calculatePaymentFees = (
+  amount: number,
+  methodId: string
+): number => {
   const method = getPaymentMethodInfo(methodId);
   if (!method) return 0;
-  
+
   const percentageFee = (amount * method.fees.percentage) / 100;
   const fee = Math.max(method.fees.minimum, percentageFee);
-  
+
   return method.fees.maximum ? Math.min(fee, method.fees.maximum) : fee;
 };
 
-export const isPaymentMethodSupported = (methodId: string, currency: string): boolean => {
+export const isPaymentMethodSupported = (
+  methodId: string,
+  currency: string
+): boolean => {
   const method = getPaymentMethodInfo(methodId);
-  return method ? method.supportedCurrencies.includes(currency as "XAF" | "XOF" | "EUR") : false;
+  return method
+    ? method.supportedCurrencies.includes(currency as 'XAF' | 'XOF' | 'EUR')
+    : false;
 };

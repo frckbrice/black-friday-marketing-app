@@ -9,7 +9,7 @@ import {
   increment,
   query,
   updateDoc,
-  where
+  where,
 } from 'firebase/firestore';
 import { toast } from 'sonner';
 import {
@@ -23,7 +23,7 @@ import {
   LikeStats,
   Review,
   ReviewVoteRequest,
-  UpdateReviewRequest
+  UpdateReviewRequest,
 } from './types';
 
 // Follow System Mutations
@@ -217,11 +217,12 @@ export const useLike = () => {
       queryClient.setQueryData(
         ['like-stats', request.targetId, request.targetType, userId],
         (old: LikeStats | undefined) => {
-          if (!old) return {
-            isLiked: true,
-            likesCount: 1,
-            recentLikers: [],
-          };
+          if (!old)
+            return {
+              isLiked: true,
+              likesCount: 1,
+              recentLikers: [],
+            };
           return {
             ...old,
             isLiked: true,
@@ -237,7 +238,12 @@ export const useLike = () => {
       // If the mutation fails, use the context returned from onMutate to roll back
       if (context?.previousStats) {
         queryClient.setQueryData(
-          ['like-stats', context.request.targetId, context.request.targetType, variables.userId],
+          [
+            'like-stats',
+            context.request.targetId,
+            context.request.targetType,
+            variables.userId,
+          ],
           context.previousStats
         );
       }
@@ -321,11 +327,12 @@ export const useUnlike = () => {
       queryClient.setQueryData(
         ['like-stats', request.targetId, request.targetType, userId],
         (old: LikeStats | undefined) => {
-          if (!old) return {
-            isLiked: false,
-            likesCount: 0,
-            recentLikers: [],
-          };
+          if (!old)
+            return {
+              isLiked: false,
+              likesCount: 0,
+              recentLikers: [],
+            };
           return {
             ...old,
             isLiked: false,
@@ -341,7 +348,12 @@ export const useUnlike = () => {
       // If the mutation fails, use the context returned from onMutate to roll back
       if (context?.previousStats) {
         queryClient.setQueryData(
-          ['like-stats', context.request.targetId, context.request.targetType, variables.userId],
+          [
+            'like-stats',
+            context.request.targetId,
+            context.request.targetType,
+            variables.userId,
+          ],
           context.previousStats
         );
       }

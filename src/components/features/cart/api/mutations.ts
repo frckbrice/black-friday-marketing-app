@@ -83,14 +83,14 @@ export const useAddToCart = () => {
 
       return addedItem;
     },
-    onSuccess: (addedItem) => {
+    onSuccess: addedItem => {
       // Invalidate cart queries
       queryClient.invalidateQueries({ queryKey: ['cart', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cart-summary', user?.id] });
-      
+
       toast.success('Added to cart!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Add to cart error:', error);
       toast.error('Failed to add item to cart');
     },
@@ -111,7 +111,9 @@ export const useUpdateCartItem = () => {
 
       if (isDev) {
         // Development mode - use mock data
-        const itemIndex = mockCartItems.findIndex(item => item.id === data.itemId);
+        const itemIndex = mockCartItems.findIndex(
+          item => item.id === data.itemId
+        );
         if (itemIndex >= 0) {
           if (data.quantity > 0) {
             mockCartItems[itemIndex] = {
@@ -143,7 +145,7 @@ export const useUpdateCartItem = () => {
       queryClient.invalidateQueries({ queryKey: ['cart', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cart-summary', user?.id] });
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Update cart item error:', error);
       toast.error('Failed to update cart item');
     },
@@ -179,10 +181,10 @@ export const useRemoveFromCart = () => {
       // Invalidate cart queries
       queryClient.invalidateQueries({ queryKey: ['cart', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cart-summary', user?.id] });
-      
+
       toast.success('Removed from cart');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Remove from cart error:', error);
       toast.error('Failed to remove item from cart');
     },
@@ -214,10 +216,10 @@ export const useClearCart = () => {
       // Invalidate cart queries
       queryClient.invalidateQueries({ queryKey: ['cart', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cart-summary', user?.id] });
-      
+
       toast.success('Cart cleared');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Clear cart error:', error);
       toast.error('Failed to clear cart');
     },
@@ -239,9 +241,11 @@ export const useSyncCart = () => {
       if (isDev) {
         // Development mode - migrate from localStorage/sessionStorage
         try {
-          const sessionData = sessionStorage.getItem('checkoutItems') || sessionStorage.getItem('cart');
+          const sessionData =
+            sessionStorage.getItem('checkoutItems') ||
+            sessionStorage.getItem('cart');
           const localData = localStorage.getItem('cart');
-          
+
           let localItems: any[] = [];
 
           if (sessionData) {
@@ -268,9 +272,11 @@ export const useSyncCart = () => {
                 addedAt: Date.now(),
                 updatedAt: Date.now(),
               };
-              
+
               const existingIndex = mockCartItems.findIndex(
-                existing => existing.productId === cartItem.productId && existing.size === cartItem.size
+                existing =>
+                  existing.productId === cartItem.productId &&
+                  existing.size === cartItem.size
               );
 
               if (existingIndex >= 0) {
@@ -298,16 +304,16 @@ export const useSyncCart = () => {
       const cart = await cartPersistenceService.getCart(user.id);
       return cart?.items || [];
     },
-    onSuccess: (syncedItems) => {
+    onSuccess: syncedItems => {
       // Invalidate cart queries
       queryClient.invalidateQueries({ queryKey: ['cart', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cart-summary', user?.id] });
-      
+
       if (syncedItems.length > 0) {
         toast.success('Cart synced successfully');
       }
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Sync cart error:', error);
       toast.error('Failed to sync cart');
     },

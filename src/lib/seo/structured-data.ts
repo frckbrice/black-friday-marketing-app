@@ -30,7 +30,10 @@ type ProductData = {
   reviewsCount?: number;
 };
 
-type GameData = Pick<LotteryGame, 'title' | 'description' | 'ticketPrice' | 'currency' | 'status'> & {
+type GameData = Pick<
+  LotteryGame,
+  'title' | 'description' | 'ticketPrice' | 'currency' | 'status'
+> & {
   images?: Array<{ url: string }>;
   bannerUrl?: string;
   rating?: number;
@@ -39,7 +42,16 @@ type GameData = Pick<LotteryGame, 'title' | 'description' | 'ticketPrice' | 'cur
   updatedAt?: number;
 };
 
-type ShopData = Pick<Shop, 'id' | 'name' | 'description' | 'bannerUrl' | 'logoUrl' | 'rating' | 'reviewsCount'> & {
+type ShopData = Pick<
+  Shop,
+  | 'id'
+  | 'name'
+  | 'description'
+  | 'bannerUrl'
+  | 'logoUrl'
+  | 'rating'
+  | 'reviewsCount'
+> & {
   phone?: string;
   email?: string;
   address?: {
@@ -127,7 +139,7 @@ export function generateProductStructuredData(product: ProductData) {
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.images?.map((img) => img.url) || [],
+    image: product.images?.map(img => img.url) || [],
     brand: {
       '@type': 'Brand',
       name: product.brand || 'BlackFriday',
@@ -163,7 +175,7 @@ export function generateGameStructuredData(game: GameData) {
     '@type': 'Game',
     name: game.title,
     description: game.description,
-    image: game.images?.map((img) => img.url) || [game.bannerUrl],
+    image: game.images?.map(img => img.url) || [game.bannerUrl],
     genre: 'Lottery',
     gamePlatform: 'Web',
     publisher: {
@@ -186,8 +198,12 @@ export function generateGameStructuredData(game: GameData) {
           reviewCount: game.participantsCount || 0,
         }
       : undefined,
-    datePublished: game.startDate ? new Date(game.startDate).toISOString() : undefined,
-    dateModified: game.updatedAt ? new Date(game.updatedAt).toISOString() : undefined,
+    datePublished: game.startDate
+      ? new Date(game.startDate).toISOString()
+      : undefined,
+    dateModified: game.updatedAt
+      ? new Date(game.updatedAt).toISOString()
+      : undefined,
   };
 }
 

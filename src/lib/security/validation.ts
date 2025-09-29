@@ -370,7 +370,11 @@ export function validateApiRequest(
     return { isValid: false, errors };
   }
 
-  const request = req as { method?: string; body?: any; headers?: Record<string, string> };
+  const request = req as {
+    method?: string;
+    body?: any;
+    headers?: Record<string, string>;
+  };
 
   // Check HTTP method
   if (!request.method || !methods.includes(request.method)) {

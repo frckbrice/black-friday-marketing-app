@@ -3,13 +3,13 @@
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { 
-  Search, 
-  MessageCircle, 
-  Phone, 
-  Mail, 
-  Clock, 
-  ChevronDown, 
+import {
+  Search,
+  MessageCircle,
+  Phone,
+  Mail,
+  Clock,
+  ChevronDown,
   ChevronUp,
   HelpCircle,
   BookOpen,
@@ -20,7 +20,7 @@ import {
   Users,
   Settings,
   FileText,
-  ExternalLink
+  ExternalLink,
 } from 'lucide-react';
 
 interface HelpCenterPageClientProps {
@@ -167,24 +167,32 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
   return (
     <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
       {/* Hero Section */}
-      <section className={`py-20 ${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <h1 className={`text-4xl md:text-6xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+      <section
+        className={`py-20 ${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'}`}
+      >
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+          <div className='text-center'>
+            <h1
+              className={`text-4xl md:text-6xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+            >
               {t('help.hero.title')}
             </h1>
-            <p className={`text-xl md:text-2xl mb-8 max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+            <p
+              className={`text-xl md:text-2xl mb-8 max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+            >
               {t('help.hero.subtitle')}
             </p>
-            
+
             {/* Search Bar */}
-            <div className="max-w-2xl mx-auto relative">
-              <div className="relative">
-                <Search className={`absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+            <div className='max-w-2xl mx-auto relative'>
+              <div className='relative'>
+                <Search
+                  className={`absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                />
                 <input
-                  type="text"
+                  type='text'
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={e => setSearchQuery(e.target.value)}
                   placeholder={t('help.search.placeholder')}
                   className={`w-full pl-12 pr-4 py-4 rounded-lg text-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'} border focus:outline-none focus:ring-2 focus:ring-orange-500`}
                 />
@@ -195,37 +203,49 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
       </section>
 
       {/* Categories Section */}
-      <section className="py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+      <section className='py-16'>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+          <div className='text-center mb-12'>
+            <h2
+              className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+            >
               {t('help.categories.title')}
             </h2>
-            <p className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+            <p
+              className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+            >
               {t('help.categories.subtitle')}
             </p>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
             {categories.map((category, index) => (
               <div
                 key={index}
                 className={`p-6 rounded-xl transition-all duration-200 hover:shadow-lg cursor-pointer ${isDark ? 'bg-gray-800 hover:bg-gray-700' : 'bg-white hover:bg-gray-50'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
               >
-                <div className="flex items-center mb-4">
-                  <div className={`w-12 h-12 rounded-lg ${category.color} flex items-center justify-center mr-4`}>
-                    <category.icon className="w-6 h-6 text-white" />
+                <div className='flex items-center mb-4'>
+                  <div
+                    className={`w-12 h-12 rounded-lg ${category.color} flex items-center justify-center mr-4`}
+                  >
+                    <category.icon className='w-6 h-6 text-white' />
                   </div>
                   <div>
-                    <h3 className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                    <h3
+                      className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}
+                    >
                       {category.title}
                     </h3>
-                    <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                    <p
+                      className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                    >
                       {category.articles} articles
                     </p>
                   </div>
                 </div>
-                <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                <p
+                  className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                >
                   {category.description}
                 </p>
               </div>
@@ -236,38 +256,52 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
 
       {/* Popular Articles */}
       <section className={`py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+          <div className='text-center mb-12'>
+            <h2
+              className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+            >
               {t('help.popular.title')}
             </h2>
-            <p className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+            <p
+              className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+            >
               {t('help.popular.subtitle')}
             </p>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
             {popularArticles.map((article, index) => (
               <div
                 key={index}
                 className={`p-6 rounded-xl transition-all duration-200 hover:shadow-lg cursor-pointer ${isDark ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-50 hover:bg-gray-100'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
               >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <h3 className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                <div className='flex items-start justify-between mb-3'>
+                  <div className='flex-1'>
+                    <h3
+                      className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                    >
                       {article.title}
                     </h3>
-                    <p className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                    <p
+                      className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                    >
                       {article.description}
                     </p>
                   </div>
-                  <ExternalLink className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                  <ExternalLink
+                    className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                  />
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs px-2 py-1 rounded-full ${isDark ? 'bg-gray-600 text-gray-300' : 'bg-gray-200 text-gray-600'}`}>
+                <div className='flex items-center justify-between'>
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${isDark ? 'bg-gray-600 text-gray-300' : 'bg-gray-200 text-gray-600'}`}
+                  >
                     {article.category}
                   </span>
-                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                  <span
+                    className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                  >
                     {article.readTime}
                   </span>
                 </div>
@@ -278,18 +312,22 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-16">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+      <section className='py-16'>
+        <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
+          <div className='text-center mb-12'>
+            <h2
+              className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+            >
               {t('help.faq.title')}
             </h2>
-            <p className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+            <p
+              className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+            >
               {t('help.faq.subtitle')}
             </p>
           </div>
-          
-          <div className="space-y-4">
+
+          <div className='space-y-4'>
             {faqs.map((faq, index) => (
               <div
                 key={index}
@@ -299,17 +337,25 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
                   onClick={() => toggleFaq(index)}
                   className={`w-full p-6 text-left flex items-center justify-between transition-colors duration-200 ${isDark ? 'hover:bg-gray-700' : 'hover:bg-gray-50'}`}
                 >
-                  <h3 className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                  <h3
+                    className={`text-lg font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}
+                  >
                     {faq.question}
                   </h3>
                   {expandedFaq === index ? (
-                    <ChevronUp className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                    <ChevronUp
+                      className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                    />
                   ) : (
-                    <ChevronDown className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                    <ChevronDown
+                      className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                    />
                   )}
                 </button>
                 {expandedFaq === index && (
-                  <div className={`px-6 pb-6 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                  <div
+                    className={`px-6 pb-6 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                  >
                     <p>{faq.answer}</p>
                   </div>
                 )}
@@ -321,35 +367,49 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
 
       {/* Contact Section */}
       <section className={`py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+          <div className='text-center mb-12'>
+            <h2
+              className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+            >
               {t('help.contact.title')}
             </h2>
-            <p className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+            <p
+              className={`text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+            >
               {t('help.contact.subtitle')}
             </p>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
             {contactMethods.map((method, index) => (
               <div
                 key={index}
                 className={`p-6 rounded-xl text-center ${isDark ? 'bg-gray-700' : 'bg-gray-50'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
               >
-                <div className={`w-16 h-16 mx-auto mb-4 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'} flex items-center justify-center`}>
+                <div
+                  className={`w-16 h-16 mx-auto mb-4 rounded-full ${isDark ? 'bg-gray-600' : 'bg-gray-200'} flex items-center justify-center`}
+                >
                   <method.icon className={`w-8 h-8 ${method.color}`} />
                 </div>
-                <h3 className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                <h3
+                  className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                >
                   {method.title}
                 </h3>
-                <p className={`text-sm mb-3 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                <p
+                  className={`text-sm mb-3 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                >
                   {method.description}
                 </p>
-                <p className={`text-xs mb-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                <p
+                  className={`text-xs mb-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                >
                   {method.availability}
                 </p>
-                <button className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${isDark ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-orange-600 text-white hover:bg-orange-700'}`}>
+                <button
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${isDark ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-orange-600 text-white hover:bg-orange-700'}`}
+                >
                   {method.action}
                 </button>
               </div>
@@ -359,19 +419,29 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
       </section>
 
       {/* CTA Section */}
-      <section className={`py-20 ${isDark ? 'bg-gradient-to-r from-gray-900 to-black' : 'bg-gradient-to-r from-orange-600 to-red-600'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-white'}`}>
+      <section
+        className={`py-20 ${isDark ? 'bg-gradient-to-r from-gray-900 to-black' : 'bg-gradient-to-r from-orange-600 to-red-600'}`}
+      >
+        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center'>
+          <h2
+            className={`text-3xl md:text-4xl font-bold mb-6 ${isDark ? 'text-white' : 'text-white'}`}
+          >
             {t('help.cta.title')}
           </h2>
-          <p className={`text-xl mb-8 max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-orange-100'}`}>
+          <p
+            className={`text-xl mb-8 max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-orange-100'}`}
+          >
             {t('help.cta.subtitle')}
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button className={`px-8 py-3 rounded-lg font-semibold transition-all duration-200 ${isDark ? 'bg-white text-gray-900 hover:bg-gray-100' : 'bg-white text-orange-600 hover:bg-orange-50'}`}>
+          <div className='flex flex-col sm:flex-row gap-4 justify-center'>
+            <button
+              className={`px-8 py-3 rounded-lg font-semibold transition-all duration-200 ${isDark ? 'bg-white text-gray-900 hover:bg-gray-100' : 'bg-white text-orange-600 hover:bg-orange-50'}`}
+            >
               {t('help.cta.contactSupport')}
             </button>
-            <button className={`px-8 py-3 rounded-lg font-semibold border-2 transition-all duration-200 ${isDark ? 'border-white text-white hover:bg-white hover:text-gray-900' : 'border-white text-white hover:bg-orange-700'}`}>
+            <button
+              className={`px-8 py-3 rounded-lg font-semibold border-2 transition-all duration-200 ${isDark ? 'border-white text-white hover:bg-white hover:text-gray-900' : 'border-white text-white hover:bg-orange-700'}`}
+            >
               {t('help.cta.browseArticles')}
             </button>
           </div>

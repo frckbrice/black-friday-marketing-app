@@ -15,7 +15,7 @@ export async function generateMetadata({
         : 'Vendor Applications - Admin',
     description:
       locale === 'fr'
-        ? 'Gérez les demandes d\'inscription des vendeurs et approuvez leurs comptes'
+        ? "Gérez les demandes d'inscription des vendeurs et approuvez leurs comptes"
         : 'Manage vendor registration applications and approve their accounts',
     url: '/admin/vendor-applications',
     locale,

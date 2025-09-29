@@ -7,9 +7,11 @@ import { Suspense } from 'react';
 
 const AdminOverview = dynamic(
   () =>
-    import('@/components/features/admin/components/admin-overview').then(mod => ({
-      default: mod.AdminOverview,
-    })),
+    import('@/components/features/admin/components/admin-overview').then(
+      mod => ({
+        default: mod.AdminOverview,
+      })
+    ),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
     ssr: false,

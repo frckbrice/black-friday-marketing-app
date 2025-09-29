@@ -4,7 +4,13 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { generateQRCodeData } from '@/lib/utils/qr-utils';
 import { LotteryTicket } from '@/types';
-import { AlertCircle, CheckCircle, Download, QrCode, Share2 } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle,
+  Download,
+  QrCode,
+  Share2,
+} from 'lucide-react';
 import QRCode from 'qrcode';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +39,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
     setError(null);
 
     try {
-    // Generate secure QR code data containing real ticket information
+      // Generate secure QR code data containing real ticket information
       const qrData = generateQRCodeData(ticket.id);
 
       // Generate real QR code using the qrcode library
@@ -42,7 +48,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
         margin: 2,
         color: {
           dark: '#000000',
-          light: '#FFFFFF'
+          light: '#FFFFFF',
         },
         errorCorrectionLevel: 'M', // Medium error correction for better scanning
       });
@@ -53,14 +59,16 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
         margin: 2,
         color: {
           dark: '#000000',
-          light: '#FFFFFF'
+          light: '#FFFFFF',
         },
         errorCorrectionLevel: 'M',
       });
 
       setQrCodeUrl(dataUrl);
       setIsGenerating(false);
-      toast.success(t('tickets.qrGenerated') || 'QR code generated successfully');
+      toast.success(
+        t('tickets.qrGenerated') || 'QR code generated successfully'
+      );
     } catch (error) {
       console.error('QR code generation failed:', error);
       setError(t('tickets.qrGenerationError') || 'Failed to generate QR code');
@@ -82,7 +90,9 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
     link.click();
     document.body.removeChild(link);
 
-    toast.success(t('tickets.qrDownloaded') || 'QR code downloaded successfully');
+    toast.success(
+      t('tickets.qrDownloaded') || 'QR code downloaded successfully'
+    );
   };
 
   // Share QR code
@@ -109,16 +119,22 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
           // Fallback: copy QR data to clipboard
           const qrData = generateQRCodeData(ticket.id);
           await navigator.clipboard.writeText(qrData);
-          toast.success(t('tickets.qrDataCopied') || 'QR code data copied to clipboard');
+          toast.success(
+            t('tickets.qrDataCopied') || 'QR code data copied to clipboard'
+          );
         }
       } else if (canvasRef.current) {
         // Legacy canvas approach
         canvasRef.current.toBlob(async blob => {
           if (!blob) return;
 
-          const file = new File([blob], `ticket-${ticket.ticketNumber}-qr.png`, {
-            type: 'image/png',
-          });
+          const file = new File(
+            [blob],
+            `ticket-${ticket.ticketNumber}-qr.png`,
+            {
+              type: 'image/png',
+            }
+          );
 
           if (navigator.share && navigator.canShare({ files: [file] })) {
             await navigator.share({
@@ -130,7 +146,9 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
             // Fallback: copy QR data to clipboard
             const qrData = generateQRCodeData(ticket.id);
             await navigator.clipboard.writeText(qrData);
-            toast.success(t('tickets.qrDataCopied') || 'QR code data copied to clipboard');
+            toast.success(
+              t('tickets.qrDataCopied') || 'QR code data copied to clipboard'
+            );
           }
         });
       }
@@ -221,7 +239,9 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
     printWindow.onload = () => {
       printWindow.print();
       printWindow.close();
-      toast.success(t('tickets.ticketPrinted') || 'Ticket sent to printer successfully');
+      toast.success(
+        t('tickets.ticketPrinted') || 'Ticket sent to printer successfully'
+      );
     };
   };
 
@@ -244,7 +264,9 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
             <div className='absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 rounded-lg z-10'>
               <div className='flex items-center space-x-2'>
                 <div className='animate-spin rounded-full h-6 w-6 border-b-2 border-orange-500'></div>
-                <span className='text-sm text-gray-600'>{t('tickets.generatingQR') || 'Generating QR code...'}</span>
+                <span className='text-sm text-gray-600'>
+                  {t('tickets.generatingQR') || 'Generating QR code...'}
+                </span>
               </div>
             </div>
           )}
@@ -278,7 +300,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
             style={{
               maxWidth: '200px',
               maxHeight: '200px',
-              opacity: isGenerating || error ? 0.3 : 1
+              opacity: isGenerating || error ? 0.3 : 1,
             }}
           />
         </div>

@@ -47,7 +47,7 @@ import {
   Users,
   Zap,
   ZoomIn,
-  ZoomOut
+  ZoomOut,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -643,7 +643,7 @@ export function ProductDetailsPage({
                   onClick={() => {
                     // TODO: Implement buy now functionality
                     // console.log('Buy now clicked for product:', product.id);
-}}
+                  }}
                   disabled={
                     product.status === 'OUT_OF_STOCK' ||
                     (sizes.length > 0 && !selectedSize)

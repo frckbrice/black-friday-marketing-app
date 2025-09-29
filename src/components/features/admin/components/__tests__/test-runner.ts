@@ -15,12 +15,12 @@ const testConfig = {
 export async function runAdminTests() {
   try {
     // console.log('🚀 Starting admin component tests...');
-// Run tests with configuration
+    // Run tests with configuration
     const results = await runTests(testConfig);
 
     // console.log('✅ Admin component tests completed!');
-// console.log('📊 Test Results:', results);
-return results;
+    // console.log('📊 Test Results:', results);
+    return results;
   } catch (error) {
     console.error('❌ Error running admin component tests:', error);
     throw error;
@@ -31,7 +31,7 @@ return results;
 export async function runTestSuite(suiteName: string) {
   try {
     // console.log(`🚀 Starting ${suiteName} tests...`);
-const specificConfig = {
+    const specificConfig = {
       ...testConfig,
       testNamePattern: suiteName,
     };
@@ -39,7 +39,7 @@ const specificConfig = {
     const results = await runTests(specificConfig);
 
     // console.log(`✅ ${suiteName} tests completed!`);
-return results;
+    return results;
   } catch (error) {
     console.error(`❌ Error running ${suiteName} tests:`, error);
     throw error;

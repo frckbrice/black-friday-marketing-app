@@ -4,7 +4,10 @@ import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
 const DynamicAdminNotificationsPage = dynamic(
-  () => import('@/components/features/admin/components/admin-notifications').then(mod => ({ default: mod.AdminNotificationsPage })),
+  () =>
+    import('@/components/features/admin/components/admin-notifications').then(
+      mod => ({ default: mod.AdminNotificationsPage })
+    ),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
   }

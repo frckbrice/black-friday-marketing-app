@@ -69,9 +69,9 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     onClose,
   }) {
     const router = useRouter();
-  const { user } = useAuth();
-  const { t } = useTranslation();
-  const { awardGamePlayPoints, awardPurchasePoints } = useGamification();
+    const { user } = useAuth();
+    const { t } = useTranslation();
+    const { awardGamePlayPoints, awardPurchasePoints } = useGamification();
 
     // Determine what type of item we're processing
     const isGame = !!game;
@@ -138,7 +138,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
               if (isGame || isLotteryPlay) {
                 awardGamePlayPoints(game?.id || product?.id || '', false); // false = not a win yet
               }
-              
+
               // Award points for purchase
               awardPurchasePoints(newTicket.id, convertedPrice);
             }
@@ -206,7 +206,8 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     );
 
     // Polling state and controls
-    const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(null);
+    const [pollingInterval, setPollingInterval] =
+      useState<NodeJS.Timeout | null>(null);
     const [isPolling, setIsPolling] = useState(false);
 
     // Start automatic polling for payment status
@@ -216,7 +217,10 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       setIsPolling(true);
       const interval = setInterval(async () => {
         try {
-          const statusResult = await securePaymentService.checkTransactionStatus(currentTransactionId);
+          const statusResult =
+            await securePaymentService.checkTransactionStatus(
+              currentTransactionId
+            );
           if (statusResult?.status && statusResult.status !== 'PENDING') {
             handlePaymentStatusChange(statusResult.status);
             stopPolling();
@@ -273,16 +277,19 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
       const unsubscribe = realtimeService.subscribeToPaymentStatus(
         currentTransactionId,
-        (data) => {
+        data => {
           if (data.status && data.status !== 'PENDING') {
             // Handle the real-time status change
             handlePaymentStatusChange(data.status);
             // Stop polling since we got the final status
             stopPolling();
-            
+
             // Show success toast for confirmed payments
             if (data.confirmed && data.status === 'SUCCESS') {
-              toast.success(t('payment.notifications.confirmed') || 'Payment confirmed via callback!');
+              toast.success(
+                t('payment.notifications.confirmed') ||
+                  'Payment confirmed via callback!'
+              );
             }
           }
         }
@@ -299,11 +306,11 @@ export const PaymentModal = React.memo<PaymentModalProps>(
           if (processing) {
             toast.info(
               t('payment.notifications.longProcessing') ||
-              'Payment is taking longer than usual. We are checking status automatically.'
+                'Payment is taking longer than usual. We are checking status automatically.'
             );
             setPaymentStatus(
               t('payment.status.takingLong') ||
-              'Payment taking longer than usual - checking status automatically'
+                'Payment taking longer than usual - checking status automatically'
             );
           }
         }, 120000); // 2 minutes
@@ -314,11 +321,11 @@ export const PaymentModal = React.memo<PaymentModalProps>(
             stopPolling();
             setPaymentStatus(
               t('payment.status.pleaseCheck') ||
-              'Automatic checking stopped. Please use the "Check Status" button to verify your payment'
+                'Automatic checking stopped. Please use the "Check Status" button to verify your payment'
             );
             toast.warning(
               t('payment.notifications.pleaseCheck') ||
-              'Automatic checking stopped. Please check your payment status manually by clicking "Check Status"'
+                'Automatic checking stopped. Please check your payment status manually by clicking "Check Status"'
             );
           }
         }, 300000); // 5 minutes
@@ -1108,9 +1115,13 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
                 {/* Status indicator */}
                 <div className='flex items-center justify-center space-x-2 text-sm mb-4'>
-                  <div className={`w-2 h-2 rounded-full ${isPolling ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
+                  <div
+                    className={`w-2 h-2 rounded-full ${isPolling ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}
+                  ></div>
                   <span className='text-gray-600 dark:text-gray-400'>
-                    {isPolling ? 'Checking status automatically...' : 'Manual check required'}
+                    {isPolling
+                      ? 'Checking status automatically...'
+                      : 'Manual check required'}
                   </span>
                 </div>
 
@@ -1245,7 +1256,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                           isWinner: false,
                           expiresAt: undefined,
                           createdAt: Date.now(),
-                          updatedAt: Date.now()
+                          updatedAt: Date.now(),
                         }}
                         showActions={false}
                       />

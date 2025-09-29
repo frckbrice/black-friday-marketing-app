@@ -68,7 +68,7 @@ export function AdminSettingsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   useEffect(() => {
     if (!loading && user && user.role !== 'ADMIN') {

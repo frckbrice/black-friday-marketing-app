@@ -20,7 +20,13 @@ import {
 import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -58,7 +64,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import OptimizedImage from '../../../performance/OptimizedImage';
-
 
 export function AdminProductsPage() {
   const { t } = useTranslation();
@@ -110,7 +115,7 @@ export function AdminProductsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Auth protection
   useEffect(() => {
@@ -367,12 +372,14 @@ export function AdminProductsPage() {
                       </Label>
                       <Select
                         value={formData.currency}
-                        onValueChange={(value) =>
+                        onValueChange={value =>
                           setFormData({ ...formData, currency: value })
                         }
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder={t('admin.products.selectCurrency')} />
+                          <SelectValue
+                            placeholder={t('admin.products.selectCurrency')}
+                          />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value='USD'>USD</SelectItem>
@@ -436,7 +443,8 @@ export function AdminProductsPage() {
 
                   <div>
                     <Label htmlFor='images'>
-                      {t('admin.products.imagesUpload')} ({formData.images.length}/5)
+                      {t('admin.products.imagesUpload')} (
+                      {formData.images.length}/5)
                     </Label>
                     <FileUpload
                       directory='products/images'
@@ -452,7 +460,10 @@ export function AdminProductsPage() {
                       }}
                       onUploadSuccess={url => {
                         if (formData.images.length < 5) {
-                          setFormData({ ...formData, images: [...formData.images, url] });
+                          setFormData({
+                            ...formData,
+                            images: [...formData.images, url],
+                          });
                         }
                       }}
                       className='bg-gray-50 dark:bg-gray-800'
@@ -471,7 +482,9 @@ export function AdminProductsPage() {
                             <button
                               type='button'
                               onClick={() => {
-                                const newImages = formData.images.filter((_, i) => i !== index);
+                                const newImages = formData.images.filter(
+                                  (_, i) => i !== index
+                                );
                                 setFormData({ ...formData, images: newImages });
                               }}
                               className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity'
@@ -544,7 +557,9 @@ export function AdminProductsPage() {
               <Label>{t('admin.status')}</Label>
               <Select
                 value={statusFilter}
-                onValueChange={(value) => setStatusFilter(value as 'all' | 'available' | 'unavailable')}
+                onValueChange={value =>
+                  setStatusFilter(value as 'all' | 'available' | 'unavailable')
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t('admin.selectStatus')} />
@@ -565,15 +580,21 @@ export function AdminProductsPage() {
               <Label>{t('admin.sortBy')}</Label>
               <Select
                 value={sortBy}
-                onValueChange={(value) => setSortBy(value as 'name' | 'price' | 'createdAt')}
+                onValueChange={value =>
+                  setSortBy(value as 'name' | 'price' | 'createdAt')
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t('admin.selectSortBy')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='createdAt'>{t('admin.sortBy.createdAt')}</SelectItem>
+                  <SelectItem value='createdAt'>
+                    {t('admin.sortBy.createdAt')}
+                  </SelectItem>
                   <SelectItem value='name'>{t('admin.sortBy.name')}</SelectItem>
-                  <SelectItem value='price'>{t('admin.sortBy.price')}</SelectItem>
+                  <SelectItem value='price'>
+                    {t('admin.sortBy.price')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -582,7 +603,7 @@ export function AdminProductsPage() {
               <Label>{t('admin.sortOrder')}</Label>
               <Select
                 value={sortOrder}
-                onValueChange={(value) => setSortOrder(value as 'asc' | 'desc')}
+                onValueChange={value => setSortOrder(value as 'asc' | 'desc')}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t('admin.selectSortOrder')} />
@@ -838,12 +859,14 @@ export function AdminProductsPage() {
                   </Label>
                   <Select
                     value={formData.currency}
-                    onValueChange={(value) =>
+                    onValueChange={value =>
                       setFormData({ ...formData, currency: value })
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder={t('admin.products.selectCurrency')} />
+                      <SelectValue
+                        placeholder={t('admin.products.selectCurrency')}
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value='USD'>USD</SelectItem>
@@ -904,7 +927,8 @@ export function AdminProductsPage() {
 
               <div>
                 <Label htmlFor='edit-images'>
-                  {t('admin.products.imagesUpload')} ({formData.images.length}/5)
+                  {t('admin.products.imagesUpload')} ({formData.images.length}
+                  /5)
                 </Label>
                 <FileUpload
                   directory='products/images'
@@ -920,7 +944,10 @@ export function AdminProductsPage() {
                   }}
                   onUploadSuccess={url => {
                     if (formData.images.length < 5) {
-                      setFormData({ ...formData, images: [...formData.images, url] });
+                      setFormData({
+                        ...formData,
+                        images: [...formData.images, url],
+                      });
                     }
                   }}
                   className='bg-gray-50 dark:bg-gray-800'
@@ -939,7 +966,9 @@ export function AdminProductsPage() {
                         <button
                           type='button'
                           onClick={() => {
-                            const newImages = formData.images.filter((_, i) => i !== index);
+                            const newImages = formData.images.filter(
+                              (_, i) => i !== index
+                            );
                             setFormData({ ...formData, images: newImages });
                           }}
                           className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity'

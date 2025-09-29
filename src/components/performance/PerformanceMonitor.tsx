@@ -113,7 +113,7 @@ const PerformanceMonitor = () => {
     return () => {
       window.removeEventListener('load', measureBasicMetrics);
     };
-  }, []);  
+  }, []);
 
   // Monitor memory usage for mobile optimization
   useEffect(() => {
@@ -193,7 +193,7 @@ const PerformanceMonitor = () => {
       // Periodic checks - optimized intervals based on memory pressure
       const isAdminPage = window.location.pathname.includes('/admin');
       const baseInterval = isAdminPage ? 20000 : 45000; // 20s for admin, 45s for regular pages
-      
+
       // Adaptive interval based on memory usage
       let adaptiveInterval = baseInterval;
       const checkMemoryAndAdjustInterval = () => {
@@ -217,7 +217,7 @@ const PerformanceMonitor = () => {
 
       return () => clearInterval(memoryInterval);
     }
-  }, []);  
+  }, []);
 
   return null;
 };

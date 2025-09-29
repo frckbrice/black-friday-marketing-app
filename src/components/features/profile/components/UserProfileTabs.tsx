@@ -37,7 +37,7 @@ import {
   MapPin,
   Package,
   Shield,
-  User
+  User,
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -463,8 +463,7 @@ export const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
                     const isExpired = ticket.expiresAt
                       ? ticket.expiresAt < currentTime
                       : false;
-                    const canDownload =
-                      ticket.status === 'valid' && !isExpired;
+                    const canDownload = ticket.status === 'valid' && !isExpired;
 
                     return (
                       <div key={ticket.id} className='border rounded-lg p-4'>

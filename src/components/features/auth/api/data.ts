@@ -202,12 +202,18 @@ export const getUserRoleInfo = (roleId: string) => {
   return USER_ROLES[roleId as keyof typeof USER_ROLES] || USER_ROLES.USER;
 };
 
-export const hasPermission = (userRole: string, permission: Permission): boolean => {
+export const hasPermission = (
+  userRole: string,
+  permission: Permission
+): boolean => {
   const roleInfo = getUserRoleInfo(userRole);
   return roleInfo.permissions.includes(permission);
 };
 
-export const canAccessFeature = (userRole: string, feature: string): boolean => {
+export const canAccessFeature = (
+  userRole: string,
+  feature: string
+): boolean => {
   const permissions: Record<string, Permission[]> = {
     'admin-dashboard': ['users.manage'],
     'vendor-dashboard': ['games.create'],
@@ -215,9 +221,11 @@ export const canAccessFeature = (userRole: string, feature: string): boolean => 
     'manage-users': ['users.manage'],
     'generate-reports': ['reports.generate'],
   };
-  
+
   const requiredPermissions = permissions[feature] || [];
-  return requiredPermissions.every(permission => hasPermission(userRole, permission));
+  return requiredPermissions.every(permission =>
+    hasPermission(userRole, permission)
+  );
 };
 
 export const isAuthProviderEnabled = (providerId: string): boolean => {

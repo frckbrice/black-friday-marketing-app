@@ -4,7 +4,10 @@ import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
 const DynamicAdminAnalyticsRevenuePage = dynamic(
-  () => import('@/components/features/admin/components/admin-analytics-revenue').then(mod => ({ default: mod.AdminAnalyticsRevenuePage })),
+  () =>
+    import(
+      '@/components/features/admin/components/admin-analytics-revenue'
+    ).then(mod => ({ default: mod.AdminAnalyticsRevenuePage })),
   {
     loading: () => <LoadingSkeleton type='dashboard' />,
   }

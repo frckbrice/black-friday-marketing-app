@@ -206,11 +206,11 @@ export const useShareProduct = () => {
 
       if (isDev) {
         // Mock analytics tracking
-         console.log('Share analytics:', {
-           productId,
-           method,
-           timestamp: Date.now()
-         });
+        console.log('Share analytics:', {
+          productId,
+          method,
+          timestamp: Date.now(),
+        });
         return { success: true, productId, method };
       }
 
@@ -242,7 +242,9 @@ export const useShareProduct = () => {
 };
 
 // Play game mutation (for lottery products) - Now handled by PaymentModal
-export const usePlayGame = (options?: { onSuccess?: (data: unknown) => void }) => {
+export const usePlayGame = (options?: {
+  onSuccess?: (data: unknown) => void;
+}) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -289,7 +291,7 @@ export const usePlayGame = (options?: { onSuccess?: (data: unknown) => void }) =
       } else {
         // Fallback message if no payment modal handler is provided
         // console.log('Lottery play initiated for product:', data.productId);
-}
+      }
     },
     onError: error => {
       console.error('Play game validation error:', error);
@@ -307,7 +309,9 @@ interface BuyNowResponse {
   paymentType: string;
 }
 
-export const useBuyNow = (options?: { onSuccess?: (data: BuyNowResponse) => void }) => {
+export const useBuyNow = (options?: {
+  onSuccess?: (data: BuyNowResponse) => void;
+}) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -353,7 +357,7 @@ export const useBuyNow = (options?: { onSuccess?: (data: BuyNowResponse) => void
 
       // Success message will be handled by the component that opens the payment modal
       // console.log('Buy now initiated for product:', data.productId);
-// Call the custom onSuccess if provided
+      // Call the custom onSuccess if provided
       if (options?.onSuccess) {
         options.onSuccess(data);
       }
@@ -496,7 +500,9 @@ export const useSendChatMessage = (shopId: string, userId: string) => {
           return {
             ...old,
             messages: old.messages.map((msg: any) =>
-              msg.status === 'sending' ? { ...msg, ...data, status: 'sent' } : msg
+              msg.status === 'sending'
+                ? { ...msg, ...data, status: 'sent' }
+                : msg
             ),
           };
         }

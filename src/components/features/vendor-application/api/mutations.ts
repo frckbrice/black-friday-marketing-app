@@ -1,17 +1,21 @@
 import { firestoreService } from '@/lib/firebase/client-services';
-import {
-  storageService
-} from '@/lib/firebase/storage-service';
+import { storageService } from '@/lib/firebase/storage-service';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { vendorApplicationQueryKeys } from './queries';
 import type { VendorApplication } from './types';
 
 // Cloudinary upload function
-const uploadToCloudinary = async (file: File, folder: string): Promise<string> => {
+const uploadToCloudinary = async (
+  file: File,
+  folder: string
+): Promise<string> => {
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'lottery-app');
+  formData.append(
+    'upload_preset',
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'lottery-app'
+  );
   formData.append('folder', folder);
 
   const response = await fetch(
@@ -31,26 +35,32 @@ const uploadToCloudinary = async (file: File, folder: string): Promise<string> =
 };
 
 // Upload file with Cloudinary first, Firebase storage as fallback
-const uploadFile = async (file: File, folder: string, userId?: string): Promise<string> => {
+const uploadFile = async (
+  file: File,
+  folder: string,
+  userId?: string
+): Promise<string> => {
   try {
     // Try Cloudinary first
     const cloudinaryUrl = await uploadToCloudinary(file, folder);
     console.log('✅ File uploaded to Cloudinary:', cloudinaryUrl);
     return cloudinaryUrl;
   } catch (cloudinaryError) {
-    console.warn('⚠️ Cloudinary upload failed, trying Firebase storage:', cloudinaryError);
-    
+    console.warn(
+      '⚠️ Cloudinary upload failed, trying Firebase storage:',
+      cloudinaryError
+    );
+
     try {
       // Fallback to Firebase storage
-      const firebaseResult = await storageService.upload(
-        file,
-        folder,
-        userId
-      );
+      const firebaseResult = await storageService.upload(file, folder, userId);
       console.log('✅ File uploaded to Firebase storage:', firebaseResult.url);
       return firebaseResult.url;
     } catch (firebaseError) {
-      console.error('❌ Both Cloudinary and Firebase storage failed:', firebaseError);
+      console.error(
+        '❌ Both Cloudinary and Firebase storage failed:',
+        firebaseError
+      );
       throw new Error('File upload failed. Please try again.');
     }
   }
@@ -68,7 +78,10 @@ export const useSubmitVendorApplication = () => {
       businessCertificate,
     }: {
       userId: string;
-      applicationData: Omit<VendorApplication, 'id' | 'userId' | 'status' | 'submittedAt' | 'updatedAt'>;
+      applicationData: Omit<
+        VendorApplication,
+        'id' | 'userId' | 'status' | 'submittedAt' | 'updatedAt'
+      >;
       companyLogo?: File;
       businessCertificate?: File;
     }) => {
@@ -106,7 +119,8 @@ export const useSubmitVendorApplication = () => {
         };
 
         // Submit to Firebase
-        const result = await firestoreService.submitVendorApplication(newApplication);
+        const result =
+          await firestoreService.submitVendorApplication(newApplication);
         return result;
       } catch (error) {
         console.error('Error submitting vendor application:', error);
@@ -115,10 +129,14 @@ export const useSubmitVendorApplication = () => {
     },
     onSuccess: () => {
       // Invalidate and refetch relevant queries
-      queryClient.invalidateQueries({ queryKey: vendorApplicationQueryKeys.all });
-      toast.success('Vendor application submitted successfully! We will review it within 2-3 business days.');
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.all,
+      });
+      toast.success(
+        'Vendor application submitted successfully! We will review it within 2-3 business days.'
+      );
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Vendor application submission failed:', error);
       toast.error('Failed to submit vendor application. Please try again.');
     },
@@ -138,13 +156,11 @@ export const useUpdateVendorApplication = () => {
       updateData: Partial<VendorApplication>;
     }) => {
       try {
-        const updatedApplication = await firestoreService.updateVendorApplication(
-          id,
-          {
+        const updatedApplication =
+          await firestoreService.updateVendorApplication(id, {
             ...updateData,
             updatedAt: Date.now(),
-          }
-        );
+          });
         return updatedApplication;
       } catch (error) {
         console.error('Error updating vendor application:', error);
@@ -153,13 +169,15 @@ export const useUpdateVendorApplication = () => {
     },
     onSuccess: (_, variables) => {
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: vendorApplicationQueryKeys.all });
-      queryClient.invalidateQueries({ 
-        queryKey: vendorApplicationQueryKeys.application(variables.id) 
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.application(variables.id),
       });
       toast.success('Vendor application updated successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Vendor application update failed:', error);
       toast.error('Failed to update vendor application.');
     },
@@ -195,7 +213,7 @@ export const useApproveVendorApplication = () => {
             updatedAt: Date.now(),
           });
         }
-        
+
         return result;
       } catch (error) {
         console.error('Error approving vendor application:', error);
@@ -204,13 +222,15 @@ export const useApproveVendorApplication = () => {
     },
     onSuccess: (_, variables) => {
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: vendorApplicationQueryKeys.all });
-      queryClient.invalidateQueries({ 
-        queryKey: vendorApplicationQueryKeys.application(variables.id) 
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.application(variables.id),
       });
       toast.success('Vendor application approved successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Vendor application approval failed:', error);
       toast.error('Failed to approve vendor application.');
     },
@@ -247,13 +267,15 @@ export const useRejectVendorApplication = () => {
     },
     onSuccess: (_, variables) => {
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: vendorApplicationQueryKeys.all });
-      queryClient.invalidateQueries({ 
-        queryKey: vendorApplicationQueryKeys.application(variables.id) 
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.application(variables.id),
       });
       toast.success('Vendor application rejected.');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Vendor application rejection failed:', error);
       toast.error('Failed to reject vendor application.');
     },
@@ -276,10 +298,12 @@ export const useDeleteVendorApplication = () => {
     },
     onSuccess: () => {
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: vendorApplicationQueryKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: vendorApplicationQueryKeys.all,
+      });
       toast.success('Vendor application deleted successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Vendor application deletion failed:', error);
       toast.error('Failed to delete vendor application.');
     },
@@ -291,14 +315,22 @@ export const useUploadCompanyLogo = (userId?: string) => {
   return useMutation({
     mutationFn: async (file: File) => {
       if (!userId) throw new Error('User ID is required');
-      
+
       // Validate file
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+      ];
       if (!allowedTypes.includes(file.type)) {
-        throw new Error('Invalid file type. Please upload a PNG, JPG, WebP, or GIF image.');
+        throw new Error(
+          'Invalid file type. Please upload a PNG, JPG, WebP, or GIF image.'
+        );
       }
-      
-      if (file.size > 5 * 1024 * 1024) { // 5MB
+
+      if (file.size > 5 * 1024 * 1024) {
+        // 5MB
         throw new Error('File size too large. Maximum size is 5MB.');
       }
 
@@ -308,13 +340,13 @@ export const useUploadCompanyLogo = (userId?: string) => {
         'vendor-applications/logos',
         userId
       );
-      
+
       return { downloadURL, fileName: file.name };
     },
     onSuccess: () => {
       toast.success('Company logo uploaded successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       toast.error(error.message || 'Failed to upload company logo');
     },
   });
@@ -324,7 +356,7 @@ export const useUploadBusinessDocument = (userId?: string) => {
   return useMutation({
     mutationFn: async (file: File) => {
       if (!userId) throw new Error('User ID is required');
-      
+
       // Validate file
       const allowedTypes = [
         'application/pdf',
@@ -332,14 +364,17 @@ export const useUploadBusinessDocument = (userId?: string) => {
         'image/png',
         'image/webp',
         'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       ];
-      
+
       if (!allowedTypes.includes(file.type)) {
-        throw new Error('Invalid file type. Please upload a PDF, PNG, JPG, WebP, or Word document.');
+        throw new Error(
+          'Invalid file type. Please upload a PDF, PNG, JPG, WebP, or Word document.'
+        );
       }
-      
-      if (file.size > 10 * 1024 * 1024) { // 10MB
+
+      if (file.size > 10 * 1024 * 1024) {
+        // 10MB
         throw new Error('File size too large. Maximum size is 10MB.');
       }
 
@@ -349,13 +384,13 @@ export const useUploadBusinessDocument = (userId?: string) => {
         'vendor-applications/documents',
         userId
       );
-      
+
       return { downloadURL, fileName: file.name };
     },
     onSuccess: () => {
       toast.success('Business document uploaded successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       toast.error(error.message || 'Failed to upload business document');
     },
   });

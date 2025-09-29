@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     let filteredShops = shops;
     if (shops.length === 0 && process.env.NODE_ENV === 'development') {
       // console.log('No shops found in Firebase, using mock data');
-filteredShops = [
+      filteredShops = [
         {
           id: 'shop_1',
           name: 'Electronics Store',
@@ -81,8 +81,10 @@ filteredShops = [
       const searchTerm = search.toLowerCase();
       filteredShops = filteredShops.filter(
         (shop: Record<string, unknown>) =>
-          (typeof shop.name === 'string' && shop.name.toLowerCase().includes(searchTerm)) ||
-          (typeof shop.description === 'string' && shop.description.toLowerCase().includes(searchTerm))
+          (typeof shop.name === 'string' &&
+            shop.name.toLowerCase().includes(searchTerm)) ||
+          (typeof shop.description === 'string' &&
+            shop.description.toLowerCase().includes(searchTerm))
       );
     }
 

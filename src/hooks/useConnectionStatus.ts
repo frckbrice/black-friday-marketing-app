@@ -4,7 +4,10 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { connectionManager, ConnectionState } from '@/lib/services/connectionManager';
+import {
+  connectionManager,
+  ConnectionState,
+} from '@/lib/services/connectionManager';
 
 export interface UseConnectionStatusOptions {
   immediate?: boolean;
@@ -46,12 +49,12 @@ export function useConnectionStatus(
   const handleConnectionChange = useCallback(
     (newState: ConnectionState) => {
       const now = Date.now();
-      
+
       // Throttle updates to prevent excessive re-renders
       if (enablePerformanceMode && now - lastUpdateRef.current < throttle) {
         return;
       }
-      
+
       lastUpdateRef.current = now;
       setConnectionState(newState);
     },
@@ -82,7 +85,8 @@ export function useConnectionStatus(
   const isOnline = connectionState.isOnline;
   const isSlowConnection = connectionManager.isSlowConnection();
   const connectionQuality = connectionManager.getConnectionQuality();
-  const performanceRecommendations = connectionManager.getPerformanceRecommendations();
+  const performanceRecommendations =
+    connectionManager.getPerformanceRecommendations();
 
   return {
     isOnline,
@@ -96,20 +100,20 @@ export function useConnectionStatus(
 
 // Export utility hook for simple online/offline status
 export function useOnlineStatus(): boolean {
-  const { isOnline } = useConnectionStatus({ 
-    immediate: true, 
+  const { isOnline } = useConnectionStatus({
+    immediate: true,
     throttle: 500,
-    enablePerformanceMode: true 
+    enablePerformanceMode: true,
   });
   return isOnline;
 }
 
 // Export utility hook for connection quality
 export function useConnectionQuality(): number {
-  const { connectionQuality } = useConnectionStatus({ 
-    immediate: true, 
+  const { connectionQuality } = useConnectionStatus({
+    immediate: true,
     throttle: 2000,
-    enablePerformanceMode: true 
+    enablePerformanceMode: true,
   });
   return connectionQuality;
 }

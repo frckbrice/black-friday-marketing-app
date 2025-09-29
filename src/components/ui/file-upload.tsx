@@ -87,7 +87,7 @@ export function FileUpload({
   const firebaseUpload = useFileUpload({
     directory: directory || 'shops/logos',
     userId,
-    validation: validation as FileValidation || {
+    validation: (validation as FileValidation) || {
       maxSize: 5 * 1024 * 1024,
       allowedTypes: ['image/'],
     },
@@ -209,7 +209,7 @@ export function FileUpload({
       if (!disabled && limitedFiles.length > 0) {
         limitedFiles.forEach(async file => {
           // console.log('Starting upload for file:', file.name);
-// Mark as uploading
+          // Mark as uploading
           setFiles(prev =>
             prev.map(f => (f.file === file ? { ...f, uploading: true } : f))
           );

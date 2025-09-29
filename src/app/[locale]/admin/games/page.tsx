@@ -10,9 +10,7 @@ export async function generateMetadata({
 
   return generateSEOMetadata({
     title:
-      locale === 'fr'
-        ? 'Gestion des Jeux - Admin'
-        : 'Games Management - Admin',
+      locale === 'fr' ? 'Gestion des Jeux - Admin' : 'Games Management - Admin',
     description:
       locale === 'fr'
         ? 'Gérez tous les jeux créés sur la plateforme depuis le tableau de bord administrateur'

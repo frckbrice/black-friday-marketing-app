@@ -409,15 +409,17 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
               price: 0,
               currency: 'XAF',
             },
-            deliveryAddress: selectedAddressData ? {
-              fullName: selectedAddressData.fullName,
-              phone: selectedAddressData.phoneNumber,
-              street: selectedAddressData.streetAddress,
-              city: selectedAddressData.city,
-              state: selectedAddressData.state,
-              postalCode: selectedAddressData.postalCode,
-              country: selectedAddressData.country,
-            } : undefined,
+            deliveryAddress: selectedAddressData
+              ? {
+                  fullName: selectedAddressData.fullName,
+                  phone: selectedAddressData.phoneNumber,
+                  street: selectedAddressData.streetAddress,
+                  city: selectedAddressData.city,
+                  state: selectedAddressData.state,
+                  postalCode: selectedAddressData.postalCode,
+                  country: selectedAddressData.country,
+                }
+              : undefined,
             subtotal,
             deliveryFee,
             tax,

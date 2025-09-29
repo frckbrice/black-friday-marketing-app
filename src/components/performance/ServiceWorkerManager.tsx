@@ -53,7 +53,7 @@ const ServiceWorkerManager = ({
 
         if (!swResponse.ok) {
           // console.log('Service Worker file not found, skipping registration');
-return;
+          return;
         }
 
         // Check if the response was redirected (indicates i18n routing issues)
@@ -71,8 +71,8 @@ return;
         // Handle service worker updates
         registration.addEventListener('updatefound', () => {
           const newWorker = registration.installing;
-          if (!newWorker) return // console.log('❌ No new worker found');
-newWorker.addEventListener('statechange', () => {
+          if (!newWorker) return; // console.log('❌ No new worker found');
+          newWorker.addEventListener('statechange', () => {
             if (
               newWorker.state === 'installed' &&
               navigator.serviceWorker.controller
@@ -98,16 +98,16 @@ newWorker.addEventListener('statechange', () => {
         registration.addEventListener('controllerchange', () => {
           window.location.reload();
           // console.log('🔄 Controller changed, reloading page');
-});
+        });
 
         // Check for updates periodically
         setInterval(() => {
           registration.update();
           // console.log('🔄 Checking for updates');
-}, 60000); // Check every minute
+        }, 60000); // Check every minute
 
         // console.log('✅ Service Worker registered successfully');
-} catch (error) {
+      } catch (error) {
         // Only log as error if it's not a development environment issue
         if (process.env.NODE_ENV === 'development') {
           // console.log(

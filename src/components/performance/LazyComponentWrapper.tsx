@@ -13,14 +13,14 @@ interface LazyComponentWrapperProps {
 }
 
 const LoadingSkeleton = ({ minHeight = 200 }: { minHeight?: number }) => (
-  <div 
-    className="animate-pulse bg-gray-200 dark:bg-gray-700 rounded-lg"
+  <div
+    className='animate-pulse bg-gray-200 dark:bg-gray-700 rounded-lg'
     style={{ minHeight }}
   >
-    <div className="p-4 space-y-3">
-      <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-3/4"></div>
-      <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-1/2"></div>
-      <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-5/6"></div>
+    <div className='p-4 space-y-3'>
+      <div className='h-4 bg-gray-300 dark:bg-gray-600 rounded w-3/4'></div>
+      <div className='h-4 bg-gray-300 dark:bg-gray-600 rounded w-1/2'></div>
+      <div className='h-4 bg-gray-300 dark:bg-gray-600 rounded w-5/6'></div>
     </div>
   </div>
 );
@@ -34,7 +34,7 @@ export function LazyComponentWrapper({
   className = '',
 }: LazyComponentWrapperProps) {
   const hasRendered = useRef(false);
-  
+
   const { ref, isIntersecting } = useIntersectionObserver({
     threshold,
     rootMargin,
@@ -59,7 +59,9 @@ export function LazyComponentWrapper({
 
   return (
     <div ref={ref} className={className}>
-      <Suspense fallback={fallback || <LoadingSkeleton minHeight={minHeight} />}>
+      <Suspense
+        fallback={fallback || <LoadingSkeleton minHeight={minHeight} />}
+      >
         {children}
       </Suspense>
     </div>

@@ -127,5 +127,9 @@ export function getFirestoreErrorMessage(error: unknown): string {
     }
   }
 
-  return (error as Error)?.message || String(error) || 'An unexpected error occurred.';
+  return (
+    (error as Error)?.message ||
+    String(error) ||
+    'An unexpected error occurred.'
+  );
 }

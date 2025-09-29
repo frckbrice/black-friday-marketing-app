@@ -9,10 +9,7 @@ export async function generateMetadata({
   const { locale } = await params;
 
   return generateSEOMetadata({
-    title:
-      locale === 'fr'
-        ? 'Panier - Vos Articles'
-        : 'Cart - Your Items',
+    title: locale === 'fr' ? 'Panier - Vos Articles' : 'Cart - Your Items',
     description:
       locale === 'fr'
         ? 'Consultez et gérez les articles dans votre panier avant de procéder au paiement'

@@ -37,7 +37,7 @@ export function MobileNavigation({
 
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);  
+  }, []);
 
   const handleLogout = async () => {
     try {
@@ -162,14 +162,15 @@ export function MobileNavigation({
             </Link>
             <Link
               href='/#how-it-works'
-              className={`block px-3 py-2 rounded-lg transition-all duration-300 ${isScrolled
+              className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
+                isScrolled
                   ? isDark
                     ? 'text-slate-300 hover:bg-gray-800/80 hover:text-white'
                     : 'text-slate-600 hover:bg-gray-100/80 hover:text-slate-900'
                   : isDark
                     ? 'text-white hover:bg-black/20 hover:text-orange-300'
                     : 'text-slate-900 hover:bg-white/20 hover:text-orange-600'
-                }`}
+              }`}
               onClick={() => setMobileMenuOpen(false)}
             >
               {t('common.howItWorks')}

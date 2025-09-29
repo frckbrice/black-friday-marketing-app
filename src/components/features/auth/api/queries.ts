@@ -19,7 +19,7 @@ export const useCurrentUser = () => {
     queryKey: authQueryKeys.user,
     queryFn: async (): Promise<User | null> => {
       if (!user) return null;
-      
+
       try {
         // Get the full user profile from Firestore
         const userProfile = await firestoreService.getUser(user.id);
@@ -43,7 +43,7 @@ export const useUserProfile = (userId: string) => {
     queryKey: authQueryKeys.userProfile(userId),
     queryFn: async (): Promise<User | null> => {
       if (!userId) return null;
-      
+
       try {
         const userProfile = await firestoreService.getUser(userId);
         return userProfile;
@@ -65,7 +65,7 @@ export const useUserSettings = (userId: string) => {
     queryKey: authQueryKeys.userSettings(userId),
     queryFn: async () => {
       if (!userId) return null;
-      
+
       try {
         // Fetch user settings from Firestore
         const user = await firestoreService.getUser(userId);
@@ -89,7 +89,7 @@ export const useUserSessions = (userId: string) => {
     queryKey: authQueryKeys.userSessions(userId),
     queryFn: async () => {
       if (!userId) return [];
-      
+
       try {
         // Fetch user authentication sessions
         // getUserSessions method doesn't exist, return empty array for now
@@ -114,16 +114,16 @@ export const useUserPermissions = (userId: string, permission?: string) => {
     queryKey: ['auth', 'permissions', userId, permission],
     queryFn: async () => {
       if (!userId) return false;
-      
+
       try {
         const user = await firestoreService.getUser(userId);
         if (!user) return false;
-        
+
         // Check specific permission if provided
         if (permission) {
           return user.role === permission || false;
         }
-        
+
         // Return all permissions
         return user?.role ? [user.role] : [];
       } catch (error) {
@@ -144,7 +144,7 @@ export const useUserRole = (userId: string) => {
     queryKey: ['auth', 'role', userId],
     queryFn: async () => {
       if (!userId) return null;
-      
+
       try {
         const user = await firestoreService.getUser(userId);
         return user?.role || 'USER';
@@ -166,7 +166,7 @@ export const useUserVerificationStatus = (userId: string) => {
     queryKey: ['auth', 'verification', userId],
     queryFn: async () => {
       if (!userId) return null;
-      
+
       try {
         const user = await firestoreService.getUser(userId);
         return {
@@ -198,7 +198,7 @@ export const useEmailAvailability = (email: string) => {
     queryKey: ['auth', 'email-availability', email],
     queryFn: async () => {
       if (!email || email.length < 5) return null;
-      
+
       try {
         // Check if email is already in use
         // checkEmailAvailability method doesn't exist, implement basic check

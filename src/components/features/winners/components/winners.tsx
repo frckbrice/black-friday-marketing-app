@@ -24,7 +24,8 @@ export function WinnersPage() {
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState('all');
-  const [selectedWinner, setSelectedWinner] = useState<WinnerWithDetails | null>(null);
+  const [selectedWinner, setSelectedWinner] =
+    useState<WinnerWithDetails | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -43,7 +44,7 @@ export function WinnersPage() {
   // Ensure component is mounted before accessing theme
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Handle period change
   const handlePeriodChange = (period: string) => {
@@ -210,7 +211,11 @@ export function WinnersPage() {
                     <div className='relative mb-4'>
                       <div className='w-full h-48 bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/20 dark:to-red-900/20 rounded-xl flex items-center justify-center'>
                         <img
-                          src={winner.user.avatar || winner.prizeImage || '/en/images/winner1.png'}
+                          src={
+                            winner.user.avatar ||
+                            winner.prizeImage ||
+                            '/en/images/winner1.png'
+                          }
                           alt={`${winner.user.firstName} ${winner.user.lastName}`}
                           className='w-32 h-32 rounded-full object-cover border-4 border-white dark:border-gray-700 shadow-lg'
                         />
@@ -378,7 +383,9 @@ export function WinnersPage() {
                         <div className='w-16 h-16 bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/20 dark:to-red-900/20 rounded-full flex items-center justify-center'>
                           <img
                             src={
-                              selectedWinner.user.avatar || selectedWinner.prizeImage || '/en/images/winner1.png'
+                              selectedWinner.user.avatar ||
+                              selectedWinner.prizeImage ||
+                              '/en/images/winner1.png'
                             }
                             alt={`${selectedWinner.user.firstName} ${selectedWinner.user.lastName}`}
                             className='w-12 h-12 rounded-full object-cover'
@@ -416,7 +423,9 @@ export function WinnersPage() {
                             {t('winners.won')}:
                           </span>
                           <span className='font-medium text-gray-900 dark:text-white'>
-                            {new Date(selectedWinner.createdAt).toLocaleDateString()}
+                            {new Date(
+                              selectedWinner.createdAt
+                            ).toLocaleDateString()}
                           </span>
                         </div>
                       </div>
@@ -472,7 +481,9 @@ export function WinnersPage() {
                           </div>
                           <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
                             <div className='text-lg font-semibold text-gray-900 dark:text-white'>
-                              {selectedWinner.isClaimed ? 'Claimed' : 'Not Claimed'}
+                              {selectedWinner.isClaimed
+                                ? 'Claimed'
+                                : 'Not Claimed'}
                             </div>
                             <div className='text-sm text-gray-600 dark:text-gray-400'>
                               Claim Status
@@ -500,7 +511,10 @@ export function WinnersPage() {
                               Category: {selectedWinner.game.category}
                             </p>
                             <p className='text-gray-600 dark:text-gray-400'>
-                              End Date: {new Date(selectedWinner.game.endDate).toLocaleDateString()}
+                              End Date:{' '}
+                              {new Date(
+                                selectedWinner.game.endDate
+                              ).toLocaleDateString()}
                             </p>
                           </div>
                           <div>
@@ -509,15 +523,20 @@ export function WinnersPage() {
                             </h4>
                             <div className='space-y-2'>
                               <div className='flex justify-between'>
-                                <span className='text-gray-600 dark:text-gray-400'>Prize Type:</span>
+                                <span className='text-gray-600 dark:text-gray-400'>
+                                  Prize Type:
+                                </span>
                                 <span className='font-medium text-gray-900 dark:text-white'>
                                   {selectedWinner.prizeType}
                                 </span>
                               </div>
                               <div className='flex justify-between'>
-                                <span className='text-gray-600 dark:text-gray-400'>Prize Value:</span>
+                                <span className='text-gray-600 dark:text-gray-400'>
+                                  Prize Value:
+                                </span>
                                 <span className='font-medium text-gray-900 dark:text-white'>
-                                  {selectedWinner.prizeValue.toLocaleString()} {selectedWinner.currency}
+                                  {selectedWinner.prizeValue.toLocaleString()}{' '}
+                                  {selectedWinner.currency}
                                 </span>
                               </div>
                             </div>
@@ -538,7 +557,9 @@ export function WinnersPage() {
                               <div className='flex justify-between'>
                                 <span>Purchase Date:</span>
                                 <span className='font-medium'>
-                                  {new Date(selectedWinner.ticket.purchaseDate).toLocaleDateString()}
+                                  {new Date(
+                                    selectedWinner.ticket.purchaseDate
+                                  ).toLocaleDateString()}
                                 </span>
                               </div>
                               <div className='flex justify-between'>
@@ -565,7 +586,8 @@ export function WinnersPage() {
                   {/* Call to Action */}
                   <div className='text-center bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20 rounded-2xl p-6 border border-orange-200 dark:border-orange-800'>
                     <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-2'>
-                      🎯 Want to Win Like {selectedWinner.user.firstName} {selectedWinner.user.lastName}?
+                      🎯 Want to Win Like {selectedWinner.user.firstName}{' '}
+                      {selectedWinner.user.lastName}?
                     </h3>
                     <p className='text-gray-600 dark:text-gray-400 mb-4'>
                       Join our lottery games and start your journey to winning

@@ -32,7 +32,8 @@ class TTLCache<T> {
   private cache = new Map<string, CacheEntry<T>>();
   private defaultTTL: number;
 
-  constructor(defaultTTLMs: number = 300000) { // 5 minutes default
+  constructor(defaultTTLMs: number = 300000) {
+    // 5 minutes default
     this.defaultTTL = defaultTTLMs;
   }
 
@@ -169,7 +170,10 @@ const fetchGameData = async (gameId: string): Promise<LotteryGame | null> => {
   return request;
 };
 
-const fetchTicketData = async (userId: string, gameId: string): Promise<LotteryTicket | null> => {
+const fetchTicketData = async (
+  userId: string,
+  gameId: string
+): Promise<LotteryTicket | null> => {
   if (!userId || !gameId) return null;
 
   const ticketKey = `${userId}-${gameId}`;
@@ -183,15 +187,18 @@ const fetchTicketData = async (userId: string, gameId: string): Promise<LotteryT
   if (pendingRequest) {
     try {
       const tickets = await pendingRequest;
-      const winningTicket = tickets.find(t => 
-        t.gameId === gameId && t.isWinner === true
+      const winningTicket = tickets.find(
+        t => t.gameId === gameId && t.isWinner === true
       );
       if (winningTicket) {
         ticketCache.set(ticketKey, winningTicket);
         return winningTicket;
       }
     } catch (error) {
-      console.warn(`Failed to get ticket from pending request for user ${userId}:`, error);
+      console.warn(
+        `Failed to get ticket from pending request for user ${userId}:`,
+        error
+      );
     }
   }
 
@@ -214,21 +221,27 @@ const fetchTicketData = async (userId: string, gameId: string): Promise<LotteryT
   })();
 
   pendingTicketRequests.set(userId, request);
-  
+
   try {
     const tickets = await request;
-    const winningTicket = tickets.find(t => 
-      t.gameId === gameId && t.isWinner === true
+    const winningTicket = tickets.find(
+      t => t.gameId === gameId && t.isWinner === true
     );
     return winningTicket || null;
   } catch (error) {
-    console.warn(`Failed to get ticket for user ${userId}, game ${gameId}:`, error);
+    console.warn(
+      `Failed to get ticket for user ${userId}, game ${gameId}:`,
+      error
+    );
     return null;
   }
 };
 
 // Create fallback ticket with proper vendorId from game
-const createFallbackTicket = (winner: Winner, game: LotteryGame | null): LotteryTicket => ({
+const createFallbackTicket = (
+  winner: Winner,
+  game: LotteryGame | null
+): LotteryTicket => ({
   id: `ticket-${winner.id}`,
   gameId: winner.gameId,
   userId: winner.userId,
@@ -244,21 +257,24 @@ const createFallbackTicket = (winner: Winner, game: LotteryGame | null): Lottery
 });
 
 // Calculate draw number with better algorithm
-const calculateDrawNumber = (winner: Winner, game: LotteryGame | null): number => {
+const calculateDrawNumber = (
+  winner: Winner,
+  game: LotteryGame | null
+): number => {
   if (game && game.endDate && game.createdAt) {
     const gameDuration = game.endDate - game.createdAt;
     return Math.max(1, Math.floor(gameDuration / (1000 * 60 * 60 * 24)) + 1);
   }
-  
+
   // Improved hash function for consistent draw numbers
   let hash = 0;
   const str = winner.id + winner.gameId;
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
+    hash = (hash << 5) - hash + char;
     hash = hash & hash; // Convert to 32-bit integer
   }
-  return Math.abs(hash) % 1000 + 1;
+  return (Math.abs(hash) % 1000) + 1;
 };
 
 // Create fallback enriched winner
@@ -285,7 +301,9 @@ const createFallbackEnrichedWinner = (winner: Winner): EnrichedWinner => ({
  * Enriches basic Winner data with user, game, and ticket information
  * Optimized with concurrent fetching, caching, and request deduplication
  */
-export const enrichWinnerData = async (winner: Winner): Promise<EnrichedWinner> => {
+export const enrichWinnerData = async (
+  winner: Winner
+): Promise<EnrichedWinner> => {
   // Input validation
   if (!validateWinner(winner)) {
     console.warn('Invalid winner data provided:', winner);
@@ -303,17 +321,27 @@ export const enrichWinnerData = async (winner: Winner): Promise<EnrichedWinner> 
     // Extract results with proper error handling
     const user = userResult.status === 'fulfilled' ? userResult.value : null;
     const game = gameResult.status === 'fulfilled' ? gameResult.value : null;
-    let ticket = ticketResult.status === 'fulfilled' ? ticketResult.value : null;
+    let ticket =
+      ticketResult.status === 'fulfilled' ? ticketResult.value : null;
 
     // Log failed requests for monitoring
     if (userResult.status === 'rejected') {
-      console.warn(`User data fetch failed for ${winner.userId}:`, userResult.reason);
+      console.warn(
+        `User data fetch failed for ${winner.userId}:`,
+        userResult.reason
+      );
     }
     if (gameResult.status === 'rejected') {
-      console.warn(`Game data fetch failed for ${winner.gameId}:`, gameResult.reason);
+      console.warn(
+        `Game data fetch failed for ${winner.gameId}:`,
+        gameResult.reason
+      );
     }
     if (ticketResult.status === 'rejected') {
-      console.warn(`Ticket data fetch failed for ${winner.userId}-${winner.gameId}:`, ticketResult.reason);
+      console.warn(
+        `Ticket data fetch failed for ${winner.userId}-${winner.gameId}:`,
+        ticketResult.reason
+      );
     }
 
     // Use fallback ticket if none found
@@ -367,7 +395,9 @@ export const enrichWinnersData = async (
   // Filter out invalid winners
   const validWinners = winners.filter(validateWinner);
   if (validWinners.length !== winners.length) {
-    console.warn(`Filtered out ${winners.length - validWinners.length} invalid winners`);
+    console.warn(
+      `Filtered out ${winners.length - validWinners.length} invalid winners`
+    );
   }
 
   const results: EnrichedWinner[] = [];
@@ -376,7 +406,7 @@ export const enrichWinnersData = async (
   // Process in batches to avoid overwhelming the system
   for (let i = 0; i < validWinners.length; i += batchSize) {
     const batch = validWinners.slice(i, i + batchSize);
-    
+
     try {
       const batchResults = await Promise.allSettled(
         batch.map(winner => enrichWinnerData(winner))
@@ -399,13 +429,19 @@ export const enrichWinnersData = async (
         await new Promise(resolve => setTimeout(resolve, 100));
       }
     } catch (error) {
-      console.error(`Batch processing failed for winners ${i}-${i + batchSize}:`, error);
+      console.error(
+        `Batch processing failed for winners ${i}-${i + batchSize}:`,
+        error
+      );
       errors.push(error as Error);
     }
   }
 
   if (errors.length > 0) {
-    console.warn(`${errors.length} errors occurred during winner enrichment:`, errors);
+    console.warn(
+      `${errors.length} errors occurred during winner enrichment:`,
+      errors
+    );
   }
 
   return results;
@@ -430,15 +466,19 @@ export const preloadWinnerData = async (
     ]);
 
     // Log any preload failures for monitoring
-    const userFailures = userPromises.status === 'fulfilled' 
-      ? userPromises.value.filter(r => r.status === 'rejected').length 
-      : 1;
-    const gameFailures = gamePromises.status === 'fulfilled' 
-      ? gamePromises.value.filter(r => r.status === 'rejected').length 
-      : 1;
+    const userFailures =
+      userPromises.status === 'fulfilled'
+        ? userPromises.value.filter(r => r.status === 'rejected').length
+        : 1;
+    const gameFailures =
+      gamePromises.status === 'fulfilled'
+        ? gamePromises.value.filter(r => r.status === 'rejected').length
+        : 1;
 
     if (userFailures > 0 || gameFailures > 0) {
-      console.warn(`Preload completed with ${userFailures} user failures and ${gameFailures} game failures`);
+      console.warn(
+        `Preload completed with ${userFailures} user failures and ${gameFailures} game failures`
+      );
     }
   } catch (error) {
     console.error('Error during data preload:', error);
@@ -452,7 +492,7 @@ export const clearWinnerEnrichmentCache = () => {
   userCache.clear();
   gameCache.clear();
   ticketCache.clear();
-  
+
   // Clear pending requests to prevent memory leaks
   pendingUserRequests.clear();
   pendingGameRequests.clear();

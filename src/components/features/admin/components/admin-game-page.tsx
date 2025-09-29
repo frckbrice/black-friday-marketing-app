@@ -132,7 +132,7 @@ export function AdminGamesPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Helper function to get time remaining
   const getTimeRemaining = (endDate: string | number) => {
@@ -472,7 +472,9 @@ export function AdminGamesPage() {
       const updateData = {
         ...formData,
         // Convert endDate from string to timestamp
-        endDate: formData.endDate ? new Date(formData.endDate).getTime() : undefined,
+        endDate: formData.endDate
+          ? new Date(formData.endDate).getTime()
+          : undefined,
         // Remove category string and use only the GameCategory object
         category: selectedCategory,
         categoryId: selectedCategory?.id,
@@ -576,7 +578,6 @@ export function AdminGamesPage() {
         ? new Date(game.endDate).toISOString().split('T')[0]
         : '',
       isActive: game.isActive !== undefined ? game.isActive : true,
-
     });
     setShowEditModal(true);
   };
@@ -808,7 +809,8 @@ export function AdminGamesPage() {
                   {/* Note: Games use product images, not separate game images */}
                   <div className='mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800'>
                     <p className='text-xs font-medium text-blue-800 dark:text-blue-200'>
-                      ℹ️ Games use product images for display. Upload product images in the product management section.
+                      ℹ️ Games use product images for display. Upload product
+                      images in the product management section.
                     </p>
                   </div>
                 </div>

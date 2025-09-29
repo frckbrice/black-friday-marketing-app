@@ -6,7 +6,7 @@ import { useFileUpload } from '@/lib/hooks/useFirebaseStorage';
 import {
   CLOUDINARY_FOLDERS,
   CLOUDINARY_VALIDATION_RULES,
-  FileValidation
+  FileValidation,
 } from '@/lib/services/cloudinary-service';
 import { cn } from '@/lib/utils';
 import { File as FileIcon, FileText, Image, Upload, X } from 'lucide-react';
@@ -118,7 +118,7 @@ export function BannerFileUpload({
     },
     onSuccess: result => {
       // console.log('🎉 BannerFileUpload - Firebase upload success:', result.url);
-if (onUploadSuccess) {
+      if (onUploadSuccess) {
         const currentFile = file?.file;
         if (currentFile) {
           onUploadSuccess(result.url, currentFile);

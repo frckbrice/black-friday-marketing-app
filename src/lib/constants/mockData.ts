@@ -81,9 +81,13 @@ export const MOCK_GAMES: LotteryGame[] = [
     product: {
       id: 'product-1',
       name: 'iPhone 15 Pro Max 256GB',
-      description: 'Latest Apple iPhone with advanced camera system and titanium design. Featuring A17 Pro chip, 48MP camera, and Action Button.',
+      description:
+        'Latest Apple iPhone with advanced camera system and titanium design. Featuring A17 Pro chip, 48MP camera, and Action Button.',
       price: 599000,
-      images: ['/en/images/iphone15promax.webp', '/en/images/iphone15promax.jpg'],
+      images: [
+        '/en/images/iphone15promax.webp',
+        '/en/images/iphone15promax.jpg',
+      ],
       createdAt: Date.now(),
       updatedAt: Date.now(),
     },

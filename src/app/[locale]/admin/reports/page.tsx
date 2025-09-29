@@ -9,10 +9,7 @@ export async function generateMetadata({
   const { locale } = await params;
 
   return generateSEOMetadata({
-    title:
-      locale === 'fr'
-        ? 'Rapports - Admin'
-        : 'Reports - Admin',
+    title: locale === 'fr' ? 'Rapports - Admin' : 'Reports - Admin',
     description:
       locale === 'fr'
         ? 'Consultez les rapports détaillés et exportez les données de la plateforme'

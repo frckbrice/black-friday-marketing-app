@@ -174,14 +174,14 @@ const createBusinessProfile = (
 
 const handleFirestoreError = (error: unknown, operation: string) => {
   console.error(`Error in ${operation}:`, error);
-  
+
   // Check if it's an offline error and handle gracefully
   if (isOfflineError(error as Error | { code?: string; message?: string })) {
     logger.database(`⚠️ Offline error in ${operation}, using cached data`);
     // Don't throw for offline errors, let the calling code handle it
     return;
   }
-  
+
   throw error;
 };
 
@@ -311,7 +311,7 @@ export const authService = {
         (error as any).code === 'auth/popup-closed-by-user'
       ) {
         // console.log('Popup blocked, falling back to redirect method');
-await signInWithRedirect(auth, provider);
+        await signInWithRedirect(auth, provider);
         // Note: User will be redirected away from the page
         // The result will be handled when they return
         throw new Error('Redirecting to Google sign-in...');
@@ -366,17 +366,20 @@ await signInWithRedirect(auth, provider);
   async sendPhoneVerificationCode(phoneNumber: string): Promise<string> {
     try {
       // Use Firebase phone authentication
-      const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+237${phoneNumber}`;
-      
+      const formattedPhone = phoneNumber.startsWith('+')
+        ? phoneNumber
+        : `+237${phoneNumber}`;
+
       // Send SMS via API endpoint
       const response = await fetch('/api/notifications/send-sms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phoneNumber: formattedPhone,
-          message: 'Your verification code is: ${code}. This code expires in 5 minutes.',
-          type: 'verification'
-        })
+          message:
+            'Your verification code is: ${code}. This code expires in 5 minutes.',
+          type: 'verification',
+        }),
       });
 
       if (!response.ok) {
@@ -385,7 +388,6 @@ await signInWithRedirect(auth, provider);
 
       const result = await response.json();
       return result.verificationId || 'mock-verification-id';
-
     } catch (error) {
       console.error('Error sending phone verification:', error);
       // Fallback to simulation for development
@@ -403,7 +405,6 @@ await signInWithRedirect(auth, provider);
         return true;
       }
       return false;
-      
     } catch (error) {
       console.error('Error verifying phone code:', error);
       return false;
@@ -482,7 +483,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching categories');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -518,7 +521,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching games');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -535,7 +540,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching game');
       // Return null for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return null;
       }
       throw error;
@@ -579,7 +586,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching tickets');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -611,7 +620,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching payments');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -643,7 +654,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching winners');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -699,7 +712,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'getting vendor application');
       // Return null for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return null;
       }
       throw error;
@@ -718,7 +733,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'getting all vendor applications');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -839,7 +856,9 @@ export const firestoreService = {
   async createNotification(notification: unknown): Promise<string> {
     try {
       const docRef = await addDoc(collection(db, 'notifications'), {
-        ...(typeof notification === 'object' && notification !== null ? notification : {}),
+        ...(typeof notification === 'object' && notification !== null
+          ? notification
+          : {}),
         createdAt: createTimestamp(),
         read: false,
       });
@@ -859,7 +878,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching notifications');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -895,7 +916,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching all tickets');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -909,7 +932,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching all payments');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -1003,7 +1028,9 @@ export const firestoreService = {
       await setDoc(
         doc(db, 'settings', 'app'),
         {
-          ...(typeof settings === 'object' && settings !== null ? settings : {}),
+          ...(typeof settings === 'object' && settings !== null
+            ? settings
+            : {}),
           updatedAt: Date.now(),
         },
         { merge: true }
@@ -1032,7 +1059,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching shops');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -1050,7 +1079,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching shop');
       // Return null for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return null;
       }
       throw error;
@@ -1090,7 +1121,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching products');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -1122,7 +1155,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching orders');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -1160,7 +1195,9 @@ export const firestoreService = {
     } catch (error) {
       handleFirestoreError(error, 'fetching vendor applications');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -1275,7 +1312,9 @@ export const productService = {
     } catch (error) {
       handleFirestoreError(error, 'getting products');
       // Return empty array for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return [];
       }
       throw error;
@@ -1296,7 +1335,9 @@ export const productService = {
     } catch (error) {
       handleFirestoreError(error, 'getting product');
       // Return null for offline errors to prevent breaking UI
-      if (isOfflineError(error as Error | { code?: string; message?: string })) {
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
         return null;
       }
       throw error;
@@ -1314,7 +1355,12 @@ export const productService = {
 
   async updateProduct(productId: string, data: unknown): Promise<void> {
     try {
-      await updateDocumentWithTimestamp('products', productId, data as any, false);
+      await updateDocumentWithTimestamp(
+        'products',
+        productId,
+        data as any,
+        false
+      );
     } catch (error) {
       handleFirestoreError(error, 'updating product');
       throw error; // Re-throw after handling

@@ -21,7 +21,7 @@ import {
 } from '@/lib/seo/structured-data';
 import { ThemeProvider } from '@/lib/themes/theme-provider';
 // import { Inter } from 'next/font/google';
-import { Analytics } from "@vercel/analytics/next";
+import { Analytics } from '@vercel/analytics/next';
 import { notFound } from 'next/navigation';
 import { Toaster } from 'sonner';
 import { I18nProvider } from '../../components/providers/I18nProvider';
@@ -157,21 +157,24 @@ export default async function RootLayout({
                 <ReferralProcessor />
                 <PWALoadingWrapper>
                   <CartProvider>
-                  <I18nProvider locale={locale}>
-                    <PerformanceMonitor />
-                      <ConnectionStatus position="top-right" showDetails={false} />
-                    {children}
+                    <I18nProvider locale={locale}>
+                      <PerformanceMonitor />
+                      <ConnectionStatus
+                        position='top-right'
+                        showDetails={false}
+                      />
+                      {children}
                       <NotificationPermission />
                       <Analytics />
 
-                    <Toaster
-                      position='top-right'
-                      richColors
-                      closeButton
-                      duration={4000}
-                    />
-                  </I18nProvider>
-                </CartProvider>
+                      <Toaster
+                        position='top-right'
+                        richColors
+                        closeButton
+                        duration={4000}
+                      />
+                    </I18nProvider>
+                  </CartProvider>
                 </PWALoadingWrapper>
               </AuthProvider>
             </ThemeProvider>

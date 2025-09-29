@@ -20,7 +20,9 @@ interface AdminMarketplaceClientProps {
   locale: string;
 }
 
-export function AdminMarketplaceClient({ locale }: AdminMarketplaceClientProps) {
+export function AdminMarketplaceClient({
+  locale,
+}: AdminMarketplaceClientProps) {
   return (
     <AdminLayout>
       <Suspense fallback={<LoadingSkeleton type='dashboard' />}>

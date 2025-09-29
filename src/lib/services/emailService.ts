@@ -47,7 +47,7 @@ export class EmailService {
       });
 
       // console.log('Email sent successfully:', info.messageId);
-return true;
+      return true;
     } catch (error) {
       console.error('Error sending email:', error);
       return false;
@@ -189,12 +189,14 @@ return true;
       try {
         secureQRCode = await generateTicketQRCodeDataURL(ticketData.ticketId, {
           width: 150,
-          errorCorrectionLevel: 'M'
+          errorCorrectionLevel: 'M',
         });
       } catch (error) {
         console.error('Failed to generate secure QR code for email:', error);
         // Fallback to provided QR code or placeholder
-        secureQRCode = ticketData.qrCode || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2YwZjBmMCIvPjx0ZXh0IHg9IjUwIiB5PSI1MCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNjY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+UVIgQ29kZTwvdGV4dD48L3N2Zz4=';
+        secureQRCode =
+          ticketData.qrCode ||
+          'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2YwZjBmMCIvPjx0ZXh0IHg9IjUwIiB5PSI1MCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNjY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+UVIgQ29kZTwvdGV4dD48L3N2Zz4=';
       }
     }
 
@@ -345,8 +347,10 @@ return true;
     }
   ): Promise<boolean> {
     const subject = `🛍️ Order Confirmation - ${orderData.orderId}`;
-    
-    const itemsHtml = orderData.items.map(item => `
+
+    const itemsHtml = orderData.items
+      .map(
+        item => `
       <tr style="border-bottom: 1px solid #eee;">
         <td style="padding: 15px 10px; text-align: left;">
           <div style="display: flex; align-items: center;">
@@ -361,7 +365,9 @@ return true;
           ${item.price.toLocaleString()} ${orderData.currency}
         </td>
       </tr>
-    `).join('');
+    `
+      )
+      .join('');
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -387,12 +393,16 @@ return true;
                 <span style="font-weight: bold; color: #2e7d32;">Order Date:</span>
                 <span style="color: #2e7d32;">${orderData.orderDate}</span>
               </div>
-              ${orderData.deliveryDate ? `
+              ${
+                orderData.deliveryDate
+                  ? `
               <div style="display: flex; justify-content: space-between; margin: 10px 0;">
                 <span style="font-weight: bold; color: #2e7d32;">Expected Delivery:</span>
                 <span style="color: #2e7d32;">${orderData.deliveryDate}</span>
               </div>
-              ` : ''}
+              `
+                  : ''
+              }
             </div>
             
             <h3 style="color: #333; margin: 25px 0 15px 0;">Items Ordered</h3>
@@ -412,21 +422,29 @@ return true;
               </tbody>
             </table>
             
-            ${orderData.shippingAddress ? `
+            ${
+              orderData.shippingAddress
+                ? `
             <div style="background: #e3f2fd; border-left: 4px solid #2196F3; padding: 15px; margin: 20px 0; border-radius: 5px;">
               <h3 style="color: #1976d2; margin: 0 0 10px 0;">📍 Shipping Address</h3>
               <p style="color: #1976d2; margin: 0; line-height: 1.6;">${orderData.shippingAddress}</p>
             </div>
-            ` : ''}
+            `
+                : ''
+            }
             
-            ${orderData.trackingNumber ? `
+            ${
+              orderData.trackingNumber
+                ? `
             <div style="background: #fff3cd; border-left: 4px solid #FF9800; padding: 15px; margin: 20px 0; border-radius: 5px;">
               <h3 style="color: #f57c00; margin: 0 0 10px 0;">📦 Tracking Information</h3>
               <p style="color: #f57c00; margin: 0; line-height: 1.6;">
                 Tracking Number: <strong>${orderData.trackingNumber}</strong>
               </p>
             </div>
-            ` : ''}
+            `
+                : ''
+            }
             
             <div style="text-align: center; margin: 30px 0;">
               <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile?tab=orders" 
@@ -471,27 +489,30 @@ return true;
       processing: {
         title: '⚡ Order is Being Processed',
         color: '#FF9800',
-        message: 'Your order is currently being prepared and will be shipped soon.',
-        icon: '📦'
+        message:
+          'Your order is currently being prepared and will be shipped soon.',
+        icon: '📦',
       },
       shipped: {
         title: '🚚 Order Shipped',
         color: '#2196F3',
         message: 'Great news! Your order is on its way to you.',
-        icon: '🚛'
+        icon: '🚛',
       },
       delivered: {
         title: '✅ Order Delivered',
         color: '#4CAF50',
-        message: 'Your order has been successfully delivered. Thank you for your purchase!',
-        icon: '🎉'
+        message:
+          'Your order has been successfully delivered. Thank you for your purchase!',
+        icon: '🎉',
       },
       cancelled: {
         title: '❌ Order Cancelled',
         color: '#F44336',
-        message: 'Your order has been cancelled and you will receive a full refund.',
-        icon: '💔'
-      }
+        message:
+          'Your order has been cancelled and you will receive a full refund.',
+        icon: '💔',
+      },
     };
 
     const config = statusConfig[orderData.status];
@@ -521,28 +542,42 @@ return true;
                 <span style="font-weight: bold; color: ${config.color};">Status:</span>
                 <span style="color: ${config.color}; text-transform: capitalize; font-weight: bold;">${orderData.status}</span>
               </div>
-              ${orderData.trackingNumber && orderData.status === 'shipped' ? `
+              ${
+                orderData.trackingNumber && orderData.status === 'shipped'
+                  ? `
               <div style="display: flex; justify-content: space-between; margin: 10px 0;">
                 <span style="font-weight: bold; color: ${config.color};">Tracking Number:</span>
                 <span style="color: ${config.color}; font-family: 'Courier New', monospace;">${orderData.trackingNumber}</span>
               </div>
-              ` : ''}
-              ${orderData.estimatedDelivery && orderData.status === 'shipped' ? `
+              `
+                  : ''
+              }
+              ${
+                orderData.estimatedDelivery && orderData.status === 'shipped'
+                  ? `
               <div style="display: flex; justify-content: space-between; margin: 10px 0;">
                 <span style="font-weight: bold; color: ${config.color};">Estimated Delivery:</span>
                 <span style="color: ${config.color};">${orderData.estimatedDelivery}</span>
               </div>
-              ` : ''}
+              `
+                  : ''
+              }
             </div>
             
-            ${orderData.cancellationReason && orderData.status === 'cancelled' ? `
+            ${
+              orderData.cancellationReason && orderData.status === 'cancelled'
+                ? `
             <div style="background: #ffebee; border-left: 4px solid #f44336; padding: 15px; margin: 20px 0; border-radius: 5px;">
               <h3 style="color: #c62828; margin: 0 0 10px 0;">Cancellation Reason:</h3>
               <p style="color: #c62828; margin: 0; line-height: 1.6;">${orderData.cancellationReason}</p>
             </div>
-            ` : ''}
+            `
+                : ''
+            }
             
-            ${orderData.status === 'delivered' ? `
+            ${
+              orderData.status === 'delivered'
+                ? `
             <div style="background: #e8f5e8; border-left: 4px solid #4CAF50; padding: 20px; margin: 20px 0; border-radius: 5px;">
               <h3 style="color: #2e7d32; margin: 0 0 15px 0;">🌟 How was your experience?</h3>
               <p style="color: #2e7d32; margin: 0 0 15px 0; line-height: 1.6;">
@@ -555,15 +590,21 @@ return true;
                 </a>
               </div>
             </div>
-            ` : ''}
+            `
+                : ''
+            }
             
             <div style="text-align: center; margin: 30px 0;">
-              ${orderData.status !== 'cancelled' ? `
+              ${
+                orderData.status !== 'cancelled'
+                  ? `
               <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile?tab=orders" 
                  style="background: ${config.color}; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
                 ${orderData.status === 'shipped' ? 'Track Package' : 'View Order Details'}
               </a>
-              ` : ''}
+              `
+                  : ''
+              }
               <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/shops" 
                  style="background: #666; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
                 Continue Shopping

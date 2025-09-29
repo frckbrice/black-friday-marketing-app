@@ -1,11 +1,11 @@
 import {
-    collection,
-    doc,
-    getDoc,
-    getDocs,
-    query,
-    updateDoc,
-    where,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '../../../../lib/firebase/admin';
@@ -276,7 +276,7 @@ export async function POST(req: NextRequest) {
           // Add delay between batches to avoid rate limiting
           if (i + batchSize < targetUsers.length) {
             // console.log(`⏳ Waiting ${rateLimitDelay}ms before next batch...`);
-await new Promise(resolve => setTimeout(resolve, rateLimitDelay));
+            await new Promise(resolve => setTimeout(resolve, rateLimitDelay));
           }
         } catch (error) {
           console.error('Error sending FCM batch:', error);
@@ -408,13 +408,13 @@ async function sendEmailNotification({
           console.log(
             `📧 Production Email: Attempting to send to ${userEmails.length} recipients`
           );
-// Try SendGrid first
+          // Try SendGrid first
           try {
             await sendEmailWithSendGrid(title, message, userEmails);
             console.log(
               `✅ SendGrid: Successfully sent emails to ${userEmails.length} recipients`
             );
-} catch (sendGridError) {
+          } catch (sendGridError) {
             const sendGridMessage =
               sendGridError instanceof Error
                 ? sendGridError.message
@@ -430,7 +430,7 @@ async function sendEmailNotification({
               console.log(
                 `✅ Nodemailer: Successfully sent emails to ${userEmails.length} recipients`
               );
-} catch (nodemailerError) {
+            } catch (nodemailerError) {
               const nodemailerMessage =
                 nodemailerError instanceof Error
                   ? nodemailerError.message
@@ -564,7 +564,7 @@ async function sendEmailWithNodemailer(
     console.log(
       `📧 Using existing email service to send to ${userEmails.length} recipients`
     );
-// Send emails in batches using existing service
+    // Send emails in batches using existing service
     const batchSize = 50; // Batch size for email service
 
     for (let i = 0; i < userEmails.length; i += batchSize) {

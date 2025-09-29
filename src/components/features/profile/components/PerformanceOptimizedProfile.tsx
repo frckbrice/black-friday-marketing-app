@@ -46,7 +46,7 @@ import {
   Trash2,
   TrendingUp,
   Trophy,
-  XCircle
+  XCircle,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
@@ -188,7 +188,7 @@ const VirtualizedTableRow = memo(
     onDownloadTicket,
     onDeleteTicket,
   }: {
-      row: any;
+    row: any;
     onViewTicket: (ticket: EnhancedTicket) => void;
     onDownloadTicket: (ticket: EnhancedTicket) => void;
     onDeleteTicket: (ticket: EnhancedTicket) => void;
@@ -248,7 +248,7 @@ export const PerformanceOptimizedProfile = () => {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   useEffect(() => {
     if (!loading && !user && !redirecting) {
@@ -441,7 +441,7 @@ export const PerformanceOptimizedProfile = () => {
       month: 'short',
       day: 'numeric',
     });
-  }, []);  
+  }, []);
 
   const formatCurrency = useCallback((amount: number, currency = 'USD') => {
     return new Intl.NumberFormat('en-US', {

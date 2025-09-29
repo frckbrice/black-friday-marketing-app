@@ -17,10 +17,16 @@ import { User, Address, UserNotificationPreferences } from '@/types';
 import { toast } from 'sonner';
 
 // Cloudinary upload function
-const uploadToCloudinary = async (file: File, folder: string): Promise<string> => {
+const uploadToCloudinary = async (
+  file: File,
+  folder: string
+): Promise<string> => {
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('upload_preset', process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'lottery-app');
+  formData.append(
+    'upload_preset',
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'lottery-app'
+  );
   formData.append('folder', folder);
 
   const response = await fetch(
@@ -40,15 +46,22 @@ const uploadToCloudinary = async (file: File, folder: string): Promise<string> =
 };
 
 // Upload file with Cloudinary first, Firebase storage as fallback
-const uploadFile = async (file: File, folder: string, userId?: string): Promise<string> => {
+const uploadFile = async (
+  file: File,
+  folder: string,
+  userId?: string
+): Promise<string> => {
   try {
     // Try Cloudinary first
     const cloudinaryUrl = await uploadToCloudinary(file, folder);
     console.log('✅ File uploaded to Cloudinary:', cloudinaryUrl);
     return cloudinaryUrl;
   } catch (cloudinaryError) {
-    console.warn('⚠️ Cloudinary upload failed, trying Firebase storage:', cloudinaryError);
-    
+    console.warn(
+      '⚠️ Cloudinary upload failed, trying Firebase storage:',
+      cloudinaryError
+    );
+
     try {
       // Fallback to Firebase storage
       const firebaseResult = await storageService.upload(
@@ -60,7 +73,10 @@ const uploadFile = async (file: File, folder: string, userId?: string): Promise<
       console.log('✅ File uploaded to Firebase storage:', firebaseResult.url);
       return firebaseResult.url;
     } catch (firebaseError) {
-      console.error('❌ Both Cloudinary and Firebase storage failed:', firebaseError);
+      console.error(
+        '❌ Both Cloudinary and Firebase storage failed:',
+        firebaseError
+      );
       throw new Error('File upload failed. Please try again.');
     }
   }
@@ -395,7 +411,7 @@ export const useUpdatePassword = () => {
         // }
 
         // console.log('Password update simulated');
-} catch (error) {
+      } catch (error) {
         console.error('Error updating password:', error);
         throw error;
       }
@@ -424,21 +440,25 @@ export const useUpdateAvatar = () => {
     }): Promise<string> => {
       try {
         // Validate file before upload
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        const allowedTypes = [
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+          'image/gif',
+        ];
         if (!allowedTypes.includes(avatarFile.type)) {
-          throw new Error('Invalid file type. Please upload a PNG, JPG, WebP, or GIF image.');
+          throw new Error(
+            'Invalid file type. Please upload a PNG, JPG, WebP, or GIF image.'
+          );
         }
-        
-        if (avatarFile.size > 5 * 1024 * 1024) { // 5MB
+
+        if (avatarFile.size > 5 * 1024 * 1024) {
+          // 5MB
           throw new Error('File size too large. Maximum size is 5MB.');
         }
 
         // Upload to Cloudinary first, Firebase storage as fallback
-        const avatarUrl = await uploadFile(
-          avatarFile,
-          'user-avatars',
-          userId
-        );
+        const avatarUrl = await uploadFile(avatarFile, 'user-avatars', userId);
 
         // Update user document with new avatar URL
         const userRef = doc(db, 'users', userId);

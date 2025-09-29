@@ -56,7 +56,7 @@ export const useEmailLogin = () => {
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
       toast.success('Login successful!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Email login failed:', error);
       toast.error('Login failed. Please check your credentials.');
     },
@@ -98,7 +98,7 @@ export const useEmailRegister = () => {
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
       toast.success('Registration successful! Welcome to our platform!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Email registration failed:', error);
       if (error.message === 'Passwords do not match') {
         toast.error('Passwords do not match');
@@ -133,7 +133,7 @@ export const useGoogleAuth = () => {
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
       toast.success('Google authentication successful!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Google authentication failed:', error);
       toast.error('Google authentication failed. Please try again.');
     },
@@ -159,7 +159,7 @@ export const usePhoneAuth = () => {
     onSuccess: () => {
       toast.success('Verification code sent to your phone!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Phone authentication failed:', error);
       toast.error('Failed to send verification code. Please try again.');
     },
@@ -174,7 +174,10 @@ export const usePhoneVerification = () => {
   return useMutation({
     mutationFn: async (data: VerifyPhoneData) => {
       try {
-        const result = await verifyPhoneCode(data.phoneNumber, data.verificationCode);
+        const result = await verifyPhoneCode(
+          data.phoneNumber,
+          data.verificationCode
+        );
         return result;
       } catch (error) {
         errorTracker.captureError(error as Error, {
@@ -189,7 +192,7 @@ export const usePhoneVerification = () => {
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
       toast.success('Phone verification successful!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Phone verification failed:', error);
       toast.error('Verification failed. Please check your code.');
     },
@@ -217,7 +220,7 @@ export const useLogout = () => {
       queryClient.clear();
       toast.success('Logged out successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Logout failed:', error);
       toast.error('Logout failed. Please try again.');
     },
@@ -243,7 +246,7 @@ export const usePasswordReset = () => {
     onSuccess: () => {
       toast.success('Password reset email sent! Check your inbox.');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Password reset failed:', error);
       toast.error('Failed to send password reset email. Please try again.');
     },
@@ -275,9 +278,11 @@ export const useUpdatePassword = () => {
     onSuccess: () => {
       toast.success('Password updated successfully!');
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Password update failed:', error);
-      toast.error('Failed to update password. Please check your current password.');
+      toast.error(
+        'Failed to update password. Please check your current password.'
+      );
     },
   });
 };

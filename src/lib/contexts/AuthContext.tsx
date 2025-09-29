@@ -210,7 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 await setDoc(doc(db, 'users', firebaseUser.uid), newUserData);
                 userData = { ...newUserData, id: firebaseUser.uid };
                 // console.log('Successfully created user document in Firestore');
-} catch (createError) {
+              } catch (createError) {
                 console.error(
                   'Failed to create user document in Firestore:',
                   createError
@@ -548,10 +548,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch (error: unknown) {
-      if (error instanceof Error && error.message === 'Redirecting to Google sign-in...') {
+      if (
+        error instanceof Error &&
+        error.message === 'Redirecting to Google sign-in...'
+      ) {
         // This is expected when falling back to redirect
         // console.log('Redirecting to Google sign-in...');
-return;
+        return;
       }
       console.error('Google sign-in error:', error);
       // Clear any corrupted session data

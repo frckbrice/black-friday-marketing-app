@@ -81,7 +81,7 @@ export function AdminRolesPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   useEffect(() => {
     if (!loading && user && user.role !== 'ADMIN') {

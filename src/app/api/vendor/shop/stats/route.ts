@@ -85,7 +85,8 @@ export async function GET(request: NextRequest) {
       // Games (lottery) metrics - maintaining existing functionality
       totalGames,
       activeGames:
-        games?.filter((game: LotteryGame) => game.status === 'ACTIVE').length || 0,
+        games?.filter((game: LotteryGame) => game.status === 'ACTIVE').length ||
+        0,
 
       // Combined metrics
       totalEarnings: totalRevenue, // Total from both shop and games

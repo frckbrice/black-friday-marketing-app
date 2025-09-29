@@ -138,7 +138,7 @@ export const EnhancedProfilePage = () => {
   // Handle mounted state for theme
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Debounced search to prevent excessive filtering
   useEffect(() => {
@@ -185,8 +185,6 @@ export const EnhancedProfilePage = () => {
       console.error('Error loading tickets:', ticketsError);
       return [];
     }
-
-  
 
     // PRODUCTION & REAL DATA: Only return real database data
     return userTickets.map(ticket => {
@@ -472,7 +470,7 @@ export const EnhancedProfilePage = () => {
   const handleViewTicket = useCallback((ticket: EnhancedTicket) => {
     setSelectedTicket(ticket);
     setShowTicketDetails(true);
-  }, []);  
+  }, []);
 
   const handleDownloadTicket = useCallback(
     async (ticket: EnhancedTicket) => {
@@ -786,22 +784,30 @@ export const EnhancedProfilePage = () => {
             <TabsList className='grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1'>
               <TabsTrigger value='tickets' className='text-xs sm:text-sm'>
                 <Gamepad2 className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>{t('profile.myTickets')}</span>
+                <span className='hidden sm:inline'>
+                  {t('profile.myTickets')}
+                </span>
                 <span className='sm:hidden'>{t('profile.tickets')}</span>
               </TabsTrigger>
               <TabsTrigger value='orders' className='text-xs sm:text-sm'>
                 <Package className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>{t('profile.myOrders')}</span>
+                <span className='hidden sm:inline'>
+                  {t('profile.myOrders')}
+                </span>
                 <span className='sm:hidden'>{t('profile.orders')}</span>
               </TabsTrigger>
               <TabsTrigger value='notifications' className='text-xs sm:text-sm'>
                 <Bell className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>{t('profile.notifications')}</span>
+                <span className='hidden sm:inline'>
+                  {t('profile.notifications')}
+                </span>
                 <span className='sm:hidden'>{t('profile.notifications')}</span>
               </TabsTrigger>
               <TabsTrigger value='messages' className='text-xs sm:text-sm'>
                 <MessageSquare className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>{t('profile.messages')}</span>
+                <span className='hidden sm:inline'>
+                  {t('profile.messages')}
+                </span>
                 <span className='sm:hidden'>{t('profile.messages')}</span>
               </TabsTrigger>
               <TabsTrigger value='awards' className='text-xs sm:text-sm'>
@@ -811,7 +817,9 @@ export const EnhancedProfilePage = () => {
               </TabsTrigger>
               <TabsTrigger value='analytics' className='text-xs sm:text-sm'>
                 <TrendingUp className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>{t('profile.analytics')}</span>
+                <span className='hidden sm:inline'>
+                  {t('profile.analytics')}
+                </span>
                 <span className='sm:hidden'>{t('profile.analytics')}</span>
               </TabsTrigger>
             </TabsList>
@@ -1197,9 +1205,7 @@ export const EnhancedProfilePage = () => {
                     <MessageSquare className='h-5 w-5' />
                     <span>{t('profile.messages')}</span>
                   </CardTitle>
-                  <CardDescription>
-                    {t('profile.yourMessages')}
-                  </CardDescription>
+                  <CardDescription>{t('profile.yourMessages')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className='text-center py-12'>
@@ -1217,7 +1223,6 @@ export const EnhancedProfilePage = () => {
                 </CardContent>
               </Card>
             </TabsContent>
-
 
             {/* Analytics Tab */}
             <TabsContent value='analytics' className='space-y-6'>

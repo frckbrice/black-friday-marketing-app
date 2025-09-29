@@ -184,7 +184,7 @@ export function AdminCategoriesPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   useEffect(() => {
     if (!loading && user && user.role !== 'ADMIN') {

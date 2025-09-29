@@ -172,7 +172,7 @@ export function AdminShopsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Auth protection
   useEffect(() => {

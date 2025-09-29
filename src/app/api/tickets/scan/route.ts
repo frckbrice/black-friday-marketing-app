@@ -188,7 +188,7 @@ export async function POST(request: NextRequest) {
           if (ticket.coupon && !ticket.coupon.used) {
             // Fetch shop name from vendor/shop data
             let shopName = 'Shop Name';
-            
+
             try {
               // Try to get vendor info from the game
               if (ticket.gameId) {
@@ -198,10 +198,15 @@ export async function POST(request: NextRequest) {
                 if (gameDoc.exists()) {
                   const gameData = gameDoc.data();
                   if (gameData?.createdBy) {
-                    const vendorDoc = await getDoc(doc(db, 'users', gameData.createdBy));
+                    const vendorDoc = await getDoc(
+                      doc(db, 'users', gameData.createdBy)
+                    );
                     if (vendorDoc.exists()) {
                       const vendorData = vendorDoc.data();
-                      shopName = vendorData.companyName || vendorData.firstName || 'Vendor Shop';
+                      shopName =
+                        vendorData.companyName ||
+                        vendorData.firstName ||
+                        'Vendor Shop';
                     }
                   }
                 }

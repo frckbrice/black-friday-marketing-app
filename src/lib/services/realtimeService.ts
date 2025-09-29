@@ -415,10 +415,10 @@ class RealtimeService {
 
     const unsubscribe = onValue(announcementsRef, snapshot => {
       if (snapshot.exists()) {
-        const announcements = Object.values(snapshot.val()) as WinnerAnnouncement[];
-        callback(
-          announcements.sort((a, b) => b.timestamp - a.timestamp)
-        );
+        const announcements = Object.values(
+          snapshot.val()
+        ) as WinnerAnnouncement[];
+        callback(announcements.sort((a, b) => b.timestamp - a.timestamp));
       } else {
         callback([]);
       }
@@ -447,7 +447,7 @@ class RealtimeService {
       const systemRef = ref(db, 'systemStatus');
       const snapshot = await get(systemRef);
       const data = snapshot.exists() ? snapshot.val() : null;
-      
+
       return {
         online: data?.status === 'online' || false,
         maintenanceMode: data?.status === 'maintenance' || false,
@@ -486,7 +486,9 @@ class RealtimeService {
     }
   }
 
-  subscribeToSystemStatus(callback: (status: SystemStatus) => void): () => void {
+  subscribeToSystemStatus(
+    callback: (status: SystemStatus) => void
+  ): () => void {
     if (!db) {
       console.warn('Realtime Database not available');
       return () => {};
@@ -518,12 +520,15 @@ class RealtimeService {
     try {
       const presenceRef = ref(db, 'presence');
       const snapshot = await get(presenceRef);
-      
+
       if (snapshot.exists()) {
         const presenceData = snapshot.val();
         const activeUsers = Object.values(presenceData).filter(
-          (user: unknown): user is UserPresence => 
-            typeof user === 'object' && user !== null && 'status' in user && (user as UserPresence).status === 'online'
+          (user: unknown): user is UserPresence =>
+            typeof user === 'object' &&
+            user !== null &&
+            'status' in user &&
+            (user as UserPresence).status === 'online'
         );
         return activeUsers.length;
       }
@@ -549,19 +554,19 @@ class RealtimeService {
 
     const unsubscribe = onValue(
       paymentRef,
-      (snapshot) => {
+      snapshot => {
         const data = snapshot.val();
         if (data) {
           console.log('Real-time payment update received:', {
             paymentId,
             status: data.status,
-            timestamp: data.timestamp
+            timestamp: data.timestamp,
           });
-          
+
           callback(data as PaymentStatusUpdate);
         }
       },
-      (error) => {
+      error => {
         console.error('Error listening to payment status:', error);
       }
     );

@@ -18,165 +18,187 @@ import { ShopFilters } from './ShopFilters';
 import { ShopsStats } from './ShopsStats';
 
 interface ShopsPageProps {
-    locale: string;
+  locale: string;
 }
 
 export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
-    const { t } = useTranslation();
-    // const { user } = useAuth(); // Commented out - will be implemented later
-    const router = useRouter();
+  const { t } = useTranslation();
+  // const { user } = useAuth(); // Commented out - will be implemented later
+  const router = useRouter();
 
-    // State
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('all');
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-    const [followedShops, setFollowedShops] = useState<Set<string>>(new Set());
+  // State
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [followedShops, setFollowedShops] = useState<Set<string>>(new Set());
 
-    // API hooks
-    const { data: shopsData, isLoading, error } = useShops({
-        search: searchTerm,
-        category: selectedCategory === 'all' ? undefined : selectedCategory,
-        limit: 50,
-    });
+  // API hooks
+  const {
+    data: shopsData,
+    isLoading,
+    error,
+  } = useShops({
+    search: searchTerm,
+    category: selectedCategory === 'all' ? undefined : selectedCategory,
+    limit: 50,
+  });
 
-    const followShopMutation = useFollowShop();
-    const shareProductMutation = useShareProduct();
+  const followShopMutation = useFollowShop();
+  const shareProductMutation = useShareProduct();
 
-    // Extract shops and categories
-    const shops = shopsData || [];
-    const categories = useMemo(() => {
-        const cats = new Set(shops.map((shop: Shop) => shop.categories).flat());
-        return Array.from(cats).sort();
-    }, [shops]);
+  // Extract shops and categories
+  const shops = shopsData || [];
+  const categories = useMemo(() => {
+    const cats = new Set(shops.map((shop: Shop) => shop.categories).flat());
+    return Array.from(cats).sort();
+  }, [shops]);
 
-    // Memoized handlers to prevent unnecessary re-renders
-    const handleFollowShop = useCallback(async (shopId: string) => {
-        // TODO: Implement authentication check
-        // if (!user) {
-        //     toast.error(t('auth.loginRequired'));
-        //     return;
-        // }
+  // Memoized handlers to prevent unnecessary re-renders
+  const handleFollowShop = useCallback(
+    async (shopId: string) => {
+      // TODO: Implement authentication check
+      // if (!user) {
+      //     toast.error(t('auth.loginRequired'));
+      //     return;
+      // }
 
-        try {
-            await followShopMutation.mutateAsync({ shopId, action: 'follow' });
-            setFollowedShops(prev => {
-                const newSet = new Set(prev);
-                if (newSet.has(shopId)) {
-                    newSet.delete(shopId);
-                    toast.success(t('shops.unfollowed'));
-                } else {
-                    newSet.add(shopId);
-                    toast.success(t('shops.followed'));
-                }
-                return newSet;
-            });
-        } catch (error) {
-            console.error('Follow shop error:', error);
-            toast.error(t('common.error'));
-        }
-    }, [followShopMutation, t]);
-
-    const handleShareShop = useCallback(async (shop: { id: string; name: string; description: string }) => {
-        const url = `${window.location.origin}/${locale}/shops/${shop.id}`;
-        const shareData = {
-            title: shop.name,
-            text: shop.description,
-            url: url,
-        };
-
-        try {
-            if (navigator.share && navigator.canShare?.(shareData)) {
-                await navigator.share(shareData);
-                shareProductMutation.mutate({ productId: shop.id, method: 'native' });
-            } else {
-                await navigator.clipboard.writeText(url);
-                shareProductMutation.mutate({ productId: shop.id, method: 'clipboard' });
-                toast.success(t('common.linkCopied'));
-            }
-        } catch (error) {
-            console.error('Share failed:', error);
-        }
-    }, [locale, shareProductMutation, t]);
-
-    const handleViewShop = useCallback((shopId: string) => {
-        router.push(`/${locale}/shops/${shopId}`);
-    }, [router, locale]);
-
-    const handleClearFilters = useCallback(() => {
-        setSearchTerm('');
-        setSelectedCategory('all');
-    }, []);
-
-    // Filter shops based on search and category
-    const filteredShops = useMemo(() => {
-        return shops.filter((shop: Shop) => {
-            const matchesSearch = searchTerm === '' ||
-                shop.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                shop.description.toLowerCase().includes(searchTerm.toLowerCase());
-
-            const matchesCategory = selectedCategory === 'all' || shop.categories.includes(selectedCategory);
-
-            return matchesSearch && matchesCategory;
+      try {
+        await followShopMutation.mutateAsync({ shopId, action: 'follow' });
+        setFollowedShops(prev => {
+          const newSet = new Set(prev);
+          if (newSet.has(shopId)) {
+            newSet.delete(shopId);
+            toast.success(t('shops.unfollowed'));
+          } else {
+            newSet.add(shopId);
+            toast.success(t('shops.followed'));
+          }
+          return newSet;
         });
-    }, [shops, searchTerm, selectedCategory]);
+      } catch (error) {
+        console.error('Follow shop error:', error);
+        toast.error(t('common.error'));
+      }
+    },
+    [followShopMutation, t]
+  );
 
-    // Early returns for error and loading states
-    if (error) {
-        return <ErrorState />;
-    }
+  const handleShareShop = useCallback(
+    async (shop: { id: string; name: string; description: string }) => {
+      const url = `${window.location.origin}/${locale}/shops/${shop.id}`;
+      const shareData = {
+        title: shop.name,
+        text: shop.description,
+        url: url,
+      };
 
-    return (
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-            {/* Main Content */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                {/* Page Header */}
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                        {t('shops.title')}
-                    </h1>
-                    <p className="text-gray-600 dark:text-gray-400">
-                        {t('shops.subtitle')}
-                    </p>
-                </div>
-                {/* Filters */}
-                <ShopFilters
-                    categories={categories}
-                    selectedCategory={selectedCategory}
-                    onCategoryChange={setSelectedCategory}
-                    searchTerm={searchTerm}
-                    onSearchChange={setSearchTerm}
-                    viewMode={viewMode}
-                    onViewModeChange={setViewMode}
-                />
+      try {
+        if (navigator.share && navigator.canShare?.(shareData)) {
+          await navigator.share(shareData);
+          shareProductMutation.mutate({ productId: shop.id, method: 'native' });
+        } else {
+          await navigator.clipboard.writeText(url);
+          shareProductMutation.mutate({
+            productId: shop.id,
+            method: 'clipboard',
+          });
+          toast.success(t('common.linkCopied'));
+        }
+      } catch (error) {
+        console.error('Share failed:', error);
+      }
+    },
+    [locale, shareProductMutation, t]
+  );
 
-                {/* Results */}
-                {isLoading ? (
-                    <ShopCardSkeleton viewMode={viewMode} />
-                ) : filteredShops.length === 0 ? (
-                    <EmptyState onClearFilters={handleClearFilters} />
-                ) : (
-                    <div className={`grid gap-6 ${viewMode === 'grid'
-                        ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-                        : 'grid-cols-1'
-                        }`}>
-                                {filteredShops.map((shop: Shop) => (
-                            <ShopCard
-                                key={shop.id}
-                                shop={shop}
-                                isFollowed={followedShops.has(shop.id)}
-                                onFollow={handleFollowShop}
-                                onShare={handleShareShop}
-                                onView={handleViewShop}
-                            />
-                        ))}
-                    </div>
-                )}
+  const handleViewShop = useCallback(
+    (shopId: string) => {
+      router.push(`/${locale}/shops/${shopId}`);
+    },
+    [router, locale]
+  );
 
-                {/* Stats */}
-                <ShopsStats showing={filteredShops.length} total={shops.length} />
-            </div>
+  const handleClearFilters = useCallback(() => {
+    setSearchTerm('');
+    setSelectedCategory('all');
+  }, []);
+
+  // Filter shops based on search and category
+  const filteredShops = useMemo(() => {
+    return shops.filter((shop: Shop) => {
+      const matchesSearch =
+        searchTerm === '' ||
+        shop.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        shop.description.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesCategory =
+        selectedCategory === 'all' ||
+        shop.categories.includes(selectedCategory);
+
+      return matchesSearch && matchesCategory;
+    });
+  }, [shops, searchTerm, selectedCategory]);
+
+  // Early returns for error and loading states
+  if (error) {
+    return <ErrorState />;
+  }
+
+  return (
+    <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
+      {/* Main Content */}
+      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6'>
+        {/* Page Header */}
+        <div className='mb-8'>
+          <h1 className='text-3xl font-bold text-gray-900 dark:text-white mb-2'>
+            {t('shops.title')}
+          </h1>
+          <p className='text-gray-600 dark:text-gray-400'>
+            {t('shops.subtitle')}
+          </p>
         </div>
-    );
+        {/* Filters */}
+        <ShopFilters
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onCategoryChange={setSelectedCategory}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+        />
+
+        {/* Results */}
+        {isLoading ? (
+          <ShopCardSkeleton viewMode={viewMode} />
+        ) : filteredShops.length === 0 ? (
+          <EmptyState onClearFilters={handleClearFilters} />
+        ) : (
+          <div
+            className={`grid gap-6 ${
+              viewMode === 'grid'
+                ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+                : 'grid-cols-1'
+            }`}
+          >
+            {filteredShops.map((shop: Shop) => (
+              <ShopCard
+                key={shop.id}
+                shop={shop}
+                isFollowed={followedShops.has(shop.id)}
+                onFollow={handleFollowShop}
+                onShare={handleShareShop}
+                onView={handleViewShop}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Stats */}
+        <ShopsStats showing={filteredShops.length} total={shops.length} />
+      </div>
+    </div>
+  );
 });
 
 ShopsPage.displayName = 'ShopsPage';

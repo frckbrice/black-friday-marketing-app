@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: ShopChatPageProps) {
         : 'Shop Chat - Customer Support',
     description:
       locale === 'fr'
-        ? 'Discutez avec le support client de la boutique pour obtenir de l\'aide'
+        ? "Discutez avec le support client de la boutique pour obtenir de l'aide"
         : 'Chat with shop customer support to get assistance',
     url: `/shops/${shopId}/chat`,
     locale,

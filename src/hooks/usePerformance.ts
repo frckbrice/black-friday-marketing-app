@@ -94,7 +94,7 @@ export const useWebVitals = () => {
       onLCP(console.log);
       onTTFB(console.log);
     });
-  }, []);  
+  }, []);
 };
 
 // Hook for measuring component bundle size impact

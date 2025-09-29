@@ -163,13 +163,20 @@ export function CreateGame() {
       endDate: nextWeek.toISOString().slice(0, 16),
       drawDate: nextWeek.toISOString().slice(0, 16),
     }));
-  }, []);  
+  }, []);
 
-  const handleInputChange = (field: keyof FormData, value: string | number | string[] | Prize[] | 'daily' | 'weekly' | 'special') => {
+  const handleInputChange = (
+    field: keyof FormData,
+    value: string | number | string[] | Prize[] | 'daily' | 'weekly' | 'special'
+  ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePrizeChange = (index: number, field: keyof Prize, value: string | number) => {
+  const handlePrizeChange = (
+    index: number,
+    field: keyof Prize,
+    value: string | number
+  ) => {
     const newPrizes = [...formData.prizes];
     newPrizes[index] = { ...newPrizes[index], [field]: value };
     setFormData(prev => ({ ...prev, prizes: newPrizes }));

@@ -1,5 +1,11 @@
 import { db } from '@/lib/firebase/config';
-import { GameCategory, LotteryGame, LotteryTicket, Payment, User } from '@/types';
+import {
+  GameCategory,
+  LotteryGame,
+  LotteryTicket,
+  Payment,
+  User,
+} from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import {
   addDoc,
@@ -214,7 +220,9 @@ export const useRoles = () => {
               permissions: ['games.view', 'tickets.view', 'profile.edit'],
               isActive: true,
               isSystem: true,
-              userCount: (users as User[]).filter((u: User) => u.role === 'USER').length,
+              userCount: (users as User[]).filter(
+                (u: User) => u.role === 'USER'
+              ).length,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               createdBy: 'system',
@@ -232,7 +240,9 @@ export const useRoles = () => {
               ],
               isActive: true,
               isSystem: true,
-              userCount: (users as User[]).filter((u: User) => u.role === 'VENDOR').length,
+              userCount: (users as User[]).filter(
+                (u: User) => u.role === 'VENDOR'
+              ).length,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               createdBy: 'system',
@@ -244,7 +254,9 @@ export const useRoles = () => {
               permissions: ['*'],
               isActive: true,
               isSystem: true,
-              userCount: (users as User[]).filter((u: User) => u.role === 'ADMIN').length,
+              userCount: (users as User[]).filter(
+                (u: User) => u.role === 'ADMIN'
+              ).length,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               createdBy: 'system',
@@ -440,8 +452,12 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
         const completedPayments = (payments as Payment[]).filter(
           (p: Payment) => p.status === 'COMPLETED'
         );
-        const recentUsers = (users as User[]).filter((u: User) => u.createdAt >= startTime);
-        const recentGames = (games as LotteryGame[]).filter((g: LotteryGame) => g.createdAt >= startTime);
+        const recentUsers = (users as User[]).filter(
+          (u: User) => u.createdAt >= startTime
+        );
+        const recentGames = (games as LotteryGame[]).filter(
+          (g: LotteryGame) => g.createdAt >= startTime
+        );
         const recentTickets = (tickets as LotteryTicket[]).filter(
           (t: LotteryTicket) => t.createdAt >= startTime
         );
@@ -517,7 +533,8 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
             (p: Payment) => p.createdAt >= dayStart && p.createdAt < dayEnd
           );
           const dayTickets = (tickets as LotteryTicket[]).filter(
-            (t: LotteryTicket) => t.createdAt >= dayStart && t.createdAt < dayEnd
+            (t: LotteryTicket) =>
+              t.createdAt >= dayStart && t.createdAt < dayEnd
           );
 
           revenueByDay.push({
@@ -559,11 +576,12 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
               (g: LotteryGame) => g.categoryId === category.id
             );
             const categoryGameIds = categoryGames.map((g: LotteryGame) => g.id);
-            const categoryTickets = (tickets as LotteryTicket[]).filter((t: LotteryTicket) =>
-              categoryGameIds.includes(t.gameId)
+            const categoryTickets = (tickets as LotteryTicket[]).filter(
+              (t: LotteryTicket) => categoryGameIds.includes(t.gameId)
             );
-            const categoryPayments = (completedPayments as Payment[]).filter((p: Payment) =>
-              categoryTickets.some((t: LotteryTicket) => t.id === p.ticketId)
+            const categoryPayments = (completedPayments as Payment[]).filter(
+              (p: Payment) =>
+                categoryTickets.some((t: LotteryTicket) => t.id === p.ticketId)
             );
             const categoryUsers = Array.from(
               new Set(categoryTickets.map((t: LotteryTicket) => t.userId))
@@ -587,8 +605,9 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
             const gameTickets = (tickets as LotteryTicket[]).filter(
               (t: LotteryTicket) => t.gameId === game.id
             );
-            const gamePayments = (completedPayments as Payment[]).filter((p: Payment) =>
-              gameTickets.some((t: LotteryTicket) => t.id === p.ticketId)
+            const gamePayments = (completedPayments as Payment[]).filter(
+              (p: Payment) =>
+                gameTickets.some((t: LotteryTicket) => t.id === p.ticketId)
             );
             const participants = Array.from(
               new Set(gameTickets.map((t: LotteryTicket) => t.userId))
@@ -981,18 +1000,21 @@ export const useReports = (params: ReportsQueryParams) => {
       try {
         // First try Firebase
         let reportsQuery = query(collection(db, 'reports'));
-        
+
         // Add filters
         if (params.status && params.status !== 'all') {
-          reportsQuery = query(reportsQuery, where('status', '==', params.status));
+          reportsQuery = query(
+            reportsQuery,
+            where('status', '==', params.status)
+          );
         }
         if (params.type && params.type !== 'all') {
           reportsQuery = query(reportsQuery, where('type', '==', params.type));
         }
-        
+
         // Add ordering
         reportsQuery = query(reportsQuery, orderBy('createdAt', 'desc'));
-        
+
         const reportsSnapshot = await getDocs(reportsQuery);
         let firebaseReports = reportsSnapshot.docs.map(doc => ({
           id: doc.id,
@@ -1012,7 +1034,10 @@ export const useReports = (params: ReportsQueryParams) => {
         // Apply pagination if specified
         if (params.limit) {
           const startIndex = ((params.page || 1) - 1) * params.limit;
-          firebaseReports = firebaseReports.slice(startIndex, startIndex + params.limit);
+          firebaseReports = firebaseReports.slice(
+            startIndex,
+            startIndex + params.limit
+          );
         }
 
         // If we have Firebase data, return it
@@ -1059,10 +1084,14 @@ export const useReports = (params: ReportsQueryParams) => {
         // Apply filters to mock data too
         let filteredMockReports = mockReports;
         if (params.status && params.status !== 'all') {
-          filteredMockReports = filteredMockReports.filter(r => r.status === params.status);
+          filteredMockReports = filteredMockReports.filter(
+            r => r.status === params.status
+          );
         }
         if (params.type && params.type !== 'all') {
-          filteredMockReports = filteredMockReports.filter(r => r.type === params.type);
+          filteredMockReports = filteredMockReports.filter(
+            r => r.type === params.type
+          );
         }
         if (params.search) {
           const searchTerm = params.search.toLowerCase();
@@ -1094,7 +1123,7 @@ export const useReportTemplates = () => {
           collection(db, 'report-templates'),
           orderBy('name', 'asc')
         );
-        
+
         const templatesSnapshot = await getDocs(templatesQuery);
         const firebaseTemplates = templatesSnapshot.docs.map(doc => ({
           id: doc.id,
@@ -1111,7 +1140,8 @@ export const useReportTemplates = () => {
           {
             id: 'financial-summary',
             name: 'Financial Summary',
-            description: 'Comprehensive financial overview with revenue, expenses, and profit analysis',
+            description:
+              'Comprehensive financial overview with revenue, expenses, and profit analysis',
             type: 'FINANCIAL',
             defaultFormat: 'PDF',
             parameters: [
@@ -1143,7 +1173,8 @@ export const useReportTemplates = () => {
           {
             id: 'user-activity',
             name: 'User Activity Report',
-            description: 'Detailed user engagement metrics and activity patterns',
+            description:
+              'Detailed user engagement metrics and activity patterns',
             type: 'USERS',
             defaultFormat: 'CSV',
             parameters: [
@@ -1176,7 +1207,8 @@ export const useReportTemplates = () => {
           {
             id: 'game-performance',
             name: 'Game Performance Analysis',
-            description: 'Performance metrics for lottery games including participation and revenue',
+            description:
+              'Performance metrics for lottery games including participation and revenue',
             type: 'GAMES',
             defaultFormat: 'XLSX',
             parameters: [

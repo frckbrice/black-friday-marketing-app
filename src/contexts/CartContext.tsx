@@ -168,7 +168,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('cart', JSON.stringify(state.items));
-      
+
       // Also save to sessionStorage for checkout persistence
       sessionStorage.setItem('cart', JSON.stringify(state.items));
     }

@@ -34,14 +34,16 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=lottery-app
 ## Features Using Cloudinary
 
 ### Vendor Application Feature
+
 - **Company logos**: Uploaded to `vendor-applications/logos/` folder
 - **Business documents**: Uploaded to `vendor-applications/documents/` folder
 - **File limits**: 5MB for logos, 10MB for documents
-- **Supported formats**: 
+- **Supported formats**:
   - Logos: JPG, PNG, WebP, GIF
   - Documents: PDF, JPG, PNG, WebP, Word docs
 
 ### Profile Feature
+
 - **User avatars**: Uploaded to `user-avatars/` folder
 - **File limits**: 5MB maximum
 - **Supported formats**: JPG, PNG, WebP, GIF

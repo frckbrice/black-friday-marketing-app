@@ -173,8 +173,9 @@ export function AdminAdminsPage() {
           },
           onError: (error: unknown) => {
             toast.error(
-              error instanceof Error ? error.message :
-                t('admin.adminCreateError', 'Failed to create admin')
+              error instanceof Error
+                ? error.message
+                : t('admin.adminCreateError', 'Failed to create admin')
             );
           },
         }
@@ -255,8 +256,9 @@ export function AdminAdminsPage() {
         },
         onError: (error: unknown) => {
           toast.error(
-            error instanceof Error ? error.message :
-              t('admin.adminUpdateError', 'Failed to update admin')
+            error instanceof Error
+              ? error.message
+              : t('admin.adminUpdateError', 'Failed to update admin')
           );
         },
       }
@@ -285,8 +287,9 @@ export function AdminAdminsPage() {
         },
         onError: (error: unknown) => {
           toast.error(
-            error instanceof Error ? error.message :
-              t('admin.adminDeleteError', 'Failed to delete admin')
+            error instanceof Error
+              ? error.message
+              : t('admin.adminDeleteError', 'Failed to delete admin')
           );
         },
       });

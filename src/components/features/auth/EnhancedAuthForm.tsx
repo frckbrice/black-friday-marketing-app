@@ -115,7 +115,9 @@ export function EnhancedAuthForm({
             toast.success('Registration successful! Referral code applied.');
           } catch (referralError) {
             console.error('Failed to apply referral code:', referralError);
-            toast.success('Registration successful! (Referral code could not be applied)');
+            toast.success(
+              'Registration successful! (Referral code could not be applied)'
+            );
           }
         } else {
           toast.success('Registration successful!');
@@ -189,7 +191,10 @@ export function EnhancedAuthForm({
                   <div className='flex items-center space-x-2'>
                     <div className='w-2 h-2 bg-green-500 rounded-full animate-pulse'></div>
                     <span className='text-sm font-medium text-green-800 dark:text-green-200'>
-                      🎉 Referral code detected: <span className='font-mono font-bold'>{referralCode}</span>
+                      🎉 Referral code detected:{' '}
+                      <span className='font-mono font-bold'>
+                        {referralCode}
+                      </span>
                     </span>
                   </div>
                   <p className='text-xs text-green-600 dark:text-green-300 mt-1'>

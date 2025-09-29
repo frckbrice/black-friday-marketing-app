@@ -164,7 +164,7 @@ export function AdminRecommendationsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);  
+  }, []);
 
   // Auth protection
   useEffect(() => {
@@ -190,7 +190,10 @@ export function AdminRecommendationsPage() {
     setHasUnsavedChanges(true);
   };
 
-  const handleConfigChange = (key: keyof RecommendationConfig, value: unknown) => {
+  const handleConfigChange = (
+    key: keyof RecommendationConfig,
+    value: unknown
+  ) => {
     setSettings(prev => ({
       ...prev,
       globalConfig: {

@@ -1,6 +1,6 @@
 /**
  * Browser Cache and Service Worker Cleaner
- * 
+ *
  * Utilities to clear outdated cache, service workers, and localStorage
  * to fix issues with old polling service code or other cached bugs
  */
@@ -17,7 +17,9 @@ export interface ClearCacheOptions {
 /**
  * Comprehensive cache clearing function
  */
-export async function clearBrowserCache(options: ClearCacheOptions = {}): Promise<void> {
+export async function clearBrowserCache(
+  options: ClearCacheOptions = {}
+): Promise<void> {
   const {
     clearServiceWorkers = true,
     clearLocalStorage = true,
@@ -34,14 +36,16 @@ export async function clearBrowserCache(options: ClearCacheOptions = {}): Promis
     if (clearServiceWorkers && 'serviceWorker' in navigator) {
       console.log('🔄 Clearing service workers...');
       const registrations = await navigator.serviceWorker.getRegistrations();
-      
+
       for (const registration of registrations) {
         // Keep Firebase Messaging service worker
-        if (registration.active?.scriptURL?.includes('firebase-messaging-sw.js')) {
+        if (
+          registration.active?.scriptURL?.includes('firebase-messaging-sw.js')
+        ) {
           console.log('✅ Keeping Firebase Messaging service worker');
           continue;
         }
-        
+
         await registration.unregister();
         console.log('🗑️ Unregistered service worker:', registration.scope);
       }
@@ -51,15 +55,17 @@ export async function clearBrowserCache(options: ClearCacheOptions = {}): Promis
     if (clearCaches && 'caches' in window) {
       console.log('🔄 Clearing cache storage...');
       const cacheNames = await caches.keys();
-      
+
       for (const cacheName of cacheNames) {
         // Keep important Firebase or Next.js caches if needed
-        if (cacheName.includes('firebase-messaging') || 
-            cacheName.includes('next-offline-workbox')) {
+        if (
+          cacheName.includes('firebase-messaging') ||
+          cacheName.includes('next-offline-workbox')
+        ) {
           console.log('✅ Keeping cache:', cacheName);
           continue;
         }
-        
+
         await caches.delete(cacheName);
         console.log('🗑️ Deleted cache:', cacheName);
       }
@@ -68,11 +74,8 @@ export async function clearBrowserCache(options: ClearCacheOptions = {}): Promis
     // 3. Clear Local Storage (except Firebase Auth)
     if (clearLocalStorage && typeof localStorage !== 'undefined') {
       console.log('🔄 Clearing localStorage...');
-      const keysToKeep = [
-        'firebase:authUser:',
-        'firebase:host:',
-      ];
-      
+      const keysToKeep = ['firebase:authUser:', 'firebase:host:'];
+
       const keys = Object.keys(localStorage);
       for (const key of keys) {
         // Keep Firebase auth tokens
@@ -80,7 +83,7 @@ export async function clearBrowserCache(options: ClearCacheOptions = {}): Promis
           console.log('✅ Keeping localStorage key:', key);
           continue;
         }
-        
+
         localStorage.removeItem(key);
         console.log('🗑️ Removed localStorage key:', key);
       }
@@ -97,13 +100,16 @@ export async function clearBrowserCache(options: ClearCacheOptions = {}): Promis
       console.log('🔄 Clearing IndexedDB...');
       try {
         const databases = await indexedDB.databases();
-        
+
         for (const db of databases) {
-          if (db.name?.includes('firebase') || db.name?.includes('firebaseLocalStorage')) {
+          if (
+            db.name?.includes('firebase') ||
+            db.name?.includes('firebaseLocalStorage')
+          ) {
             console.log('✅ Keeping Firebase database:', db.name);
             continue;
           }
-          
+
           if (db.name) {
             const deleteReq = indexedDB.deleteDatabase(db.name);
             await new Promise((resolve, reject) => {
@@ -127,7 +133,6 @@ export async function clearBrowserCache(options: ClearCacheOptions = {}): Promis
         window.location.reload();
       }, 1000);
     }
-
   } catch (error) {
     console.error('❌ Error during cache cleanup:', error);
     throw error;
@@ -155,7 +160,7 @@ export async function fullCacheClear(): Promise<void> {
   const confirmed = confirm(
     '⚠️ This will clear all browser data except Firebase authentication. Continue?'
   );
-  
+
   if (confirmed) {
     await clearBrowserCache({
       clearServiceWorkers: true,
@@ -173,16 +178,17 @@ export async function fullCacheClear(): Promise<void> {
  */
 export async function clearPaymentCache(): Promise<void> {
   console.log('🧹 Clearing payment-related cache...');
-  
+
   try {
     // Clear payment-related localStorage keys
     if (typeof localStorage !== 'undefined') {
-      const paymentKeys = Object.keys(localStorage).filter(key => 
-        key.includes('payment') || 
-        key.includes('transaction') || 
-        key.includes('polling')
+      const paymentKeys = Object.keys(localStorage).filter(
+        key =>
+          key.includes('payment') ||
+          key.includes('transaction') ||
+          key.includes('polling')
       );
-      
+
       paymentKeys.forEach(key => {
         localStorage.removeItem(key);
         console.log('🗑️ Removed payment key:', key);
@@ -191,12 +197,13 @@ export async function clearPaymentCache(): Promise<void> {
 
     // Clear payment-related session storage
     if (typeof sessionStorage !== 'undefined') {
-      const paymentKeys = Object.keys(sessionStorage).filter(key => 
-        key.includes('payment') || 
-        key.includes('transaction') || 
-        key.includes('polling')
+      const paymentKeys = Object.keys(sessionStorage).filter(
+        key =>
+          key.includes('payment') ||
+          key.includes('transaction') ||
+          key.includes('polling')
       );
-      
+
       paymentKeys.forEach(key => {
         sessionStorage.removeItem(key);
         console.log('🗑️ Removed payment session key:', key);
@@ -206,11 +213,10 @@ export async function clearPaymentCache(): Promise<void> {
     // Clear payment-related caches
     if ('caches' in window) {
       const cacheNames = await caches.keys();
-      const paymentCaches = cacheNames.filter(name => 
-        name.includes('payment') || 
-        name.includes('api/payment')
+      const paymentCaches = cacheNames.filter(
+        name => name.includes('payment') || name.includes('api/payment')
       );
-      
+
       for (const cacheName of paymentCaches) {
         await caches.delete(cacheName);
         console.log('🗑️ Deleted payment cache:', cacheName);
@@ -233,6 +239,6 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
     payment: clearPaymentCache,
     custom: clearBrowserCache,
   };
-  
+
   console.log('🛠️ Cache cleaner available: window.clearCache');
 }

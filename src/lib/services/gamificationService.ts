@@ -458,35 +458,35 @@ class GamificationService {
       });
 
       // Update referrer's profile
-        await adminFirestore
-          .collection('userReferralProfiles')
-          .doc(referral.referrerId)
-          .update({
-            successfulReferrals: FieldValue.increment(1),
-            pendingReferrals: FieldValue.increment(-1),
-            totalRewardsEarned: FieldValue.increment(150),
-            updatedAt: Date.now(),
-          });
+      await adminFirestore
+        .collection('userReferralProfiles')
+        .doc(referral.referrerId)
+        .update({
+          successfulReferrals: FieldValue.increment(1),
+          pendingReferrals: FieldValue.increment(-1),
+          totalRewardsEarned: FieldValue.increment(150),
+          updatedAt: Date.now(),
+        });
 
-        // Award completion bonus to referrer
-        await this.awardPoints(
-          referral.referrerId,
-          150,
-          'EARNED_REFERRAL',
-          'Referral completed! Your friend played 3+ games',
-          referralId,
-          'REFERRAL'
-        );
+      // Award completion bonus to referrer
+      await this.awardPoints(
+        referral.referrerId,
+        150,
+        'EARNED_REFERRAL',
+        'Referral completed! Your friend played 3+ games',
+        referralId,
+        'REFERRAL'
+      );
 
-        // Award bonus to referee as well
-        await this.awardPoints(
-          referral.refereeId,
-          75,
-          'EARNED_REFERRAL',
-          'Welcome bonus for being referred!',
-          referralId,
-          'REFERRAL'
-        );
+      // Award bonus to referee as well
+      await this.awardPoints(
+        referral.refereeId,
+        75,
+        'EARNED_REFERRAL',
+        'Welcome bonus for being referred!',
+        referralId,
+        'REFERRAL'
+      );
     } catch (error) {
       console.error('Error completing referral:', error);
     }

@@ -1,7 +1,11 @@
 // Client-side security utilities (not server actions)
 
 // Validation utilities
-export function validateInput(value: unknown, field: string, customRules?: unknown) {
+export function validateInput(
+  value: unknown,
+  field: string,
+  customRules?: unknown
+) {
   // Basic validation logic
   if (typeof value === 'undefined' || value === null || value === '') {
     return {
@@ -67,7 +71,11 @@ export function detectPaymentFraud(paymentData: unknown, userHistory: unknown) {
 }
 
 // Logging utilities
-export function logSecurityEvent(event: string, details: unknown, level?: string) {
+export function logSecurityEvent(
+  event: string,
+  details: unknown,
+  level?: string
+) {
   // Client-side logging
   // console.log(`[${level || 'info'}] ${event}:`, details);
 }

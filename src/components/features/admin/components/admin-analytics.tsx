@@ -59,7 +59,8 @@ export default function AdminAnalyticsPage() {
       return currencyService.formatCurrency(amount, currency);
     }
     // Fallback formatting
-    const symbol = currency === 'XAF' ? 'FCFA' : currency === 'USD' ? '$' : currency;
+    const symbol =
+      currency === 'XAF' ? 'FCFA' : currency === 'USD' ? '$' : currency;
     return `${symbol}${amount.toLocaleString()}`;
   };
 

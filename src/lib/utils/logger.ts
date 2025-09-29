@@ -22,11 +22,15 @@ class Logger {
     this.timestamp = options.timestamp ?? true;
   }
 
-  private formatMessage(level: LogLevel, message: string, ...args: any[]): [string, ...any[]] {
+  private formatMessage(
+    level: LogLevel,
+    message: string,
+    ...args: any[]
+  ): [string, ...any[]] {
     const timestamp = this.timestamp ? `[${new Date().toISOString()}]` : '';
     const prefix = this.prefix ? `[${this.prefix}]` : '';
     const levelPrefix = `[${level.toUpperCase()}]`;
-    
+
     const formattedMessage = `${timestamp}${prefix}${levelPrefix} ${message}`;
     return [formattedMessage, ...args];
   }

@@ -267,7 +267,9 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* How It Works */}
-      <section className={`py-20 ${isDark ? 'bg-gradient-to-br from-slate-800/60 to-gray-800/40' : 'bg-gradient-to-br from-amber-50 to-orange-100'}`}>
+      <section
+        className={`py-20 ${isDark ? 'bg-gradient-to-br from-slate-800/60 to-gray-800/40' : 'bg-gradient-to-br from-amber-50 to-orange-100'}`}
+      >
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection>
@@ -433,7 +435,9 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* Benefits Section */}
-      <section className={`py-20 ${isDark ? 'bg-gradient-to-br from-slate-800/40 via-gray-800/30 to-slate-700/20' : 'bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50'}`}>
+      <section
+        className={`py-20 ${isDark ? 'bg-gradient-to-br from-slate-800/40 via-gray-800/30 to-slate-700/20' : 'bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50'}`}
+      >
         <div className='container mx-auto px-4'>
           <div className='max-w-6xl mx-auto'>
             <AnimatedSection>
@@ -538,7 +542,9 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* What We Don't Do */}
-      <section className={`py-20 ${isDark ? 'bg-gradient-to-br from-red-900/10 via-slate-800/20 to-red-800/10' : 'bg-gradient-to-br from-red-50 via-orange-50 to-amber-50'}`}>
+      <section
+        className={`py-20 ${isDark ? 'bg-gradient-to-br from-red-900/10 via-slate-800/20 to-red-800/10' : 'bg-gradient-to-br from-red-50 via-orange-50 to-amber-50'}`}
+      >
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection>

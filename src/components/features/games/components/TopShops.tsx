@@ -93,17 +93,20 @@ const TopShops = React.memo<TopShopsProps>(function TopShops({
                       fill
                       className='object-cover'
                       sizes='48px'
-                      onError={(e) => {
+                      onError={e => {
                         // Hide the image and show fallback
                         e.currentTarget.style.display = 'none';
-                        const fallback = e.currentTarget.parentElement?.querySelector('.logo-fallback');
+                        const fallback =
+                          e.currentTarget.parentElement?.querySelector(
+                            '.logo-fallback'
+                          );
                         if (fallback) {
                           (fallback as HTMLElement).style.display = 'flex';
                         }
                       }}
                     />
                   ) : null}
-                  <div 
+                  <div
                     className='logo-fallback w-full h-full flex items-center justify-center text-lg bg-gradient-to-br from-purple-500 to-pink-500 text-white'
                     style={{ display: shop.logoUrl ? 'none' : 'flex' }}
                   >
@@ -226,17 +229,20 @@ const TopShops = React.memo<TopShopsProps>(function TopShops({
                   fill
                   className='object-cover'
                   sizes='(max-width: 640px) 48px, 64px'
-                  onError={(e) => {
+                  onError={e => {
                     // Hide the image and show fallback
                     e.currentTarget.style.display = 'none';
-                    const fallback = e.currentTarget.parentElement?.querySelector('.logo-fallback');
+                    const fallback =
+                      e.currentTarget.parentElement?.querySelector(
+                        '.logo-fallback'
+                      );
                     if (fallback) {
                       (fallback as HTMLElement).style.display = 'flex';
                     }
                   }}
                 />
               ) : null}
-              <div 
+              <div
                 className='logo-fallback w-full h-full flex items-center justify-center text-lg sm:text-2xl bg-gradient-to-br from-purple-500 to-pink-500 text-white'
                 style={{ display: shop.logoUrl ? 'none' : 'flex' }}
               >

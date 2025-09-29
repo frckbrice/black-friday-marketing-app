@@ -8,7 +8,7 @@ export const useReferralCode = () => {
     // Check URL parameters for referral code
     const urlParams = new URLSearchParams(window.location.search);
     const refCode = urlParams.get('ref');
-    
+
     if (refCode) {
       // Store referral code in session storage for later use
       sessionStorage.setItem('referralCode', refCode);
@@ -20,7 +20,7 @@ export const useReferralCode = () => {
         setReferralCode(storedCode);
       }
     }
-    
+
     setIsLoading(false);
   }, []);
 
