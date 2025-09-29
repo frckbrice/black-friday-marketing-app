@@ -30,7 +30,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
 
     useEffect(() => {
       setMounted(true);
-    }, []);
+    }, []);  
 
     // Auto-rotate banners
     useEffect(() => {
@@ -53,7 +53,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
 
       // Resume auto-play after 10 seconds
       setTimeout(() => setIsAutoPlaying(true), 10000);
-    }, []);
+    }, []);  
 
     const goToPrevious = useCallback(() => {
       const newIndex =
@@ -71,7 +71,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
         // Track banner click
         if (typeof window !== 'undefined') {
           //TODO: This would normally be sent to analytics
-          console.log('Banner clicked:', banner.id);
+          // console.log('Banner clicked:', banner.id);
         }
 
         // Call the onBannerClick prop if provided
@@ -126,7 +126,13 @@ export const VendorBanner = React.memo<VendorBannerProps>(
                     priority={index === 0}
                     sizes='(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 70vw'
                     quality={75}
-                    loading={index === 0 ? 'eager' : 'lazy'}
+                    onError={(e) => {
+                      // Fallback to a default banner image if the original fails to load
+                      const target = e.target as HTMLImageElement;
+                      if (target.src !== '/images/default-shop-banner.png') {
+                        target.src = '/images/default-shop-banner.png';
+                      }
+                    }}
                   />
                   <div className='absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent' />
                 </div>

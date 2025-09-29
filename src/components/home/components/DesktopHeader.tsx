@@ -3,6 +3,7 @@ import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
 import { UserProfileDropdown } from '@/components/ui/UserProfileDropdown';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useGamificationQueries } from '@/components/features/gamification/api';
+import { LiveNotifications } from '@/components/features/realtime';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -173,6 +174,8 @@ export function DesktopHeader({ isDark, onThemeToggle }: DesktopHeaderProps) {
                     <span>{loyalty.data.profile.currentBalance || 0}</span>
                   </div>
                 )}
+                {/* Live Notifications */}
+                <LiveNotifications />
                 <UserProfileDropdown />
               </div>
             ) : (

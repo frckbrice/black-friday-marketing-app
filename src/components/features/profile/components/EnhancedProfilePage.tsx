@@ -1,5 +1,8 @@
 'use client';
 
+import { GamificationDashboard } from '@/components/features/gamification';
+import OrderHistory from '@/components/features/orders/components/OrderHistory';
+import { LiveNotifications } from '@/components/features/realtime/components/live-notifications';
 import { Footer } from '@/components/globals/footer';
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
@@ -29,7 +32,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { GamificationDashboard } from '@/components/features/gamification';
 import {
   useUserGames,
   useUserTickets,
@@ -49,6 +51,7 @@ import {
 import {
   ArrowLeft,
   Award,
+  Bell,
   Calendar,
   CheckCircle,
   Clock,
@@ -57,7 +60,9 @@ import {
   Eye,
   Gamepad2,
   Gift,
+  MessageSquare,
   MoreHorizontal,
+  Package,
   Search,
   Star,
   Trash2,
@@ -68,7 +73,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, useCallback, memo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -133,7 +138,7 @@ export const EnhancedProfilePage = () => {
   // Handle mounted state for theme
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Debounced search to prevent excessive filtering
   useEffect(() => {
@@ -153,7 +158,7 @@ export const EnhancedProfilePage = () => {
   }, [globalFilter]);
 
   // Debug logging (can be removed in production)
-  // console.log('Profile Debug:', {
+  // // console.log('Profile Debug:', {
   //   userId: user?.id,
   //   userTickets,
   //   userGames,
@@ -181,63 +186,7 @@ export const EnhancedProfilePage = () => {
       return [];
     }
 
-    // DEVELOPMENT: Show sample data only in development mode when no real data exists
-    if (
-      process.env.NODE_ENV === 'development' &&
-      userTickets.length === 0 &&
-      !ticketsLoading
-    ) {
-      return [
-        {
-          id: 'sample-1',
-          gameId: 'sample-game-1',
-          userId: user?.id || '',
-          ticketNumber: 'TKT-001',
-          purchaseDate: Date.now() - 2 * 24 * 60 * 60 * 1000, // 2 days ago
-          price: 5000,
-          currency: 'XAF',
-          isWinner: false,
-          status: 'Lost',
-          game: {
-            id: 'sample-game-1',
-            title: 'iPhone 15 Pro Max Lottery',
-            category: { name: 'Electronics' },
-            ticketPrice: 5000,
-            currency: 'XAF',
-            endDate: Date.now() + 5 * 24 * 60 * 60 * 1000,
-          },
-          formattedPrice: formatCurrency(5000, 'XAF'),
-          formattedPurchaseDate: formatDate(
-            Date.now() - 2 * 24 * 60 * 60 * 1000
-          ),
-          statusColor: getStatusColor('Lost'),
-        },
-        {
-          id: 'sample-2',
-          gameId: 'sample-game-2',
-          userId: user?.id || '',
-          ticketNumber: 'TKT-002',
-          purchaseDate: Date.now() - 5 * 24 * 60 * 60 * 1000, // 5 days ago
-          price: 10000,
-          currency: 'XAF',
-          isWinner: true,
-          status: 'Won',
-          game: {
-            id: 'sample-game-2',
-            title: 'MacBook Pro Lottery',
-            category: { name: 'Computers' },
-            ticketPrice: 10000,
-            currency: 'XAF',
-            endDate: Date.now() - 1 * 24 * 60 * 60 * 1000,
-          },
-          formattedPrice: formatCurrency(10000, 'XAF'),
-          formattedPurchaseDate: formatDate(
-            Date.now() - 5 * 24 * 60 * 60 * 1000
-          ),
-          statusColor: getStatusColor('Won'),
-        },
-      ];
-    }
+  
 
     // PRODUCTION & REAL DATA: Only return real database data
     return userTickets.map(ticket => {
@@ -523,7 +472,7 @@ export const EnhancedProfilePage = () => {
   const handleViewTicket = useCallback((ticket: EnhancedTicket) => {
     setSelectedTicket(ticket);
     setShowTicketDetails(true);
-  }, []);
+  }, []);  
 
   const handleDownloadTicket = useCallback(
     async (ticket: EnhancedTicket) => {
@@ -652,7 +601,7 @@ export const EnhancedProfilePage = () => {
                   >
                     🏢 {t('profile.applyToBeVendor')}
                   </Button>
-                ) : vendorApplication.status === 'PENDING_VERIFICATION' ? (
+                ) : vendorApplication.status === 'PENDING' ? (
                   <Button
                     disabled
                     className='bg-blue-500 text-white cursor-not-allowed'
@@ -834,22 +783,36 @@ export const EnhancedProfilePage = () => {
             onValueChange={setActiveTab}
             className='space-y-6'
           >
-            <TabsList className='grid w-full grid-cols-1 sm:grid-cols-4'>
-              <TabsTrigger value='tickets'>
-                <Gamepad2 className='mr-2 h-4 w-4' />
-                {t('profile.myTickets')}
+            <TabsList className='grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1'>
+              <TabsTrigger value='tickets' className='text-xs sm:text-sm'>
+                <Gamepad2 className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
+                <span className='hidden sm:inline'>{t('profile.myTickets')}</span>
+                <span className='sm:hidden'>{t('profile.tickets')}</span>
               </TabsTrigger>
-              <TabsTrigger value='awards'>
-                <Award className='mr-2 h-4 w-4' />
-                {t('profile.awards')}
+              <TabsTrigger value='orders' className='text-xs sm:text-sm'>
+                <Package className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
+                <span className='hidden sm:inline'>{t('profile.myOrders')}</span>
+                <span className='sm:hidden'>{t('profile.orders')}</span>
               </TabsTrigger>
-              <TabsTrigger value='rewards'>
-                <Star className='mr-2 h-4 w-4' />
-                {t('profile.rewards')}
+              <TabsTrigger value='notifications' className='text-xs sm:text-sm'>
+                <Bell className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
+                <span className='hidden sm:inline'>{t('profile.notifications')}</span>
+                <span className='sm:hidden'>{t('profile.notifications')}</span>
               </TabsTrigger>
-              <TabsTrigger value='analytics'>
-                <TrendingUp className='mr-2 h-4 w-4' />
-                {t('profile.analytics')}
+              <TabsTrigger value='messages' className='text-xs sm:text-sm'>
+                <MessageSquare className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
+                <span className='hidden sm:inline'>{t('profile.messages')}</span>
+                <span className='sm:hidden'>{t('profile.messages')}</span>
+              </TabsTrigger>
+              <TabsTrigger value='awards' className='text-xs sm:text-sm'>
+                <Award className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
+                <span className='hidden sm:inline'>{t('profile.awards')}</span>
+                <span className='sm:hidden'>{t('profile.awards')}</span>
+              </TabsTrigger>
+              <TabsTrigger value='analytics' className='text-xs sm:text-sm'>
+                <TrendingUp className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
+                <span className='hidden sm:inline'>{t('profile.analytics')}</span>
+                <span className='sm:hidden'>{t('profile.analytics')}</span>
               </TabsTrigger>
             </TabsList>
 
@@ -1093,6 +1056,7 @@ export const EnhancedProfilePage = () => {
 
             {/* Awards Tab */}
             <TabsContent value='awards' className='space-y-6'>
+              {/* Game Winnings Section */}
               <Card>
                 <CardHeader>
                   <CardTitle className='flex items-center space-x-2'>
@@ -1184,12 +1148,76 @@ export const EnhancedProfilePage = () => {
                   )}
                 </CardContent>
               </Card>
-            </TabsContent>
 
-            {/* Rewards Tab */}
-            <TabsContent value='rewards' className='space-y-6'>
+              {/* Gamification Dashboard */}
               <GamificationDashboard />
             </TabsContent>
+
+            {/* Orders Tab */}
+            <TabsContent value='orders' className='space-y-6'>
+              <Card>
+                <CardHeader>
+                  <CardTitle className='flex items-center space-x-2'>
+                    <Package className='h-5 w-5' />
+                    <span>{t('profile.myOrders')}</span>
+                  </CardTitle>
+                  <CardDescription>
+                    {t('profile.manageYourOrders')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <OrderHistory />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Notifications Tab */}
+            <TabsContent value='notifications' className='space-y-6'>
+              <Card>
+                <CardHeader>
+                  <CardTitle className='flex items-center space-x-2'>
+                    <Bell className='h-5 w-5' />
+                    <span>{t('profile.notifications')}</span>
+                  </CardTitle>
+                  <CardDescription>
+                    {t('profile.yourNotifications')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <LiveNotifications maxHeight='max-h-96' />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Messages Tab */}
+            <TabsContent value='messages' className='space-y-6'>
+              <Card>
+                <CardHeader>
+                  <CardTitle className='flex items-center space-x-2'>
+                    <MessageSquare className='h-5 w-5' />
+                    <span>{t('profile.messages')}</span>
+                  </CardTitle>
+                  <CardDescription>
+                    {t('profile.yourMessages')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className='text-center py-12'>
+                    <MessageSquare className='mx-auto h-12 w-12 text-gray-400 mb-4' />
+                    <h3 className='text-lg font-medium text-gray-900 dark:text-white mb-2'>
+                      {t('profile.noMessages')}
+                    </h3>
+                    <p className='text-gray-500 dark:text-gray-400 mb-6'>
+                      {t('profile.noMessagesDescription')}
+                    </p>
+                    <Button onClick={() => router.push('/shops')}>
+                      {t('profile.browseShops')}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
 
             {/* Analytics Tab */}
             <TabsContent value='analytics' className='space-y-6'>

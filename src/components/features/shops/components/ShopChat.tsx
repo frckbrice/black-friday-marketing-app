@@ -11,7 +11,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { realtimeService } from '@/lib/services/realtimeService';
 import { ChatMessage } from '@/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   ArrowLeft,
@@ -37,13 +37,14 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 // Import API hooks
-import { useShop } from '../api/queries';
+import { useSendChatMessage } from '../api/mutations';
+import { useChatMessages, useShop } from '../api/queries';
 
 interface ShopChatProps {
   shopId: string;
 }
 
-interface TypingIndicator {
+interface TypingIndicatorData {
   userId: string;
   isTyping: boolean;
   timestamp: number;
@@ -62,7 +63,7 @@ const MessageBubble = memo(
     message: ChatMessage;
     isCurrentUser: boolean;
     userAvatar: string;
-    t: any;
+      t: (key: string) => string;
   }) => {
     return (
       <div
@@ -172,7 +173,7 @@ const TypingIndicator = memo(() => {
 
 TypingIndicator.displayName = 'TypingIndicator';
 
-function ShopChatInner({ shopId }: ShopChatProps) {
+function ShopChatInner({ shopId }: ShopChatProps): React.JSX.Element {
   const { t } = useTranslation();
   const { user } = useAuth();
   const router = useRouter();
@@ -196,203 +197,16 @@ function ShopChatInner({ shopId }: ShopChatProps) {
   } = useShop(shopId);
 
   // Chat messages query with real-time updates
-  const { data: chatData, isLoading: messagesLoading } = useQuery({
-    queryKey: ['chat', 'messages', shopId, user?.id],
-    queryFn: async () => {
-      if (isDev) {
-        // Mock messages for development
-        return {
-          messages: [
-            {
-              id: 'msg-1',
-              message: 'Hello! Welcome to our shop. How can I help you today?',
-              senderId: 'shop-assistant',
-              receiverId: user?.id || 'current-user',
-              timestamp: Date.now() - 2 * 60 * 60 * 1000,
-              read: true,
-              type: 'text' as const,
-              status: 'sent' as const,
-            },
-            {
-              id: 'msg-2',
-              message:
-                "Hi! I'm interested in the latest products. What do you recommend?",
-              senderId: user?.id || 'current-user',
-              receiverId: 'shop-assistant',
-              timestamp: Date.now() - 1 * 60 * 60 * 1000,
-              read: true,
-              type: 'text' as const,
-              status: 'sent' as const,
-            },
-            {
-              id: 'msg-3',
-              message:
-                "Great question! Based on your interests, I'd recommend checking out our featured products. They're very popular right now!",
-              senderId: 'shop-assistant',
-              receiverId: user?.id || 'current-user',
-              timestamp: Date.now() - 30 * 60 * 1000,
-              read: true,
-              type: 'text' as const,
-              status: 'sent' as const,
-            },
-          ] as ChatMessage[],
-          hasMore: false,
-        };
-      }
+  const { data: chatData, isLoading: messagesLoading } = useChatMessages(shopId, user?.id || '');
 
-      // Production API call
-      const response = await fetch(
-        `/api/chat/${shopId}/messages?userId=${user?.id}`
-      );
-      if (!response.ok) throw new Error('Failed to fetch messages');
-      return response.json();
-    },
-    enabled: !!user?.id && !!shopId,
-    staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: isDev ? false : 5000, // Poll every 5 seconds in production
-  });
+  // Send message mutation with optimistic updates  
+  const sendMessageMutation = useSendChatMessage(shopId, user?.id || '');
 
   // Memoized messages for performance
   const messages = useMemo(
     () => chatData?.messages || [],
     [chatData?.messages]
   );
-
-  // Send message mutation with optimistic updates
-  const sendMessageMutation = useMutation({
-    mutationFn: async (messageData: { message: string; type: 'text' }) => {
-      if (isDev) {
-        // Simulate API delay
-        await new Promise(resolve => setTimeout(resolve, 500));
-        return {
-          id: `msg-${Date.now()}`,
-          ...messageData,
-          senderId: user?.id || 'current-user',
-          receiverId: 'shop-assistant',
-          timestamp: Date.now(),
-          read: false,
-          status: 'sent' as const,
-        };
-      }
-
-      const response = await fetch(`/api/chat/${shopId}/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...messageData,
-          receiverId: 'shop-assistant',
-          userId: user?.id,
-        }),
-      });
-
-      if (!response.ok) throw new Error('Failed to send message');
-      return response.json();
-    },
-    // Optimistic update for instant UI feedback
-    onMutate: async messageData => {
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({
-        queryKey: ['chat', 'messages', shopId, user?.id],
-      });
-
-      // Snapshot previous value
-      const previousData = queryClient.getQueryData([
-        'chat',
-        'messages',
-        shopId,
-        user?.id,
-      ]);
-
-      // Create optimistic message
-      const optimisticMessage: ChatMessage = {
-        id: `temp-${Date.now()}`,
-        message: messageData.message,
-        senderId: user?.id || 'current-user',
-        receiverId: 'shop-assistant',
-        timestamp: Date.now(),
-        read: false,
-        type: messageData.type,
-        status: 'sending',
-      };
-
-      // Optimistically update to the new value
-      queryClient.setQueryData(
-        ['chat', 'messages', shopId, user?.id],
-        (old: any) => ({
-          ...old,
-          messages: [...(old?.messages || []), optimisticMessage],
-        })
-      );
-
-      return { previousData, optimisticMessage };
-    },
-    onError: (error, messageData, context) => {
-      // Rollback on error
-      if (context?.previousData) {
-        queryClient.setQueryData(
-          ['chat', 'messages', shopId, user?.id],
-          context.previousData
-        );
-      }
-
-      // Show error message with sanitized content
-      const sanitizedMessage =
-        messageData.message.length > 50
-          ? `${messageData.message.substring(0, 50)}...`
-          : messageData.message;
-      toast.error(`${t('chat.sendError')}: "${sanitizedMessage}"`);
-    },
-    onSuccess: (newMessage, messageData, context) => {
-      // Replace optimistic message with real one
-      queryClient.setQueryData(
-        ['chat', 'messages', shopId, user?.id],
-        (old: any) => {
-          const messages = old?.messages || [];
-          const optimisticIndex = messages.findIndex(
-            (msg: ChatMessage) => msg.id === context?.optimisticMessage?.id
-          );
-
-          if (optimisticIndex !== -1) {
-            const updatedMessages = [...messages];
-            updatedMessages[optimisticIndex] = newMessage;
-            return { ...old, messages: updatedMessages };
-          }
-
-          return { ...old, messages: [...messages, newMessage] };
-        }
-      );
-
-      // Simulate shop response in development
-      if (isDev) {
-        setTimeout(
-          () => {
-            const shopResponse: ChatMessage = {
-              id: `msg-${Date.now()}-response`,
-              message: t('chat.autoResponse', {
-                productCount: Math.floor(Math.random() * 50) + 1,
-                shopName: shop?.name || 'our shop',
-              }),
-              senderId: 'shop-assistant',
-              receiverId: user?.id || 'current-user',
-              timestamp: Date.now(),
-              read: false,
-              type: 'text',
-              status: 'sent',
-            };
-
-            queryClient.setQueryData(
-              ['chat', 'messages', shopId, user?.id],
-              (old: any) => ({
-                ...old,
-                messages: [...(old?.messages || []), shopResponse],
-              })
-            );
-          },
-          1500 + Math.random() * 2000
-        ); // Random response delay 1.5-3.5s
-      }
-    },
-  });
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = useCallback(() => {
@@ -427,8 +241,8 @@ function ShopChatInner({ shopId }: ShopChatProps) {
           (messages: ChatMessage[]) => {
             queryClient.setQueryData(
               ['chat', 'messages', shopId, user?.id],
-              (old: any) => ({
-                ...old,
+              (old: unknown) => ({
+                ...(old && typeof old === 'object' ? old : {}),
                 messages: messages,
               })
             );
@@ -572,7 +386,7 @@ function ShopChatInner({ shopId }: ShopChatProps) {
         clearTimeout(typingTimeoutRef.current);
       }
     };
-  }, []);
+  }, []);  
 
   if (!user) {
     return (
@@ -656,7 +470,7 @@ function ShopChatInner({ shopId }: ShopChatProps) {
             <div className='flex items-center gap-2 sm:gap-3'>
               <div className='relative flex-shrink-0'>
                 <OptimizedImage
-                  src={shop.logoUrl || '/default-shop-logo.png'}
+                  src={shop.logoUrl || '/fr/icons/lottery_logo.jpeg'}
                   alt={shop.name}
                   width={40}
                   height={40}

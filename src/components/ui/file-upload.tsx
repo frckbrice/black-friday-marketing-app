@@ -6,6 +6,7 @@ import { useFileUpload } from '@/lib/hooks/useFirebaseStorage';
 import {
   CLOUDINARY_FOLDERS,
   CLOUDINARY_VALIDATION_RULES,
+  FileValidation,
 } from '@/lib/services/cloudinary-service';
 import { cn } from '@/lib/utils';
 import { File, FileText, Image, Upload, X } from 'lucide-react';
@@ -26,7 +27,7 @@ interface FileUploadProps {
   disabled?: boolean;
   // Cloudinary specific props
   folder?: string;
-  validation?: any;
+  validation?: FileValidation;
   // Firebase Storage fallback props
   directory?: string;
   userId?: string;
@@ -86,7 +87,7 @@ export function FileUpload({
   const firebaseUpload = useFileUpload({
     directory: directory || 'shops/logos',
     userId,
-    validation: validation || {
+    validation: validation as FileValidation || {
       maxSize: 5 * 1024 * 1024,
       allowedTypes: ['image/'],
     },
@@ -101,18 +102,18 @@ export function FileUpload({
       if (service === 'cloudinary') {
         const result = await cloudinaryUpload.uploadFile(file);
         // Handle success
-        console.log(
-          'Cloudinary upload success - file:',
-          file.name,
-          'url:',
-          result.secureUrl
-        );
+        // console.log(
+        //   'Cloudinary upload success - file:',
+        //   file.name,
+        //   'url:',
+        //   result.secureUrl
+        // );
         if (onUploadSuccess) {
-          console.log(
-            'Calling onUploadSuccess callback with:',
-            result.secureUrl,
-            file.name
-          );
+          // console.log(
+          //   'Calling onUploadSuccess callback with:',
+          //   result.secureUrl,
+          //   file.name
+          // );
           onUploadSuccess(result.secureUrl, file);
         }
         // Update the file preview with upload success
@@ -131,18 +132,18 @@ export function FileUpload({
       } else {
         const result = await firebaseUpload.uploadFile(file);
         // Handle success
-        console.log(
-          'Firebase upload success - file:',
-          file.name,
-          'url:',
-          result.url
-        );
+        // console.log(
+        //   'Firebase upload success - file:',
+        //   file.name,
+        //   'url:',
+        //   result.url
+        // );
         if (onUploadSuccess) {
-          console.log(
-            'Calling onUploadSuccess callback with:',
-            result.url,
-            file.name
-          );
+          // console.log(
+          //   'Calling onUploadSuccess callback with:',
+          //   result.url,
+          //   file.name
+          // );
           onUploadSuccess(result.url, file);
         }
         // Update the file preview with upload success
@@ -207,9 +208,8 @@ export function FileUpload({
       // Auto-upload if not disabled
       if (!disabled && limitedFiles.length > 0) {
         limitedFiles.forEach(async file => {
-          console.log('Starting upload for file:', file.name);
-
-          // Mark as uploading
+          // console.log('Starting upload for file:', file.name);
+// Mark as uploading
           setFiles(prev =>
             prev.map(f => (f.file === file ? { ...f, uploading: true } : f))
           );

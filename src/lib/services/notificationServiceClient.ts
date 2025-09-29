@@ -6,7 +6,7 @@ export interface NotificationData {
   title: string;
   message: string;
   type: 'success' | 'info' | 'warning' | 'error';
-  data?: any;
+  data?: unknown;
   timestamp: number;
   userEmail?: string;
   fcmToken?: string;
@@ -38,28 +38,26 @@ export class NotificationServiceClient {
         throw new Error('Service workers not supported');
       }
 
-      console.log('🔄 Initializing FCM...');
-
-      // Wait a bit for service worker to be ready
+      // console.log('🔄 Initializing FCM...');
+// Wait a bit for service worker to be ready
       await new Promise(resolve => setTimeout(resolve, 1000));
 
       // Get Firebase Messaging instance
-      console.log('🔄 Getting Firebase Messaging instance...');
+      // console.log('🔄 Getting Firebase Messaging instance...');
       const messaging = await getMessagingInstance();
       if (!messaging) {
+        console.warn('⚠️ Firebase Messaging not available - using demo configuration or not supported');
         throw new Error('Firebase Messaging not supported or not initialized');
       }
-      console.log('✅ Firebase Messaging instance obtained');
-
-      // Request permission
+      // console.log('✅ Firebase Messaging instance obtained');
+// Request permission
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         console.warn('Notification permission denied:', permission);
         throw new Error(`Notification permission ${permission}`);
       }
-      console.log('✅ Notification permission granted');
-
-      // Verify VAPID key exists
+      // console.log('✅ Notification permission granted');
+// Verify VAPID key exists
       const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
       if (!vapidKey) {
         throw new Error('VAPID key not configured');
@@ -99,8 +97,8 @@ export class NotificationServiceClient {
       if (token) {
         this.fcmToken = token;
         this.isInitialized = true;
-        console.log('✅ FCM Token obtained successfully');
-        return token;
+        // console.log('✅ FCM Token obtained successfully');
+return token;
       } else {
         throw new Error('Failed to get FCM token after multiple attempts');
       }
@@ -143,8 +141,8 @@ export class NotificationServiceClient {
         throw new Error(error.error || 'Failed to send notification');
       }
 
-      console.log('✅ Push notification sent successfully');
-    } catch (error) {
+      // console.log('✅ Push notification sent successfully');
+} catch (error) {
       console.error('Error sending push notification:', error);
       throw error;
     }
@@ -162,7 +160,7 @@ export class NotificationServiceClient {
         icon: '/en/icons/lottery_logo-192.png',
         badge: '/en/icons/lottery_logo-96.png',
         data: notificationData.data || {},
-        tag: notificationData.data?.tag || 'default',
+        tag: (notificationData.data as { tag?: string })?.tag || 'default',
         requireInteraction: true,
       });
 
@@ -177,8 +175,8 @@ export class NotificationServiceClient {
         notification.close();
       }, 5000);
 
-      console.log('✅ Browser notification shown');
-    } catch (error) {
+      // console.log('✅ Browser notification shown');
+} catch (error) {
       console.error('Error showing browser notification:', error);
       throw error;
     }
@@ -191,9 +189,8 @@ export class NotificationServiceClient {
     getMessagingInstance().then((messaging) => {
       if (messaging) {
         onMessage(messaging, (payload) => {
-          console.log('Message received in foreground:', payload);
-          
-          // Show notification
+          // console.log('Message received in foreground:', payload);
+// Show notification
           if (payload.notification) {
             this.showBrowserNotification({
               userId: '',
@@ -223,8 +220,8 @@ export class NotificationServiceClient {
   async requestPermission(): Promise<NotificationPermission> {
     try {
       const permission = await Notification.requestPermission();
-      console.log('Notification permission:', permission);
-      return permission;
+      // console.log('Notification permission:', permission);
+return permission;
     } catch (error) {
       console.error('Error requesting notification permission:', error);
       throw error;

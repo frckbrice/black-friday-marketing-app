@@ -1,27 +1,34 @@
-'use client';
+import { AdminMarketplaceClient } from '@/components/features/admin/components/admin-marketplace-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-const AdminMarketplaceAnalytics = dynamic(
-  () =>
-    import(
-      '@/components/features/admin/components/admin-marketplace-analytics'
-    ).then(mod => ({ default: mod.AdminMarketplaceAnalytics })),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Marketplace Analytics - Admin'
+        : 'Marketplace Analytics - Admin',
+    description:
+      locale === 'fr'
+        ? 'Consultez les analytics du marketplace et les performances des produits'
+        : 'View marketplace analytics and product performance metrics',
+    url: '/admin/marketplace',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function MarketplacePage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <AdminMarketplaceAnalytics />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function MarketplacePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminMarketplaceClient locale={locale} />;
 }

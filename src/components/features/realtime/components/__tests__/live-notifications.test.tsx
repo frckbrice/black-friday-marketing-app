@@ -94,11 +94,11 @@ describe('LiveNotifications', () => {
     const {
       useMarkNotificationAsRead,
       useMarkAllNotificationsAsRead,
-    } = require('../../api/mutations');
+    } = await import('../../api/mutations');
     useMarkNotificationAsRead.mockReturnValue(mockMarkAsRead);
     useMarkAllNotificationsAsRead.mockReturnValue(mockMarkAllAsRead);
 
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockReturnValue(
       mockUnsubscribe
     );
@@ -120,7 +120,7 @@ describe('LiveNotifications', () => {
   it('subscribes to user notifications on mount', () => {
     renderWithProviders(<LiveNotifications />);
 
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     expect(realtimeService.subscribeToUserNotifications).toHaveBeenCalledWith(
       'test-user-1',
       expect.any(Function)
@@ -137,7 +137,7 @@ describe('LiveNotifications', () => {
 
   it('displays unread count badge', () => {
     // Mock notifications with unread count
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         // Simulate receiving notifications
@@ -164,7 +164,7 @@ describe('LiveNotifications', () => {
 
   it('displays notifications when opened', () => {
     // Mock notifications
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -186,7 +186,7 @@ describe('LiveNotifications', () => {
 
   it('handles mark as read button click', async () => {
     const user = userEvent.setup();
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -211,7 +211,7 @@ describe('LiveNotifications', () => {
 
   it('handles mark all as read button click', async () => {
     const user = userEvent.setup();
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -233,7 +233,7 @@ describe('LiveNotifications', () => {
   });
 
   it('displays notification timestamps', () => {
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -254,7 +254,7 @@ describe('LiveNotifications', () => {
   });
 
   it('displays notification priorities', () => {
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -277,7 +277,7 @@ describe('LiveNotifications', () => {
   });
 
   it('displays notification icons based on type', () => {
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -312,7 +312,7 @@ describe('LiveNotifications', () => {
   });
 
   it('displays empty state when no notifications', () => {
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback([]), 0);
@@ -334,7 +334,7 @@ describe('LiveNotifications', () => {
 
   it('handles notification click', async () => {
     const user = userEvent.setup();
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -358,13 +358,13 @@ describe('LiveNotifications', () => {
 
   it('handles loading state during mark as read', async () => {
     const user = userEvent.setup();
-    const { useMarkNotificationAsRead } = require('../../api/mutations');
+    const { useMarkNotificationAsRead  } = await import("../../api/mutations");
     useMarkNotificationAsRead.mockReturnValue({
       mutateAsync: jest.fn(),
       isPending: true,
     });
 
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -389,13 +389,13 @@ describe('LiveNotifications', () => {
 
   it('handles loading state during mark all as read', async () => {
     const user = userEvent.setup();
-    const { useMarkAllNotificationsAsRead } = require('../../api/mutations');
+    const { useMarkAllNotificationsAsRead  } = await import("../../api/mutations");
     useMarkAllNotificationsAsRead.mockReturnValue({
       mutateAsync: jest.fn(),
       isPending: true,
     });
 
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -417,7 +417,7 @@ describe('LiveNotifications', () => {
   });
 
   it('handles no user state', () => {
-    const { useAuth } = require('@/lib/contexts/AuthContext');
+    const { useAuth  } = await import("@/lib/contexts/AuthContext");
     useAuth.mockReturnValue({
       user: null,
       loading: false,
@@ -426,12 +426,12 @@ describe('LiveNotifications', () => {
     renderWithProviders(<LiveNotifications />);
 
     // Should not subscribe to notifications
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     expect(realtimeService.subscribeToUserNotifications).not.toHaveBeenCalled();
   });
 
   it('handles user loading state', () => {
-    const { useAuth } = require('@/lib/contexts/AuthContext');
+    const { useAuth  } = await import("@/lib/contexts/AuthContext");
     useAuth.mockReturnValue({
       user: null,
       loading: true,
@@ -440,7 +440,7 @@ describe('LiveNotifications', () => {
     renderWithProviders(<LiveNotifications />);
 
     // Should not subscribe to notifications
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     expect(realtimeService.subscribeToUserNotifications).not.toHaveBeenCalled();
   });
 
@@ -465,7 +465,7 @@ describe('LiveNotifications', () => {
   });
 
   it('displays notification data when available', () => {
-    const { realtimeService } = require('@/lib/services/realtimeService');
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {
         setTimeout(() => callback(mockNotifications), 0);
@@ -510,8 +510,8 @@ describe('LiveNotifications', () => {
   });
 
   it('updates unread count when notifications change', () => {
-    const { realtimeService } = require('@/lib/services/realtimeService');
-    let notificationCallback: (notifications: any[]) => void;
+    const { realtimeService  } = await import("@/lib/services/realtimeService");
+    let notificationCallback: (notifications: unknown[]) => void;
 
     realtimeService.subscribeToUserNotifications.mockImplementation(
       (userId, callback) => {

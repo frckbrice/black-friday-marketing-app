@@ -52,11 +52,11 @@ export function FAQSection({ isDark }: FAQSectionProps) {
                     <div className={`w-16 h-16 mx-auto mb-6 rounded-full flex items-center justify-center ${isDark ? 'bg-orange-500/20' : 'bg-orange-100'}`}>
                         <HelpCircle className={`w-8 h-8 ${isDark ? 'text-orange-400' : 'text-orange-600'}`} />
                     </div>
-                    <h2 className={`text-4xl md:text-5xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                    <h2 className={`text-4xl md:text-5xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'} tracking-tight`}>
                         {t('help.faq.title')}
                     </h2>
-                    <p className={`text-lg max-w-2xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                        Everything you need to know about BlackFriday lottery gaming platform
+                    <p className={`text-lg max-w-2xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'} font-normal leading-relaxed`}>
+                        Everything you need to know about BlackFriday game platform
                     </p>
                 </div>
 
@@ -70,15 +70,15 @@ export function FAQSection({ isDark }: FAQSectionProps) {
                                 className={`rounded-xl border ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-200'} transition-all duration-200 hover:shadow-lg`}
                             >
                                 <AccordionTrigger
-                                    className={`px-6 py-4 text-left font-semibold text-lg hover:no-underline ${isDark ? 'text-white hover:text-orange-400' : 'text-gray-900 hover:text-orange-600'} transition-colors duration-200`}
+                                    className={`px-6 py-4 text-left font-semibold text-lg hover:no-underline ${isDark ? 'text-white hover:text-orange-400' : 'text-gray-900 hover:text-orange-600'} transition-colors duration-200 tracking-wide`}
                                 >
                                     <span className="flex items-center space-x-3">
                                         <Plus className="w-5 h-5 flex-shrink-0" />
                                         <span>{faq.question}</span>
                                     </span>
                                 </AccordionTrigger>
-                                <AccordionContent className="px-6 pb-4">
-                                    <div className={`text-base leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                                <AccordionContent className="px-6 pb-8 pt-4">
+                                    <div className={`text-base leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'} font-normal tracking-wide`}>
                                         {faq.answer}
                                     </div>
                                 </AccordionContent>
@@ -89,25 +89,25 @@ export function FAQSection({ isDark }: FAQSectionProps) {
 
                 {/* CTA */}
                 <div className="text-center mt-12">
-                    <p className={`text-lg mb-6 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                        Still have questions? We&apos;re here to help!
+                    <p className={`text-lg mb-6 ${isDark ? 'text-gray-300' : 'text-gray-600'} font-normal leading-relaxed`}>
+                        {t('help.faq.stillHaveQuestions')}
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
                         <button
-                            className={`px-8 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 ${isDark
+                            className={`px-8 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 tracking-wide ${isDark
                                 ? 'bg-orange-500 text-white hover:bg-orange-600 shadow-lg hover:shadow-xl'
                                 : 'bg-orange-600 text-white hover:bg-orange-700 shadow-lg hover:shadow-xl'
                                 }`}
                         >
-                            Contact Support
+                            {t('help.faq.contactSupport')}
                         </button>
                         <button
-                            className={`px-8 py-3 rounded-lg font-semibold border-2 transition-all duration-200 transform hover:scale-105 ${isDark
+                            className={`px-8 py-3 rounded-lg font-semibold border-2 transition-all duration-200 transform hover:scale-105 tracking-wide ${isDark
                                 ? 'border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-white'
                                 : 'border-orange-600 text-orange-600 hover:bg-orange-600 hover:text-white'
                                 }`}
                         >
-                            View Help Center
+                            {t('help.faq.viewHelpCenter')}
                         </button>
                     </div>
                 </div>

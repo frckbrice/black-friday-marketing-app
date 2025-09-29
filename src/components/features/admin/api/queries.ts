@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { GameCategory, LotteryGame, LotteryTicket, Payment, User } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import {
   addDoc,
@@ -13,11 +14,16 @@ import {
   AnalyticsData,
   AppSettings,
   Notification,
+  Report,
+  ReportTemplate,
+  ReportsQueryParams,
   RevenueData,
   RevenueMetrics,
   Role,
+  ScanEventsQueryParams,
+  ScanEventsStats,
   VendorData,
-} from './type';
+} from './types';
 
 // Admin Users Queries
 export const useAdminUsers = () => {
@@ -208,7 +214,7 @@ export const useRoles = () => {
               permissions: ['games.view', 'tickets.view', 'profile.edit'],
               isActive: true,
               isSystem: true,
-              userCount: users.filter((u: any) => u.role === 'USER').length,
+              userCount: (users as User[]).filter((u: User) => u.role === 'USER').length,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               createdBy: 'system',
@@ -226,7 +232,7 @@ export const useRoles = () => {
               ],
               isActive: true,
               isSystem: true,
-              userCount: users.filter((u: any) => u.role === 'VENDOR').length,
+              userCount: (users as User[]).filter((u: User) => u.role === 'VENDOR').length,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               createdBy: 'system',
@@ -238,7 +244,7 @@ export const useRoles = () => {
               permissions: ['*'],
               isActive: true,
               isSystem: true,
-              userCount: users.filter((u: any) => u.role === 'ADMIN').length,
+              userCount: (users as User[]).filter((u: User) => u.role === 'ADMIN').length,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               createdBy: 'system',
@@ -431,44 +437,44 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
         }
 
         // Filter data by time range for current period
-        const completedPayments = payments.filter(
-          (p: any) => p.status === 'COMPLETED'
+        const completedPayments = (payments as Payment[]).filter(
+          (p: Payment) => p.status === 'COMPLETED'
         );
-        const recentUsers = users.filter((u: any) => u.createdAt >= startTime);
-        const recentGames = games.filter((g: any) => g.createdAt >= startTime);
-        const recentTickets = tickets.filter(
-          (t: any) => t.createdAt >= startTime
+        const recentUsers = (users as User[]).filter((u: User) => u.createdAt >= startTime);
+        const recentGames = (games as LotteryGame[]).filter((g: LotteryGame) => g.createdAt >= startTime);
+        const recentTickets = (tickets as LotteryTicket[]).filter(
+          (t: LotteryTicket) => t.createdAt >= startTime
         );
         const recentPayments = completedPayments.filter(
-          (p: any) => p.createdAt >= startTime
+          (p: Payment) => p.createdAt >= startTime
         );
 
         // Calculate previous period for growth comparison
         const previousPeriodStart = startTime - (now - startTime);
-        const previousUsers = users.filter(
-          (u: any) =>
+        const previousUsers = (users as User[]).filter(
+          (u: User) =>
             u.createdAt >= previousPeriodStart && u.createdAt < startTime
         );
-        const previousGames = games.filter(
-          (g: any) =>
+        const previousGames = (games as LotteryGame[]).filter(
+          (g: LotteryGame) =>
             g.createdAt >= previousPeriodStart && g.createdAt < startTime
         );
         const previousPayments = completedPayments.filter(
-          (p: any) =>
+          (p: Payment) =>
             p.createdAt >= previousPeriodStart && p.createdAt < startTime
         );
 
         // Calculate totals and growth rates
         const totalRevenue = completedPayments.reduce(
-          (sum: number, p: any) => sum + (p.amount || 0),
+          (sum: number, p: Payment) => sum + p.amount,
           0
         );
         const recentRevenue = recentPayments.reduce(
-          (sum: number, p: any) => sum + (p.amount || 0),
+          (sum: number, p: Payment) => sum + p.amount,
           0
         );
         const previousRevenue = previousPayments.reduce(
-          (sum: number, p: any) => sum + (p.amount || 0),
+          (sum: number, p: Payment) => sum + p.amount,
           0
         );
 
@@ -491,7 +497,7 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
 
         // Calculate conversion rate
         const uniqueParticipants = Array.from(
-          new Set(recentTickets.map((t: any) => t.userId))
+          new Set(recentTickets.map((t: LotteryTicket) => t.userId))
         ).length;
         const conversionRate =
           users.length > 0 ? (uniqueParticipants / users.length) * 100 : 0;
@@ -508,16 +514,16 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
           const dayEnd = dayStart + 24 * 60 * 60 * 1000;
 
           const dayPayments = completedPayments.filter(
-            (p: any) => p.createdAt >= dayStart && p.createdAt < dayEnd
+            (p: Payment) => p.createdAt >= dayStart && p.createdAt < dayEnd
           );
-          const dayTickets = tickets.filter(
-            (t: any) => t.createdAt >= dayStart && t.createdAt < dayEnd
+          const dayTickets = (tickets as LotteryTicket[]).filter(
+            (t: LotteryTicket) => t.createdAt >= dayStart && t.createdAt < dayEnd
           );
 
           revenueByDay.push({
             date: date.toISOString().split('T')[0],
             revenue: dayPayments.reduce(
-              (sum: number, p: any) => sum + p.amount,
+              (sum: number, p: Payment) => sum + p.amount,
               0
             ),
             tickets: dayTickets.length,
@@ -535,8 +541,8 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
           ).getTime();
           const dayEnd = dayStart + 24 * 60 * 60 * 1000;
 
-          const dayUsers = users.filter(
-            (u: any) => u.createdAt >= dayStart && u.createdAt < dayEnd
+          const dayUsers = (users as User[]).filter(
+            (u: User) => u.createdAt >= dayStart && u.createdAt < dayEnd
           );
 
           usersByDay.push({
@@ -547,26 +553,26 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
         }
 
         // Calculate detailed category performance
-        const categoryPerformance = categories
-          .map((category: any) => {
-            const categoryGames = games.filter(
-              (g: any) => g.categoryId === category.id
+        const categoryPerformance = (categories as GameCategory[])
+          .map((category: GameCategory) => {
+            const categoryGames = (games as LotteryGame[]).filter(
+              (g: LotteryGame) => g.categoryId === category.id
             );
-            const categoryGameIds = categoryGames.map((g: any) => g.id);
-            const categoryTickets = tickets.filter((t: any) =>
+            const categoryGameIds = categoryGames.map((g: LotteryGame) => g.id);
+            const categoryTickets = (tickets as LotteryTicket[]).filter((t: LotteryTicket) =>
               categoryGameIds.includes(t.gameId)
             );
-            const categoryPayments = completedPayments.filter((p: any) =>
-              categoryTickets.some((t: any) => t.id === p.ticketId)
+            const categoryPayments = (completedPayments as Payment[]).filter((p: Payment) =>
+              categoryTickets.some((t: LotteryTicket) => t.id === p.ticketId)
             );
             const categoryUsers = Array.from(
-              new Set(categoryTickets.map((t: any) => t.userId))
+              new Set(categoryTickets.map((t: LotteryTicket) => t.userId))
             );
 
             return {
               name: category.name,
               revenue: categoryPayments.reduce(
-                (sum: number, p: any) => sum + p.amount,
+                (sum: number, p: Payment) => sum + p.amount,
                 0
               ),
               games: categoryGames.length,
@@ -576,19 +582,19 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
           .sort((a, b) => b.revenue - a.revenue);
 
         // Calculate detailed game performance
-        const gamePerformance = games
-          .map((game: any) => {
-            const gameTickets = tickets.filter(
-              (t: any) => t.gameId === game.id
+        const gamePerformance = (games as LotteryGame[])
+          .map((game: LotteryGame) => {
+            const gameTickets = (tickets as LotteryTicket[]).filter(
+              (t: LotteryTicket) => t.gameId === game.id
             );
-            const gamePayments = completedPayments.filter((p: any) =>
-              gameTickets.some((t: any) => t.id === p.ticketId)
+            const gamePayments = (completedPayments as Payment[]).filter((p: Payment) =>
+              gameTickets.some((t: LotteryTicket) => t.id === p.ticketId)
             );
             const participants = Array.from(
-              new Set(gameTickets.map((t: any) => t.userId))
+              new Set(gameTickets.map((t: LotteryTicket) => t.userId))
             ).length;
             const revenue = gamePayments.reduce(
-              (sum: number, p: any) => sum + p.amount,
+              (sum: number, p: Payment) => sum + p.amount,
               0
             );
 
@@ -707,8 +713,8 @@ export const useRevenueData = (timeRange: string) => {
         }
 
         const startDate = now - days * 24 * 60 * 60 * 1000;
-        const completedPayments = payments.filter(
-          (p: any) => p.status === 'COMPLETED' && p.createdAt >= startDate
+        const completedPayments = (payments as Payment[]).filter(
+          (p: Payment) => p.status === 'COMPLETED' && p.createdAt >= startDate
         );
 
         // Group by date
@@ -726,19 +732,19 @@ export const useRevenueData = (timeRange: string) => {
           const dayEnd = dayStart + 24 * 60 * 60 * 1000;
 
           const dayPayments = completedPayments.filter(
-            (p: any) => p.createdAt >= dayStart && p.createdAt < dayEnd
+            (p: Payment) => p.createdAt >= dayStart && p.createdAt < dayEnd
           );
-          const dayUsers = users.filter(
-            (u: any) => u.createdAt >= dayStart && u.createdAt < dayEnd
+          const dayUsers = (users as User[]).filter(
+            (u: User) => u.createdAt >= dayStart && u.createdAt < dayEnd
           );
-          const dayGames = games.filter(
-            (g: any) => g.createdAt >= dayStart && g.createdAt < dayEnd
+          const dayGames = (games as LotteryGame[]).filter(
+            (g: LotteryGame) => g.createdAt >= dayStart && g.createdAt < dayEnd
           );
 
           revenueByDate[dateStr] = {
             date: dateStr,
             revenue: dayPayments.reduce(
-              (sum: number, p: any) => sum + p.amount,
+              (sum: number, p: Payment) => sum + p.amount,
               0
             ),
             transactions: dayPayments.length,
@@ -828,22 +834,22 @@ export const useRevenueMetrics = (timeRange: string) => {
         const startDate = now - days * 24 * 60 * 60 * 1000;
         const previousPeriodStart = startDate - days * 24 * 60 * 60 * 1000;
 
-        const currentPeriodPayments = payments.filter(
-          (p: any) => p.status === 'COMPLETED' && p.createdAt >= startDate
+        const currentPeriodPayments = (payments as Payment[]).filter(
+          (p: Payment) => p.status === 'COMPLETED' && p.createdAt >= startDate
         );
-        const previousPeriodPayments = payments.filter(
-          (p: any) =>
+        const previousPeriodPayments = (payments as Payment[]).filter(
+          (p: Payment) =>
             p.status === 'COMPLETED' &&
             p.createdAt >= previousPeriodStart &&
             p.createdAt < startDate
         );
 
         const totalRevenue = currentPeriodPayments.reduce(
-          (sum: number, p: any) => sum + p.amount,
+          (sum: number, p: Payment) => sum + p.amount,
           0
         );
         const previousRevenue = previousPeriodPayments.reduce(
-          (sum: number, p: any) => sum + p.amount,
+          (sum: number, p: Payment) => sum + p.amount,
           0
         );
         const revenueGrowth =
@@ -860,11 +866,11 @@ export const useRevenueMetrics = (timeRange: string) => {
               100
             : 0;
 
-        const currentPeriodUsers = users.filter(
-          (u: any) => u.createdAt >= startDate
+        const currentPeriodUsers = (users as User[]).filter(
+          (u: User) => u.createdAt >= startDate
         ).length;
-        const previousPeriodUsers = users.filter(
-          (u: any) =>
+        const previousPeriodUsers = (users as User[]).filter(
+          (u: User) =>
             u.createdAt >= previousPeriodStart && u.createdAt < startDate
         ).length;
         const userGrowth =
@@ -906,5 +912,310 @@ export const useRevenueMetrics = (timeRange: string) => {
     },
     gcTime: 5 * 60 * 1000,
     staleTime: 2 * 60 * 1000,
+  });
+};
+
+// ===== SCAN EVENTS QUERIES (moved from admin-scan-events.tsx) =====
+
+export const useScanEvents = (params: ScanEventsQueryParams) => {
+  return useQuery({
+    queryKey: [
+      'admin',
+      'scan-events',
+      params.search,
+      params.status,
+      params.device,
+      params.scannedBy,
+      params.days,
+    ],
+    queryFn: async () => {
+      const searchParams = new URLSearchParams({
+        search: params.search || '',
+        status: params.status || '',
+        device: params.device || '',
+        scannedBy: params.scannedBy || '',
+        days: params.days || '7',
+      });
+
+      const response = await fetch(`/api/admin/scan-events?${searchParams}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+        },
+      });
+
+      if (!response.ok) throw new Error('Failed to fetch scan events');
+      return response.json();
+    },
+    staleTime: 30 * 1000, // 30 seconds - scan events change frequently
+    gcTime: 2 * 60 * 1000, // 2 minutes
+  });
+};
+
+export const useScanEventsStats = (dateRange: string) => {
+  return useQuery({
+    queryKey: ['admin', 'scan-stats', dateRange],
+    queryFn: async (): Promise<ScanEventsStats> => {
+      const response = await fetch(
+        `/api/admin/scan-events/stats?days=${dateRange}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+          },
+        }
+      );
+
+      if (!response.ok) throw new Error('Failed to fetch scan stats');
+      return response.json();
+    },
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+};
+
+// ===== REPORTS QUERIES (moved from admin-reports.tsx) =====
+
+export const useReports = (params: ReportsQueryParams) => {
+  return useQuery({
+    queryKey: ['admin', 'reports', params],
+    queryFn: async (): Promise<Report[]> => {
+      try {
+        // First try Firebase
+        let reportsQuery = query(collection(db, 'reports'));
+        
+        // Add filters
+        if (params.status && params.status !== 'all') {
+          reportsQuery = query(reportsQuery, where('status', '==', params.status));
+        }
+        if (params.type && params.type !== 'all') {
+          reportsQuery = query(reportsQuery, where('type', '==', params.type));
+        }
+        
+        // Add ordering
+        reportsQuery = query(reportsQuery, orderBy('createdAt', 'desc'));
+        
+        const reportsSnapshot = await getDocs(reportsQuery);
+        let firebaseReports = reportsSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as Report[];
+
+        // Apply client-side search filter if needed
+        if (params.search) {
+          const searchTerm = params.search.toLowerCase();
+          firebaseReports = firebaseReports.filter(
+            report =>
+              report.name.toLowerCase().includes(searchTerm) ||
+              report.description.toLowerCase().includes(searchTerm)
+          );
+        }
+
+        // Apply pagination if specified
+        if (params.limit) {
+          const startIndex = ((params.page || 1) - 1) * params.limit;
+          firebaseReports = firebaseReports.slice(startIndex, startIndex + params.limit);
+        }
+
+        // If we have Firebase data, return it
+        if (firebaseReports.length > 0) {
+          return firebaseReports;
+        }
+
+        // Fallback to mock data for development
+        const mockReports: Report[] = [
+          {
+            id: '1',
+            name: 'Financial Summary - Q1 2025',
+            description: 'Quarterly financial overview with revenue analysis',
+            type: 'FINANCIAL',
+            format: 'PDF',
+            status: 'COMPLETED',
+            createdAt: Date.now() - 86400000,
+            generatedAt: Date.now() - 86000000,
+            parameters: { startDate: '2025-01-01', endDate: '2025-03-31' },
+            downloadUrl: '/api/reports/1/download',
+          },
+          {
+            id: '2',
+            name: 'User Activity Report - January',
+            description: 'Monthly user engagement and activity metrics',
+            type: 'USERS',
+            format: 'CSV',
+            status: 'GENERATING',
+            createdAt: Date.now() - 3600000,
+            parameters: { startDate: '2025-01-01', endDate: '2025-01-31' },
+          },
+          {
+            id: '3',
+            name: 'Game Performance Analysis',
+            description: 'Top performing games with detailed analytics',
+            type: 'GAMES',
+            format: 'XLSX',
+            status: 'FAILED',
+            createdAt: Date.now() - 7200000,
+            parameters: { startDate: '2025-01-01', endDate: '2025-01-31' },
+          },
+        ];
+
+        // Apply filters to mock data too
+        let filteredMockReports = mockReports;
+        if (params.status && params.status !== 'all') {
+          filteredMockReports = filteredMockReports.filter(r => r.status === params.status);
+        }
+        if (params.type && params.type !== 'all') {
+          filteredMockReports = filteredMockReports.filter(r => r.type === params.type);
+        }
+        if (params.search) {
+          const searchTerm = params.search.toLowerCase();
+          filteredMockReports = filteredMockReports.filter(
+            report =>
+              report.name.toLowerCase().includes(searchTerm) ||
+              report.description.toLowerCase().includes(searchTerm)
+          );
+        }
+
+        return filteredMockReports;
+      } catch (error) {
+        console.error('Error fetching reports:', error);
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000, // 1 minute
+    gcTime: 5 * 60 * 1000, // 5 minutes
+  });
+};
+
+export const useReportTemplates = () => {
+  return useQuery({
+    queryKey: ['admin', 'report-templates'],
+    queryFn: async (): Promise<ReportTemplate[]> => {
+      try {
+        // First try Firebase
+        const templatesQuery = query(
+          collection(db, 'report-templates'),
+          orderBy('name', 'asc')
+        );
+        
+        const templatesSnapshot = await getDocs(templatesQuery);
+        const firebaseTemplates = templatesSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as ReportTemplate[];
+
+        // If we have Firebase data, return it
+        if (firebaseTemplates.length > 0) {
+          return firebaseTemplates;
+        }
+
+        // Fallback to mock templates
+        const mockTemplates: ReportTemplate[] = [
+          {
+            id: 'financial-summary',
+            name: 'Financial Summary',
+            description: 'Comprehensive financial overview with revenue, expenses, and profit analysis',
+            type: 'FINANCIAL',
+            defaultFormat: 'PDF',
+            parameters: [
+              {
+                name: 'startDate',
+                label: 'Start Date',
+                type: 'date',
+                required: true,
+              },
+              {
+                name: 'endDate',
+                label: 'End Date',
+                type: 'date',
+                required: true,
+              },
+              {
+                name: 'includeGraphs',
+                label: 'Include Graphs',
+                type: 'select',
+                required: false,
+                options: [
+                  { value: 'yes', label: 'Yes' },
+                  { value: 'no', label: 'No' },
+                ],
+                defaultValue: 'yes',
+              },
+            ],
+          },
+          {
+            id: 'user-activity',
+            name: 'User Activity Report',
+            description: 'Detailed user engagement metrics and activity patterns',
+            type: 'USERS',
+            defaultFormat: 'CSV',
+            parameters: [
+              {
+                name: 'startDate',
+                label: 'Start Date',
+                type: 'date',
+                required: true,
+              },
+              {
+                name: 'endDate',
+                label: 'End Date',
+                type: 'date',
+                required: true,
+              },
+              {
+                name: 'userSegment',
+                label: 'User Segment',
+                type: 'select',
+                required: false,
+                options: [
+                  { value: 'all', label: 'All Users' },
+                  { value: 'active', label: 'Active Users' },
+                  { value: 'new', label: 'New Users' },
+                ],
+                defaultValue: 'all',
+              },
+            ],
+          },
+          {
+            id: 'game-performance',
+            name: 'Game Performance Analysis',
+            description: 'Performance metrics for lottery games including participation and revenue',
+            type: 'GAMES',
+            defaultFormat: 'XLSX',
+            parameters: [
+              {
+                name: 'startDate',
+                label: 'Start Date',
+                type: 'date',
+                required: true,
+              },
+              {
+                name: 'endDate',
+                label: 'End Date',
+                type: 'date',
+                required: true,
+              },
+              {
+                name: 'categoryFilter',
+                label: 'Category Filter',
+                type: 'select',
+                required: false,
+                options: [
+                  { value: 'all', label: 'All Categories' },
+                  { value: 'electronics', label: 'Electronics' },
+                  { value: 'fashion', label: 'Fashion' },
+                  { value: 'home', label: 'Home & Garden' },
+                ],
+                defaultValue: 'all',
+              },
+            ],
+          },
+        ];
+
+        return mockTemplates;
+      } catch (error) {
+        console.error('Error fetching report templates:', error);
+        throw error;
+      }
+    },
+    staleTime: 10 * 60 * 1000, // 10 minutes - templates don't change often
+    gcTime: 30 * 60 * 1000, // 30 minutes
   });
 };

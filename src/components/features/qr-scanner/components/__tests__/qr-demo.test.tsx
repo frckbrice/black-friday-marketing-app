@@ -11,7 +11,7 @@ jest.mock('react-i18next', () => ({
 
 // Mock the QR components
 jest.mock('../qr-generator', () => ({
-  QRGenerator: ({ onGenerate }: any) => (
+  QRGenerator: ({ onGenerate }: unknown) => (
     <div data-testid='qr-generator'>
       <button onClick={() => onGenerate('test-qr-data')}>Generate QR</button>
     </div>
@@ -19,7 +19,7 @@ jest.mock('../qr-generator', () => ({
 }));
 
 jest.mock('../qr-scanner', () => ({
-  QRScanner: ({ onScan }: any) => (
+  QRScanner: ({ onScan }: unknown) => (
     <div data-testid='qr-scanner'>
       <button onClick={() => onScan('test-scan-result')}>Scan QR</button>
     </div>

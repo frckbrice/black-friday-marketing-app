@@ -1,3 +1,4 @@
+import { Product } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -205,11 +206,11 @@ export const useShareProduct = () => {
 
       if (isDev) {
         // Mock analytics tracking
-        console.log('Share analytics:', {
-          productId,
-          method,
-          timestamp: Date.now(),
-        });
+         console.log('Share analytics:', {
+           productId,
+           method,
+           timestamp: Date.now()
+         });
         return { success: true, productId, method };
       }
 
@@ -241,7 +242,7 @@ export const useShareProduct = () => {
 };
 
 // Play game mutation (for lottery products) - Now handled by PaymentModal
-export const usePlayGame = (options?: { onSuccess?: (data: any) => void }) => {
+export const usePlayGame = (options?: { onSuccess?: (data: unknown) => void }) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -287,8 +288,8 @@ export const usePlayGame = (options?: { onSuccess?: (data: any) => void }) => {
         options.onSuccess(data);
       } else {
         // Fallback message if no payment modal handler is provided
-        console.log('Lottery play initiated for product:', data.productId);
-      }
+        // console.log('Lottery play initiated for product:', data.productId);
+}
     },
     onError: error => {
       console.error('Play game validation error:', error);
@@ -298,7 +299,15 @@ export const usePlayGame = (options?: { onSuccess?: (data: any) => void }) => {
 };
 
 // Buy now mutation - opens payment modal instead of redirecting
-export const useBuyNow = (options?: { onSuccess?: (data: any) => void }) => {
+interface BuyNowResponse {
+  success: boolean;
+  productId: string;
+  quantity: number;
+  product?: Product;
+  paymentType: string;
+}
+
+export const useBuyNow = (options?: { onSuccess?: (data: BuyNowResponse) => void }) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -343,9 +352,8 @@ export const useBuyNow = (options?: { onSuccess?: (data: any) => void }) => {
       queryClient.invalidateQueries({ queryKey: ['product', data.productId] });
 
       // Success message will be handled by the component that opens the payment modal
-      console.log('Buy now initiated for product:', data.productId);
-
-      // Call the custom onSuccess if provided
+      // console.log('Buy now initiated for product:', data.productId);
+// Call the custom onSuccess if provided
       if (options?.onSuccess) {
         options.onSuccess(data);
       }
@@ -365,10 +373,10 @@ export const useTrackBannerClick = () => {
 
       if (isDev) {
         // Mock analytics tracking
-        console.log('Banner click tracked:', {
-          bannerId,
-          timestamp: Date.now(),
-        });
+        // console.log('Banner click tracked:', {
+        //   bannerId,
+        //   timestamp: Date.now()
+        // });
         return { success: true, bannerId };
       }
 
@@ -387,6 +395,117 @@ export const useTrackBannerClick = () => {
     onError: error => {
       console.error('Banner click tracking error:', error);
       // Don't show error toast for analytics failures
+    },
+  });
+};
+
+// Send chat message mutation with optimistic updates
+export const useSendChatMessage = (shopId: string, userId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (messageData: { message: string; type: 'text' }) => {
+      if (isDev) {
+        // Simulate API delay
+        await simulateDelay();
+        return {
+          id: `msg-${Date.now()}`,
+          ...messageData,
+          senderId: userId || 'current-user',
+          receiverId: 'shop-assistant',
+          timestamp: Date.now(),
+          read: false,
+          status: 'sent' as const,
+        };
+      }
+
+      const response = await fetch(`/api/chat/${shopId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...messageData,
+          receiverId: 'shop-assistant',
+          userId,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send message');
+      }
+
+      return response.json();
+    },
+    // Optimistic update for instant UI feedback
+    onMutate: async messageData => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: ['chat', 'messages', shopId, userId],
+      });
+
+      // Snapshot previous value
+      const previousData = queryClient.getQueryData([
+        'chat',
+        'messages',
+        shopId,
+        userId,
+      ]);
+
+      // Create optimistic message
+      const optimisticMessage = {
+        id: `optimistic-${Date.now()}`,
+        ...messageData,
+        senderId: userId || 'current-user',
+        receiverId: 'shop-assistant',
+        timestamp: Date.now(),
+        read: false,
+        status: 'sending' as const,
+      };
+
+      // Optimistically update cache
+      queryClient.setQueryData(
+        ['chat', 'messages', shopId, userId],
+        (old: any) => {
+          if (!old) return { messages: [optimisticMessage] };
+          return {
+            ...old,
+            messages: [...(old.messages || []), optimisticMessage],
+          };
+        }
+      );
+
+      return { previousData, optimisticMessage };
+    },
+    onError: (error, _variables, context) => {
+      // Rollback optimistic update
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          ['chat', 'messages', shopId, userId],
+          context.previousData
+        );
+      }
+
+      console.error('Send message error:', error);
+      toast.error('Failed to send message. Please try again.');
+    },
+    onSuccess: data => {
+      // Replace optimistic message with real one
+      queryClient.setQueryData(
+        ['chat', 'messages', shopId, userId],
+        (old: any) => {
+          if (!old || !old.messages) return old;
+          return {
+            ...old,
+            messages: old.messages.map((msg: any) =>
+              msg.status === 'sending' ? { ...msg, ...data, status: 'sent' } : msg
+            ),
+          };
+        }
+      );
+
+      // Invalidate to refresh data from server
+      queryClient.invalidateQueries({
+        queryKey: ['chat', 'messages', shopId, userId],
+      });
     },
   });
 };

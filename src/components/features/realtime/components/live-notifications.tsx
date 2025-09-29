@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { realtimeService } from '@/lib/services/realtimeService';
-import { Bell, X, Check, AlertCircle, Star, Trophy } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { realtimeService } from '@/lib/services/realtimeService';
+import { Bell, Check, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  useMarkNotificationAsRead,
   useMarkAllNotificationsAsRead,
+  useMarkNotificationAsRead,
 } from '../api/mutations';
 import {
   NOTIFICATION_ICONS,
@@ -21,6 +22,7 @@ import {
 export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
   maxHeight = 'max-h-96',
 }) => {
+  const router = useRouter();
   const { t } = useTranslation();
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<LiveNotification[]>([]);
@@ -76,18 +78,19 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
     }
 
     // Handle navigation based on notification type
+    const data = notification.data as Record<string, any>;
     if (
-      notification.data?.type === 'game-started' &&
-      notification.data.gameId
+      data?.type === 'game-started' &&
+      data.gameId
     ) {
-      window.location.href = `/games/${notification.data.gameId}`;
-    } else if (notification.data?.type === 'new-message') {
-      window.location.href = '/profile/messages';
+      router.push(`/games/${data.gameId}`);
+    } else if (data?.type === 'new-message') {
+      router.push('/profile/messages');
     } else if (
-      notification.data?.type === 'order-confirmed' &&
-      notification.data.orderId
+      data?.type === 'order-confirmed' &&
+      data.orderId
     ) {
-      window.location.href = `/profile/orders/${notification.data.orderId}`;
+      router.push(`/profile/orders/${data.orderId}`);
     }
   };
 
@@ -226,7 +229,7 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
                     variant='ghost'
                     size='sm'
                     onClick={() => {
-                      window.location.href = '/profile/notifications';
+                      router.push('/profile/notifications');
                       setIsOpen(false);
                     }}
                     className='text-xs'

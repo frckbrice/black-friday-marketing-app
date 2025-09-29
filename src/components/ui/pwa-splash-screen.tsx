@@ -15,11 +15,6 @@ export function PWASplashScreen({ isVisible, onComplete }: PWASplashScreenProps)
     const [currentStep, setCurrentStep] = useState(0);
     const [isAnimating, setIsAnimating] = useState(false);
 
-    // Safety check: Don't render in development
-    if (process.env.NODE_ENV !== 'production') {
-        return null;
-    }
-
     const steps = [
         { icon: Gamepad2, text: t('pwa.loading.initializing'), duration: 800 },
         { icon: Sparkles, text: t('pwa.loading.loadingGames'), duration: 1000 },
@@ -32,8 +27,7 @@ export function PWASplashScreen({ isVisible, onComplete }: PWASplashScreenProps)
             return;
         }
 
-        const startAnimation = () => {
-            setIsAnimating(true);
+        setIsAnimating(true);
         let currentProgress = 0;
         let stepIndex = 0;
 
@@ -63,8 +57,12 @@ export function PWASplashScreen({ isVisible, onComplete }: PWASplashScreenProps)
             clearInterval(progressInterval);
             clearInterval(stepInterval);
         };
-        };
     }, [isVisible, onComplete, steps.length]);
+
+    // Safety check: Don't render in development
+    if (process.env.NODE_ENV !== 'production') {
+        return null;
+    }
 
     if (!isVisible) return null;
 

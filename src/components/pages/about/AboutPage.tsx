@@ -120,7 +120,7 @@ const AboutPage: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen ${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-gray-50 via-white to-gray-100'} ${isDark ? 'text-white' : 'text-gray-900'}`}
+      className={`min-h-screen ${isDark ? 'bg-gradient-to-br from-slate-900 via-gray-900 to-slate-800' : 'bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50'} ${isDark ? 'text-white' : 'text-gray-900'}`}
     >
       {/* Desktop Header */}
       <DesktopHeader isDark={isDark} onThemeToggle={() => setIsDark(!isDark)} />
@@ -135,10 +135,10 @@ const AboutPage: React.FC = () => {
 
       {/* Hero Section */}
       <section
-        className={`relative overflow-hidden ${isDark ? 'bg-gradient-to-r from-orange-500/20 to-red-500/20' : 'bg-gradient-to-r from-orange-100 to-red-100'}`}
+        className={`relative overflow-hidden ${isDark ? 'bg-gradient-to-br from-orange-600/30 via-red-600/25 to-amber-600/20' : 'bg-gradient-to-br from-orange-200 via-amber-200 to-yellow-200'}`}
       >
         <div
-          className={`absolute inset-0 ${isDark ? 'bg-black/20' : 'bg-white/20'}`}
+          className={`absolute inset-0 ${isDark ? 'bg-gradient-to-t from-slate-900/40 to-transparent' : 'bg-gradient-to-t from-white/30 to-transparent'}`}
         ></div>
         <div className='relative container mx-auto px-4 py-20 sm:py-32'>
           <div className='text-center max-w-4xl mx-auto'>
@@ -149,12 +149,12 @@ const AboutPage: React.FC = () => {
                 {t('about.heroTitle')}
               </h1>
               <p
-                className={`text-xl sm:text-2xl mb-8 leading-relaxed ${isDark ? 'text-orange-100' : 'text-orange-700'}`}
+                className={`text-xl sm:text-2xl mb-8 leading-relaxed ${isDark ? 'text-amber-100' : 'text-orange-800'}`}
               >
                 {t('about.heroSubtitle')}
               </p>
               <div
-                className={`${isDark ? 'bg-white/10' : 'bg-orange-50'} backdrop-blur-sm rounded-2xl p-6 inline-block border ${isDark ? 'border-orange-500/30' : 'border-orange-200'}`}
+                className={`${isDark ? 'bg-gradient-to-r from-orange-900/30 to-amber-900/20 backdrop-blur-lg' : 'bg-gradient-to-r from-orange-100 to-amber-100 backdrop-blur-sm'} rounded-2xl p-6 inline-block border ${isDark ? 'border-orange-400/40 shadow-xl shadow-orange-900/20' : 'border-orange-300 shadow-lg shadow-orange-200/50'}`}
               >
                 <p
                   className={`text-lg font-medium ${isDark ? 'text-white' : 'text-gray-800'}`}
@@ -168,7 +168,7 @@ const AboutPage: React.FC = () => {
         {/* Decorative Elements */}
         <div className='absolute -bottom-1 left-0 right-0'>
           <svg
-            className={`w-full h-20 ${isDark ? 'text-gray-900' : 'text-gray-50'}`}
+            className={`w-full h-20 ${isDark ? 'text-slate-900' : 'text-orange-50'}`}
             fill='currentColor'
             viewBox='0 0 1200 120'
             preserveAspectRatio='none'
@@ -206,7 +206,7 @@ const AboutPage: React.FC = () => {
             <AnimatedSection delay={200} animation='fadeInLeft'>
               <div className='p-6'>
                 <div
-                  className={`w-16 h-16 ${isDark ? 'bg-orange-900/30' : 'bg-orange-100'} rounded-full flex items-center justify-center mx-auto mb-4 hover:scale-110 transition-transform duration-300`}
+                  className={`w-16 h-16 ${isDark ? 'bg-gradient-to-br from-orange-500/20 to-amber-500/30 border border-orange-400/20' : 'bg-gradient-to-br from-orange-200 to-amber-200 border border-orange-300'} rounded-full flex items-center justify-center mx-auto mb-4 hover:scale-110 transition-all duration-300 shadow-lg`}
                 >
                   <Users
                     className={`w-8 h-8 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
@@ -226,7 +226,7 @@ const AboutPage: React.FC = () => {
             <AnimatedSection delay={400} animation='fadeInUp'>
               <div className='p-6'>
                 <div
-                  className={`w-16 h-16 ${isDark ? 'bg-orange-900/30' : 'bg-orange-100'} rounded-full flex items-center justify-center mx-auto mb-4 hover:scale-110 transition-transform duration-300`}
+                  className={`w-16 h-16 ${isDark ? 'bg-gradient-to-br from-orange-500/20 to-amber-500/30 border border-orange-400/20' : 'bg-gradient-to-br from-orange-200 to-amber-200 border border-orange-300'} rounded-full flex items-center justify-center mx-auto mb-4 hover:scale-110 transition-all duration-300 shadow-lg`}
                 >
                   <Target
                     className={`w-8 h-8 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
@@ -246,7 +246,7 @@ const AboutPage: React.FC = () => {
             <AnimatedSection delay={600} animation='fadeInRight'>
               <div className='p-6'>
                 <div
-                  className={`w-16 h-16 ${isDark ? 'bg-orange-900/30' : 'bg-orange-100'} rounded-full flex items-center justify-center mx-auto mb-4 hover:scale-110 transition-transform duration-300`}
+                  className={`w-16 h-16 ${isDark ? 'bg-gradient-to-br from-orange-500/20 to-amber-500/30 border border-orange-400/20' : 'bg-gradient-to-br from-orange-200 to-amber-200 border border-orange-300'} rounded-full flex items-center justify-center mx-auto mb-4 hover:scale-110 transition-all duration-300 shadow-lg`}
                 >
                   <Zap
                     className={`w-8 h-8 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
@@ -267,7 +267,7 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* How It Works */}
-      <section className={`py-20 ${isDark ? 'bg-gray-800/30' : 'bg-gray-50'}`}>
+      <section className={`py-20 ${isDark ? 'bg-gradient-to-br from-slate-800/60 to-gray-800/40' : 'bg-gradient-to-br from-amber-50 to-orange-100'}`}>
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection>
@@ -283,10 +283,10 @@ const AboutPage: React.FC = () => {
                 <div className='flex flex-col md:flex-row items-center gap-8'>
                   <div className='flex-1'>
                     <div
-                      className={`${isDark ? 'bg-gray-800' : 'bg-white'} p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300`}
+                      className={`${isDark ? 'bg-gradient-to-br from-slate-800/80 to-gray-800/60 border border-slate-600/30' : 'bg-gradient-to-br from-white to-orange-50/50 border border-orange-200'} p-8 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 backdrop-blur-sm`}
                     >
                       <div className='flex items-center mb-4'>
-                        <div className='w-10 h-10 bg-orange-500 text-white rounded-full flex items-center justify-center font-bold text-lg mr-4'>
+                        <div className='w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-full flex items-center justify-center font-bold text-lg mr-4 shadow-lg'>
                           1
                         </div>
                         <h3
@@ -309,10 +309,10 @@ const AboutPage: React.FC = () => {
                 <div className='flex flex-col md:flex-row-reverse items-center gap-8'>
                   <div className='flex-1'>
                     <div
-                      className={`${isDark ? 'bg-gray-800' : 'bg-white'} p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300`}
+                      className={`${isDark ? 'bg-gradient-to-br from-slate-800/80 to-gray-800/60 border border-slate-600/30' : 'bg-gradient-to-br from-white to-orange-50/50 border border-orange-200'} p-8 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 backdrop-blur-sm`}
                     >
                       <div className='flex items-center mb-4'>
-                        <div className='w-10 h-10 bg-orange-500 text-white rounded-full flex items-center justify-center font-bold text-lg mr-4'>
+                        <div className='w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-full flex items-center justify-center font-bold text-lg mr-4 shadow-lg'>
                           2
                         </div>
                         <h3
@@ -335,10 +335,10 @@ const AboutPage: React.FC = () => {
                 <div className='flex flex-col md:flex-row items-center gap-8'>
                   <div className='flex-1'>
                     <div
-                      className={`${isDark ? 'bg-gray-800' : 'bg-white'} p-8 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300`}
+                      className={`${isDark ? 'bg-gradient-to-br from-slate-800/80 to-gray-800/60 border border-slate-600/30' : 'bg-gradient-to-br from-white to-orange-50/50 border border-orange-200'} p-8 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 backdrop-blur-sm`}
                     >
                       <div className='flex items-center mb-4'>
-                        <div className='w-10 h-10 bg-orange-500 text-white rounded-full flex items-center justify-center font-bold text-lg mr-4'>
+                        <div className='w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-full flex items-center justify-center font-bold text-lg mr-4 shadow-lg'>
                           3
                         </div>
                         <h3
@@ -361,7 +361,7 @@ const AboutPage: React.FC = () => {
             <AnimatedSection delay={800} animation='fadeIn'>
               <div className='mt-12 text-center'>
                 <div
-                  className={`inline-flex items-center gap-4 ${isDark ? 'bg-green-900/30' : 'bg-green-100'} px-8 py-4 rounded-2xl`}
+                  className={`inline-flex items-center gap-4 ${isDark ? 'bg-gradient-to-r from-green-900/40 to-emerald-900/30 border border-green-400/20' : 'bg-gradient-to-r from-green-100 to-emerald-100 border border-green-300'} px-8 py-4 rounded-2xl shadow-lg backdrop-blur-sm`}
                 >
                   <Trophy
                     className={`w-8 h-8 ${isDark ? 'text-green-400' : 'text-green-600'}`}
@@ -405,7 +405,7 @@ const AboutPage: React.FC = () => {
                   animation='fadeInUp'
                 >
                   <div
-                    className={`${isDark ? 'bg-gray-800/50' : 'bg-white'} rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 h-full flex flex-col text-center ${isDark ? 'border border-gray-700/50' : 'border border-gray-200'}`}
+                    className={`${isDark ? 'bg-gradient-to-br from-slate-800/70 to-gray-800/50 border border-slate-600/40' : 'bg-gradient-to-br from-white to-orange-50/30 border border-orange-200/60'} rounded-2xl p-6 shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 h-full flex flex-col text-center backdrop-blur-sm`}
                   >
                     <div
                       className={`w-16 h-16 ${isDark ? 'bg-orange-900/30 hover:bg-orange-800/40' : 'bg-orange-100 hover:bg-orange-200'} rounded-full flex items-center justify-center mx-auto mb-4 transition-colors duration-300`}
@@ -433,7 +433,7 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* Benefits Section */}
-      <section className={`py-20 ${isDark ? 'bg-gray-800/30' : 'bg-gray-50'}`}>
+      <section className={`py-20 ${isDark ? 'bg-gradient-to-br from-slate-800/40 via-gray-800/30 to-slate-700/20' : 'bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50'}`}>
         <div className='container mx-auto px-4'>
           <div className='max-w-6xl mx-auto'>
             <AnimatedSection>
@@ -461,10 +461,10 @@ const AboutPage: React.FC = () => {
                         animation='fadeInUp'
                       >
                         <div
-                          className={`flex items-start gap-4 ${isDark ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-sm hover:shadow-lg transition-shadow duration-300`}
+                          className={`flex items-start gap-4 ${isDark ? 'bg-gradient-to-br from-slate-800/70 to-gray-800/50 border border-slate-600/40' : 'bg-gradient-to-br from-white to-blue-50/30 border border-blue-200/60'} p-6 rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-102 backdrop-blur-sm`}
                         >
                           <div
-                            className={`w-12 h-12 ${isDark ? 'bg-blue-900/30' : 'bg-blue-100'} rounded-lg flex items-center justify-center flex-shrink-0`}
+                            className={`w-12 h-12 ${isDark ? 'bg-gradient-to-br from-blue-900/40 to-blue-800/30 border border-blue-700/50' : 'bg-gradient-to-br from-blue-100 to-blue-200 border border-blue-300/50'} rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg`}
                           >
                             <benefit.icon
                               className={`w-6 h-6 ${isDark ? 'text-blue-400' : 'text-blue-600'}`}
@@ -505,10 +505,10 @@ const AboutPage: React.FC = () => {
                         animation='fadeInUp'
                       >
                         <div
-                          className={`flex items-start gap-4 ${isDark ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-sm hover:shadow-lg transition-shadow duration-300`}
+                          className={`flex items-start gap-4 ${isDark ? 'bg-gradient-to-br from-slate-800/70 to-gray-800/50 border border-slate-600/40' : 'bg-gradient-to-br from-white to-green-50/30 border border-green-200/60'} p-6 rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-102 backdrop-blur-sm`}
                         >
                           <div
-                            className={`w-12 h-12 ${isDark ? 'bg-green-900/30' : 'bg-green-100'} rounded-lg flex items-center justify-center flex-shrink-0`}
+                            className={`w-12 h-12 ${isDark ? 'bg-gradient-to-br from-green-900/40 to-green-800/30 border border-green-700/50' : 'bg-gradient-to-br from-green-100 to-green-200 border border-green-300/50'} rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg`}
                           >
                             <benefit.icon
                               className={`w-6 h-6 ${isDark ? 'text-green-400' : 'text-green-600'}`}
@@ -538,7 +538,7 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* What We Don't Do */}
-      <section className='py-20'>
+      <section className={`py-20 ${isDark ? 'bg-gradient-to-br from-red-900/10 via-slate-800/20 to-red-800/10' : 'bg-gradient-to-br from-red-50 via-orange-50 to-amber-50'}`}>
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection>
@@ -551,7 +551,7 @@ const AboutPage: React.FC = () => {
 
             <AnimatedSection delay={200} animation='fadeIn'>
               <div
-                className={`${isDark ? 'bg-red-900/20 border-red-800' : 'bg-red-50 border-red-200'} border rounded-2xl p-8`}
+                className={`${isDark ? 'bg-gradient-to-br from-red-900/30 to-slate-800/40 border border-red-800/50' : 'bg-gradient-to-br from-red-50 to-orange-50 border border-red-200/60'} rounded-2xl p-8 shadow-xl backdrop-blur-sm`}
               >
                 <p
                   className={`text-lg mb-6 text-center ${isDark ? 'text-gray-300' : 'text-gray-700'}`}
@@ -572,7 +572,7 @@ const AboutPage: React.FC = () => {
                     >
                       <div className='text-center'>
                         <div
-                          className={`w-12 h-12 ${isDark ? 'bg-red-900/30' : 'bg-red-100'} rounded-full flex items-center justify-center mx-auto mb-3`}
+                          className={`w-12 h-12 ${isDark ? 'bg-gradient-to-br from-red-900/50 to-red-800/40 border border-red-700/60' : 'bg-gradient-to-br from-red-100 to-red-200 border border-red-300/60'} rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg`}
                         >
                           <span
                             className={`font-bold text-xl ${isDark ? 'text-red-400' : 'text-red-600'}`}
@@ -607,7 +607,7 @@ const AboutPage: React.FC = () => {
 
       {/* Commitment */}
       <section
-        className={`py-20 ${isDark ? 'bg-gradient-to-r from-orange-600/30 to-red-500/30' : 'bg-gradient-to-r from-orange-100 to-red-100'}`}
+        className={`py-20 ${isDark ? 'bg-gradient-to-br from-orange-600/30 via-red-600/25 to-amber-600/20' : 'bg-gradient-to-br from-orange-100 via-amber-100 to-red-100'}`}
       >
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto text-center'>
@@ -666,13 +666,13 @@ const AboutPage: React.FC = () => {
 
       {/* Campaign Text */}
       <section
-        className={`py-16 ${isDark ? 'bg-gradient-to-br from-yellow-900/20 to-orange-900/20' : 'bg-gradient-to-br from-yellow-50 to-orange-50'}`}
+        className={`py-16 ${isDark ? 'bg-gradient-to-br from-yellow-900/25 via-orange-900/20 to-amber-900/15' : 'bg-gradient-to-br from-yellow-50 via-orange-50 to-amber-50'}`}
       >
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection animation='fadeIn'>
               <div
-                className={`${isDark ? 'bg-gray-800 border-orange-800' : 'bg-white border-orange-200'} rounded-2xl shadow-lg p-8 border-2`}
+                className={`${isDark ? 'bg-gradient-to-br from-slate-800/80 to-gray-800/60 border border-orange-800/60' : 'bg-gradient-to-br from-white to-orange-50/40 border border-orange-200/80'} rounded-2xl shadow-xl p-8 backdrop-blur-sm`}
               >
                 <AnimatedSection delay={200} animation='fadeInUp'>
                   <h3
@@ -684,7 +684,7 @@ const AboutPage: React.FC = () => {
 
                 <AnimatedSection delay={400} animation='fadeInUp'>
                   <div
-                    className={`${isDark ? 'bg-gradient-to-r from-orange-900/30 to-yellow-900/30' : 'bg-gradient-to-r from-orange-100 to-yellow-100'} p-6 rounded-xl`}
+                    className={`${isDark ? 'bg-gradient-to-br from-orange-900/40 to-yellow-900/30 border border-orange-800/50' : 'bg-gradient-to-br from-orange-100 to-yellow-100 border border-orange-300/50'} p-6 rounded-xl shadow-lg`}
                   >
                     <div className='space-y-4'>
                       {[

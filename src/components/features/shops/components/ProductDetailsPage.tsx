@@ -642,8 +642,8 @@ export function ProductDetailsPage({
                 <Button
                   onClick={() => {
                     // TODO: Implement buy now functionality
-                    console.log('Buy now clicked for product:', product.id);
-                  }}
+                    // console.log('Buy now clicked for product:', product.id);
+}}
                   disabled={
                     product.status === 'OUT_OF_STOCK' ||
                     (sizes.length > 0 && !selectedSize)

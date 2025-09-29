@@ -11,7 +11,7 @@ jest.mock('react-i18next', () => ({
 // Mock next/image
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => (
+  default: ({ src, alt, ...props }: unknown) => (
     <img src={src} alt={alt} {...props} />
   ),
 }));

@@ -29,12 +29,12 @@ export function VendorApplicationStatus() {
   const checkApplicationStatus = async () => {
     try {
       setLoading(true);
-      console.log('Checking application status for user:', user!.id);
-      const app = await (firestoreService as any).getVendorApplication(
+      // console.log('Checking application status for user:', user!.id);
+const app = await (firestoreService as any).getVendorApplication(
         user!.id
       );
-      console.log('Application result:', app);
-      setApplication(app);
+      // console.log('Application result:', app);
+setApplication(app);
 
       // If application exists and status changed, show notification
       if (app && app.status !== 'PENDING') {

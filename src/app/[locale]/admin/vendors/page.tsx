@@ -1,28 +1,34 @@
-'use client';
+import { AdminVendorsClient } from '@/components/features/admin/components/admin-vendors-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-// Lazy load the vendors page component
-const AdminVendorsPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-vendors-page').then(
-      mod => ({ default: mod.AdminVendorsPage })
-    ),
-  {
-    loading: () => <LoadingSkeleton type='table' />,
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Vendeurs - Admin'
+        : 'Vendors Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les vendeurs approuvés, leurs permissions et leurs performances'
+        : 'Manage approved vendors, their permissions and performance',
+    url: '/admin/vendors',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function VendorsManagementPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='table' />}>
-        <AdminVendorsPage />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function VendorsManagementPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminVendorsClient locale={locale} />;
 }

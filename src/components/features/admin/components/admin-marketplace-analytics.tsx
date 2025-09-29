@@ -49,7 +49,7 @@ import {
   useTopShopsPerformance,
   useTopProductsPerformance,
   useMarketplaceTrends,
-} from '../api/marketplace-queries';
+} from '../../shops/api/queries';
 
 const COLORS = [
   '#FF6B6B',

@@ -1,42 +1,34 @@
-'use client';
+import { AdminCreateGameClient } from '@/components/features/admin/components/admin-create-game-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import FormSkeleton from '@/components/ui/custom-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-// Lazy load the CreateGame component with loading state
-const CreateGamePage = dynamic(
-  () =>
-    import('@/components/features/admin').then(mod => ({
-      default: mod.CreateGamePage,
-    })),
-  {
-    loading: () => (
-      <div className='p-6'>
-        <div className='max-w-4xl mx-auto'>
-          <FormSkeleton />
-        </div>
-      </div>
-    ),
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Créer un Jeu - Admin'
+        : 'Create Game - Admin',
+    description:
+      locale === 'fr'
+        ? 'Créez un nouveau jeu sur la plateforme depuis le tableau de bord administrateur'
+        : 'Create a new game on the platform from the admin dashboard',
+    url: '/admin/create-game',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function CreateGame() {
-  return (
-    <AdminLayout>
-      <Suspense
-        fallback={
-          <div className='p-6'>
-            <div className='max-w-4xl mx-auto'>
-              <FormSkeleton />
-            </div>
-          </div>
-        }
-      >
-        <CreateGamePage />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function CreateGame({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminCreateGameClient locale={locale} />;
 }

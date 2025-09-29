@@ -172,9 +172,9 @@ const createBusinessProfile = (
   };
 };
 
-const handleFirestoreError = (error: any, operation: string) => {
+const handleFirestoreError = (error: Error, operation: string) => {
   console.error(`Error in ${operation}:`, error);
-  throw error;
+  throw error instanceof Error ? error : new Error(String(error));
 };
 
 const createDocumentWithTimestamps = async <T>(
@@ -208,8 +208,8 @@ const updateDocumentWithTimestamp = async <T>(
   });
 };
 
-const mapFirestoreDocs = <T>(querySnapshot: any): T[] => {
-  return querySnapshot.docs.map((doc: any) => ({
+const mapFirestoreDocs = <T>(querySnapshot: { docs: Array<{ id: string; data: () => any }> }): T[] => {
+  return querySnapshot.docs.map((doc) => ({
     id: doc.id,
     ...doc.data(),
   })) as T[];
@@ -285,9 +285,9 @@ export const authService = {
         window.location.hostname === 'localhost';
 
       if (!supportsPopup) {
-        console.log(
-          'Environment does not support popup, using redirect method'
-        );
+        // console.log(
+        //   'Environment does not support popup, using redirect method'
+        // );
         await signInWithRedirect(auth, provider);
         throw new Error('Redirecting to Google sign-in...');
       }
@@ -309,8 +309,8 @@ export const authService = {
         if (!userDoc.exists()) {
           const userData = createGoogleUserData(user);
           await setDoc(doc(db, 'users', user.uid), userData);
-          console.log('Created new user document for Google sign-in');
-        }
+          // console.log('Created new user document for Google sign-in');
+}
       } catch (firestoreError) {
         console.warn(
           'Error handling user document, continuing with auth:',
@@ -320,7 +320,7 @@ export const authService = {
       }
 
       return user;
-    } catch (error: any) {
+      } catch (error: any) {
       console.error('Google sign-in error:', error);
 
       // Handle various popup-related errors
@@ -331,8 +331,8 @@ export const authService = {
         error.message === 'Popup timeout' ||
         error.message?.includes('popup')
       ) {
-        console.log('Popup issue detected, falling back to redirect method');
-        try {
+        // console.log('Popup issue detected, falling back to redirect method');
+try {
           await signInWithRedirect(auth, provider);
           throw new Error('Redirecting to Google sign-in...');
         } catch (redirectError) {
@@ -513,17 +513,15 @@ export const firestoreService = {
   // Category operations
   async getCategories(): Promise<GameCategory[]> {
     try {
-      console.log('Fetching categories from Firestore...');
-      const querySnapshot = await getDocs(
+      // console.log('Fetching categories from Firestore...');
+const querySnapshot = await getDocs(
         query(collection(db, 'categories'), orderBy('sortOrder', 'asc'))
       );
-      console.log('Categories query snapshot:', querySnapshot);
-      console.log('Categories docs count:', querySnapshot.docs.length);
-
-      const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
-      console.log('Mapped categories:', categories);
-
-      // Get games count for each category
+      // console.log('Categories query snapshot:', querySnapshot);
+// console.log('Categories docs count:', querySnapshot.docs.length);
+const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
+      // console.log('Mapped categories:', categories);
+// Get games count for each category
       const gamesSnapshot = await getDocs(collection(db, 'games'));
       const games = mapFirestoreDocs<any>(gamesSnapshot);
 
@@ -534,13 +532,12 @@ export const firestoreService = {
           .length,
       }));
 
-      // console.log('Final categories with games count:', categoriesWithGamesCount);
-
-      // If no categories exist, create some default ones
+      // // console.log('Final categories with games count:', categoriesWithGamesCount);
+// If no categories exist, create some default ones
       if (categoriesWithGamesCount.length === 0) {
         if (process.env.NODE_ENV === 'development') {
-          console.log('No categories found, creating default categories...');
-        }
+          // console.log('No categories found, creating default categories...');
+}
         const defaultCategories = [
           {
             name: 'Electronics',
@@ -616,8 +613,8 @@ export const firestoreService = {
             const { gamesCount, ...categoryData } = category;
             await this.createCategory(categoryData);
             if (process.env.NODE_ENV === 'development') {
-              console.log(`Created default category: ${category.name}`);
-            }
+              // console.log(`Created default category: ${category.name}`);
+}
           } catch (createError) {
             console.error(
               `Failed to create category ${category.name}:`,
@@ -799,7 +796,7 @@ export const firestoreService = {
   },
 
   // Notification management
-  async createNotification(notification: any): Promise<string> {
+  async createNotification(notification: Record<string, any>): Promise<string> {
     try {
       const docRef = await addDoc(collection(db, 'notifications'), {
         ...notification,
@@ -808,7 +805,7 @@ export const firestoreService = {
       });
       return docRef.id;
     } catch (error) {
-      handleFirestoreError(error, 'creating notification');
+      handleFirestoreError(error as Error, 'creating notification');
       throw error; // Re-throw after handling
     }
   },
@@ -825,7 +822,40 @@ export const firestoreService = {
     }
   },
 
-  async updateNotification(id: string, updates: any): Promise<void> {
+  async getUserNotifications(userId: string, limitCount: number = 50): Promise<any[]> {
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'notifications'),
+          where('userId', '==', userId),
+          orderBy('createdAt', 'desc'),
+          limit(limitCount)
+        )
+      );
+      return mapFirestoreDocs<any>(querySnapshot);
+    } catch (error) {
+      console.error('Error fetching user notifications:', error);
+      return [];
+    }
+  },
+
+  async getUnreadNotificationsCount(userId: string): Promise<number> {
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'notifications'),
+          where('userId', '==', userId),
+          where('read', '==', false)
+        )
+      );
+      return querySnapshot.size;
+    } catch (error) {
+      console.error('Error fetching unread notifications count:', error);
+      return 0;
+    }
+  },
+
+  async updateNotification(id: string, updates: Record<string, any>): Promise<void> {
     try {
       await updateDoc(doc(db, 'notifications', id), {
         ...updates,
@@ -949,7 +979,7 @@ export const firestoreService = {
     }
   },
 
-  async updateAppSettings(settings: any): Promise<void> {
+  async updateAppSettings(settings: Record<string, any>): Promise<void> {
     try {
       await setDoc(
         doc(db, 'settings', 'app'),
@@ -1000,11 +1030,11 @@ export const firestoreService = {
     }
   },
 
-  async createShop(shopData: any): Promise<string> {
+  async createShop(shopData: Record<string, unknown>): Promise<string> {
     return createDocumentWithTimestamps('shops', shopData);
   },
 
-  async updateShop(shopId: string, data: any): Promise<void> {
+  async updateShop(shopId: string, data: Record<string, unknown>): Promise<void> {
     await updateDocumentWithTimestamp('shops', shopId, data);
   },
 
@@ -1221,7 +1251,7 @@ export const firestoreService = {
       );
       return docRef.id;
     } catch (error) {
-      handleFirestoreError(error, 'submitting vendor application');
+      handleFirestoreError(error as Error, 'submitting vendor application');
       throw error;
     }
   },
@@ -1242,6 +1272,20 @@ export const firestoreService = {
       return null;
     } catch (error) {
       console.error('Error getting vendor application:', error);
+      return null;
+    }
+  },
+
+  async getVendorApplicationById(applicationId: string): Promise<any | null> {
+    try {
+      const docRef = doc(db, 'vendorApplications', applicationId);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() };
+      }
+      return null;
+    } catch (error) {
+      console.error('Error getting vendor application by ID:', error);
       return null;
     }
   },
@@ -1284,7 +1328,7 @@ export const firestoreService = {
         });
       }
     } catch (error) {
-      handleFirestoreError(error, 'approving vendor application');
+      handleFirestoreError(error as Error, 'approving vendor application');
       throw error;
     }
   },
@@ -1302,7 +1346,28 @@ export const firestoreService = {
         rejectionReason,
       });
     } catch (error) {
-      handleFirestoreError(error, 'rejecting vendor application');
+      handleFirestoreError(error as Error, 'rejecting vendor application');
+      throw error;
+    }
+  },
+
+  async updateVendorApplication(
+    applicationId: string,
+    data: any
+  ): Promise<void> {
+    try {
+      await updateDocumentWithTimestamp('vendorApplications', applicationId, data);
+    } catch (error) {
+      handleFirestoreError(error as Error, 'updating vendor application');
+      throw error;
+    }
+  },
+
+  async deleteVendorApplication(applicationId: string): Promise<void> {
+    try {
+      await deleteDoc(doc(db, 'vendorApplications', applicationId));
+    } catch (error) {
+      handleFirestoreError(error as Error, 'deleting vendor application');
       throw error;
     }
   },
@@ -1321,25 +1386,25 @@ export const firestoreService = {
       }
       return null;
     } catch (error) {
-      handleFirestoreError(error, 'getting product');
+      handleFirestoreError(error as Error, 'getting product');
       throw error; // Re-throw after handling
     }
   },
 
-  async createProduct(data: any): Promise<string> {
+  async createProduct(data: Record<string, unknown>): Promise<string> {
     try {
       return createDocumentWithTimestamps('products', data, false);
     } catch (error) {
-      handleFirestoreError(error, 'creating product');
+      handleFirestoreError(error as Error, 'creating product');
       throw error; // Re-throw after handling
     }
   },
 
-  async updateProduct(productId: string, data: any): Promise<void> {
+  async updateProduct(productId: string, data: Record<string, unknown>): Promise<void> {
     try {
       await updateDocumentWithTimestamp('products', productId, data, false);
     } catch (error) {
-      handleFirestoreError(error, 'updating product');
+      handleFirestoreError(error as Error, 'updating product');
       throw error; // Re-throw after handling
     }
   },
@@ -1348,7 +1413,7 @@ export const firestoreService = {
     try {
       await deleteDoc(doc(db, 'products', productId));
     } catch (error) {
-      handleFirestoreError(error, 'deleting product');
+      handleFirestoreError(error as Error, 'deleting product');
       throw error; // Re-throw after handling
     }
   },
@@ -1356,20 +1421,20 @@ export const firestoreService = {
 
 // Product service
 export const productService = {
-  async createProduct(data: any): Promise<string> {
+  async createProduct(data: Record<string, unknown>): Promise<string> {
     try {
       return createDocumentWithTimestamps('products', data, false);
     } catch (error) {
-      handleFirestoreError(error, 'creating product');
+      handleFirestoreError(error as Error, 'creating product');
       throw error;
     }
   },
 
-  async updateProduct(productId: string, data: any): Promise<void> {
+  async updateProduct(productId: string, data: Record<string, unknown>): Promise<void> {
     try {
       await updateDocumentWithTimestamp('products', productId, data, false);
     } catch (error) {
-      handleFirestoreError(error, 'updating product');
+      handleFirestoreError(error as Error, 'updating product');
       throw error;
     }
   },
@@ -1378,7 +1443,7 @@ export const productService = {
     try {
       await deleteDoc(doc(db, 'products', productId));
     } catch (error) {
-      handleFirestoreError(error, 'deleting product');
+      handleFirestoreError(error as Error, 'deleting product');
       throw error;
     }
   },
@@ -1395,7 +1460,7 @@ export const productService = {
       }
       return null;
     } catch (error) {
-      handleFirestoreError(error, 'getting product');
+      handleFirestoreError(error as Error, 'getting product');
       throw error;
     }
   },
@@ -1414,7 +1479,7 @@ export const realtimeService = {
     return snapshot.val();
   },
 
-  async updateGameCounter(gameId: string, data: any) {
+  async updateGameCounter(gameId: string, data: Record<string, unknown>) {
     if (!database) {
       console.warn('Realtime Database not available');
       return;
@@ -1426,7 +1491,7 @@ export const realtimeService = {
     });
   },
 
-  onGameCounterChange(gameId: string, callback: (data: any) => void) {
+  onGameCounterChange(gameId: string, callback: (data: Record<string, unknown> | null) => void) {
     if (!database) {
       console.warn('Realtime Database not available');
       return;

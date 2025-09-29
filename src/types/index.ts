@@ -5,6 +5,20 @@ export type Status = 'ACTIVE' | 'INACTIVE' | 'PENDING' | 'COMPLETED' | 'FAILED';
 export type SortOrder = 'asc' | 'desc';
 export type Environment = 'development' | 'production' | 'test';
 
+// Shared Form Types
+
+export interface CreateProductData {
+  name: string;
+  description: string;
+  price: number;
+  currency: string;
+  images: string[];
+  category?: string;
+  tags: string[];
+  isAvailable: boolean;
+  stockQuantity: number;
+}
+
 // Pagination Types
 export interface PaginationParams {
   page: number;
@@ -12,7 +26,7 @@ export interface PaginationParams {
   sortBy?: string;
   sortOrder?: SortOrder;
   search?: string;
-  filters?: Record<string, any>;
+  filters?: Record<string, string | number | boolean>;
 }
 
 export interface PaginatedResponse<T> {
@@ -28,6 +42,20 @@ export interface PaginatedResponse<T> {
 // User and Authentication Types
 export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
 export type UserRole = 'USER' | 'VENDOR' | 'ADMIN';
+
+// Permission Types
+export type Permission = 
+  | 'games.play'
+  | 'profile.edit'
+  | 'tickets.view'
+  | 'games.create'
+  | 'games.manage'
+  | 'analytics.view'
+  | 'ads.create'
+  | 'users.manage'
+  | 'vendors.manage'
+  | 'settings.manage'
+  | 'reports.generate';
 
 export interface User {
   id: ID;
@@ -46,6 +74,7 @@ export interface User {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   lastLoginAt?: Timestamp;
+  fcmToken?: string; // Firebase Cloud Messaging token for push notifications
   // Enhanced profile fields
   bio?: string;
   timezone?: string;
@@ -103,14 +132,14 @@ export interface User {
       email: string;
       phone: string;
     };
-    paymentMethods: any[];
+    paymentMethods: string[];
     subscriptionStatus: string;
     subscriptionPlan: string;
     maxGames: number;
     canCreateGames: boolean;
     canManageUsers: boolean;
     verificationStatus: string;
-    documents: any[];
+    documents: BusinessDocument[];
   };
 }
 
@@ -149,6 +178,7 @@ export interface GameCategory {
   color: string;
   isActive: boolean;
   sortOrder: number;
+  gamesCount?: number; // Added for dynamic calculation
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -200,12 +230,9 @@ export interface LotteryGame {
   currentParticipants: number;
   totalTickets: number;
   videoUrl?: string;
-  imageUrl?: string; // Main game image
-  thumbnailUrl?: string; // Thumbnail image
   totalPrizePool: number;
   prizes: Prize[];
   rules: GameRule[];
-  images: GameImage[];
   startDate: Timestamp;
   endDate: Timestamp;
   drawDate: Timestamp;
@@ -213,7 +240,7 @@ export interface LotteryGame {
   isActive: boolean;
   isPromoted?: boolean;
   participants?: number;
-  tickets?: any[];
+  tickets?: LotteryTicket[];
   totalTicketsSold?: number;
   viewCount?: number;
   createdBy: ID;
@@ -232,11 +259,19 @@ export interface LotteryGame {
     name: string;
     description: string;
     price: number;
-    image: string;
+    images: string[];
     createdAt: number;
     updatedAt: number;
   };
 }
+
+// CreateGameData is the input data for creating a LotteryGame
+// It includes only the fields needed for game creation, excluding generated/system fields
+export type CreateGameData = Omit<LotteryGame, 
+  'id' | 'category' | 'currentParticipants' | 'totalTickets' | 'prizes' | 'rules' | 
+  'status' | 'isActive' | 'isPromoted' | 'participants' | 'tickets' | 'totalTicketsSold' | 
+  'viewCount' | 'createdAt' | 'updatedAt'
+>;
 
 // Ticket Types
 export interface LotteryTicket {
@@ -351,7 +386,7 @@ export interface ErrorResponse {
   success: false;
   error: string;
   code?: string;
-  details?: Record<string, any>;
+  details?: Record<string, string | number | boolean>;
 }
 
 export interface SuccessResponse<T> {
@@ -448,7 +483,7 @@ export interface LoyaltyPointTransaction {
   referenceType?: 'GAME' | 'ORDER' | 'REFERRAL' | 'DAILY_LOGIN' | 'STREAK';
   expiresAt?: Timestamp;
   createdAt: Timestamp;
-  metadata?: Record<string, any>;
+  metadata?: LoyaltyPointMetadata;
 }
 
 export interface UserLoyaltyProfile {
@@ -577,7 +612,7 @@ export interface UserRedemption {
   usedAt?: Timestamp;
   expiresAt?: Timestamp;
   createdAt: Timestamp;
-  metadata?: Record<string, any>;
+  metadata?: UserRedemptionMetadata;
 }
 
 // Badge/Achievement Types
@@ -594,7 +629,7 @@ export interface Badge {
     totalSpent?: number;
     referrals?: number;
     consecutiveDays?: number;
-    [key: string]: any;
+    [key: string]: string | number | boolean | undefined;
   };
   rewardPoints: number;
   isActive: boolean;
@@ -607,7 +642,7 @@ export interface UserBadge {
   badgeId: ID;
   earnedAt: Timestamp;
   progress?: number; // for progress-based badges
-  metadata?: Record<string, any>;
+  metadata?: UserBadgeMetadata;
 }
 
 // Notification Types for Gamification
@@ -656,7 +691,7 @@ export interface Product {
   lotteryPrice?: number;
   playedCount: number;
   features?: string[];
-  specifications?: Record<string, any>;
+  specifications?: ProductSpecifications;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -672,7 +707,7 @@ export interface Payment {
   transactionId?: string;
   ticketId?: string;
   description?: string;
-  metadata?: Record<string, any>;
+  metadata?: PaymentTransactionMetadata;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -736,7 +771,7 @@ export interface LiveNotification {
   type: 'game_update' | 'new_message' | 'winner_announcement' | 'system_alert';
   title: string;
   message: string;
-  data?: any;
+  data?: NotificationData;
   timestamp: number;
   priority: 'low' | 'medium' | 'high';
   read: boolean;
@@ -752,6 +787,23 @@ export interface ShopBanner {
   ctaLink: string;
   isActive: boolean;
   order: number;
+}
+
+export interface VendorBanner {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  linkUrl?: string;
+  shopId: string;
+  isActive: boolean;
+  priority: number;
+  startDate: number;
+  endDate: number;
+  clickCount: number;
+  impressionCount: number;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Shop {
@@ -777,7 +829,7 @@ export interface Shop {
   categories: string[];
   tags: string[];
   ownerId: string;
-  banners?: ShopBanner[];
+  banners?: ShopBanner[]; // Shop banners (used for both shop pages and games page)
   // New fields for top shops functionality
   totalGames?: number;
   activeGamesCount?: number;
@@ -857,6 +909,148 @@ export interface Review {
   isVerified: boolean;
   likes: number;
   productId: ID;
+}
+
+// Additional Metadata Types
+export interface LoyaltyPointMetadata {
+  gameId?: string;
+  orderId?: string;
+  referralId?: string;
+  streakDay?: number;
+  levelBefore?: number;
+  levelAfter?: number;
+  bonusMultiplier?: number;
+}
+
+export interface UserRedemptionMetadata {
+  redemptionType: 'FREE_TICKET' | 'DISCOUNT_COUPON' | 'PRIZE' | 'BONUS_POINTS';
+  originalValue?: number;
+  discountPercentage?: number;
+  gameId?: string;
+  productId?: string;
+  expirationReminders?: number;
+}
+
+export interface UserBadgeMetadata {
+  progress?: number;
+  maxProgress?: number;
+  requirements?: Record<string, string | number>;
+  earnedFromAction?: string;
+  category?: string;
+}
+
+export interface ProductSpecifications {
+  brand?: string;
+  model?: string;
+  color?: string;
+  size?: string;
+  weight?: string;
+  dimensions?: string;
+  material?: string;
+  warranty?: string;
+  country?: string;
+  features?: string[];
+  technicalSpecs?: Record<string, string | number>;
+}
+
+export interface PaymentTransactionMetadata {
+  gatewayTransactionId?: string;
+  gatewayResponse?: string;
+  paymentGateway?: 'NOKASH' | 'STRIPE' | 'PAYPAL';
+  phoneNumber?: string;
+  failureReason?: string;
+  retryCount?: number;
+  originalAmount?: number;
+  exchangeRate?: number;
+}
+
+export interface NotificationData {
+  gameId?: string;
+  orderId?: string;
+  userId?: string;
+  actionUrl?: string;
+  imageUrl?: string;
+  amount?: number;
+  currency?: string;
+  productName?: string;
+  gameName?: string;
+}
+
+export interface NotificationMetadata {
+  platform?: 'web' | 'mobile' | 'email' | 'sms';
+  deliveryAttempts?: number;
+  deliveredAt?: number;
+  clickedAt?: number;
+  campaignId?: string;
+  segmentId?: string;
+}
+
+// Payment Gateway Types
+export interface NokashPaymentData {
+  transactionId: string;
+  phoneNumber: string;
+  amount: number;
+  currency: string;
+  status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELED';
+  timestamp: number;
+  reference?: string;
+  errorMessage?: string;
+}
+
+// Security and Validation Types
+export interface PaymentValidationData {
+  amount: number;
+  currency: string;
+  paymentMethod: string;
+  userId: string;
+  gameId?: string;
+  productId?: string;
+  phoneNumber?: string;
+}
+
+export interface UserPaymentHistory {
+  userId: string;
+  totalPayments: number;
+  successfulPayments: number;
+  failedPayments: number;
+  averageAmount: number;
+  lastPaymentAt?: Timestamp;
+  suspiciousActivity: boolean;
+}
+
+export interface PaymentValidationResult {
+  isValid: boolean;
+  errors: string[];
+}
+
+export interface FraudDetectionResult {
+  isFraudulent: boolean;
+  riskScore: number;
+  reasons: string[];
+}
+
+export interface ValidationRule {
+  type: 'required' | 'email' | 'phone' | 'numeric' | 'minLength' | 'maxLength' | 'regex';
+  value?: string | number;
+  message?: string;
+}
+
+export interface InputValidationResult {
+  isValid: boolean;
+  errors: string[];
+}
+
+export interface FormValidationResult {
+  isValid: boolean;
+  errors: string[];
+}
+
+export interface SecurityEventDetails {
+  action: string;
+  ip?: string;
+  userAgent?: string;
+  timestamp: Timestamp;
+  metadata?: Record<string, string | number | boolean>;
 }
 
 // Note: Marketplace types are defined inline to avoid circular imports

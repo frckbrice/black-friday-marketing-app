@@ -21,8 +21,8 @@ const PreloadManager = ({
     // Skip preloading on slow connections to save data
     const connection = (navigator as any).connection;
     if (connection?.saveData || connection?.effectiveType === 'slow-2g') {
-      console.log('⚡ Skipping preload on slow connection');
-      return;
+      // console.log('⚡ Skipping preload on slow connection');
+return;
     }
 
     const preloadCriticalResources = () => {

@@ -5,7 +5,7 @@ import { GameDetailModal } from '../GameDetailModal';
 // Mock next/image
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => (
+  default: ({ src, alt, ...props }: unknown) => (
     <img src={src} alt={alt} {...props} />
   ),
 }));
@@ -19,7 +19,7 @@ jest.mock('react-i18next', () => ({
 
 // Mock the enhanced image zoom component
 jest.mock('@/components/ui/enhanced-image-zoom', () => ({
-  EnhancedImageZoom: ({ src, alt, className }: any) => (
+  EnhancedImageZoom: ({ src, alt, className }: unknown) => (
     <img
       src={src}
       alt={alt}
@@ -31,7 +31,7 @@ jest.mock('@/components/ui/enhanced-image-zoom', () => ({
 
 // Mock the dialog component
 jest.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) =>
+  Dialog: ({ children, open, onOpenChange }: unknown) =>
     open ? (
       <div data-testid='dialog' role='dialog'>
         <button onClick={() => onOpenChange(false)} data-testid='close-button'>
@@ -40,13 +40,13 @@ jest.mock('@/components/ui/dialog', () => ({
         {children}
       </div>
     ) : null,
-  DialogContent: ({ children }: any) => (
+  DialogContent: ({ children }: unknown) => (
     <div data-testid='dialog-content'>{children}</div>
   ),
-  DialogHeader: ({ children }: any) => (
+  DialogHeader: ({ children }: unknown) => (
     <div data-testid='dialog-header'>{children}</div>
   ),
-  DialogTitle: ({ children }: any) => (
+  DialogTitle: ({ children }: unknown) => (
     <h2 data-testid='dialog-title'>{children}</h2>
   ),
 }));

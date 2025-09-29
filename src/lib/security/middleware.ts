@@ -8,7 +8,7 @@ const corsOptions = {
   origin:
     process.env.NODE_ENV === 'development'
       ? ['http://localhost:3000', 'http://127.0.0.1:3000']
-      : [process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain.com'],
+      : [process.env.APP_URL||process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain.com'],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
   credentials: true,
@@ -88,7 +88,7 @@ export function createSecurityMiddleware() {
 
 // API route wrapper with security features
 export function withSecurity(
-  handler: (req: NextRequest, context: any) => Promise<NextResponse>,
+  handler: (req: NextRequest, context: unknown) => Promise<NextResponse>,
   options: {
     methods?: string[];
     rateLimit?: { maxRequests: number; windowMs: number };
@@ -97,7 +97,7 @@ export function withSecurity(
     validateBody?: boolean;
   } = {}
 ) {
-  return async function secureHandler(req: NextRequest, context: any) {
+  return async function secureHandler(req: NextRequest, context: unknown) {
     try {
       const {
         methods = ['GET', 'POST'],
@@ -270,7 +270,7 @@ export function logSecurityEvent(
 }
 
 // Sanitize user input for logging (remove sensitive data)
-export function sanitizeForLogging(data: any): any {
+export function sanitizeForLogging(data: unknown): unknown {
   if (typeof data !== 'object' || data === null) {
     return data;
   }
@@ -290,7 +290,7 @@ export function sanitizeForLogging(data: any): any {
 
   for (const field of sensitiveFields) {
     if (field in sanitized) {
-      sanitized[field] = '[REDACTED]';
+      (sanitized as Record<string, any>)[field] = '[REDACTED]';
     }
   }
 

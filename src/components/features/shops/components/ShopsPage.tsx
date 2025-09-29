@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { Shop } from '../../../../types';
 import { useFollowShop, useShareProduct } from '../api/mutations';
 import { useShops } from '../api/queries';
 
@@ -44,7 +45,7 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
     // Extract shops and categories
     const shops = shopsData || [];
     const categories = useMemo(() => {
-        const cats = new Set(shops.map((shop: any) => shop.category));
+        const cats = new Set(shops.map((shop: Shop) => shop.categories).flat());
         return Array.from(cats).sort();
     }, [shops]);
 
@@ -75,7 +76,7 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
         }
     }, [followShopMutation, t]);
 
-    const handleShareShop = useCallback(async (shop: any) => {
+    const handleShareShop = useCallback(async (shop: { id: string; name: string; description: string }) => {
         const url = `${window.location.origin}/${locale}/shops/${shop.id}`;
         const shareData = {
             title: shop.name,
@@ -108,12 +109,12 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
 
     // Filter shops based on search and category
     const filteredShops = useMemo(() => {
-        return shops.filter((shop: any) => {
+        return shops.filter((shop: Shop) => {
             const matchesSearch = searchTerm === '' ||
                 shop.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 shop.description.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesCategory = selectedCategory === 'all' || shop.category === selectedCategory;
+            const matchesCategory = selectedCategory === 'all' || shop.categories.includes(selectedCategory);
 
             return matchesSearch && matchesCategory;
         });
@@ -158,7 +159,7 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
                         ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
                         : 'grid-cols-1'
                         }`}>
-                        {filteredShops.map((shop: any) => (
+                                {filteredShops.map((shop: Shop) => (
                             <ShopCard
                                 key={shop.id}
                                 shop={shop}

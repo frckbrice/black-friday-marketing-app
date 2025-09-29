@@ -47,7 +47,7 @@ import {
   useUpdateAdmin,
 } from '../api/mutations';
 import { useAdminUsers } from '../api/queries';
-import { AdminUser } from '../api/type';
+import { AdminUser } from '../api/types';
 
 // Zod schema for form validation with security constraints
 const createAdminSchema = z
@@ -171,9 +171,9 @@ export function AdminAdminsPage() {
             setShowPassword(false);
             setShowConfirmPassword(false);
           },
-          onError: (error: any) => {
+          onError: (error: unknown) => {
             toast.error(
-              error.message ||
+              error instanceof Error ? error.message :
                 t('admin.adminCreateError', 'Failed to create admin')
             );
           },
@@ -253,9 +253,9 @@ export function AdminAdminsPage() {
             )
           );
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           toast.error(
-            error.message ||
+            error instanceof Error ? error.message :
               t('admin.adminUpdateError', 'Failed to update admin')
           );
         },
@@ -283,9 +283,9 @@ export function AdminAdminsPage() {
         onSuccess: () => {
           toast.success(t('admin.adminDeleted', 'Admin deleted successfully'));
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           toast.error(
-            error.message ||
+            error instanceof Error ? error.message :
               t('admin.adminDeleteError', 'Failed to delete admin')
           );
         },

@@ -14,15 +14,13 @@ const testConfig = {
 // Run all admin component tests
 export async function runAdminTests() {
   try {
-    console.log('🚀 Starting admin component tests...');
-
-    // Run tests with configuration
+    // console.log('🚀 Starting admin component tests...');
+// Run tests with configuration
     const results = await runTests(testConfig);
 
-    console.log('✅ Admin component tests completed!');
-    console.log('📊 Test Results:', results);
-
-    return results;
+    // console.log('✅ Admin component tests completed!');
+// console.log('📊 Test Results:', results);
+return results;
   } catch (error) {
     console.error('❌ Error running admin component tests:', error);
     throw error;
@@ -32,17 +30,16 @@ export async function runAdminTests() {
 // Run specific test suite
 export async function runTestSuite(suiteName: string) {
   try {
-    console.log(`🚀 Starting ${suiteName} tests...`);
-
-    const specificConfig = {
+    // console.log(`🚀 Starting ${suiteName} tests...`);
+const specificConfig = {
       ...testConfig,
       testNamePattern: suiteName,
     };
 
     const results = await runTests(specificConfig);
 
-    console.log(`✅ ${suiteName} tests completed!`);
-    return results;
+    // console.log(`✅ ${suiteName} tests completed!`);
+return results;
   } catch (error) {
     console.error(`❌ Error running ${suiteName} tests:`, error);
     throw error;
@@ -51,7 +48,7 @@ export async function runTestSuite(suiteName: string) {
 
 // Export test utilities
 export const testUtils = {
-  mockAuthContext: (user: any, loading = false) => ({
+  mockAuthContext: (user: unknown, loading = false) => ({
     user,
     loading,
     firebaseUser: null,

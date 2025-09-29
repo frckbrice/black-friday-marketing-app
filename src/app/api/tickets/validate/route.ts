@@ -66,9 +66,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log(
-      `Validating ticket: ${ticketIdentifier.substring(0, 10)}... via ${validationType}`
-    );
+    // console.log(
+    //   `Validating ticket: ${ticketIdentifier.substring(0, 10)}... via ${validationType}`
+    // );
 
     // Query tickets collection
     const ticketsRef = collection(db, 'tickets');
@@ -168,10 +168,9 @@ export async function POST(request: NextRequest) {
             : 'Ticket found but has been used',
     };
 
-    console.log(
-      `Ticket validation completed: ${ticketIdentifier} - ${response.valid ? 'VALID' : 'INVALID'}`
-    );
-
+    // console.log(
+    //   `Ticket validation completed: ${ticketIdentifier} - ${response.valid ? 'VALID' : 'INVALID'}`
+    // );
     return NextResponse.json({
       ...response,
       processingTime: Date.now() - startTime,

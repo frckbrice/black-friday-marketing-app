@@ -1,5 +1,44 @@
 import { Metadata } from 'next';
 
+// Type definitions for metadata generation
+interface ShopData {
+  id: string;
+  name: string;
+  description?: string;
+  followersCount?: number;
+  tags?: string[];
+  bannerUrl?: string;
+  logoUrl?: string;
+}
+
+interface ProductData {
+  id: string;
+  name: string;
+  description?: string;
+  currency?: string;
+  price?: number;
+  rating?: number;
+  tags?: string[];
+  images?: Array<{ url: string }>;
+}
+
+interface GameData {
+  id: string;
+  title: string;
+  description?: string;
+  category?: string;
+  tags?: string[];
+  product?: {
+    id: string;
+    name: string;
+    description: string;
+    price: number;
+    images: string[];
+  };
+  startDate?: string;
+  endDate?: string;
+}
+
 export interface SEOConfig {
   title: string;
   description: string;
@@ -20,19 +59,53 @@ export interface SEOConfig {
 }
 
 export const defaultSEO: SEOConfig = {
-  title: 'Lottery App - Win Amazing Prizes',
+  title: 'BlackFriday - Win Amazing Prizes',
   description:
-    'Participate in exciting lottery games and win incredible prizes. Join thousands of players in our secure and fair lottery platform.',
-  keywords: ['lottery', 'games', 'prizes', 'win', 'gambling', 'entertainment'],
+    'Participate in exciting games and win incredible prizes. Join thousands of players in our secure and fair platform.',
+  keywords: ['blackfriday', 'games', 'prizes', 'win', 'entertainment'],
   image: '/images/og-image.jpg',
-  url: 'https://lottery-app.vercel.app',
+  url: 'https://blackfriday-app.vercel.app',
   type: 'website',
   locale: 'en',
   alternateLocales: [
-    { locale: 'en', url: 'https://lottery-app.vercel.app/en' },
-    { locale: 'fr', url: 'https://lottery-app.vercel.app/fr' },
+    { locale: 'en', url: 'https://blackfriday-app.vercel.app/en' },
+    { locale: 'fr', url: 'https://blackfriday-app.vercel.app/fr' },
   ],
 };
+
+// Type guard functions
+function isShopData(obj: unknown): obj is ShopData {
+  return (
+    typeof obj === 'object' &&
+    obj !== null &&
+    'id' in obj &&
+    'name' in obj &&
+    typeof (obj as any).id === 'string' &&
+    typeof (obj as any).name === 'string'
+  );
+}
+
+function isProductData(obj: unknown): obj is ProductData {
+  return (
+    typeof obj === 'object' &&
+    obj !== null &&
+    'id' in obj &&
+    'name' in obj &&
+    typeof (obj as any).id === 'string' &&
+    typeof (obj as any).name === 'string'
+  );
+}
+
+function isGameData(obj: unknown): obj is GameData {
+  return (
+    typeof obj === 'object' &&
+    obj !== null &&
+    'id' in obj &&
+    'title' in obj &&
+    typeof (obj as any).id === 'string' &&
+    typeof (obj as any).title === 'string'
+  );
+}
 
 export function generateMetadata(config: SEOConfig): Metadata {
   const {
@@ -54,9 +127,9 @@ export function generateMetadata(config: SEOConfig): Metadata {
     canonical,
   } = config;
 
-  const fullTitle = title.includes('Lottery App')
+  const fullTitle = title.includes('BlackFriday')
     ? title
-    : `${title} | Lottery App`;
+    : `${title} | BlackFriday`;
   const fullImage = image?.startsWith('http')
     ? image
     : `${defaultSEO.url}${image}`;
@@ -67,8 +140,8 @@ export function generateMetadata(config: SEOConfig): Metadata {
     description,
     keywords: [...(defaultSEO.keywords || []), ...(keywords || [])].join(', '),
     authors: author ? [{ name: author }] : undefined,
-    creator: 'Lottery App',
-    publisher: 'Lottery App',
+    creator: 'BlackFriday',
+    publisher: 'BlackFriday',
     formatDetection: {
       email: false,
       address: false,
@@ -89,7 +162,7 @@ export function generateMetadata(config: SEOConfig): Metadata {
       title: fullTitle,
       description,
       url: fullUrl,
-      siteName: 'Lottery App',
+      siteName: 'BlackFriday',
       images: [
         {
           url: fullImage,
@@ -110,8 +183,8 @@ export function generateMetadata(config: SEOConfig): Metadata {
       title: fullTitle,
       description,
       images: [fullImage],
-      creator: '@lotteryapp',
-      site: '@lotteryapp',
+      creator: '@blackfridayapp',
+      site: '@blackfridayapp',
     },
     robots: {
       index: !noIndex,
@@ -136,9 +209,20 @@ export function generateMetadata(config: SEOConfig): Metadata {
 }
 
 export function generateShopMetadata(
-  shop: any,
+  shop: unknown,
   locale: string = 'en'
 ): Metadata {
+  if (!isShopData(shop)) {
+    return generateMetadata({
+      title: 'Shop - BlackFriday',
+      description: 'Discover amazing products in our marketplace.',
+      keywords: ['shop', 'marketplace', 'products'],
+      url: '/shops',
+      type: 'website',
+      locale,
+    });
+  }
+
   return generateMetadata({
     title: `${shop.name} - Shop`,
     description:
@@ -161,16 +245,27 @@ export function generateShopMetadata(
 }
 
 export function generateProductMetadata(
-  product: any,
+  product: unknown,
   locale: string = 'en'
 ): Metadata {
+  if (!isProductData(product)) {
+    return generateMetadata({
+      title: 'Product - BlackFriday',
+      description: 'Discover amazing products in our marketplace.',
+      keywords: ['product', 'buy', 'shop'],
+      url: '/products',
+      type: 'product',
+      locale,
+    });
+  }
+
   return generateMetadata({
     title: product.name,
     description:
       product.description ||
-      `Buy ${product.name} for ${product.currency} ${product.price}. ${product.rating ? `Rated ${product.rating}/5 stars.` : ''}`,
+      `Buy ${product.name} for ${product.currency || 'USD'} ${product.price || 0}. ${product.rating ? `Rated ${product.rating}/5 stars.` : ''}`,
     keywords: ['product', 'buy', 'shop', product.name, ...(product.tags || [])],
-    image: product.images?.[0]?.url || product.thumbnailUrl,
+    image: product.images?.[0]?.url,
     url: `/products/${product.id}`,
     type: 'product',
     locale,
@@ -180,16 +275,27 @@ export function generateProductMetadata(
 }
 
 export function generateGameMetadata(
-  game: any,
+  game: unknown,
   locale: string = 'en'
 ): Metadata {
+  if (!isGameData(game)) {
+    return generateMetadata({
+      title: 'Games - BlackFriday',
+      description: 'Join exciting games and win amazing prizes!',
+      keywords: ['game', 'prize', 'win'],
+      url: '/games',
+      type: 'website',
+      locale,
+    });
+  }
+
   return generateMetadata({
     title: game.title,
     description:
       game.description ||
-      `Join the ${game.title} lottery game. Prize pool: ${game.currency} ${game.totalPrizePool || 0}. ${game.currentParticipants || 0} participants.`,
-    keywords: ['lottery', 'game', 'prize', game.title, ...(game.tags || [])],
-    image: game.images?.[0]?.url || game.bannerUrl,
+      `Join ${game.title} and win amazing prizes! ${game.category ? `Category: ${game.category}` : ''}`,
+    keywords: ['game', 'prize', 'win', game.title, ...(game.tags || [])],
+    image: game.product?.images?.[0],
     url: `/games/${game.id}`,
     type: 'website',
     locale,

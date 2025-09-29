@@ -14,19 +14,14 @@ import { ColumnDef } from '@tanstack/react-table';
 import {
   ArrowUpDown,
   Calendar,
-  Edit2,
-  Eye,
-  EyeOff,
   Globe,
   Mail,
   MoreVertical,
   Phone,
   Star,
-  Trash2,
   Users,
-  Verified,
+  Verified
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 
 // Generic column factories that can be reused across features
 
@@ -39,7 +34,7 @@ export function createTextColumn<T>(
   options?: {
     sortable?: boolean;
     className?: string;
-    render?: (value: any, row: T) => React.ReactNode;
+    render?: (value: string | number | boolean | null, row: T) => React.ReactNode;
   }
 ): ColumnDef<T> {
   const { sortable = true, className, render } = options || {};
@@ -66,7 +61,7 @@ export function createTextColumn<T>(
       const value = getValue();
       return (
         <div className={className}>
-          {render ? render(value, row.original) : String(value || '')}
+          {render ? render(value as string | number | boolean | null, row.original) : String(value || '')}
         </div>
       );
     },
@@ -81,7 +76,7 @@ export function createStatusColumn<T>(
   headerKey: string,
   statusConfig: Record<
     string,
-    { variant: any; label?: string; className?: string }
+    { variant: 'default' | 'secondary' | 'destructive' | 'outline'; label?: string; className?: string }
   >
 ): ColumnDef<T> {
   return {
@@ -89,7 +84,7 @@ export function createStatusColumn<T>(
     header: headerKey,
     cell: ({ getValue }) => {
       const status = getValue() as string;
-      const config = statusConfig[status] || { variant: 'secondary' };
+      const config = statusConfig[status] || { variant: 'secondary' as const };
 
       return (
         <Badge variant={config.variant} className={config.className}>
@@ -176,7 +171,7 @@ export function createDateColumn<T>(
       const value = getValue();
       if (!value) return <span className='text-gray-400'>-</span>;
 
-      const date = new Date(value as any);
+      const date = new Date(value as string | number | Date);
       return (
         <div className='flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300'>
           <Calendar className='h-3 w-3' />
@@ -212,7 +207,7 @@ export function createImageColumn<T>(
     header: headerKey,
     cell: ({ row, getValue }) => {
       const imageUrl = getValue() as string;
-      const name = nameAccessor ? (row.original as any)[nameAccessor] : '';
+      const name = nameAccessor ? (row.original as Record<string, string>)[nameAccessor as string] || '' : '';
 
       if (!imageUrl) {
         return (
@@ -248,7 +243,7 @@ export function createContactColumn<T>(
     accessorKey: accessorKey as string,
     header: headerKey,
     cell: ({ getValue }) => {
-      const contactInfo = getValue() as any;
+      const contactInfo = getValue() as { email?: string; phone?: string; website?: string } | null;
       if (!contactInfo) return <span className='text-gray-400'>-</span>;
 
       return (
@@ -301,11 +296,11 @@ export function createRatingColumn<T>(
         <ArrowUpDown className='ml-2 h-4 w-4' />
       </Button>
     ),
-    accessorFn: row => (row as any)[ratingAccessor],
+    accessorFn: row => (row as Record<string, number>)[ratingAccessor as string] || 0,
     cell: ({ row }) => {
-      const rating = (row.original as any)[ratingAccessor];
+      const rating = (row.original as Record<string, number>)[ratingAccessor as string] || 0;
       const followers = followersAccessor
-        ? (row.original as any)[followersAccessor]
+        ? (row.original as Record<string, number>)[followersAccessor as string] || 0
         : null;
 
       return (

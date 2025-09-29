@@ -27,8 +27,8 @@ interface StuckPayment {
   userId: string;
   status: string;
   nokashTransactionId: string;
-  createdAt: any;
-  updatedAt: any;
+  createdAt: number;
+  updatedAt: number;
   gameId: string;
   amount: number;
   paymentMethod: string;
@@ -109,9 +109,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    console.log(`Found ${stuckPayments.length} stuck payments to check`);
-
-    // Check status for each stuck payment
+    // console.log(`Found ${stuckPayments.length} stuck payments to check`);
+// Check status for each stuck payment
     let updatedCount = 0;
     const results = [];
 
@@ -247,31 +246,32 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
 
     if (nokashStatus.status === 'REQUEST_OK' && nokashStatus.data) {
       const { data } = nokashStatus;
-      const internalStatus = mapNokashStatusToInternal(data.status);
+      const nokashData = data as { status?: string; statusReason?: string; amount?: string };
+      const internalStatus = mapNokashStatusToInternal(nokashData?.status || '');
 
       // Update if status changed
       if (internalStatus !== payment.status) {
-        const updateData: any = {
+        const updateData: Record<string, unknown> = {
           status: internalStatus,
-          nokashStatus: data.status,
+          nokashStatus: nokashData?.status,
           updatedAt: serverTimestamp(),
           lastBackgroundCheck: serverTimestamp(),
           backgroundUpdated: true,
         };
 
         // Add status-specific fields
-        if (data.statusReason) {
-          updateData.statusReason = data.statusReason;
+        if (nokashData?.statusReason) {
+          updateData.statusReason = nokashData.statusReason;
         }
 
         if (internalStatus === 'SUCCESS') {
           updateData.completedAt = serverTimestamp();
-          updateData.finalAmount = parseFloat(data.amount);
+          updateData.finalAmount = parseFloat(nokashData?.amount || '0');
         } else if (
           ['FAILED', 'CANCELLED', 'EXPIRED'].includes(internalStatus)
         ) {
           updateData.failedAt = serverTimestamp();
-          updateData.failureReason = data.status;
+          updateData.failureReason = nokashData?.status;
         }
 
         await updateDoc(doc(db, 'payments', payment.id), updateData);
@@ -279,7 +279,6 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
         console.log(
           `Updated payment ${payment.id}: ${payment.status} → ${internalStatus}`
         );
-
         return {
           ...result,
           newStatus: internalStatus,
@@ -290,7 +289,7 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
         await updateDoc(doc(db, 'payments', payment.id), {
           lastBackgroundCheck: serverTimestamp(),
           backgroundCheckCount:
-            ((payment as any).backgroundCheckCount || 0) + 1,
+            ((payment as StuckPayment & { backgroundCheckCount?: number }).backgroundCheckCount || 0) + 1,
         });
       }
     } else {
@@ -298,7 +297,7 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
       await updateDoc(doc(db, 'payments', payment.id), {
         lastBackgroundCheck: serverTimestamp(),
         lastBackgroundCheckError: nokashStatus.message,
-        backgroundCheckCount: ((payment as any).backgroundCheckCount || 0) + 1,
+        backgroundCheckCount: ((payment as StuckPayment & { backgroundCheckCount?: number }).backgroundCheckCount || 0) + 1,
       });
     }
 
@@ -318,7 +317,7 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
 async function checkNokashStatus(nokashTransactionId: string): Promise<{
   status: string;
   message: string;
-  data?: any;
+  data?: { status?: string; statusReason?: string; amount?: string };
 }> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 15000);

@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
 import {
   Calendar,
   Filter,
@@ -22,18 +21,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScanEvent } from '@/types';
-
-interface ScanEventsStats {
-  totalScans: number;
-  validatedScans: number;
-  invalidScans: number;
-  suspiciousActivity: number;
-  topVendors: Array<{
-    vendorId: string;
-    vendorName: string;
-    scanCount: number;
-  }>;
-}
+import { useScanEvents, useScanEventsStats } from '../api/queries';
 
 export const AdminScanEvents: React.FC = () => {
   const { t } = useTranslation();
@@ -43,56 +31,17 @@ export const AdminScanEvents: React.FC = () => {
   const [filterScannedBy, setFilterScannedBy] = useState<string>('all');
   const [dateRange, setDateRange] = useState('7'); // days
 
-  // Fetch scan events
-  const { data: scanEvents, isLoading } = useQuery({
-    queryKey: [
-      'admin',
-      'scan-events',
-      searchTerm,
-      filterStatus,
-      filterDevice,
-      filterScannedBy,
-      dateRange,
-    ],
-    queryFn: async (): Promise<ScanEvent[]> => {
-      const params = new URLSearchParams({
-        search: searchTerm,
-        status: filterStatus,
-        device: filterDevice,
-        scannedBy: filterScannedBy,
-        days: dateRange,
-      });
-
-      const response = await fetch(`/api/admin/scan-events?${params}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('authToken')}`,
-        },
-      });
-
-      if (!response.ok) throw new Error('Failed to fetch scan events');
-      return response.json();
-    },
-    staleTime: 30 * 1000, // 30 seconds - scan events change frequently
+  // Fetch scan events using API hook
+  const { data: scanEvents, isLoading } = useScanEvents({
+    search: searchTerm,
+    status: filterStatus,
+    device: filterDevice,
+    scannedBy: filterScannedBy,
+    days: dateRange,
   });
 
-  // Fetch scan statistics
-  const { data: stats } = useQuery({
-    queryKey: ['admin', 'scan-stats', dateRange],
-    queryFn: async (): Promise<ScanEventsStats> => {
-      const response = await fetch(
-        `/api/admin/scan-events/stats?days=${dateRange}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('authToken')}`,
-          },
-        }
-      );
-
-      if (!response.ok) throw new Error('Failed to fetch scan stats');
-      return response.json();
-    },
-    staleTime: 2 * 60 * 1000, // 2 minutes
-  });
+  // Fetch scan statistics using API hook
+  const { data: stats } = useScanEventsStats(dateRange);
 
   // Get result badge variant
   const getResultBadgeVariant = (result: ScanEvent['result']) => {
@@ -377,7 +326,7 @@ export const AdminScanEvents: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {scanEvents.map(event => (
+                  {scanEvents.map((event: any) => (
                     <tr
                       key={event.id}
                       className='border-b hover:bg-gray-50 dark:hover:bg-gray-800'

@@ -1,28 +1,34 @@
-'use client';
+import { AdminVendorApplicationsClient } from '@/components/features/admin/components/admin-vendor-applications-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-// Lazy load the vendor applications page component
-const AdminVendorApplicationsPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-vendor').then(mod => ({
-      default: mod.AdminVendorApplicationsPage,
-    })),
-  {
-    loading: () => <LoadingSkeleton type='table' />,
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Demandes Vendeur - Admin'
+        : 'Vendor Applications - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les demandes d\'inscription des vendeurs et approuvez leurs comptes'
+        : 'Manage vendor registration applications and approve their accounts',
+    url: '/admin/vendor-applications',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function VendorApplicationsPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='table' />}>
-        <AdminVendorApplicationsPage />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function VendorApplicationsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminVendorApplicationsClient locale={locale} />;
 }

@@ -49,7 +49,7 @@ jest.mock('next-themes', () => ({
 
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => (
+  default: ({ src, alt, ...props }: unknown) => (
     <img src={src} alt={alt} {...props} />
   ),
 }));

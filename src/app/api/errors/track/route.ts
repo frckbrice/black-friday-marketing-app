@@ -56,15 +56,16 @@ export async function POST(request: NextRequest) {
 
     console.error('ERROR_TRACKED:', JSON.stringify(logEntry));
 
-    // In production, store in database
-    if (process.env.NODE_ENV === 'production') {
-      // TODO: Store in database
-      // await saveErrorToDatabase(logEntry);
-
-      // TODO: Send alerts for critical errors
+    // Store in database
+    try {
+      await saveErrorToDatabase(logEntry);
+      
+      // Send alerts for critical errors
       if (errorData.context.severity === 'critical') {
-        // await sendCriticalErrorAlert(logEntry);
+        await sendCriticalErrorAlert(logEntry);
       }
+    } catch (storageError) {
+      console.error('Failed to store error in database:', storageError);
     }
 
     return NextResponse.json({
@@ -78,5 +79,57 @@ export async function POST(request: NextRequest) {
       { success: false, error: 'Failed to track error' },
       { status: 500 }
     );
+  }
+}
+
+// Helper function to save error to database
+async function saveErrorToDatabase(errorEntry: any): Promise<void> {
+  try {
+    const { addDoc, collection, serverTimestamp } = await import('firebase/firestore');
+    const { db } = await import('@/lib/firebase/config');
+
+    await addDoc(collection(db, 'errorLogs'), {
+      ...errorEntry,
+      createdAt: serverTimestamp(),
+      resolved: false,
+    });
+  } catch (error) {
+    console.error('Failed to save error to database:', error);
+    throw error;
+  }
+}
+
+// Helper function to send critical error alerts
+async function sendCriticalErrorAlert(errorEntry: any): Promise<void> {
+  try {
+    // Send notification to admin/support team
+    const alertData = {
+      type: 'critical_error',
+      title: '🚨 Critical Error Alert',
+      message: `Critical error detected: ${errorEntry.message}`,
+      data: {
+        errorId: errorEntry.errorId,
+        timestamp: errorEntry.timestamp,
+        userId: errorEntry.userId,
+        url: errorEntry.url,
+        userAgent: errorEntry.userAgent,
+      },
+    };
+
+    // Send to admin notification system
+    await fetch('/api/admin/send-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...alertData,
+        recipients: ['admin'], // Send to all admins
+        channels: ['push', 'email'], // Multiple channels for critical errors
+      }),
+    });
+
+    console.log('Critical error alert sent:', errorEntry.errorId);
+  } catch (error) {
+    console.error('Failed to send critical error alert:', error);
+    // Don't throw - we don't want to fail error tracking because of notification issues
   }
 }

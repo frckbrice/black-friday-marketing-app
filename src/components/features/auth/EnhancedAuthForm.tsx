@@ -1,5 +1,6 @@
 'use client';
 
+import { useGamificationMutations } from '@/components/features/gamification/api';
 import { Button } from '@/components/ui/Button';
 import {
   Form,
@@ -62,6 +63,7 @@ export function EnhancedAuthForm({
   const [submitting, setSubmitting] = useState(false);
   const { t } = useTranslation();
   const { referralCode, isLoading: referralLoading } = useReferralCode();
+  const { applyReferral } = useGamificationMutations();
 
   // Use different schemas based on mode
   const schema = mode === 'login' ? loginSchema : registerSchema;
@@ -103,7 +105,21 @@ export function EnhancedAuthForm({
           'USER'
         );
 
-        toast.success('Registration successful!');
+        // Apply referral code if present
+        if (referralCode) {
+          try {
+            await applyReferral.mutateAsync({
+              action: 'apply_referral',
+              referralCode: referralCode,
+            });
+            toast.success('Registration successful! Referral code applied.');
+          } catch (referralError) {
+            console.error('Failed to apply referral code:', referralError);
+            toast.success('Registration successful! (Referral code could not be applied)');
+          }
+        } else {
+          toast.success('Registration successful!');
+        }
       }
       router.push('/dashboard');
       onSuccess?.();

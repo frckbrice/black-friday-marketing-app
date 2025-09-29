@@ -228,11 +228,8 @@ const nextConfig = {
             config.plugins.push(
                 new webpack.DefinePlugin({
                     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
-                    'console.log': '(() => {})',
-                    'console.info': '(() => {})',
-                    'console.debug': '(() => {})',
-                    'console.warn': '(() => {})',
-                    'console.error': '(() => {})',
+                    // Note: Custom logger handles console removal internally
+                    // We only remove direct console calls, not our logger utility
                 })
             );
             

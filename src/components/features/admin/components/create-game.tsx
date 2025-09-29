@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { ShopBannerUpload } from '@/components/ui/shop-banner-upload';
 import { Textarea } from '@/components/ui/textarea';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import {
@@ -65,6 +66,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import OptimizedImage from '../../../performance/OptimizedImage';
 import { Product } from '../../shops/api/types';
 
 // Enhanced validation schema with better security and data sanitization
@@ -103,7 +105,6 @@ const createGameSchema = (t: (key: string) => string) =>
         .max(10000, t('admin.validation.maxParticipants')),
       startDate: z.string().min(1, t('admin.validation.selectStartDate')),
       endDate: z.string().min(1, t('admin.validation.selectEndDate')),
-      imageUrl: z.string().optional(),
     })
     .refine(
       data => {
@@ -136,20 +137,20 @@ type CreateGameFormData = z.infer<ReturnType<typeof createGameSchema>>;
 
 // Currency options with African currencies included
 const CURRENCY_OPTIONS = [
+  { value: 'XAF', label: 'XAF - CFA Franc (FCFA)' },
   { value: 'USD', label: 'USD - US Dollar' },
   { value: 'EUR', label: 'EUR - Euro' },
   { value: 'GBP', label: 'GBP - British Pound' },
   { value: 'CAD', label: 'CAD - Canadian Dollar' },
   { value: 'AUD', label: 'AUD - Australian Dollar' },
-  { value: 'XAF', label: 'XAF - Central African Franc' },
   { value: 'XOF', label: 'XOF - West African Franc' },
 ] as const;
 
 // Memoized data status component
 const DataStatusCard = memo<{
-  categories: any[];
-  shops: any[];
-  products: any[];
+  categories: unknown[];
+  shops: unknown[];
+  products: unknown[];
   t: (key: string) => string;
 }>(({ categories, shops, products, t }) => (
   <div className='mb-6 p-4 bg-lottery-700/20 border border-lottery-600/30 rounded-xl'>
@@ -203,7 +204,7 @@ export const CreateGamePage = memo(() => {
     name: '',
     description: '',
     price: 0,
-    image: '',
+    images: [] as string[],
   });
   const [newShopForm, setNewShopForm] = useState({
     name: '',
@@ -295,7 +296,7 @@ export const CreateGamePage = memo(() => {
       productId: '',
       categoryId: '',
       shopId: '',
-      currency: 'USD',
+      currency: 'XAF',
       ticketPrice: 1.0,
       maxParticipants: 100,
       startDate: '',
@@ -310,14 +311,35 @@ export const CreateGamePage = memo(() => {
     formState: { errors, isSubmitting },
     watch,
     reset,
+    setValue,
   } = form;
 
   // Watch values for computed fields
-  const watchedValues = watch(['ticketPrice', 'maxParticipants']);
+  const watchedValues = watch(['ticketPrice', 'maxParticipants', 'shopId', 'categoryId']);
   const totalPrizePool = useMemo(
     () => (watchedValues[0] || 0) * (watchedValues[1] || 0),
     [watchedValues]
   );
+
+  // Filter products based on selected shop and category
+  const shopProducts = useMemo(() => {
+    const selectedShopId = watchedValues[2];
+    const selectedCategory = watchedValues[3];
+    if (!selectedShopId || !selectedCategory) return [];
+
+    return products.filter(product =>
+      product.shop?.id === selectedShopId && product.category === selectedCategory
+    );
+  }, [products, watchedValues[2], watchedValues[3]]);
+
+  // Get shop categories for validation
+  const shopCategories = useMemo(() => {
+    const selectedShopId = watchedValues[2];
+    if (!selectedShopId) return [];
+
+    const selectedShop = shops.find(shop => shop.id === selectedShopId);
+    return selectedShop?.categories || [];
+  }, [shops, watchedValues[2]]);
 
   // Memoized handlers for better performance
   const handleAddProduct = useCallback(async () => {
@@ -332,6 +354,12 @@ export const CreateGamePage = memo(() => {
 
     if (!selectedShop) {
       toast.error(t('validation.selectShopFirst'));
+      return;
+    }
+
+    // Validate that we have a shop selected
+    if (!currentFormData.shopId) {
+      toast.error(t('admin.selectShopFirst'));
       return;
     }
 
@@ -350,14 +378,15 @@ export const CreateGamePage = memo(() => {
         name: sanitizedName,
         description: sanitizedDescription,
         price: sanitizedPrice,
-        image: newProductForm.image.trim(),
+        images: newProductForm.images,
         currency: selectedCurrency,
-        category: selectedShop.category || 'general',
+        category: shopCategories.length > 0 ? shopCategories[0] : 'general',
         shop: {
           id: selectedShop.id,
           name: selectedShop.name,
-          logoUrl: selectedShop.logo || '',
+          logoUrl: selectedShop.logoUrl || '',
         },
+        // shopId: selectedShop.id, // Will be handled by the shop object
         rating: 0,
         reviewsCount: 0,
         likeCount: 0,
@@ -366,7 +395,7 @@ export const CreateGamePage = memo(() => {
         isFeatured: false,
         isNew: true,
         stockQuantity: 1,
-        status: 'ACTIVE',
+        status: 'ACTIVE' as const,
         isLotteryEnabled: true,
         lotteryPrice: sanitizedPrice,
         playedCount: 0,
@@ -380,14 +409,15 @@ export const CreateGamePage = memo(() => {
         description: sanitizedDescription,
         price: sanitizedPrice,
         currency: selectedCurrency,
-        images: newProductForm.image ? [newProductForm.image] : [],
-        category: selectedShop.category || 'general',
+        images: newProductForm.images,
+        category: selectedShop.categories?.[0] || 'general',
         tags: [],
         shop: {
           id: selectedShop.id,
           name: selectedShop.name,
-          logoUrl: selectedShop.logo || '',
+          logoUrl: selectedShop.logoUrl || '',
         },
+        // shopId: selectedShop.id, // Will be handled by the shop object
         rating: 0,
         reviewsCount: 0,
         likeCount: 0,
@@ -396,7 +426,7 @@ export const CreateGamePage = memo(() => {
         isFeatured: false,
         isNew: true,
         stockQuantity: 1,
-        status: 'ACTIVE',
+        status: 'ACTIVE' as const,
         isLotteryEnabled: true,
         lotteryPrice: sanitizedPrice,
         playedCount: 0,
@@ -405,7 +435,7 @@ export const CreateGamePage = memo(() => {
       };
 
       setShowAddProductModal(false);
-      setNewProductForm({ name: '', description: '', price: 0, image: '' });
+      setNewProductForm({ name: '', description: '', price: 0, images: [] });
       toast.success(t('success.productAdded'));
 
       // Refetch products to ensure new product appears in dropdown
@@ -546,11 +576,23 @@ export const CreateGamePage = memo(() => {
       const selectedCategory = categories.find(
         cat => cat.id === data.categoryId
       );
-      const selectedProduct = products.find(prod => prod.id === data.productId);
+      const selectedProduct = shopProducts.find(prod => prod.id === data.productId);
       const selectedShop = shops.find(shop => shop.id === data.shopId);
 
       if (!selectedCategory || !selectedProduct || !selectedShop) {
         toast.error(t('validation.invalidSelections'));
+        return;
+      }
+
+      // Validate that the selected product belongs to the selected shop
+      if (selectedProduct.shop?.id !== selectedShop.id) {
+        toast.error(t('admin.productNotFromSelectedShop'));
+        return;
+      }
+
+      // Validate that shop has products
+      if (shopProducts.length === 0) {
+        toast.error(t('admin.shopHasNoProducts'));
         return;
       }
 
@@ -581,16 +623,6 @@ export const CreateGamePage = memo(() => {
           type: 'daily' as const,
           isActive: false,
           rules: [],
-          // Handle images: if imageUrl is provided, create images array, otherwise use product image
-          images: data.imageUrl
-            ? [
-                {
-                  url: data.imageUrl,
-                  alt: data.title,
-                  id: 'main',
-                },
-              ]
-            : [],
           drawDate: endDate.getTime(),
           totalPrizePool: data.ticketPrice * data.maxParticipants,
           totalTickets: 0,
@@ -607,10 +639,10 @@ export const CreateGamePage = memo(() => {
           ],
           category: selectedCategory,
           categoryId: selectedCategory.id,
-          product: { ...selectedProduct, image: data.imageUrl || '' },
+          product: selectedProduct,
           productId: selectedProduct.id,
           shop: selectedShop,
-          shopId: selectedShop.id,
+          // shopId: selectedShop.id, // Will be handled by the shop object
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
@@ -870,57 +902,6 @@ export const CreateGamePage = memo(() => {
 
                     <FormField
                       control={control}
-                      name='categoryId'
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-lottery-200'>
-                            {t('admin.category')} *
-                          </FormLabel>
-                          <div className='flex items-center space-x-2'>
-                            <Select
-                              onValueChange={field.onChange}
-                              value={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
-                                  <SelectValue
-                                    placeholder={t('admin.selectCategory')}
-                                  />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
-                                {categories && categories.length > 0 ? (
-                                  categories.map(category => (
-                                    <SelectItem
-                                      key={category.id}
-                                      value={category.id}
-                                      className='hover:bg-lottery-700 focus:bg-lottery-700 text-white cursor-pointer py-2 px-3'
-                                    >
-                                      <div className='flex items-center gap-2'>
-                                        {/* <span>{category.icon}</span> */}
-                                        <span>{category.nameEn}</span>
-                                      </div>
-                                    </SelectItem>
-                                  ))
-                                ) : (
-                                  <SelectItem
-                                    value='no-categories'
-                                    disabled
-                                    className='text-lottery-400 italic'
-                                  >
-                                    {t('admin.noCategoriesAvailable')}
-                                  </SelectItem>
-                                )}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <FormMessage className='text-red-400' />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={control}
                       name='shopId'
                       render={({ field }) => (
                         <FormItem>
@@ -929,7 +910,12 @@ export const CreateGamePage = memo(() => {
                           </FormLabel>
                           <div className='flex items-center space-x-2'>
                             <Select
-                              onValueChange={field.onChange}
+                              onValueChange={(value) => {
+                                field.onChange(value);
+                                // Reset category and product when shop changes
+                                setValue('categoryId', '');
+                                setValue('productId', '');
+                              }}
                               value={field.value}
                             >
                               <FormControl>
@@ -1198,9 +1184,11 @@ export const CreateGamePage = memo(() => {
                                           </p>
                                           <div className='flex items-center gap-3'>
                                             <div className='relative w-16 h-16 rounded-lg border-2 border-blue-300 dark:border-blue-700 overflow-hidden bg-white dark:bg-gray-800'>
-                                              <img
+                                              <OptimizedImage
                                                 src={newShopForm.logoUrl}
                                                 alt='Shop logo preview'
+                                                width={64}
+                                                height={64}
                                                 className='w-full h-full object-cover'
                                               />
                                             </div>
@@ -1219,7 +1207,7 @@ export const CreateGamePage = memo(() => {
                                       <FormLabel className='text-lottery-200'>
                                         {t('admin.bannerUpload')}
                                       </FormLabel>
-                                      <FileUpload
+                                      <ShopBannerUpload
                                         folder='lottery-app/shops/banners'
                                         accept='image/*'
                                         placeholder={t(
@@ -1228,10 +1216,10 @@ export const CreateGamePage = memo(() => {
                                         validation={{
                                           maxSize: 15 * 1024 * 1024, // 15MB
                                           allowedTypes: ['image/'],
-                                          maxWidth: 1920,
-                                          maxHeight: 1080,
+                                          maxWidth: 2560,
+                                          maxHeight: 1440,
                                         }}
-                                        onUploadSuccess={url => {
+                                        onUploadSuccess={(url, file) => {
                                           setNewShopForm({
                                             ...newShopForm,
                                             bannerUrl: url,
@@ -1241,26 +1229,6 @@ export const CreateGamePage = memo(() => {
                                         userId={user?.id}
                                         className='bg-lottery-700/50 border-lottery-600/50'
                                       />
-                                      {/* Banner Preview */}
-                                      {newShopForm.bannerUrl && (
-                                        <div className='mt-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800'>
-                                          <p className='text-xs font-medium text-green-800 dark:text-green-200 mb-2'>
-                                            🖼️ Banner Preview:
-                                          </p>
-                                          <div className='space-y-2'>
-                                            <div className='relative w-full h-20 rounded-lg border-2 border-green-300 dark:border-green-700 overflow-hidden bg-white dark:bg-gray-800'>
-                                              <img
-                                                src={newShopForm.bannerUrl}
-                                                alt='Shop banner preview'
-                                                className='w-full h-full object-cover'
-                                              />
-                                            </div>
-                                            <p className='text-xs text-green-600 dark:text-green-400 break-all'>
-                                              URL: {newShopForm.bannerUrl}
-                                            </p>
-                                          </div>
-                                        </div>
-                                      )}
                                       <FormDescription className='text-lottery-400 text-xs mt-1'>
                                         {t('admin.bannerUploadDescription')}
                                       </FormDescription>
@@ -1351,6 +1319,69 @@ export const CreateGamePage = memo(() => {
 
                     <FormField
                       control={control}
+                      name='categoryId'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-lottery-200'>
+                            {t('admin.category')} *
+                          </FormLabel>
+                          <div className='flex items-center space-x-2'>
+                            <Select
+                              onValueChange={(value) => {
+                                field.onChange(value);
+                                // Reset product when category changes
+                                setValue('productId', '');
+                              }}
+                              value={field.value}
+                              disabled={!watch('shopId')}
+                            >
+                              <FormControl>
+                                <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
+                                  <SelectValue
+                                    placeholder={watch('shopId') ? t('admin.selectCategory') : t('admin.selectShopFirst')}
+                                  />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
+                                {watch('shopId') && shopCategories && shopCategories.length > 0 ? (
+                                  shopCategories.map(category => (
+                                    <SelectItem
+                                      key={category}
+                                      value={category}
+                                      className='hover:bg-lottery-700 focus:bg-lottery-700 text-white cursor-pointer py-2 px-3'
+                                    >
+                                      <div className='flex items-center gap-2'>
+                                        <span>{category}</span>
+                                      </div>
+                                    </SelectItem>
+                                  ))
+                                ) : watch('shopId') ? (
+                                  <SelectItem
+                                    value='no-categories'
+                                    disabled
+                                    className='text-lottery-400 italic'
+                                  >
+                                    {t('admin.noCategoriesForShop')}
+                                  </SelectItem>
+                                ) : (
+                                  <SelectItem
+                                    value='select-shop-first'
+                                    disabled
+                                    className='text-lottery-400 italic'
+                                  >
+                                    {t('admin.selectShopFirst')}
+                                  </SelectItem>
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <FormMessage className='text-red-400' />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={control}
                       name='currency'
                       render={({ field }) => (
                         <FormItem>
@@ -1417,6 +1448,39 @@ export const CreateGamePage = memo(() => {
                     <Package className='w-5 h-5 mr-2 text-lottery-500' />
                     {t('admin.productSelection')}
                   </h3>
+
+                  {/* Shop Products Alert */}
+                  {watchedValues[2] && shopProducts.length === 0 && (
+                    <div className='mb-4 p-4 bg-yellow-900/20 border border-yellow-600/30 rounded-xl'>
+                      <div className='flex items-start space-x-3'>
+                        <div className='flex-shrink-0'>
+                          <div className='w-8 h-8 bg-yellow-500/20 rounded-full flex items-center justify-center'>
+                            <Package className='w-4 h-4 text-yellow-400' />
+                          </div>
+                        </div>
+                        <div className='flex-1'>
+                          <h4 className='text-yellow-300 font-medium mb-1'>
+                            {t('admin.noProductsForSelectedShop')}
+                          </h4>
+                          <p className='text-yellow-400 text-sm mb-3'>
+                            {t('admin.addProductsToShopFirst')}
+                          </p>
+                          <div className='flex space-x-2'>
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='sm'
+                              onClick={() => setShowAddProductModal(true)}
+                              className='border-yellow-600 text-yellow-300 hover:bg-yellow-700/20'
+                            >
+                              <Plus className='w-4 h-4 mr-1' />
+                              {t('admin.addProduct')}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <FormField
                     control={control}
@@ -1507,13 +1571,14 @@ export const CreateGamePage = memo(() => {
                                 </div>
                                 <div>
                                   <FormLabel className='text-lottery-200'>
-                                    {t('admin.productImageUpload')}
+                                    {t('admin.productImagesUpload')} ({newProductForm.images.length}/5)
                                   </FormLabel>
                                   <FileUpload
                                     folder='lottery-app/products/images'
                                     accept='image/*'
+                                    multiple={true}
                                     placeholder={t(
-                                      'admin.productImageUploadPlaceholder'
+                                      'admin.productImagesUploadPlaceholder'
                                     )}
                                     validation={{
                                       maxSize: 10 * 1024 * 1024, // 10MB
@@ -1522,22 +1587,40 @@ export const CreateGamePage = memo(() => {
                                       maxHeight: 2048,
                                     }}
                                     onUploadSuccess={url => {
-                                      setNewProductForm({
-                                        ...newProductForm,
-                                        image: url,
-                                      });
+                                      if (newProductForm.images.length < 5) {
+                                        setNewProductForm({
+                                          ...newProductForm,
+                                          images: [...newProductForm.images, url],
+                                        });
+                                      }
                                     }}
                                     directory='products/images'
                                     userId={user?.id}
                                     className='bg-lottery-700/50 border-lottery-600/50'
                                   />
-                                  {newProductForm.image && (
-                                    <div className='mt-2'>
-                                      <img
-                                        src={newProductForm.image}
-                                        alt='Product preview'
-                                        className='w-20 h-20 object-cover rounded-lg'
-                                      />
+                                  {newProductForm.images.length > 0 && (
+                                    <div className='mt-2 grid grid-cols-5 gap-2'>
+                                      {newProductForm.images.map((image, index) => (
+                                        <div key={index} className='relative group'>
+                                          <OptimizedImage
+                                            src={image}
+                                            alt={`Product image ${index + 1}`}
+                                            width={80}
+                                            height={80}
+                                            className='w-20 h-20 object-cover rounded-lg'
+                                          />
+                                          <button
+                                            type='button'
+                                            onClick={() => {
+                                              const newImages = newProductForm.images.filter((_, i) => i !== index);
+                                              setNewProductForm({ ...newProductForm, images: newImages });
+                                            }}
+                                            className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity'
+                                          >
+                                            ×
+                                          </button>
+                                        </div>
+                                      ))}
                                     </div>
                                   )}
                                 </div>
@@ -1572,25 +1655,62 @@ export const CreateGamePage = memo(() => {
                         <Select
                           onValueChange={field.onChange}
                           value={field.value}
+                          disabled={!watch('shopId') || !watch('categoryId')}
                         >
                           <FormControl>
                             <SelectTrigger className='bg-lottery-700/50 border-lottery-600/50 text-white focus:ring-lottery-500'>
                               <SelectValue
-                                placeholder={t('admin.selectProduct')}
+                                placeholder={
+                                  !watch('shopId')
+                                    ? t('admin.selectShopFirst')
+                                    : !watch('categoryId')
+                                      ? t('admin.selectCategoryFirst')
+                                      : shopProducts.length > 0
+                                        ? t('admin.selectProduct')
+                                        : t('admin.noProductsForCategory')
+                                }
                               />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className='bg-lottery-800 border-lottery-700 text-white'>
-                            {products.map(product => (
+                            {watch('shopId') && watch('categoryId') ? (
+                              shopProducts.length > 0 ? (
+                                shopProducts.map(product => (
+                                  <SelectItem
+                                    key={product.id}
+                                    value={product.id}
+                                    className='hover:bg-lottery-700 focus:bg-lottery-700'
+                                  >
+                                    {product.name} - {product.currency}{' '}
+                                    {product.price}
+                                  </SelectItem>
+                                ))
+                              ) : (
+                                <SelectItem
+                                  value='no-products'
+                                  disabled
+                                  className='text-lottery-400 italic'
+                                >
+                                    {t('admin.noProductsForCategory')}
+                                </SelectItem>
+                              )
+                            ) : !watch('shopId') ? (
                               <SelectItem
-                                key={product.id}
-                                value={product.id}
-                                className='hover:bg-lottery-700 focus:bg-lottery-700'
+                                value='select-shop-first'
+                                disabled
+                                className='text-lottery-400 italic'
                               >
-                                {product.name} - {product.currency}{' '}
-                                {product.price}
+                                {t('admin.selectShopFirst')}
                               </SelectItem>
-                            ))}
+                              ) : (
+                                <SelectItem
+                                  value='select-category-first'
+                                  disabled
+                                  className='text-lottery-400 italic'
+                                >
+                                  {t('admin.selectCategoryFirst')}
+                                </SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                         <FormMessage className='text-red-400' />
@@ -1751,7 +1871,8 @@ export const CreateGamePage = memo(() => {
                     createGameMutation.isPending ||
                     !categories.length ||
                     !shops.length ||
-                    !products.length
+                    !products.length ||
+                    (!!watchedValues[2] && shopProducts.length === 0)
                   }
                   className='w-full py-3 bg-gradient-to-r from-lottery-500 to-lottery-600 hover:from-lottery-600 hover:to-lottery-700 text-white font-semibold rounded-xl transition-all duration-200 transform hover:scale-[1.02] shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none'
                 >
@@ -1767,9 +1888,12 @@ export const CreateGamePage = memo(() => {
                     </>
                   )}
                 </Button>
-                {(!categories.length || !shops.length || !products.length) && (
+                {(!categories.length || !shops.length || !products.length || (!!watchedValues[2] && shopProducts.length === 0)) && (
                   <p className='text-center text-lottery-400 text-sm mt-2'>
-                    {t('admin.createGameDisabledMessage')}
+                    {!!watchedValues[2] && shopProducts.length === 0
+                      ? t('admin.createGameDisabledNoProducts')
+                      : t('admin.createGameDisabledMessage')
+                    }
                   </p>
                 )}
               </div>

@@ -1,8 +1,10 @@
 // Client-side payment polling service
 
 import { db } from '@/lib/firebase/config';
+import type { NokashPaymentData } from '@/types';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { PaymentStatus } from './securePaymentService';
+import { withRetry, isNetworkError } from '@/lib/utils/firestore-retry';
 
 interface PollingConfig {
   maxAttempts?: number;
@@ -13,11 +15,13 @@ interface PollingConfig {
 interface PaymentStatusUpdate {
   status: PaymentStatus;
   updatedAt: Date;
-  nokashData?: any;
+  nokashData?: NokashPaymentData;
 }
 
 class PaymentPollingService {
   private activePolls: Map<string, NodeJS.Timeout> = new Map();
+  private statusCache: Map<string, { status: string; timestamp: number }> = new Map();
+  private readonly CACHE_TTL = 5000; // 5 seconds cache
 
   /**
    * Start polling for payment status updates
@@ -57,8 +61,24 @@ class PaymentPollingService {
           return;
         }
 
-        // Check current payment status
-        const paymentDoc = await getDoc(doc(db, 'payments', paymentId));
+        // Check current payment status with caching
+        const cachedStatus = this.getCachedStatus(paymentId);
+        if (cachedStatus) {
+          const currentStatus = cachedStatus.status;
+          // Stop polling if payment is in final state
+          if (['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(currentStatus)) {
+            console.log(`Payment ${paymentId} reached final status: ${currentStatus}`);
+            this.stopPolling(paymentId);
+            return;
+          }
+        }
+
+        // Use retry logic for Firestore operations
+        const paymentDoc = await withRetry(
+          () => getDoc(doc(db, 'payments', paymentId)),
+          { maxAttempts: 3, baseDelay: 1000 }
+        );
+        
         if (!paymentDoc.exists()) {
           console.warn(`Payment ${paymentId} not found during polling`);
           this.stopPolling(paymentId);
@@ -68,44 +88,50 @@ class PaymentPollingService {
         const paymentData = paymentDoc.data();
         const currentStatus = paymentData.status;
 
+        // Update cache
+        this.setCachedStatus(paymentId, currentStatus);
+
         // Stop polling if payment is in final state
         if (
           ['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(currentStatus)
         ) {
-          console.log(
-            `Payment ${paymentId} reached final status: ${currentStatus}`
-          );
-          this.stopPolling(paymentId);
+           console.log(`Payment ${paymentId} reached final status: ${currentStatus}`);
+this.stopPolling(paymentId);
           return;
         }
 
         // Check with NOKASH API if we have a transaction ID
         if (paymentData.nokashTransactionId) {
-          const statusCheck = await this.checkNokashStatus(
-            paymentData.nokashTransactionId
-          );
+          try {
+            const statusCheck = await this.checkNokashStatus(
+              paymentData.nokashTransactionId
+            );
 
-          if (statusCheck.success && statusCheck.status !== currentStatus) {
-            await this.updatePaymentStatus(paymentId, {
-              status: statusCheck.status as
-                | 'SUCCESS'
-                | 'FAILED'
-                | 'CANCELLED'
-                | 'EXPIRED'
-                | 'PENDING',
-              updatedAt: new Date(),
-              nokashData: statusCheck.data,
-            });
+            if (statusCheck.success && statusCheck.status !== currentStatus) {
+              await this.updatePaymentStatus(paymentId, {
+                status: statusCheck.status as
+                  | 'SUCCESS'
+                  | 'FAILED'
+                  | 'CANCELED'
+                  | 'TIMEOUT'
+                  | 'PENDING',
+                updatedAt: new Date(),
+                nokashData: statusCheck.data,
+              });
 
-            // Stop polling if reached final state
-            if (
-              ['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(
-                statusCheck.status
-              )
-            ) {
-              this.stopPolling(paymentId);
-              return;
+              // Stop polling if reached final state
+              if (
+                ['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(
+                  statusCheck.status
+                )
+              ) {
+                this.stopPolling(paymentId);
+                return;
+              }
             }
+          } catch (nokashError) {
+            console.error(`NOKASH API error for ${paymentId}:`, nokashError);
+            // Continue polling on NOKASH API errors
           }
         }
 
@@ -115,9 +141,17 @@ class PaymentPollingService {
       } catch (error) {
         console.error(`Error during payment polling for ${paymentId}:`, error);
 
-        // Continue polling on error, but log it
-        const timeoutId = setTimeout(poll, intervalMs);
-        this.activePolls.set(paymentId, timeoutId);
+        // Handle network errors with exponential backoff
+        if (isNetworkError(error)) {
+          const backoffDelay = Math.min(intervalMs * Math.pow(2, attempts - 1), 60000);
+          console.log(`Network error, backing off for ${backoffDelay}ms`);
+          const timeoutId = setTimeout(poll, backoffDelay);
+          this.activePolls.set(paymentId, timeoutId);
+        } else {
+          // For other errors, continue with normal interval
+          const timeoutId = setTimeout(poll, intervalMs);
+          this.activePolls.set(paymentId, timeoutId);
+        }
       }
     };
 
@@ -133,7 +167,8 @@ class PaymentPollingService {
     if (timeoutId) {
       clearTimeout(timeoutId);
       this.activePolls.delete(paymentId);
-      console.log(`Stopped polling for payment ${paymentId}`);
+      this.clearCache(paymentId);
+      // console.log(`Stopped polling for payment ${paymentId}`);
     }
   }
 
@@ -141,11 +176,11 @@ class PaymentPollingService {
    * Stop all active polling
    */
   stopAllPolling(): void {
-    for (const [paymentId, timeoutId] of this.activePolls) {
+    for (const [, timeoutId] of this.activePolls) {
       clearTimeout(timeoutId);
-      console.log(`Stopped polling for payment ${paymentId}`);
     }
     this.activePolls.clear();
+    this.statusCache.clear();
   }
 
   /**
@@ -163,12 +198,52 @@ class PaymentPollingService {
   }
 
   /**
+   * Get cached status if available and not expired
+   */
+  private getCachedStatus(paymentId: string): { status: string; timestamp: number } | null {
+    const cached = this.statusCache.get(paymentId);
+    if (cached && Date.now() - cached.timestamp < this.CACHE_TTL) {
+      return cached;
+    }
+    return null;
+  }
+
+  /**
+   * Set cached status
+   */
+  private setCachedStatus(paymentId: string, status: string): void {
+    this.statusCache.set(paymentId, {
+      status,
+      timestamp: Date.now()
+    });
+  }
+
+  /**
+   * Clear cache for a specific payment
+   */
+  private clearCache(paymentId: string): void {
+    this.statusCache.delete(paymentId);
+  }
+
+  /**
+   * Clean up expired cache entries
+   */
+  private cleanupCache(): void {
+    const now = Date.now();
+    for (const [paymentId, cached] of this.statusCache.entries()) {
+      if (now - cached.timestamp > this.CACHE_TTL) {
+        this.statusCache.delete(paymentId);
+      }
+    }
+  }
+
+  /**
    * Check payment status with NOKASH API
    */
   private async checkNokashStatus(nokashTransactionId: string): Promise<{
     success: boolean;
     status: string;
-    data?: any;
+    data?: NokashPaymentData;
   }> {
     try {
       // This would typically call the NOKASH status API
@@ -194,21 +269,26 @@ class PaymentPollingService {
   }
 
   /**
-   * Update payment status in database
+   * Update payment status in database with retry logic
    */
   private async updatePaymentStatus(
     paymentId: string,
     update: PaymentStatusUpdate
   ): Promise<void> {
     try {
-      await updateDoc(doc(db, 'payments', paymentId), {
-        status: update.status,
-        updatedAt: update.updatedAt,
-        lastPollingUpdate: new Date(),
-        ...(update.nokashData && { nokashData: update.nokashData }),
-      });
+      await withRetry(
+        () => updateDoc(doc(db, 'payments', paymentId), {
+          status: update.status,
+          updatedAt: update.updatedAt,
+          lastPollingUpdate: new Date(),
+          ...(update.nokashData && typeof update.nokashData === 'object' && update.nokashData !== null ? { nokashData: update.nokashData } : {}),
+        }),
+        { maxAttempts: 3, baseDelay: 1000, maxDelay: 5000 }
+      );
 
-      console.log(`Updated payment ${paymentId} status to ${update.status}`);
+      // Update cache with new status
+      this.setCachedStatus(paymentId, update.status);
+      // console.log(`Updated payment ${paymentId} status to ${update.status}`);
     } catch (error) {
       console.error(`Error updating payment ${paymentId} status:`, error);
       throw error;
@@ -218,6 +298,13 @@ class PaymentPollingService {
 
 // Export singleton instance
 export const paymentPollingService = new PaymentPollingService();
+
+// Cleanup cache periodically
+if (typeof window !== 'undefined') {
+  setInterval(() => {
+    paymentPollingService['cleanupCache']();
+  }, 30000); // Clean every 30 seconds
+}
 
 // Cleanup on process exit
 if (typeof process !== 'undefined') {

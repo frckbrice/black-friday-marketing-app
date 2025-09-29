@@ -1,25 +1,34 @@
-'use client';
+import { AdminCategoriesClient } from '@/components/features/admin/components/admin-categories-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-// Lazy load the categories page component with proper default export handling
-const AdminCategoriesPage = dynamic(
-  () => import('@/components/features/admin/components/admin-categories'),
-  {
-    loading: () => <LoadingSkeleton type='table' />,
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Catégories - Admin'
+        : 'Categories Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les catégories de jeux et produits depuis le tableau de bord administrateur'
+        : 'Manage game and product categories from the admin dashboard',
+    url: '/admin/categories',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function CategoriesPageLayout() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='table' />}>
-        <AdminCategoriesPage />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function CategoriesPageLayout({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminCategoriesClient locale={locale} />;
 }

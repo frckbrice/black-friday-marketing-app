@@ -172,7 +172,7 @@ export function AdminShopsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Auth protection
   useEffect(() => {
@@ -564,19 +564,19 @@ export function AdminShopsPage() {
                             maxHeight: 1024,
                           }}
                           onUploadSuccess={url => {
-                            console.log(
-                              'from admin-shops Logo upload success:',
-                              url
-                            );
+                            // console.log(
+                            //   'from admin-shops Logo upload success:',
+                            //   url
+                            // );
                             setFormData(prev => {
                               const updated = {
                                 ...prev,
                                 logoUrl: url,
                               };
-                              console.log(
-                                'Updated formData with logoUrl:',
-                                updated
-                              );
+                              // console.log(
+                              //   'Updated formData with logoUrl:',
+                              //   updated
+                              // );
                               return updated;
                             });
                           }}
@@ -604,19 +604,19 @@ export function AdminShopsPage() {
                             maxHeight: 1440,
                           }}
                           onUploadSuccess={url => {
-                            console.log(
-                              'from admin-shops Banner upload success:',
-                              url
-                            );
+                            // console.log(
+                            //   'from admin-shops Banner upload success:',
+                            //   url
+                            // );
                             setFormData(prev => {
                               const updated = {
                                 ...prev,
                                 bannerUrl: url,
                               };
-                              console.log(
-                                'Updated formData with bannerUrl:',
-                                updated
-                              );
+                              // console.log(
+                              //   'Updated formData with bannerUrl:',
+                              //   updated
+                              // );
                               return updated;
                             });
                           }}

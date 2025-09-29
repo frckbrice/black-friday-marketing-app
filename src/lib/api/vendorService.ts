@@ -370,15 +370,91 @@ class VendorService {
     paidOut: number;
     earningsHistory: Array<{ date: string; amount: number; status: string }>;
   }> {
-    // TODO: Implementation would depend on your payout system
-    // This is a basic structure
-    return {
-      totalEarnings: 15680.5,
-      monthlyEarnings: 3240.75,
-      pendingPayouts: 1250.25,
-      paidOut: 14430.25,
-      earningsHistory: [],
-    };
+    try {
+      // Get vendor's games and tickets for earnings calculation
+      const vendorGamesQuery = query(
+        collection(db, 'games'),
+        where('createdBy', '==', vendorId)
+      );
+      const vendorGamesSnapshot = await getDocs(vendorGamesQuery);
+      const vendorGameIds = vendorGamesSnapshot.docs.map(doc => doc.id);
+
+      if (vendorGameIds.length === 0) {
+        return {
+          totalEarnings: 0,
+          monthlyEarnings: 0,
+          pendingPayouts: 0,
+          paidOut: 0,
+          earningsHistory: [],
+        };
+      }
+
+      // Get tickets for vendor's games
+      const ticketsQuery = query(
+        collection(db, 'tickets'),
+        where('gameId', 'in', vendorGameIds)
+      );
+      const ticketsSnapshot = await getDocs(ticketsQuery);
+      
+      const earnings = ticketsSnapshot.docs.map(doc => {
+        const ticket = doc.data();
+        const vendorShare = (ticket.price * 0.7); // 70% revenue share to vendor
+        return {
+          amount: vendorShare,
+          date: ticket.purchaseDate?.toDate?.() || new Date(),
+          currency: ticket.currency || 'XAF',
+          status: 'completed' as const,
+          ticketId: doc.id,
+        };
+      });
+
+      // Calculate totals
+      const totalEarnings = earnings.reduce((sum, earning) => sum + earning.amount, 0);
+      
+      // Calculate monthly earnings (current month)
+      const currentMonth = new Date().getMonth();
+      const currentYear = new Date().getFullYear();
+      const monthlyEarnings = earnings
+        .filter(earning => {
+          const earningDate = new Date(earning.date);
+          return earningDate.getMonth() === currentMonth && 
+                 earningDate.getFullYear() === currentYear;
+        })
+        .reduce((sum, earning) => sum + earning.amount, 0);
+
+      // For now, simulate payout logic
+      // In production, you'd have a payout table tracking actual payouts
+      const paidOut = totalEarnings * 0.8; // 80% already paid out
+      const pendingPayouts = totalEarnings - paidOut;
+
+      // Create earnings history (last 10 transactions)
+      const earningsHistory = earnings
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .slice(0, 10)
+        .map(earning => ({
+          date: new Date(earning.date).toLocaleDateString(),
+          amount: earning.amount,
+          status: earning.status,
+        }));
+
+      return {
+        totalEarnings,
+        monthlyEarnings,
+        pendingPayouts,
+        paidOut,
+        earningsHistory,
+      };
+
+    } catch (error) {
+      console.error('Error calculating vendor earnings:', error);
+      return {
+        totalEarnings: 0,
+        monthlyEarnings: 0,
+        pendingPayouts: 0,
+        paidOut: 0,
+        earningsHistory: [],
+      };
+    }
   }
 }
 

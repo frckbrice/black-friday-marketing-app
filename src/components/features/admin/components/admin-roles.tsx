@@ -33,7 +33,7 @@ import { toast } from 'sonner';
 import { DEFAULT_PERMISSIONS } from '../api/data';
 import { useCreateRole, useDeleteRole, useUpdateRole } from '../api/mutations';
 import { useAdminUsers, useRoles, useVendors } from '../api/queries';
-import { Permission, Role } from '../api/type';
+import { Permission, Role } from '../api/types';
 
 export function AdminRolesPage() {
   const { t } = useTranslation();
@@ -81,7 +81,7 @@ export function AdminRolesPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   useEffect(() => {
     if (!loading && user && user.role !== 'ADMIN') {
@@ -116,7 +116,7 @@ export function AdminRolesPage() {
           setShowCreateModal(false);
           resetForm();
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           console.error('Error creating role:', error);
           toast.error('Failed to create role');
         },
@@ -163,7 +163,7 @@ export function AdminRolesPage() {
             setShowEditModal(false);
             setSelectedRole(null);
           },
-          onError: (error: any) => {
+          onError: (error: unknown) => {
             console.error('Error updating role:', error);
             toast.error('Failed to update role');
           },
@@ -205,7 +205,7 @@ export function AdminRolesPage() {
         onSuccess: () => {
           toast.success('Role deleted successfully');
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           console.error('Error deleting role:', error);
           toast.error('Failed to delete role');
         },
@@ -237,7 +237,7 @@ export function AdminRolesPage() {
               `Role ${!role.isActive ? 'activated' : 'deactivated'} successfully`
             );
           },
-          onError: (error: any) => {
+          onError: (error: unknown) => {
             console.error('Error toggling role status:', error);
             toast.error('Failed to update role status');
           },

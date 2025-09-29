@@ -19,8 +19,8 @@ interface ErrorBoundaryProps {
     error?: Error;
     retry: () => void;
     errorId?: string;
-    t: any;
-    router: any;
+    t: unknown;
+    router: unknown;
   }>;
   onError?: (error: Error, errorInfo: React.ErrorInfo, errorId: string) => void;
   level?: 'page' | 'component' | 'critical';

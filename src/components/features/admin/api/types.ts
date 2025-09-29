@@ -49,6 +49,71 @@ export interface RevenueMetrics {
   userGrowth: number;
 }
 
+// Scan Events Types (moved from admin-scan-events.tsx)
+export interface ScanEventsStats {
+  totalScans: number;
+  validatedScans: number;
+  invalidScans: number;
+  suspiciousActivity: number;
+  topVendors: Array<{
+    vendorId: string;
+    vendorName: string;
+    scanCount: number;
+  }>;
+}
+
+export interface ScanEventsQueryParams {
+  search?: string;
+  status?: string;
+  device?: string;
+  scannedBy?: string;
+  days?: string;
+}
+
+// Reports Types (moved from admin-reports.tsx)
+export interface Report {
+  id: string;
+  name: string;
+  description: string;
+  type: 'FINANCIAL' | 'USERS' | 'GAMES' | 'VENDORS' | 'CUSTOM';
+  format: 'PDF' | 'CSV' | 'XLSX';
+  status: 'PENDING' | 'GENERATING' | 'COMPLETED' | 'FAILED';
+  parameters: Record<string, unknown>;
+  downloadUrl?: string;
+  fileSize?: number;
+  createdAt: number;
+  generatedAt?: number;
+}
+
+export interface ReportTemplate {
+  id: string;
+  name: string;
+  description: string;
+  type: 'FINANCIAL' | 'USERS' | 'GAMES' | 'VENDORS' | 'CUSTOM';
+  parameters: ReportParameter[];
+  defaultFormat: 'PDF' | 'CSV' | 'XLSX';
+}
+
+export interface ReportParameter {
+  name: string;
+  label: string;
+  type: 'text' | 'select' | 'date' | 'daterange' | 'number';
+  required: boolean;
+  options?: { value: string; label: string }[];
+  defaultValue?: unknown;
+}
+
+export type ReportStatusFilter = 'all' | 'PENDING' | 'GENERATING' | 'COMPLETED' | 'FAILED';
+export type ReportTypeFilter = 'all' | 'FINANCIAL' | 'USERS' | 'GAMES' | 'VENDORS' | 'CUSTOM';
+
+export interface ReportsQueryParams {
+  search?: string;
+  status?: ReportStatusFilter;
+  type?: ReportTypeFilter;
+  limit?: number;
+  page?: number;
+}
+
 // analytics data
 export interface AnalyticsData {
   overview: {

@@ -45,7 +45,7 @@ export function AdminVendorApplicationsPage() {
   // Ensure component is mounted before accessing theme
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Check if user is admin
   useEffect(() => {

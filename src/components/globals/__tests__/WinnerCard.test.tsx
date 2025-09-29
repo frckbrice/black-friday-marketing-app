@@ -3,7 +3,7 @@ import { WinnerCard } from '../WinnerCard';
 
 // Mock the Card component
 jest.mock('../Card', () => ({
-  Card: ({ children, className, variant }: any) => (
+  Card: ({ children, className, variant }: unknown) => (
     <div data-testid='card' className={className} data-variant={variant}>
       {children}
     </div>

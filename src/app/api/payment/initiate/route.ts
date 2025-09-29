@@ -1,4 +1,3 @@
-import { APP_URL } from '@/lib/constants';
 import { db } from '@/lib/firebase/config';
 import {
   addDoc,
@@ -36,7 +35,8 @@ const NOKASH_CONFIG = {
 interface PaymentInitiateRequest {
   gameId?: string;
   productId?: string;
-  paymentType: 'GAME' | 'PRODUCT';
+  orderId?: string;
+  paymentType: 'GAME' | 'PRODUCT' | 'ORDER';
   paymentMethod: 'MTN_MOMO' | 'ORANGE_MONEY';
   phoneNumber: string;
   amount: number;
@@ -81,8 +81,8 @@ function validatePaymentRequest(body: PaymentInitiateRequest): string[] {
     errors.push('User ID is required');
   }
 
-  if (!body.paymentType || !['GAME', 'PRODUCT'].includes(body.paymentType)) {
-    errors.push('Payment type is required (GAME or PRODUCT)');
+  if (!body.paymentType || !['GAME', 'PRODUCT', 'ORDER'].includes(body.paymentType)) {
+    errors.push('Payment type is required (GAME, PRODUCT, or ORDER)');
   }
 
   // Validate gameId for GAME payments
@@ -99,6 +99,14 @@ function validatePaymentRequest(body: PaymentInitiateRequest): string[] {
     (!body.productId || typeof body.productId !== 'string')
   ) {
     errors.push('Product ID is required for product payments');
+  }
+
+  // Validate orderId for ORDER payments
+  if (
+    body.paymentType === 'ORDER' &&
+    (!body.orderId || typeof body.orderId !== 'string')
+  ) {
+    errors.push('Order ID is required for order payments');
   }
 
   if (
@@ -172,18 +180,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Enhanced validation debugging
-    console.log('Payment request received:', {
-      paymentType: body.paymentType,
-      gameId: body.gameId,
-      productId: body.productId,
-      paymentMethod: body.paymentMethod,
-      phoneNumber: body.phoneNumber
-        ? body.phoneNumber.substring(0, 6) + '***'
-        : undefined,
-      amount: body.amount,
-      currency: body.currency,
-      userId: body.userId,
-    });
+    // console.log('Payment request received:', {
+    //   paymentType: body.paymentType,
+    //   gameId: body.gameId,
+    //   productId: body.productId,
+    //   paymentMethod: body.paymentMethod,
+    //   phoneNumber: body.phoneNumber
+    //     ? body.phoneNumber.substring(0, 6) + '***'
+    //     : undefined,
+    //   amount: body.amount,
+    //   currency: body.currency,
+    //   userId: body.userId,
+    // });
 
     const validationErrors = validatePaymentRequest(body);
     if (validationErrors.length > 0) {
@@ -232,6 +240,7 @@ export async function POST(request: NextRequest) {
     const paymentRecord = await createPaymentRecord({
       gameId: body.gameId,
       productId: body.productId,
+      orderId: body.orderId,
       paymentType: body.paymentType,
       userId,
       amount,
@@ -253,7 +262,9 @@ export async function POST(request: NextRequest) {
         paymentMethod,
         getCountryFromPhone(formattedPhone.phone!)
       ),
-      callback_url: `${APP_URL}/api/payment/callback/nokash`,
+      callback_url: body.paymentType === 'ORDER' 
+        ? `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/order-callback`
+        : `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/payment/callback/nokash`,
       user_data: {
         user_phone: formattedPhone.phone!,
       },
@@ -417,7 +428,8 @@ function formatPhoneNumber(
 async function createPaymentRecord(data: {
   gameId?: string;
   productId?: string;
-  paymentType: 'GAME' | 'PRODUCT';
+  orderId?: string;
+  paymentType: 'GAME' | 'PRODUCT' | 'ORDER';
   userId: string;
   amount: number;
   currency: string;

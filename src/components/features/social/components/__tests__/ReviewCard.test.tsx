@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as mutations from '../../api/mutations';
 import { ReviewCard } from '../ReviewCard';
 
 // Mock useAuth
@@ -18,7 +19,7 @@ jest.mock('@/lib/contexts/AuthContext', () => ({
 // Mock react-i18next
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: any) => {
+    t: (key: string, options?: unknown) => {
       if (options) {
         return key
           .replace('{hours}', options.hours)
@@ -131,7 +132,7 @@ describe('ReviewCard', () => {
     const user = userEvent.setup();
     const mockMutateAsync = jest.fn();
 
-    require('../../api/mutations').useVoteReview.mockReturnValue({
+    (mutations.useVoteReview as jest.Mock).mockReturnValue({
       mutateAsync: mockMutateAsync,
       isPending: false,
     });
@@ -151,7 +152,7 @@ describe('ReviewCard', () => {
     const user = userEvent.setup();
     const mockMutateAsync = jest.fn();
 
-    require('../../api/mutations').useVoteReview.mockReturnValue({
+    (mutations.useVoteReview as jest.Mock).mockReturnValue({
       mutateAsync: mockMutateAsync,
       isPending: false,
     });

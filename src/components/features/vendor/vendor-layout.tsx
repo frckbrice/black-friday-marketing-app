@@ -83,7 +83,7 @@ export function VendorLayout({ children }: VendorLayoutProps) {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Redirect non-vendors
   useEffect(() => {

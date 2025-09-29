@@ -1,15 +1,16 @@
 import { getMessagingInstance } from '@/lib/firebase/config';
 import { firestoreService } from '@/lib/firebase/services';
-import { realtimeService } from '@/lib/services/realtimeService';
 import { gamificationService } from '@/lib/services/gamificationService';
-import { getToken, onMessage } from 'firebase/messaging';
+import { realtimeService } from '@/lib/services/realtimeService';
+import { getToken, Messaging, onMessage } from 'firebase/messaging';
+import { UserNotificationPreferences } from '../../types';
 
 export interface NotificationData {
   userId: string;
   title: string;
   message: string;
   type: 'success' | 'info' | 'warning' | 'error';
-  data?: any;
+  data?: unknown;
   timestamp: number;
   userEmail?: string;
   fcmToken?: string;
@@ -31,28 +32,27 @@ export class NotificationService {
     try {
       const messagingInstance = await getMessagingInstance();
       if (!messagingInstance) {
-        console.log('Firebase Messaging not supported in this browser');
-        return null;
+        // console.log('Firebase Messaging not supported in this browser');
+return null;
       }
 
       // Request notification permission
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        console.log('Notification permission denied');
-        return null;
+        // console.log('Notification permission denied');
+return null;
       }
 
       // Get FCM token
-      const token = await getToken(messagingInstance, {
+      const token = await getToken(messagingInstance as Messaging, {
         vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
       });
 
       if (token) {
         this.fcmToken = token;
-        console.log('FCM Token obtained:', token);
-
+        // console.log('FCM Token obtained:', token);
         // Listen for foreground messages
-        this.setupForegroundMessageListener(messagingInstance);
+        this.setupForegroundMessageListener(messagingInstance as Messaging);
 
         return token;
       }
@@ -65,11 +65,10 @@ export class NotificationService {
   }
 
   // Setup listener for foreground messages
-  private setupForegroundMessageListener(messagingInstance: any) {
+  private setupForegroundMessageListener(messagingInstance: Messaging) {
     onMessage(messagingInstance, payload => {
-      console.log('Foreground message received:', payload);
-
-      // Show in-app notification
+      // console.log('Foreground message received:', payload);
+// Show in-app notification
       this.showInAppNotification(payload);
 
       // Also show browser notification if permission granted
@@ -79,13 +78,25 @@ export class NotificationService {
     });
   }
 
-  // Show in-app notification (you can implement this based on your UI)
-  private showInAppNotification(payload: any) {
-    //TODO: This would typically trigger a toast notification or update your app state
-    // For now, we'll just log it
-    console.log('In-app notification:', payload);
-
-    // You can dispatch a custom event or use your state management system
+  // Show in-app notification using toast
+  private showInAppNotification(payload: { notification?: { title?: string; body?: string; data?: Record<string, unknown> } }) {
+    // Show toast notification for in-app notifications
+    if (payload.notification) {
+      // Use toast notification system
+      import('react-hot-toast').then((toast) => {
+        if (payload.notification?.title && payload.notification?.body) {
+          toast.default.success(
+            `${payload.notification.title}: ${payload.notification.body}`,
+            { duration: 5000 }
+          );
+        }
+      }).catch(() => {
+        // Fallback if toast is not available
+        console.log('In-app notification:', payload.notification);
+      });
+    }
+    
+    // Dispatch custom event for other components to listen
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('fcm-notification', {
@@ -96,25 +107,15 @@ export class NotificationService {
   }
 
   // Show browser notification
-  private showBrowserNotification(payload: any) {
+  private showBrowserNotification(payload: { notification?: { title?: string; body?: string; data?: Record<string, unknown> } }) {
     const notificationTitle = payload.notification?.title || 'New Notification';
-    const notificationOptions = {
+    const notificationOptions: NotificationOptions = {
       body: payload.notification?.body || 'You have a new notification',
       icon: '/en/icons/lottery_logo-192.png',
       badge: '/en/icons/lottery_logo-96.png',
-      data: payload.data || {},
-      tag: payload.data?.tag || 'default',
+      data: payload.notification?.data || {},
+      tag: (payload.notification?.data?.tag as string) || 'default',
       requireInteraction: true,
-      actions: [
-        {
-          action: 'open',
-          title: 'Open App',
-        },
-        {
-          action: 'close',
-          title: 'Close',
-        },
-      ],
     };
 
     new Notification(notificationTitle, notificationOptions);
@@ -125,16 +126,16 @@ export class NotificationService {
     try {
       // Check if browser supports notifications
       if (!('Notification' in window)) {
-        console.log('This browser does not support notifications');
-        return;
+        console.warn('This browser does not support notifications');
+return;
       }
 
       // Request permission if not granted
       if (Notification.permission === 'default') {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') {
-          console.log('Notification permission denied');
-          return;
+          console.warn('Notification permission denied');
+return;
         }
       }
 
@@ -157,8 +158,8 @@ export class NotificationService {
   async sendEmailNotification(notification: NotificationData): Promise<void> {
     try {
       if (!notification.userEmail) {
-        console.log('No user email provided for email notification');
-        return;
+        console.warn('No user email provided for email notification');
+return;
       }
 
       // Store notification in Firestore for record keeping
@@ -220,8 +221,8 @@ export class NotificationService {
       });
 
       if (response.ok) {
-        console.log('FCM notification sent successfully via API');
-      } else {
+        // console.log('FCM notification sent successfully via API');
+} else {
         console.error('Failed to send FCM notification via API');
       }
     } catch (error) {
@@ -266,8 +267,8 @@ export class NotificationService {
 
         const emailSent = response.ok;
         if (emailSent) {
-          console.log('Vendor application approval email sent successfully');
-        }
+          // console.log('Vendor application approval email sent successfully');
+}
       } catch (error) {
         console.error('Error sending vendor application email:', error);
       }
@@ -308,8 +309,8 @@ export class NotificationService {
 
         const emailSent = response.ok;
         if (emailSent) {
-          console.log('Vendor application rejection email sent successfully');
-        }
+          // console.log('Vendor application rejection email sent successfully');
+}
       } catch (error) {
         console.error('Error sending vendor application email:', error);
       }
@@ -566,7 +567,7 @@ export class NotificationService {
     const notification: NotificationData = {
       userId,
       title: '📦 Order Confirmed!',
-      message: `Your order #${orderId} for $${orderTotal} has been confirmed and is being processed.`,
+      message: `Your order #${orderId} for ${orderTotal} XAF has been confirmed and is being processed.`,
       type: 'success',
       timestamp: Date.now(),
       data: { type: 'order-confirmed', orderId, orderTotal },
@@ -692,7 +693,7 @@ export class NotificationService {
   }
 
   // Notification preferences management
-  async getUserNotificationPreferences(userId: string): Promise<any> {
+  async getUserNotificationPreferences(userId: string): Promise<UserNotificationPreferences> {
     try {
       const user = await firestoreService.getUser(userId);
       return (
@@ -700,9 +701,18 @@ export class NotificationService {
           push: true,
           email: true,
           sms: false,
+          inApp: true,
           gameUpdates: true,
           marketing: true,
           orderUpdates: true,
+          winnerAnnouncements: true,
+          paymentNotifications: true,
+          securityAlerts: true,
+          weeklyDigest: true,
+          newMessages: true,
+          priceDrops: true,
+          restockAlerts: true,
+          deliveryUpdates: true,
         }
       );
     } catch (error) {
@@ -711,20 +721,31 @@ export class NotificationService {
         push: true,
         email: true,
         sms: false,
+        inApp: true,
         gameUpdates: true,
         marketing: true,
         orderUpdates: true,
+        winnerAnnouncements: true,
+        paymentNotifications: true,
+        securityAlerts: true,
+        weeklyDigest: true,
+        newMessages: true,
+        priceDrops: true,
+        restockAlerts: true,
+        deliveryUpdates: true,
       };
     }
   }
 
   async updateUserNotificationPreferences(
     userId: string,
-    preferences: any
+    preferences: Partial<UserNotificationPreferences>
   ): Promise<void> {
     try {
+      const currentPrefs = await this.getUserNotificationPreferences(userId);
+      const updatedPrefs = { ...currentPrefs, ...preferences };
       await firestoreService.updateUser(userId, {
-        notificationPreferences: preferences,
+        notificationPreferences: updatedPrefs,
       });
     } catch (error) {
       console.error('Error updating notification preferences:', error);

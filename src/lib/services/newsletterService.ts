@@ -1,13 +1,13 @@
 import { db } from '@/lib/firebase/config';
 import {
-  addDoc,
-  collection,
-  doc,
-  getDocs,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
+    addDoc,
+    collection,
+    doc,
+    getDocs,
+    query,
+    serverTimestamp,
+    updateDoc,
+    where,
 } from 'firebase/firestore';
 
 export interface NewsletterSubscription {
@@ -79,7 +79,7 @@ export class NewsletterService {
 
   async updateNewsletterSubscription(
     email: string,
-    updates: any
+    updates: Record<string, unknown>
   ): Promise<void> {
     try {
       const subscription = await this.getNewsletterSubscription(email);

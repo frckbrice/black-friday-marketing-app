@@ -44,12 +44,11 @@ const BundleAnalyzer = () => {
 
       // Log bundle analysis
       console.group('📦 Bundle Analysis');
-      console.log(`Total estimated JS: ${totalScriptSize}KB`);
-      console.log(`Total estimated CSS: ${totalStyleSize}KB`);
-      console.log(`Scripts loaded: ${scripts.length}`);
-      console.log(`Stylesheets loaded: ${styles.length}`);
-
-      // Performance timing
+      // console.log(`Total estimated JS: ${totalScriptSize}KB`);
+// console.log(`Total estimated CSS: ${totalStyleSize}KB`);
+// console.log(`Scripts loaded: ${scripts.length}`);
+// console.log(`Stylesheets loaded: ${styles.length}`);
+// Performance timing
       if (performance.timing) {
         const timing = performance.timing;
         const loadTime = timing.loadEventEnd - timing.navigationStart;
@@ -57,10 +56,10 @@ const BundleAnalyzer = () => {
           timing.domContentLoadedEventEnd - timing.navigationStart;
         const ttfb = timing.responseStart - timing.navigationStart;
 
-        console.log(`Load time: ${loadTime}ms`);
-        console.log(`DOM ready: ${domReady}ms`);
-        console.log(`TTFB: ${ttfb}ms`);
-      }
+        // console.log(`Load time: ${loadTime}ms`);
+// console.log(`DOM ready: ${domReady}ms`);
+// console.log(`TTFB: ${ttfb}ms`);
+}
 
       // Memory usage
       if ('memory' in performance) {
@@ -114,7 +113,7 @@ const BundleAnalyzer = () => {
       history.pushState = originalPushState;
       history.replaceState = originalReplaceState;
     };
-  }, []);
+  }, []);  
 
   return null;
 };

@@ -34,6 +34,15 @@ export interface Shop {
 // Product type is now unified in the main types file
 export type { Product } from '../../../../types';
 
+// Buy Now Response Type
+export interface BuyNowResponse {
+  success: boolean;
+  productId: string;
+  quantity: number;
+  product: import('../../../../types').Product;
+  paymentType: string;
+}
+
 // Shop API Response Types
 export interface ShopsResponse {
   data: Shop[];
@@ -146,6 +155,55 @@ export interface ShopAnalytics {
     followers: number;
     revenue: number;
   }>;
+}
+
+// Marketplace Analytics Types (moved from admin feature)
+export interface MarketplaceStats {
+  totalShops: number;
+  totalProducts: number;
+  totalOrders: number;
+  totalMarketplaceRevenue: number;
+  totalLikes: number;
+  totalFollows: number;
+  totalReviews: number;
+  averageShopRating: number;
+  activeShops: number;
+  pendingShopApplications: number;
+}
+
+export interface ShopPerformanceData {
+  shopId: string;
+  shopName: string;
+  revenue: number;
+  orders: number;
+  products: number;
+  likes: number;
+  follows: number;
+  reviews: number;
+  rating: number;
+  conversionRate: number;
+}
+
+export interface ProductPerformanceData {
+  productId: string;
+  productName: string;
+  shopName: string;
+  sales: number;
+  revenue: number;
+  likes: number;
+  views: number;
+  conversionRate: number;
+  rating: number;
+}
+
+export interface MarketplaceTrends {
+  period: string;
+  totalShops: number;
+  totalProducts: number;
+  totalRevenue: number;
+  newShops: number;
+  newProducts: number;
+  growth: number;
 }
 
 // Review Types

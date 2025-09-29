@@ -1,6 +1,6 @@
 import { firestoreService } from '@/lib/firebase/services';
 import { requireRole } from '@/lib/utils/auth-helpers';
-import { Order, Product, Shop } from '@/types';
+import { LotteryGame, Order, Product, Shop } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
       // Games (lottery) metrics - maintaining existing functionality
       totalGames,
       activeGames:
-        games?.filter((game: any) => game.status === 'ACTIVE').length || 0,
+        games?.filter((game: LotteryGame) => game.status === 'ACTIVE').length || 0,
 
       // Combined metrics
       totalEarnings: totalRevenue, // Total from both shop and games

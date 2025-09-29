@@ -49,12 +49,12 @@ jest.mock('react-i18next', () => ({
 
 // Mock Avatar components
 jest.mock('@/components/ui/avatar', () => ({
-  Avatar: ({ children, className }: any) => (
+  Avatar: ({ children, className }: unknown) => (
     <div className={className} data-testid='avatar'>
       {children}
     </div>
   ),
-  AvatarFallback: ({ children, className }: any) => (
+  AvatarFallback: ({ children, className }: unknown) => (
     <div className={className} data-testid='avatar-fallback'>
       {children}
     </div>
@@ -63,16 +63,16 @@ jest.mock('@/components/ui/avatar', () => ({
 
 // Mock DropdownMenu components
 jest.mock('@/components/ui/dropdown-menu', () => ({
-  DropdownMenu: ({ children }: any) => (
+  DropdownMenu: ({ children }: unknown) => (
     <div data-testid='dropdown-menu'>{children}</div>
   ),
-  DropdownMenuTrigger: ({ children, asChild }: any) => {
+  DropdownMenuTrigger: ({ children, asChild }: unknown) => {
     if (asChild) {
       return children;
     }
     return <div data-testid='dropdown-trigger'>{children}</div>;
   },
-  DropdownMenuContent: ({ children, className, align }: any) => (
+  DropdownMenuContent: ({ children, className, align }: unknown) => (
     <div
       data-testid='dropdown-content'
       className={className}
@@ -81,12 +81,12 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
       {children}
     </div>
   ),
-  DropdownMenuLabel: ({ children, className }: any) => (
+  DropdownMenuLabel: ({ children, className }: unknown) => (
     <div data-testid='dropdown-label' className={className}>
       {children}
     </div>
   ),
-  DropdownMenuItem: ({ children, onClick, className }: any) => (
+  DropdownMenuItem: ({ children, onClick, className }: unknown) => (
     <button data-testid='dropdown-item' onClick={onClick} className={className}>
       {children}
     </button>

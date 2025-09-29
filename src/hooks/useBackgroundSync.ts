@@ -34,8 +34,8 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
         });
       });
     } catch (error) {
-      console.log('Background sync failed:', error);
-    }
+      // console.log('Background sync failed:', error);
+}
   }, []);
 
   useEffect(() => {

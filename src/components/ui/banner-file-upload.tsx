@@ -6,6 +6,7 @@ import { useFileUpload } from '@/lib/hooks/useFirebaseStorage';
 import {
   CLOUDINARY_FOLDERS,
   CLOUDINARY_VALIDATION_RULES,
+  FileValidation
 } from '@/lib/services/cloudinary-service';
 import { cn } from '@/lib/utils';
 import { File as FileIcon, FileText, Image, Upload, X } from 'lucide-react';
@@ -20,7 +21,7 @@ interface BannerFileUploadProps {
   disabled?: boolean;
   // Cloudinary specific props
   folder?: string;
-  validation?: any;
+  validation?: FileValidation;
   // Upload service preference (always cloudinary for banners)
   uploadService?: 'cloudinary' | 'firebase';
   // Unique identifier to prevent conflicts
@@ -57,13 +58,12 @@ export function BannerFileUpload({
   // Force Cloudinary for banner uploads to avoid conflicts
   const cloudinaryUpload = useCloudinaryUpload({
     folder: folder,
-    validation: validation,
+    validation: validation as FileValidation,
     onSuccess: result => {
-      console.log(
-        '🎉 BannerFileUpload - Cloudinary upload success:',
-        result.secureUrl
-      );
-
+      // console.log(
+      //   '🎉 BannerFileUpload - Cloudinary upload success:',
+      //   result.secureUrl
+      // );
       // Always call onUploadSuccess if provided, even if file state is not ready
       if (onUploadSuccess) {
         // Get the file from current state or create a dummy file object
@@ -117,9 +117,8 @@ export function BannerFileUpload({
       allowedTypes: ['image/'],
     },
     onSuccess: result => {
-      console.log('🎉 BannerFileUpload - Firebase upload success:', result.url);
-
-      if (onUploadSuccess) {
+      // console.log('🎉 BannerFileUpload - Firebase upload success:', result.url);
+if (onUploadSuccess) {
         const currentFile = file?.file;
         if (currentFile) {
           onUploadSuccess(result.url, currentFile);

@@ -33,7 +33,7 @@ import {
   useSuspendVendor,
   useActivateVendor,
 } from '../api/mutations';
-import { VendorData } from '../api/type';
+import { VendorData } from '../api/types';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   AlertCircle,
@@ -59,7 +59,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { StatusFilter } from '../api/type';
+import { StatusFilter } from '../api/types';
 
 export function AdminVendorsPage() {
   const { t } = useTranslation();

@@ -1,6 +1,5 @@
 'use client';
 
-import OptimizedImage from '@/components/performance/OptimizedImage';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -13,6 +12,7 @@ import {
     Star,
     Users
 } from 'lucide-react';
+import Image from 'next/image';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -132,14 +132,15 @@ export const ShopCard = memo<ShopCardProps>(({
     const { t } = useTranslation();
 
     // Debug logging
-    console.log('ShopCard received shop data:', {
-        id: shop.id,
-        name: shop.name,
-        bannerUrl: shop.bannerUrl,
-        logoUrl: shop.logoUrl
-    });
-
-    // Memoized handlers to prevent unnecessary re-renders
+    // console.log('ShopCard received shop data:', {
+    //   id: shop.id,
+    //   name: shop.name,
+    //   bannerUrl: shop.bannerUrl,
+    //   logoUrl: shop.logoUrl
+    // });
+    // Test if the fallback image exists
+    // console.log('Testing fallback image path:', '/en/images/lemougoubannerimage.jpeg');
+// Memoized handlers to prevent unnecessary re-renders
     const handleFollow = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
         onFollow(shop.id);
@@ -200,36 +201,51 @@ export const ShopCard = memo<ShopCardProps>(({
     return (
         <div className={`group relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-600`}>
             {/* Banner Image */}
-            <div className="relative h-48 overflow-hidden">
-                <OptimizedImage
-                    src={shop.bannerUrl || '/en/images/lemougoubannerimage.jpeg'}
+            <div className="relative h-48 overflow-hidden bg-gray-200 dark:bg-gray-700">
+                <Image
+                    src={shop.bannerUrl || '/en/images/bf.png'}
                     alt={shop.name}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     priority={true}
-                    lazy={false}
+                    onLoad={() => {
+                      // console.log('Banner image loaded successfully:', shop.bannerUrl || '/en/images/lemougoubannerimage.jpeg');
+                    }}
                     onError={(e) => {
                         console.warn('Banner image failed to load:', shop.bannerUrl);
                         const target = e.currentTarget as HTMLImageElement;
                         if (target) {
-                            target.src = '/en/images/lemougoubannerimage.jpeg';
+                            target.style.display = 'none';
+                            const fallback = target.parentElement?.querySelector('.banner-fallback');
+                            if (fallback) {
+                                (fallback as HTMLElement).style.display = 'flex';
+                            }
                         }
                     }}
                 />
+                {/* Banner fallback */}
+                <div
+                    className="banner-fallback absolute inset-0 bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center text-white font-bold text-xl"
+                    style={{ display: 'none' }}
+                >
+                    {shop.name.charAt(0).toUpperCase()}
+                </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
                 {/* Logo */}
                 <div className="absolute bottom-4 left-4 w-16 h-16 border-4 border-white dark:border-gray-800 rounded-xl overflow-hidden bg-white dark:bg-gray-800 shadow-lg">
                     {shop.logoUrl ? (
-                        <OptimizedImage
+                        <Image
                             src={shop.logoUrl}
                             alt={`${shop.name} logo`}
                             fill
                             className="object-cover"
                             sizes="64px"
                             priority={true}
-                            lazy={false}
+                            onLoad={() => {
+                              // console.log('Logo image loaded successfully:', shop.logoUrl);
+                            }}
                             onError={(e) => {
                                 console.warn('Logo image failed to load:', shop.logoUrl);
                                 const target = e.currentTarget as HTMLImageElement;

@@ -6,7 +6,7 @@ import { ProductCard } from '../ProductCard';
 // Mock next/image
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => (
+  default: ({ src, alt, ...props }: unknown) => (
     <img src={src} alt={alt} {...props} />
   ),
 }));
@@ -20,7 +20,7 @@ jest.mock('react-i18next', () => ({
 
 // Mock the enhanced image zoom component
 jest.mock('@/components/ui/enhanced-image-zoom', () => ({
-  EnhancedImageZoom: ({ src, alt, className }: any) => (
+  EnhancedImageZoom: ({ src, alt, className }: unknown) => (
     <img
       src={src}
       alt={alt}

@@ -172,7 +172,7 @@ export interface InvoiceItem {
 // Payment API Response Types
 export interface PaymentResponse {
   success: boolean;
-  data?: any;
+  data?: unknown;
   error?: string;
   message?: string;
 }
@@ -188,4 +188,46 @@ export interface TransactionsResponse {
   page: number;
   limit: number;
   hasMore: boolean;
+}
+
+// Payment initiation data for mutations
+export interface PaymentInitiationData {
+  gameId?: string;
+  productId?: string;
+  orderId?: string;
+  paymentType: 'GAME' | 'PRODUCT' | 'ORDER';
+  paymentMethod: 'MTN_MOMO' | 'ORANGE_MONEY';
+  phoneNumber: string;
+  amount: number;
+  currency: string;
+  userId: string;
+  quantity?: number;
+}
+
+// Payment record interface
+export interface PaymentRecord {
+  id: string;
+  transactionId: string;
+  amount: number;
+  currency: string;
+  status: PaymentStatus;
+  userId: string;
+  gameId?: string;
+  productId?: string;
+  orderId?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+// Transaction history interface
+export interface TransactionHistory {
+  id: string;
+  transactionId: string;
+  amount: number;
+  currency: string;
+  status: PaymentStatus;
+  paymentMethod: string;
+  description: string;
+  createdAt: number;
+  updatedAt: number;
 }

@@ -1,7 +1,7 @@
 {
   "pwa": {
     "appName": "BlackFriday",
-    "tagline": "Real-time lottery gaming platform",
+    "tagline": "Real-time game platform",
     "loading": {
       "initializing": "Initializing app...",
       "loadingGames": "Loading games...",
@@ -158,13 +158,13 @@
       "whatsNext": "What's Next?",
       "nextSteps": [
         "Access your vendor dashboard",
-        "Create and manage lottery games",
+        "Create and manage games",
         "Track your earnings and analytics",
         "Manage your business profile"
       ],
       "goToDashboard": "Go to Dashboard",
       "supportMessage": "If you have any questions, please contact our support team.",
-      "footer": "© 2024 Lottery App. All rights reserved."
+      "footer": "© 2024 BlackFriday App. All rights reserved."
     },
     "vendorRejected": {
       "subject": "Vendor Application Update",
@@ -181,7 +181,7 @@
       ],
       "submitNewApplication": "Submit New Application",
       "encouragement": "We encourage you to apply again once you've addressed the feedback.",
-      "footer": "© 2024 Lottery App. All rights reserved."
+      "footer": "© 2024 BlackFriday App. All rights reserved."
     },
     "noDataFound": "No data found",
     "noDataDescription": "No data available to display",
@@ -395,8 +395,8 @@
   "dashboard": {
     "welcome": "Welcome",
     "manageYourAccount": "Manage your account and track your Game activities",
-    "playerWelcome": "Welcome to your player dashboard! Browse and join exciting lottery games.",
-    "vendorWelcome": "Manage your lottery games and track performance. Create new games and monitor results.",
+    "playerWelcome": "Welcome to your player dashboard! Browse and join exciting games.",
+    "vendorWelcome": "Manage your games and track performance. Create new games and monitor results.",
     "adminWelcome": "Full system administration. Manage users, games, and platform settings.",
     "accessDenied": "Access Denied",
     "pleaseLogin": "Please log in to access your dashboard",
@@ -430,7 +430,7 @@
     "totalWinnings": "Total Winnings",
     "gamesPlayed": "Games Played",
     "gameHistory": "Game History",
-    "gameHistoryDescription": "View all your lottery tickets and game results",
+    "gameHistoryDescription": "View all your tickets and game results",
     "noTickets": "No tickets found. Start playing to see your history here!",
     "game": "Game",
     "ticketNumber": "Ticket Number",
@@ -494,7 +494,18 @@
     "applyToBeVendor": "Apply to Become a Vendor",
     "applicationUnderReview": "Application Under Review",
     "accessVendorDashboard": "Access Vendor Dashboard",
-    "reapplyAsVendor": "Reapply as Vendor"
+    "reapplyAsVendor": "Reapply as Vendor",
+    "myOrders": "My Orders",
+    "orders": "Orders",
+    "tickets": "Tickets",
+    "notifications": "Notifications",
+    "messages": "Messages",
+    "manageYourOrders": "Manage your orders and track their status",
+    "yourNotifications": "Your notifications and updates",
+    "yourMessages": "Your messages and conversations",
+    "noMessages": "No messages yet",
+    "noMessagesDescription": "Start shopping to receive messages from vendors",
+    "browseShops": "Browse Shops"
   },
   "games": {
     "title": "Play & Win Amazing Prizes",
@@ -569,10 +580,10 @@
       "expired": "Expired",
       "full": "Full",
       "playNow": "Play Now",
-      "lotteryGame": "Lottery game",
+      "lotteryGame": "Game",
       "ticketsSold": "of tickets sold",
       "visitWebsite": "Visit {company} website",
-      "playGame": "Play {title} lottery game",
+      "playGame": "Play {title} game",
       "viewDetails": "View Details",
       "description": "Description",
       "type": "Type",
@@ -805,10 +816,10 @@
       "statusActive": "Active",
       "statusInactive": "Inactive",
       "statusOutOfStock": "Out of Stock",
-      "lotterySettings": "Lottery Settings",
-      "enableLottery": "Enable Lottery",
-      "lotteryPrice": "Lottery Price",
-      "lotteryPriceHint": "Price for lottery participation",
+      "lotterySettings": "Game Settings",
+      "enableLottery": "Enable Game",
+      "lotteryPrice": "Game Price",
+      "lotteryPriceHint": "Price for game participation",
       "outOfStock": "Out of Stock",
       "lowStock": "Low Stock",
       "inStock": "In Stock",
@@ -820,7 +831,7 @@
     },
     "winners": {
       "title": "Winner Management",
-      "description": "Manage and monitor all lottery winners",
+      "description": "Manage and monitor all game winners",
       "winnerInfo": "Winner Information",
       "prizeAmount": "Prize Amount",
       "winDate": "Win Date",
@@ -937,16 +948,15 @@
       "noAnalyticsData": "No analytics data available",
       "analytics": "analytics"
     },
-    "settings": "Settings",
     "totalGames": "Total Games",
     "totalWinners": "Total Winners",
     "pendingApplications": "Pending Applications",
     "activeGames": "Active Games",
     "gamesManagement": "Games Management",
-    "manageLotteryGames": "Manage lottery games and settings",
+    "manageLotteryGames": "Manage games and settings",
     "createGame": "Create Game",
     "createNewGame": "Create New Game",
-    "launchNewMarketingLottery": "Launch a new marketing lottery",
+    "launchNewMarketingLottery": "Launch a new marketing game",
     "dataStatus": "Data Status",
     "basicInformation": "Basic Information",
     "gameTitle": "Game Title",
@@ -1338,8 +1348,8 @@
   },
   "vendor": {
     "welcomeMessage": "Welcome to Vendor Dashboard",
-    "createYourOwn": "Create Your Own Lottery Games",
-    "joinPlatform": "Join our platform as a vendor and start earning by creating exciting lottery games for thousands of players worldwide!",
+    "createYourOwn": "Create Your Own Games",
+    "joinPlatform": "Join our platform as a vendor and start earning by creating exciting games for thousands of players worldwide!",
     "becomeVendorToday": "Become a Vendor Today",
     "shopName": "Shop Name",
     "overview": "Overview",
@@ -1408,7 +1418,7 @@
       "gameDuration": "Choose appropriate game duration (3-7 days works best)"
     },
     "becomeAVendor": "Apply to Become a Vendor",
-    "bannerDescription": "Join our platform and start creating exciting lottery games for thousands of players worldwide!",
+    "bannerDescription": "Join our platform and start creating exciting games for thousands of players worldwide!",
     "benefit1": {
       "title": "Easy Setup",
       "description": "Get started in minutes with our intuitive platform"
@@ -1459,7 +1469,7 @@
     "print": "Print",
     "showData": "Show Data",
     "securelyGenerated": "Securely generated QR code",
-    "lotteryTicket": "Lottery Ticket",
+    "lotteryTicket": "Game Ticket",
     "scanInstructions": "Present this QR code to the vendor for validation. Keep this ticket safe until validation.",
     "primaryTicketNumber": "Your Ticket Number",
     "easyToRemember": "Easy to remember and enter",
@@ -1474,69 +1484,6 @@
     "formatReadable": "Readable format",
     "formatNumbers": "Numbers only",
     "validateTicket": "Validate Ticket"
-  },
-  "about": {
-    "heroTitle": "Ethical Marketing Innovation",
-    "heroSubtitle": "Innovation in marketing serving merchants and consumers",
-    "notGambling": "Our platform is NOT a gambling site",
-    "ourVision": "Our Vision",
-    "visionDesc": "At Black Friday Check, we believe it's possible to create a world where merchants gain visibility, customers discover quality products at affordable prices, and technology makes commercial communication more attractive, interactive and fair.",
-    "merchantsWin": "Merchants Win",
-    "merchantsWinDesc": "Gain visibility through our platform",
-    "customersDiscover": "Customers Discover",
-    "customersDiscoverDesc": "Find quality products at affordable prices",
-    "techMakes": "Technology Enhances",
-    "techMakesDesc": "Makes communication more interactive and fair",
-    "howItWorks": "How It Works",
-    "step1Title": "Campaign Launch",
-    "step1Desc": "When a shop wants to promote a product, it launches a promotional campaign. For example, a smartphone worth 10,000 FCFA.",
-    "step2Title": "Ticket Sales",
-    "step2Desc": "The campaign offers a maximum of 100 tickets at 200 FCFA each. Once all 100 tickets are sold, a transparent draw selects the winner of the product.",
-    "step3Title": "Everyone Wins",
-    "step3Desc": "The 99 other participants receive a discount voucher worth 1,000 to 1,500 FCFA, usable for any purchase of 10,000 FCFA or more in the concerned shop.",
-    "noOneEmpty": "Nobody leaves empty-handed",
-    "everyoneWins": "Everyone wins something",
-    "ourValues": "Our Values",
-    "transparency": "Transparency",
-    "transparencyDesc": "All campaign rules are public and verifiable",
-    "equity": "Equity",
-    "equityDesc": "Draws are automated, secure and controlled",
-    "responsibility": "Responsibility",
-    "responsibilityDesc": "We refuse any model that pushes users to spend without real benefit",
-    "valueSharing": "Value Sharing",
-    "valueSharingDesc": "The merchant sells, the customer benefits, the platform is remunerated fairly",
-    "benefitsForAll": "Benefits for Everyone",
-    "forMerchants": "For Merchants",
-    "increasedVisibility": "Increased Visibility",
-    "increasedVisibilityDesc": "Increased visibility through interactive campaigns",
-    "newCustomers": "New Customers",
-    "newCustomersDesc": "New clientele attracted by promotions",
-    "customerLoyalty": "Customer Loyalty",
-    "customerLoyaltyDesc": "Loyalty through discount vouchers",
-    "forCustomers": "For Customers",
-    "winChance": "Chance to Win",
-    "winChanceDesc": "Chance to win a product at mini price",
-    "guaranteedDiscount": "Guaranteed Discount",
-    "guaranteedDiscountDesc": "A guaranteed discount voucher if they don't win the draw",
-    "discoverShops": "Discover New Shops",
-    "discoverShopsDesc": "Discovery of new shops and new products",
-    "whatWeDontDo": "What We Don't Do",
-    "notLikeGambling": "Unlike gambling or betting sites, we:",
-    "noBetsWithLoss": "No bets with risk of total loss",
-    "noAddiction": "Don't play on addiction or illusion of quick gain",
-    "noRevenueFromLoss": "Don't generate revenue from user losses",
-    "everyTicketIsParticipation": "With us, every ticket is a participatory purchase in a promotional campaign",
-    "ourCommitment": "Our Commitment",
-    "commitmentDesc": "Black Friday Check is not a casino, is not a gambling game, and never will be.",
-    "missionDesc": "Our mission is to create a healthy marketing ecosystem, where every actor wins and where the value created benefits everyone.",
-    "startShopping": "Start Shopping",
-    "becomePartner": "Become a Partner",
-    "campaignExample": "Campaign Example",
-    "participateInCampaign": "Participate in our promotional campaign!",
-    "campaignText1": "For only 200 FCFA, join our participatory purchase and try to win this product worth 10,000 FCFA!",
-    "campaignText2": "Limited places: only 100 tickets available.",
-    "campaignText3": "And good news: if you don't win the draw, you still leave with a 2,000 FCFA discount voucher valid on any purchase ≥ 10,000 FCFA in our shop.",
-    "campaignText4": "Visit us in store to enjoy your discount and discover our products!"
   },
   "tickets": {
     "ticketTitle": "Lottery Ticket",
@@ -1592,7 +1539,7 @@
     "roundTheClockAssistance": "Round-the-clock assistance",
     "securePayments": "Secure Payments",
     "multiplePaymentOptions": "Multiple payment options",
-    "companyDescription": "Your trusted platform for international lottery games. Experience the thrill of winning life-changing jackpots with complete security and transparency.",
+    "companyDescription": "Your trusted platform for international games. Experience the thrill of winning life-changing jackpots with complete security and transparency.",
     "prizeCategories": "Prize Categories",
     "support": "Support",
     "company": "Company",
@@ -1629,6 +1576,9 @@
     "vendorPromotion": "Vendor Promo",
     "featured": "Featured",
     "shopNow": "Shop Now",
+    "noProductsFound": "No products found",
+    "shopHasNoProducts": "This shop has no products available",
+    "noProductsMatchSearch": "No products match your search",
     "previousBanner": "Previous banner",
     "nextBanner": "Next banner",
     "goToSlide": "Go to slide",
@@ -1737,6 +1687,9 @@
   "validation": {
     "fillRequiredFields": "Please fill in all required fields",
     "selectShopFirst": "Please select a shop first",
+    "selectCategoryFirst": "Please select a category first",
+    "noCategoriesForShop": "No categories available for this shop",
+    "noProductsForCategory": "No products available for this category",
     "invalidSelections": "Invalid selections detected",
     "invalidDates": "Invalid date format",
     "shopNameRequired": "Shop name is required",
@@ -1798,14 +1751,16 @@
     "zoomIn": "Zoom In",
     "zoomOut": "Zoom Out",
     "noImageAvailable": "No image available",
-    "lotteryNotEnabled": "Lottery is not enabled for this product"
+    "lotteryNotEnabled": "Game is not enabled for this product"
   },
   "payment": {
     "title": {
-      "purchase": "Purchase Product"
+      "purchase": "Purchase Product",
+      "processing": "Processing Payment"
     },
     "description": {
-      "purchase": "Complete your purchase to get this amazing product"
+      "purchase": "Complete your purchase to get this amazing product",
+      "processing": "Please wait while we process your payment"
     },
     "method": {
       "title": "Payment Method"
@@ -1815,7 +1770,8 @@
       "format": "Enter your phone number in the format: 6XXXXXXXX"
     },
     "button": {
-      "pay": "Pay Now"
+      "pay": "Pay Now",
+      "checkStatus": "Check Status"
     },
     "chooseMethod": "Choose Payment Method",
     "selectMethodSubtitle": "Select your preferred mobile money provider",
@@ -1824,7 +1780,8 @@
     "processing": "Processing Payment",
     "processingSubtitle": "Please wait while we process your payment",
     "success": "Payment Successful!",
-    "successSubtitle": "Your lottery ticket has been generated successfully",
+
+    "successSubtitle": "Your game ticket has been generated successfully",
     "failed": "Payment Failed",
     "failedSubtitle": "Your payment could not be processed. Please try again.",
     "retry": "Retry Payment",
@@ -2153,7 +2110,7 @@
       "generateCode": "Generate Code",
       "codeDescription": "Share this code with friends to earn rewards when they join and play",
       "shareCode": "Share Your Code",
-      "shareTitle": "Join the lottery game!",
+      "shareTitle": "Join the game!",
       "shareText": "Use my referral code to get started",
       "totalReferrals": "Total Referrals",
       "successful": "Successful",
@@ -2229,8 +2186,69 @@
   "about": {
     "hero": {
       "title": "About Us",
-      "subtitle": "Transforming dreams into reality through innovative lottery gaming"
+      "subtitle": "Transforming dreams into reality through innovative gaming"
     },
+    "heroTitle": "Revolutionizing Shopping Through Games",
+    "heroSubtitle": "Where every purchase is a chance to win amazing prizes",
+    "notGambling": "This is not gambling - it's shopping with a chance to win!",
+    "ourVision": "Our Vision",
+    "visionDesc": "We believe that shopping should be exciting and rewarding for everyone. Our platform creates a win-win situation where merchants gain visibility and customers get chances to win amazing prizes.",
+    "merchantsWin": "Merchants Win",
+    "merchantsWinDesc": "Increased visibility, new customers, and enhanced brand loyalty through our innovative platform.",
+    "customersDiscover": "Customers Discover",
+    "customersDiscoverDesc": "New shops, exclusive deals, and exciting chances to win prizes with every purchase.",
+    "techMakes": "Technology Makes It Possible",
+    "techMakesDesc": "Advanced algorithms ensure fair play and transparent results for all participants.",
+    "howItWorks": "How It Works",
+    "step1Title": "Merchants Create Games",
+    "step1Desc": "Shop owners create exciting games with their products as prizes, setting participation rules and prize pools.",
+    "step2Title": "Customers Participate",
+    "step2Desc": "Shoppers make purchases and automatically enter games, with every purchase giving them a chance to win.",
+    "step3Title": "Winners Are Selected",
+    "step3Desc": "Our transparent system randomly selects winners, ensuring fair play and exciting results for everyone.",
+    "noOneEmpty": "No One Leaves Empty-Handed",
+    "everyoneWins": "Every participant gets value, winners get prizes!",
+    "ourValues": "Our Values",
+    "transparency": "Transparency",
+    "transparencyDesc": "All games are conducted with complete transparency and fairness.",
+    "equity": "Equity",
+    "equityDesc": "Every participant has an equal chance to win, regardless of purchase amount.",
+    "responsibility": "Responsibility",
+    "responsibilityDesc": "We promote responsible participation and ensure no one loses money.",
+    "valueSharing": "Value Sharing",
+    "valueSharingDesc": "We create value for both merchants and customers through our platform.",
+    "benefitsForAll": "Benefits for Everyone",
+    "forMerchants": "For Merchants",
+    "forCustomers": "For Customers",
+    "increasedVisibility": "Increased Visibility",
+    "increasedVisibilityDesc": "Reach new customers and increase brand awareness through exciting games.",
+    "newCustomers": "New Customers",
+    "newCustomersDesc": "Attract customers who discover your shop through our platform.",
+    "customerLoyalty": "Customer Loyalty",
+    "customerLoyaltyDesc": "Build stronger relationships with customers through engaging experiences.",
+    "winChance": "Win Amazing Prizes",
+    "winChanceDesc": "Every purchase gives you a chance to win valuable products and experiences.",
+    "guaranteedDiscount": "Guaranteed Discounts",
+    "guaranteedDiscountDesc": "Even if you don't win, you still get great products at competitive prices.",
+    "discoverShops": "Discover New Shops",
+    "discoverShopsDesc": "Find amazing local businesses and unique products you never knew existed.",
+    "whatWeDontDo": "What We Don't Do",
+    "notLikeGambling": "We are NOT a gambling platform. Here's what makes us different:",
+    "noBetsWithLoss": "No betting with money you can lose",
+    "noAddiction": "No addictive behavior patterns",
+    "noRevenueFromLoss": "No revenue from customer losses",
+    "everyTicketIsParticipation": "Every ticket is participation in a shopping experience with bonus prizes!",
+    "ourCommitment": "Our Commitment",
+    "commitmentDesc": "We are committed to creating a platform that benefits everyone involved.",
+    "missionDesc": "Our mission is to revolutionize the shopping experience by making every purchase exciting and rewarding.",
+    "startShopping": "Start Shopping",
+    "becomePartner": "Become a Partner",
+    "campaignExample": "Example Campaign",
+    "participateInCampaign": "Participate in our BlackFriday campaign!",
+    "campaignText1": "Purchase any product from participating merchants and automatically enter our grand prize draw.",
+    "campaignText2": "The campaign runs for 7 days, giving everyone a fair chance to participate.",
+    "campaignText3": "Winners will be announced live and prizes delivered directly to your door.",
+    "campaignText4": "Visit participating stores or shop online to join the excitement!",
     "stats": {
       "users": "Active Users",
       "winners": "Winners",
@@ -2374,7 +2392,7 @@
       },
       "paymentMethods": {
         "question": "What payment methods do you accept?",
-        "answer": "We accept mobile money (MTN, Orange, Moov), bank transfers, credit/debit cards, and other local payment methods. All transactions are secure and encrypted."
+        "answer": "We accept mobile money payments through MTN and Orange Money. All transactions are secure and encrypted for your safety."
       },
       "prizeClaim": {
         "question": "How do I claim my prizes?",
@@ -2391,7 +2409,10 @@
       "technicalIssues": {
         "question": "What if I experience technical issues?",
         "answer": "If you encounter technical problems, try refreshing the page, clearing your browser cache, or updating your app. Contact our technical support if issues persist."
-      }
+      },
+      "stillHaveQuestions": "Still have questions? We're here to help!",
+      "contactSupport": "Contact Support",
+      "viewHelpCenter": "View Help Center"
     },
     "contact": {
       "title": "Contact Support",
@@ -2510,7 +2531,7 @@
     },
     "introduction": {
       "title": "Introduction",
-      "paragraph1": "At Lottery App, we are committed to protecting your privacy and ensuring the security of your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our lottery gaming platform.",
+      "paragraph1": "At BlackFriday App, we are committed to protecting your privacy and ensuring the security of your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our game platform.",
       "paragraph2": "We understand the importance of privacy in the digital age, especially when it comes to financial transactions and personal data. This policy outlines our practices and your rights regarding your personal information.",
       "paragraph3": "By using our services, you agree to the collection and use of information in accordance with this policy. If you do not agree with our policies and practices, please do not use our services."
     },

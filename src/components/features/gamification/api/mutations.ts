@@ -28,7 +28,7 @@ const getAuthToken = async (): Promise<string | null> => {
   }
 };
 
-const postWithAuth = async (url: string, body: any) => {
+const postWithAuth = async (url: string, body: unknown) => {
   const token = await getAuthToken();
   
   if (!token) {
@@ -54,7 +54,7 @@ const postWithAuth = async (url: string, body: any) => {
   return response.json();
 };
 
-const patchWithAuth = async (url: string, body: any) => {
+const patchWithAuth = async (url: string, body: unknown) => {
   const token = await getAuthToken();
   
   if (!token) {

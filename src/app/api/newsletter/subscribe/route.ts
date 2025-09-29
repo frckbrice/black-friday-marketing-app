@@ -75,18 +75,17 @@ export async function POST(request: NextRequest) {
     // Save subscription to Firestore
     const subscriptionId =
       await newsletterService.addNewsletterSubscription(subscriptionData);
-    console.log(
-      `Newsletter subscription created: ${subscriptionId} for ${normalizedEmail}`
-    );
-
+    // console.log(
+    //   `Newsletter subscription created: ${subscriptionId} for ${normalizedEmail}`
+    // );
     // Send welcome email
     let welcomeEmailSent = false;
     try {
       welcomeEmailSent =
         await emailService.sendNewsletterWelcomeEmail(normalizedEmail);
-      console.log(
-        `Welcome email ${welcomeEmailSent ? 'sent successfully' : 'failed to send'} to ${normalizedEmail}`
-      );
+      // console.log(
+      //   `Welcome email ${welcomeEmailSent ? 'sent successfully' : 'failed to send'} to ${normalizedEmail}`
+      // );
     } catch (emailError) {
       console.error('Failed to send welcome email:', emailError);
       // Don't fail the subscription if email fails

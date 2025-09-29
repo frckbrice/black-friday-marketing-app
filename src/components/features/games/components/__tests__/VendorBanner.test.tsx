@@ -5,7 +5,7 @@ import { VendorBanner } from '../VendorBanner';
 // Mock next/image
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => (
+  default: ({ src, alt, ...props }: unknown) => (
     <img src={src} alt={alt} {...props} />
   ),
 }));
@@ -20,7 +20,7 @@ jest.mock('react-i18next', () => ({
 // Mock OptimizedImage
 jest.mock('../../../performance/OptimizedImage', () => ({
   __esModule: true,
-  default: ({ src, alt, className }: any) => (
+  default: ({ src, alt, className }: unknown) => (
     <img
       src={src}
       alt={alt}
@@ -32,7 +32,7 @@ jest.mock('../../../performance/OptimizedImage', () => ({
 
 // Mock Button component
 jest.mock('../../../globals', () => ({
-  Button: ({ children, onClick, className, ...props }: any) => (
+  Button: ({ children, onClick, className, ...props }: unknown) => (
     <button onClick={onClick} className={className} {...props}>
       {children}
     </button>

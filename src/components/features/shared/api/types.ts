@@ -21,7 +21,7 @@ export interface SortState {
 }
 
 export interface FilterState {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 // Common API Response Types
@@ -75,7 +75,7 @@ export interface FormField {
 }
 
 export interface FormState {
-  [key: string]: any;
+  [key: string]: unknown;
   errors: Record<string, string>;
   isSubmitting: boolean;
   isValid: boolean;
@@ -85,7 +85,7 @@ export interface FormState {
 export interface ModalState {
   isOpen: boolean;
   type: string;
-  data?: any;
+  data?: unknown;
 }
 
 export interface ModalProps {
@@ -203,7 +203,7 @@ export interface SharedAppSettings {
   id: ID;
   category: string;
   key: string;
-  value: any;
+  value: unknown;
   type: 'string' | 'number' | 'boolean' | 'object' | 'array';
   description?: string;
   isPublic: boolean;
@@ -215,7 +215,7 @@ export interface UserSettings {
   userId: ID;
   category: string;
   key: string;
-  value: any;
+  value: unknown;
   type: 'string' | 'number' | 'boolean' | 'object' | 'array';
   updatedAt: Timestamp;
 }
@@ -275,7 +275,7 @@ export interface ValidationRule {
     | 'min'
     | 'max'
     | 'custom';
-  value?: any;
+  value?: unknown;
   message: string;
 }
 

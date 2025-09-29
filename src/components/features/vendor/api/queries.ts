@@ -1,12 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
 import { vendorService } from '@/lib/api/vendorService';
-import { LotteryGame, PaginatedResponse } from '@/types';
+import { LotteryGame } from '@/types';
+import { useQuery } from '@tanstack/react-query';
 import {
-  VendorStats,
-  VendorGamesParams,
   VendorAnalyticsResponse,
+  VendorGame,
   VendorGameLimits,
-  VendorDashboardData,
+  VendorGamesParams,
+  VendorGamesResponse
 } from './types';
 
 // Query Keys
@@ -51,16 +51,52 @@ export const useVendorGames = (
 ) => {
   return useQuery({
     queryKey: VENDOR_QUERY_KEYS.gamesWithParams(vendorId, params),
-    queryFn: () => vendorService.getVendorGames(vendorId, params),
+    queryFn: async (): Promise<VendorGamesResponse> => {
+      const response = await vendorService.getVendorGames(vendorId, params);
+      // Transform PaginatedResponse<LotteryGame> to VendorGamesResponse
+      const transformedData: VendorGame[] = response.data.map((game: LotteryGame) => ({
+        id: game.id,
+        vendorId: game.createdBy, // Use createdBy as vendorId
+        title: game.title,
+        description: game.description,
+        category: game.categoryId,
+        ticketPrice: game.ticketPrice,
+        currency: game.currency,
+        maxParticipants: game.maxParticipants,
+        currentParticipants: game.currentParticipants,
+        totalPrizePool: game.totalPrizePool,
+        status: game.status as 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED',
+        isActive: game.isActive,
+        startDate: game.startDate,
+        endDate: game.endDate,
+        drawDate: game.drawDate,
+        createdAt: game.createdAt,
+        updatedAt: game.updatedAt,
+        analytics: {
+          totalViews: game.viewCount || 0,
+          totalTickets: game.totalTicketsSold || 0,
+          totalRevenue: game.ticketPrice * (game.currentParticipants || 0),
+          conversionRate: 0, // Calculate if needed
+        },
+      }));
+      
+      return {
+        data: transformedData,
+        total: response.total,
+        page: response.page,
+        limit: response.pageSize,
+        hasMore: response.hasNext,
+      };
+    },
     staleTime: VENDOR_GAMES_CACHE_TIME,
     gcTime: VENDOR_GAMES_CACHE_TIME * 2,
     enabled: !!vendorId,
     refetchOnWindowFocus: false,
-    select: (data: PaginatedResponse<LotteryGame>) => {
+    select: (data: VendorGamesResponse) => {
       // Transform data if needed
       return {
         ...data,
-        data: data.data.map(game => ({
+        data: data.data.map((game: VendorGame) => ({
           ...game,
           // Add computed fields
           isPending: game.status === 'DRAFT',
@@ -79,7 +115,7 @@ export const useVendorGames = (
 export const useVendorGame = (gameId: string) => {
   return useQuery({
     queryKey: VENDOR_QUERY_KEYS.game(gameId),
-    queryFn: async () => {
+    queryFn: async (): Promise<VendorGame> => {
       const response = await fetch(`/api/games/${gameId}`);
       if (!response.ok) {
         throw new Error('Failed to fetch game');
@@ -102,7 +138,7 @@ export const useVendorAnalytics = (
 ) => {
   return useQuery({
     queryKey: VENDOR_QUERY_KEYS.analytics(vendorId, period),
-    queryFn: async () => {
+    queryFn: async (): Promise<VendorAnalyticsResponse> => {
       const response = await fetch(
         `/api/vendor/analytics?vendorId=${vendorId}&period=${period}`
       );
@@ -147,7 +183,7 @@ export const useVendorDashboard = (vendorId: string) => {
 export const useVendorGameLimits = (vendorId: string) => {
   return useQuery({
     queryKey: [...VENDOR_QUERY_KEYS.all, 'limits', vendorId],
-    queryFn: async () => {
+    queryFn: async (): Promise<VendorGameLimits> => {
       const stats = await vendorService.getVendorStats(vendorId);
       // This would come from user role/subscription in real implementation
       const maxGames = 10; // Default limit for vendors

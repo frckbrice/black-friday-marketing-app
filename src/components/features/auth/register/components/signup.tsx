@@ -2,7 +2,9 @@
 
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { useTheme } from 'next-themes';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EnhancedAuthForm } from '../../EnhancedAuthForm';
@@ -10,6 +12,8 @@ import { EnhancedAuthForm } from '../../EnhancedAuthForm';
 export function RegisterPage() {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
+  const { user, loading } = useAuth();
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -18,7 +22,31 @@ export function RegisterPage() {
     setMounted(true);
   }, []);
 
-  if (!mounted) {
+  // Redirect if user is already logged in
+  useEffect(() => {
+    if (!loading && user) {
+      // Redirect based on user role
+      switch (user.role) {
+        case 'ADMIN':
+          router.replace('/admin');
+          break;
+        case 'VENDOR':
+          router.replace('/vendor-dashboard');
+          break;
+        case 'USER':
+        default:
+          router.replace('/games');
+          break;
+      }
+    }
+  }, [user, loading, router]);
+
+  if (!mounted || loading) {
+    return null;
+  }
+
+  // Don't render register form if user is already logged in
+  if (user) {
     return null;
   }
 

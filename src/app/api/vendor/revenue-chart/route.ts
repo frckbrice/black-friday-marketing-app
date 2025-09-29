@@ -30,15 +30,15 @@ export async function GET(request: NextRequest) {
     // Group revenue by month
     const monthlyRevenue: { [key: string]: number } = {};
 
-    ordersSnapshot.docs.forEach((doc: any) => {
-      const order = doc.data();
-      const orderDate = new Date(order.createdAt);
+    ordersSnapshot.docs.forEach((doc) => {
+      const order = doc.data() as Record<string, unknown>;
+      const orderDate = new Date(order.createdAt as string);
       const monthKey = `${orderDate.getFullYear()}-${String(orderDate.getMonth() + 1).padStart(2, '0')}`;
 
       if (!monthlyRevenue[monthKey]) {
         monthlyRevenue[monthKey] = 0;
       }
-      monthlyRevenue[monthKey] += order.total || 0;
+      monthlyRevenue[monthKey] += (order.total as number) || 0;
     });
 
     // Convert to chart data format

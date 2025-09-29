@@ -40,7 +40,7 @@ jest.mock('@/components/ui/file-upload', () => ({
     maxSize,
     className,
     children,
-  }: any) => (
+  }: unknown) => (
     <div data-testid='file-upload' className={className}>
       <input
         type='file'

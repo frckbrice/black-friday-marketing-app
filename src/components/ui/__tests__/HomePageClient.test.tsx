@@ -3,7 +3,7 @@ import { HomePageClient } from '../HomePageClient';
 
 // Mock next/link
 jest.mock('next/link', () => {
-  const MockLink = ({ children, href, ...props }: any) => (
+  const MockLink = ({ children, href, ...props }: unknown) => (
     <a href={href} {...props}>
       {children}
     </a>

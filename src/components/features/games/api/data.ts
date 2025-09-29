@@ -76,11 +76,13 @@ export const getMockFeaturedGames = (): LotteryGame[] => {
 
 // Game categories with game counts
 export const getCategoriesWithCounts = (
-  games: LotteryGame[]
+  games: LotteryGame[],
+  categories: GameCategory[] = []
 ): Array<GameCategory & { gameCount: number }> => {
-  const categories = getMockCategories();
+  // Use provided categories or return empty array
+  const allCategories = categories.length > 0 ? categories : [];
 
-  return categories.map(category => {
+  return allCategories.map(category => {
     const gameCount =
       category.id === 'all'
         ? games.length
@@ -103,7 +105,7 @@ export const createGameCardData = (game: LotteryGame) => ({
   maxParticipants: game.maxParticipants,
   currentParticipants: game.currentParticipants,
   endDate: game.endDate,
-  images: game.images,
+  images: game.product?.images || [],
   category: {
     name: game.category?.name || 'General',
     color: game.category?.color || '#6366f1',
@@ -193,8 +195,8 @@ export const invalidateGamesCache = (): void => {
     }
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
-    console.log('🧹 Cleared games cache');
-  }
+    // console.log('🧹 Cleared games cache');
+}
 };
 
 export const invalidateShopsCache = (): void => {
@@ -210,14 +212,14 @@ export const invalidateShopsCache = (): void => {
     }
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
-    console.log('🧹 Cleared shops cache');
-  }
+    // console.log('🧹 Cleared shops cache');
+}
 };
 
 // Query keys for React Query
 export const QUERY_KEYS = {
   games: ['games'] as const,
-  gamesWithParams: (params: any) => ['games', params] as const,
+  gamesWithParams: (params: unknown) => ['games', params] as const,
   categories: ['categories'] as const,
   featuredGames: ['featured-games'] as const,
   gameStats: ['game-stats'] as const,

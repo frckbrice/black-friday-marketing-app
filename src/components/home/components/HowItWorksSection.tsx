@@ -48,8 +48,8 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
   const prizes: Prize[] = [
     {
       name: t('home.howItWorks.products.prizes.techBundle.name'),
-      value: 1500,
-      currency: 'USD',
+      value: 900000,
+      currency: 'XAF',
       image: 'iphone15promax.webp',
       products: t('home.howItWorks.products.prizes.techBundle.products', {
         returnObjects: true,
@@ -57,8 +57,8 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
     },
     {
       name: t('home.howItWorks.products.prizes.fashionPack.name'),
-      value: 800,
-      currency: 'USD',
+      value: 480000,
+      currency: 'XAF',
       image: 'nikeAirMax.webp',
       products: t('home.howItWorks.products.prizes.fashionPack.products', {
         returnObjects: true,
@@ -66,8 +66,8 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
     },
     {
       name: t('home.howItWorks.products.prizes.homeSetup.name'),
-      value: 1200,
-      currency: 'USD',
+      value: 720000,
+      currency: 'XAF',
       image: 'refrigerator.jpeg',
       products: t('home.howItWorks.products.prizes.homeSetup.products', {
         returnObjects: true,

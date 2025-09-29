@@ -10,24 +10,24 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            // Time before data is considered stale (increased for better performance)
-            staleTime: 10 * 60 * 1000, // 10 minutes
-            // Time before inactive queries are garbage collected
-            gcTime: 30 * 60 * 1000, // 30 minutes
-            // Retry failed requests (reduced for better performance)
+            // Time before data is considered stale (mobile-optimized)
+            staleTime: 5 * 60 * 1000, // 5 minutes for mobile
+            // Time before inactive queries are garbage collected (reduced for memory)
+            gcTime: 10 * 60 * 1000, // 10 minutes - more aggressive cleanup
+            // Network mode for better mobile handling
+            networkMode: 'online',
+            // Retry failed requests (mobile-optimized)
             retry: (failureCount, error: any) => {
               // Don't retry on 4xx errors
               if (error?.status >= 400 && error?.status < 500) {
                 return false;
               }
-              // Reduce retries to prevent excessive calls
+              // Very conservative retries for mobile
               return failureCount < 1;
             },
-            // Refetch on window focus (disabled for better performance)
+            // Mobile-specific behavior
             refetchOnWindowFocus: false,
-            // Refetch on reconnect (disabled for better performance)
-            refetchOnReconnect: false,
-            // Don't refetch on mount if data exists
+            refetchOnReconnect: true, // Enable for mobile network switches
             refetchOnMount: false,
           },
           mutations: {

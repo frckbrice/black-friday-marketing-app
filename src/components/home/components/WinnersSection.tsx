@@ -1,17 +1,61 @@
-// WinnersSection.jsx
+// WinnersSection.jsx - Updated to fix winner undefined error
+import { useWinners } from '@/components/features/winners/api/queries';
+import OptimizedImage from '@/components/performance/OptimizedImage';
 import { Button } from '@/components/ui/Button';
+import { HOME_WINNERS } from '@/lib/constants';
 import { CheckCircle, Clock, Gift, Shield, Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import OptimizedImage from '@/components/performance/OptimizedImage';
-
-import { HOME_WINNERS } from '@/lib/constants';
-
-// Use centralized mock data
-const mockWinners = HOME_WINNERS;
 
 export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+
+  // Force refresh to clear cache - v2
+
+  // Fetch real winners data with fallback to mock data
+  const { data: winnersResponse, error } = useWinners('all', 1);
+  const realWinners = winnersResponse?.data || [];
+
+  // Fallback to mock data if no real winners or error
+  const mockWinners = HOME_WINNERS;
+
+  // Helper function to convert mock winners to expected format
+  const convertMockWinners = (mockWinners: any[]) => {
+    return mockWinners.map((winner, index) => ({
+      id: `mock-${index}`,
+      userId: `user-${index}`,
+      gameId: `game-${index}`,
+      ticketId: `ticket-${index}`,
+      prizeName: winner.prize,
+      prizeValue: 1000 + (index * 500), // Mock prize values
+      prizeDescription: winner.amount,
+      status: 'DELIVERED',
+      isClaimed: true,
+      claimMethod: 'AUTOMATIC',
+      createdAt: Date.now() - (index * 86400000), // Mock dates
+      updatedAt: Date.now() - (index * 86400000),
+      user: {
+        firstName: winner.name.split(' ')[0],
+        lastName: winner.name.split(' ').slice(1).join(' '),
+        email: `winner${index}@example.com`,
+        avatar: `/en/images/${winner.image}`,
+        location: winner.country,
+      },
+      game: {
+        title: `Game ${index + 1}`,
+        category: 'Electronics',
+        endDate: Date.now() - (index * 86400000),
+      },
+      ticket: {
+        ticketNumber: `TKT-${String(index + 1).padStart(6, '0')}`,
+        purchaseDate: Date.now() - (index * 86400000),
+      },
+    }));
+  };
+
+  // Use real winners if available, otherwise fallback to mock data
+  const displayWinners = realWinners.length > 0 ? realWinners : convertMockWinners(mockWinners);
+  const isUsingMockData = realWinners.length === 0 || error;
   const features = [
     {
       icon: Shield,
@@ -146,9 +190,9 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
 
               {/* Winners Grid */}
               <div className='grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8'>
-                {mockWinners.map((winner, index) => (
+                {displayWinners.slice(0, 4).map((winner, index) => (
                   <div
-                    key={index}
+                    key={winner.id || index}
                     className='bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6 border border-gray-700 hover:border-orange-500/50 transition-all duration-300 group hover:shadow-2xl hover:shadow-orange-500/10'
                   >
                     <div className='text-center'>
@@ -157,32 +201,32 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
                         <OptimizedImage
                           width={64}
                           height={64}
-                          src={`/${locale}/images/${winner.image}`}
-                          alt={winner.name}
+                          src={winner.user?.avatar || `/${locale}/images/winner${index + 1}.png`}
+                          alt={winner.user?.firstName || 'Winner'}
                           className='w-full h-full object-cover'
                         />
                       </div>
 
                       {/* Winner Info */}
                       <h4 className='text-white font-bold text-lg mb-1 group-hover:text-orange-300 transition-colors'>
-                        {winner.name}
+                        {winner.user?.firstName} {winner.user?.lastName}
                       </h4>
 
                       <p className='text-gray-400 text-sm mb-3 flex items-center justify-center gap-1'>
                         <span className='w-2 h-2 bg-green-400 rounded-full'></span>
-                        {winner.country}
+                        {(winner.user as any)?.location || 'Unknown Location'}
                       </p>
 
                       {/* Prize Details */}
                       <div className='space-y-2 mb-4'>
                         <div className='text-orange-500 font-bold text-sm px-3 py-1 bg-orange-500/10 rounded-full border border-orange-500/20'>
-                          {winner.prize}
+                          {winner.prizeName}
                         </div>
                         <div className='text-2xl font-black text-green-400 mb-2 group-hover:text-green-300 transition-colors'>
-                          {winner.amount}
+                          {isUsingMockData ? winner.prizeDescription : `$${winner.prizeValue?.toLocaleString()}`}
                         </div>
                         <div className='text-gray-500 text-xs'>
-                          {t('home.winners.wonIn')} {winner.date}
+                          {t('home.winners.wonIn')} {new Date(winner.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                         </div>
                       </div>
 
@@ -318,41 +362,41 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
 
               {/* Winners Grid */}
               <div className='grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8'>
-                {mockWinners.map((winner, index) => (
+                  {displayWinners.slice(0, 4).map((winner, index) => (
                   <div
-                    key={index}
+                      key={winner.id || index}
                     className='bg-white rounded-2xl p-6 border border-gray-200 hover:border-orange-300/50 transition-all duration-300 group hover:shadow-2xl hover:shadow-orange-500/10'
                   >
                     <div className='text-center'>
                       {/* Winner Avatar */}
                       <div className='w-16 h-16 mx-auto mb-4 rounded-full overflow-hidden group-hover:scale-110 transition-transform duration-300 border-2 border-orange-500/30'>
                         <img
-                          src={`/en/images/${winner.image}`}
-                          alt={winner.name}
+                            src={winner.user?.avatar || `/en/images/winner${index + 1}.png`}
+                            alt={winner.user?.firstName || 'Winner'}
                           className='w-full h-full object-cover'
                         />
                       </div>
 
                       {/* Winner Info */}
                       <h4 className='text-gray-900 font-bold text-lg mb-1 group-hover:text-orange-600 transition-colors'>
-                        {winner.name}
+                          {winner.user?.firstName} {winner.user?.lastName}
                       </h4>
 
                       <p className='text-gray-600 text-sm mb-3 flex items-center justify-center gap-1'>
                         <span className='w-2 h-2 bg-green-500 rounded-full'></span>
-                        {winner.country}
+                          {(winner.user as any)?.location || 'Unknown Location'}
                       </p>
 
                       {/* Prize Details */}
                       <div className='space-y-2 mb-4'>
                         <div className='text-orange-600 font-bold text-sm px-3 py-1 bg-orange-100/50 rounded-full border border-orange-300/30'>
-                          {winner.prize}
+                            {winner.prizeName}
                         </div>
                         <div className='text-2xl font-black text-green-600 mb-2 group-hover:text-green-700 transition-colors'>
-                          {winner.amount}
+                            {isUsingMockData ? winner.prizeDescription : `$${winner.prizeValue?.toLocaleString()}`}
                         </div>
                         <div className='text-gray-500 text-xs'>
-                          {t('home.winners.wonIn')} {winner.date}
+                            {t('home.winners.wonIn')} {new Date(winner.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                         </div>
                       </div>
 

@@ -33,7 +33,7 @@ jest.mock('react-i18next', () => ({
 
 // Mock the game card component
 jest.mock('../game-card', () => ({
-  GameCard: ({ game, onJoin, onViewDetails }: any) => (
+  GameCard: ({ game, onJoin, onViewDetails }: unknown) => (
     <div data-testid='game-card' onClick={() => onViewDetails?.(game)}>
       <h3>{game.title}</h3>
       <p>{game.description}</p>
@@ -52,7 +52,7 @@ jest.mock('../game-card', () => ({
 
 // Mock the product card component
 jest.mock('../ProductCard', () => ({
-  ProductCard: ({ product, onViewDetails }: any) => (
+  ProductCard: ({ product, onViewDetails }: unknown) => (
     <div data-testid='product-card' onClick={() => onViewDetails?.(product)}>
       <h3>{product.name}</h3>
       <p>{product.description}</p>

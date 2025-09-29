@@ -15,7 +15,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { AdminUser, NavItem, Permission } from './type';
+import { AdminUser, NavItem, Permission } from './types';
 
 // Mock data removed - production ready
 // All data now fetched from Firebase/API

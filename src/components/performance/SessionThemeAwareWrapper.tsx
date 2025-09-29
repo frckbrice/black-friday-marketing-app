@@ -151,7 +151,7 @@ const SessionThemeProvider: React.FC<{
           sessionId: session.sessionId,
           theme: theme.resolvedTheme,
           colorScheme: theme.colorScheme,
-          timestamp: Date.now(),
+          timestamp: Date.now()
         });
       }
     };
@@ -235,11 +235,11 @@ const ThemePerformanceMonitor: React.FC = () => {
     const interval = setInterval(() => {
       if (session.isActive) {
         console.group('🎨 Theme & Session Status');
-        console.log('Session ID:', session.sessionId);
-        console.log('User ID:', session.userId);
-        console.log('Theme:', theme.theme, '→', theme.resolvedTheme);
-        console.log('Color Scheme:', theme.colorScheme);
-        console.log('Minutes until expiry:', session.minutesUntilExpiry);
+        // console.log('Session ID:', session.sessionId);
+// console.log('User ID:', session.userId);
+// console.log('Theme:', theme.theme, '→', theme.resolvedTheme);
+// console.log('Color Scheme:', theme.colorScheme);
+// console.log('Minutes until expiry:', session.minutesUntilExpiry);
         console.log(
           'Last activity:',
           new Date(session.lastActivity).toLocaleTimeString()

@@ -31,7 +31,7 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   className = '',
   sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw',
   priority = false,
-  quality = 75,
+  quality = 60, // Reduced for mobile optimization
   placeholder = 'empty',
   blurDataURL,
   onLoad,
@@ -47,7 +47,7 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
 
   const { ref: intersectionRef, isIntersecting } = useIntersectionObserver({
     threshold: 0.1,
-    rootMargin: '100px', // Increased margin for better detection
+    rootMargin: '50px', // Reduced for memory optimization
     freezeOnceVisible: true,
     initialIsIntersecting: priority, // Load immediately if priority
   }) as { ref: React.RefObject<HTMLDivElement>; isIntersecting: boolean };
@@ -87,24 +87,33 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   useEffect(() => {
     if (lazy && !priority && !isIntersecting && !forceRender) {
       const timeout = setTimeout(() => {
-        // console.log('OptimizedImage: Intersection observer timeout - forcing render');
         setForceRender(true);
-      }, 500); // Reduced to 500ms for faster fallback
+      }, 1000); // Increased to reduce memory pressure
       return () => clearTimeout(timeout);
     }
   }, [lazy, priority, isIntersecting, forceRender]);
 
+  // Cleanup on component unmount
+  useEffect(() => {
+    return () => {
+      // Reset states to prevent memory leaks
+      setIsLoaded(false);
+      setHasError(false);
+      setForceRender(false);
+    };
+  }, []);
+
   // Force immediate render for priority images
   useEffect(() => {
     if (priority && !isIntersecting && !forceRender) {
-      // console.log('OptimizedImage: Priority image - forcing immediate render');
-      setForceRender(true);
+      // // console.log('OptimizedImage: Priority image - forcing immediate render');
+setForceRender(true);
     }
   }, [priority, isIntersecting, forceRender]);
 
   if (!shouldRender) {
-    // console.log('OptimizedImage: Not rendering - showing skeleton');
-    return (
+    // // console.log('OptimizedImage: Not rendering - showing skeleton');
+return (
       <div
         ref={intersectionRef}
         className={`bg-gray-200 dark:bg-gray-700 animate-pulse ${className}`}
@@ -156,8 +165,8 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
           }`}
           style={{ zIndex: 2 }}
           onLoad={() => {
-            // console.log('OptimizedImage: Next.js Image loaded successfully:', imageSrc);
-            handleLoad();
+            // // console.log('OptimizedImage: Next.js Image loaded successfully:', imageSrc);
+handleLoad();
           }}
           onError={(error) => {
             console.error('OptimizedImage: Next.js Image failed to load:', imageSrc, error);

@@ -22,7 +22,7 @@ export class GameService {
   private static instance: GameService;
 
   private locale = i18n.language === 'en' ? 'en' : 'ar';
-  private cache: Map<string, { data: any; timestamp: number }> = new Map();
+  private cache: Map<string, { data: unknown; timestamp: number }> = new Map();
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
   public static getInstance(): GameService {
@@ -33,7 +33,7 @@ export class GameService {
   }
 
   // Cache management methods
-  private getFromCache(key: string): any | null {
+  private getFromCache(key: string): unknown | null {
     const cached = this.cache.get(key);
     if (cached && Date.now() - cached.timestamp < this.CACHE_DURATION) {
       return cached.data;
@@ -41,7 +41,7 @@ export class GameService {
     return null;
   }
 
-  private setCache(key: string, data: any): void {
+  private setCache(key: string, data: unknown): void {
     this.cache.set(key, {
       data,
       timestamp: Date.now(),
@@ -57,14 +57,14 @@ export class GameService {
   // Public method to clear cache (useful for testing or manual refresh)
   public clearCache(): void {
     this.cache.clear();
-    console.log('Cache cleared');
-  }
+    // console.log('Cache cleared');
+}
 
   // Public method to refresh specific cache entry
   public refreshCache(key: string): void {
     this.cache.delete(key);
-    console.log(`Cache entry '${key}' refreshed`);
-  }
+    // console.log(`Cache entry '${key}' refreshed`);
+}
 
   async getCategories(): Promise<GameCategory[]> {
     // 1. Check cache first
@@ -72,14 +72,14 @@ export class GameService {
     const cachedData = this.getFromCache(cacheKey);
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
-      console.log('Using cached categories data');
-      return cachedData as GameCategory[];
+      // console.log('Using cached categories data');
+return cachedData as GameCategory[];
     }
 
     try {
       // 2. Fetch from API
-      console.log('Fetching categories from API...');
-      const categoriesRef = collection(db, 'categories');
+      // console.log('Fetching categories from API...');
+const categoriesRef = collection(db, 'categories');
       const q = query(
         categoriesRef,
         where('isActive', '==', true),
@@ -125,14 +125,14 @@ export class GameService {
     const cachedData = this.getFromCache(cacheKey);
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
-      console.log('Using cached games data');
-      return cachedData as LotteryGame[];
+      // console.log('Using cached games data');
+return cachedData as LotteryGame[];
     }
 
     try {
       // 2. Fetch from API
-      console.log('Fetching games from API...');
-      const gamesRef = collection(db, 'games');
+      // console.log('Fetching games from API...');
+const gamesRef = collection(db, 'games');
       let q = query(gamesRef, where('isActive', '==', true));
 
       if (categoryId && categoryId !== 'all') {
@@ -191,14 +191,14 @@ export class GameService {
     const cachedData = this.getFromCache(cacheKey);
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
-      console.log('Using cached featured games data');
-      return cachedData as LotteryGame[];
+      // console.log('Using cached featured games data');
+return cachedData as LotteryGame[];
     }
 
     try {
       // 2. Fetch from API
-      console.log('Fetching featured games from API...');
-      const gamesRef = collection(db, 'games');
+      // console.log('Fetching featured games from API...');
+const gamesRef = collection(db, 'games');
       const q = query(
         gamesRef,
         where('isActive', '==', true),

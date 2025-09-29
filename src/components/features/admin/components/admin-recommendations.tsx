@@ -164,7 +164,7 @@ export function AdminRecommendationsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Auth protection
   useEffect(() => {
@@ -190,7 +190,7 @@ export function AdminRecommendationsPage() {
     setHasUnsavedChanges(true);
   };
 
-  const handleConfigChange = (key: keyof RecommendationConfig, value: any) => {
+  const handleConfigChange = (key: keyof RecommendationConfig, value: unknown) => {
     setSettings(prev => ({
       ...prev,
       globalConfig: {
@@ -490,7 +490,7 @@ export function AdminRecommendationsPage() {
                   </Label>
                   <Select
                     value={settings.globalConfig.algorithm}
-                    onValueChange={(value: any) =>
+                    onValueChange={(value: unknown) =>
                       handleConfigChange('algorithm', value)
                     }
                   >

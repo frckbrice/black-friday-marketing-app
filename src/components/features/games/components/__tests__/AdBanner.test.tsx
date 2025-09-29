@@ -4,7 +4,7 @@ import { AdBanner, AdBannerSkeleton } from '../AdBanner';
 // Mock Next.js Image component
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => {
+  default: ({ src, alt, ...props }: unknown) => {
     return <img src={src} alt={alt} {...props} />;
   },
 }));

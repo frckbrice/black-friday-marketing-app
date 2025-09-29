@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { CreateGameData, GameCategory, LotteryGame } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   addDoc,
@@ -13,7 +14,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { AdminUser, AppSettings, Notification, Role, VendorData } from './type';
+import { AdminUser, AppSettings, Notification, Report, Role, VendorData } from './types';
 
 // Admin User Mutations
 export const useCreateAdmin = () => {
@@ -235,9 +236,8 @@ export const useSendNotification = () => {
             }
 
             const result = await response.json();
-            console.log('✅ Notification sent successfully:', result);
-
-            // Update notification with final delivery stats
+            // console.log('✅ Notification sent successfully:', result);
+// Update notification with final delivery stats
             await updateDoc(doc(db, 'notifications', notificationId), {
               finalDeliveryStats: result.stats,
               fullyProcessed: true,
@@ -408,15 +408,26 @@ export const useUpdateAppSettings = () => {
   });
 };
 
+
 // Game Mutations
 export const useCreateGameAdmin = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (gameData: any) => {
+    mutationFn: async (gameData: CreateGameData) => {
       try {
-        const newGame = {
+        const newGame: Omit<LotteryGame, 'id'> = {
           ...gameData,
+          category: {} as GameCategory, // Will be populated by the query
+          currentParticipants: 0,
+          totalTickets: 0,
+          prizes: [],
+          rules: [],
+          isActive: true,
+          participants: 0,
+          tickets: [],
+          totalTicketsSold: 0,
+          viewCount: 0,
           createdAt: Date.now(),
           updatedAt: Date.now(),
           status: 'ACTIVE', // Auto-approve admin-created games
@@ -425,14 +436,14 @@ export const useCreateGameAdmin = () => {
         const docRef = await addDoc(collection(db, 'games'), newGame);
         const createdGame = { id: docRef.id, ...newGame };
 
-        console.log('✅ Admin game created:', createdGame.id);
-        return createdGame;
+        // console.log('✅ Admin game created:', createdGame.id);
+return createdGame;
       } catch (error) {
         console.error('❌ Error creating game:', error);
         throw error;
       }
     },
-    onSuccess: newGame => {
+    onSuccess: (createdGame) => {
       // Clear cache immediately for fresh data
       try {
         // Dynamic import to avoid require issues
@@ -449,12 +460,13 @@ export const useCreateGameAdmin = () => {
       }
 
       // Optimistic update for immediate UI feedback
-      queryClient.setQueryData(['games'], (oldData: any) => {
+      queryClient.setQueryData(['games'], (oldData: unknown) => {
         if (!oldData) return oldData;
+        const typedOldData = oldData as { data?: LotteryGame[]; total?: number };
         return {
           ...oldData,
-          data: [newGame, ...(oldData.data || [])],
-          total: (oldData.total || 0) + 1,
+          data: [createdGame, ...(typedOldData.data || [])],
+          total: (typedOldData.total || 0) + 1,
         };
       });
 
@@ -519,4 +531,133 @@ export const useRejectGame = () => {
       queryClient.invalidateQueries({ queryKey: ['games'] });
     },
   });
+};
+
+// ===== REPORTS MUTATIONS (moved from admin-reports.tsx) =====
+
+export const useCreateReport = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (
+      reportData: Omit<Report, 'id' | 'createdAt' | 'status'>
+    ) => {
+      try {
+        const newReport: Report = {
+          id: `report-${Date.now()}`,
+          ...reportData,
+          status: 'PENDING',
+          createdAt: Date.now(),
+        };
+
+        // Production: Create report document in Firebase and trigger PDF generation
+        try {
+          const docRef = await addDoc(collection(db, 'reports'), newReport);
+          const reportWithId = { ...newReport, id: docRef.id };
+          
+          // Trigger report generation in background for visually appealing reports
+          setTimeout(async () => {
+            try {
+              await generateVisuallyAppealingReport(reportWithId);
+            } catch (reportError) {
+              console.error('Report generation failed:', reportError);
+              // Update report status to indicate report generation failed
+              await updateDoc(doc(db, 'reports', docRef.id), {
+                status: 'FAILED',
+                errorMessage: `${reportWithId.format} generation failed`,
+              });
+            }
+          }, 1000);
+          
+          return reportWithId;
+        } catch (firebaseError) {
+          console.warn('Firebase unavailable, using mock data:', firebaseError);
+          // Fallback to mock report if Firebase is unavailable
+          return newReport;
+        }
+      } catch (error) {
+        console.error('Error creating report:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
+    },
+  });
+};
+
+// Helper function to generate visually appealing reports (PDF, CSV, XLSX)
+const generateVisuallyAppealingReport = async (report: Report): Promise<void> => {
+  try {
+    // Determine the report generator and appropriate branding
+    const isAdminGenerated = report.parameters?.generatedBy === 'admin' || !report.parameters?.vendorId;
+    const isVendorGenerated = report.parameters?.generatedBy === 'vendor' || !!report.parameters?.vendorId;
+    
+    // Call backend API to generate professional report with appropriate branding
+    const response = await fetch('/api/admin/reports/generate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${typeof window !== 'undefined' ? localStorage.getItem('auth_token') : ''}`,
+      },
+      body: JSON.stringify({
+        reportId: report.id,
+        type: report.type,
+        parameters: report.parameters,
+        format: report.format, // PDF, CSV, or XLSX
+        template: report.format === 'PDF' ? 'professional' : 'structured', // Use structured template for data formats
+        branding: {
+          // Use app brand logo if generated by admin
+          // Use both company logo and app logo if generated by vendor
+          useAppLogo: true,
+          useCompanyLogo: isVendorGenerated,
+          primaryBranding: isAdminGenerated ? 'app' : 'company',
+          vendorId: report.parameters?.vendorId || null,
+        },
+        options: {
+          // PDF-specific options
+          ...(report.format === 'PDF' && {
+            includeCharts: true,
+            includeSummary: true,
+            includeRecommendations: true,
+            colorScheme: 'modern',
+            layout: 'responsive',
+          }),
+          // CSV/XLSX-specific options
+          ...(report.format !== 'PDF' && {
+            includeMetadata: true,
+            includeFilters: true,
+            includeCalculations: true,
+            formatDates: true,
+            formatCurrency: true,
+          }),
+          headerStyle: isAdminGenerated ? 'admin' : 'vendor',
+          footerText: isAdminGenerated 
+            ? 'Generated by Admin Dashboard' 
+            : 'Generated by Vendor Dashboard - Powered by Lottery App',
+          timestamp: new Date().toISOString(),
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`${report.format} generation API failed`);
+    }
+
+    const result = await response.json();
+    
+    // Update report with generated file URL
+    if (result.downloadUrl) {
+      await updateDoc(doc(db, 'reports', report.id), {
+        status: 'COMPLETED',
+        downloadUrl: result.downloadUrl,
+        generatedAt: Date.now(),
+        fileSize: result.fileSize || null,
+        fileName: result.fileName || `${report.name}.${report.format.toLowerCase()}`,
+      });
+    }
+  } catch (error) {
+    console.error(`Failed to generate visually appealing ${report.format}:`, error);
+    throw error;
+  }
 };

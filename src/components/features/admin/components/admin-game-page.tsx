@@ -35,10 +35,10 @@ import {
   useGames,
   useUpdateGame,
 } from '@/hooks/useApi';
-import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   flexRender,
   getCoreRowModel,
@@ -68,12 +68,13 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-interface CreateGameData {
+interface EditGameData {
   title: string;
   description: string;
   category: string;
@@ -82,8 +83,6 @@ interface CreateGameData {
   maxParticipants: number;
   endDate: string;
   isActive: boolean;
-  imageUrl?: string;
-  thumbnailUrl?: string;
 }
 
 export function AdminGamesPage() {
@@ -103,7 +102,7 @@ export function AdminGamesPage() {
   const [loadingGameId, setLoadingGameId] = useState<string | null>(null);
 
   // Form data
-  const [formData, setFormData] = useState<CreateGameData>({
+  const [formData, setFormData] = useState<EditGameData>({
     title: '',
     description: '',
     category: '',
@@ -112,8 +111,6 @@ export function AdminGamesPage() {
     maxParticipants: 100,
     endDate: '',
     isActive: true,
-    imageUrl: '',
-    thumbnailUrl: '',
   });
 
   // API hooks
@@ -126,8 +123,7 @@ export function AdminGamesPage() {
   // Extract games array from response
   const games = gamesResponse?.data || [];
 
-  console.log('games from admin game page', games);
-
+  // console.log('games from admin game page', games);
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories();
 
@@ -136,7 +132,7 @@ export function AdminGamesPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Helper function to get time remaining
   const getTimeRemaining = (endDate: string | number) => {
@@ -211,10 +207,12 @@ export function AdminGamesPage() {
           const game = row.original;
           return (
             <div className='flex items-center gap-3'>
-              {game.imageUrl ? (
-                <img
-                  src={game.imageUrl}
+              {game.product?.images?.[0] ? (
+                <Image
+                  src={game.product.images[0]}
                   alt={game.title}
+                  width={40}
+                  height={40}
                   className='h-10 w-10 rounded-lg object-cover'
                 />
               ) : (
@@ -473,11 +471,11 @@ export function AdminGamesPage() {
       // Prepare update data with complete category object (if category was changed)
       const updateData = {
         ...formData,
-        // If category was changed, include the complete category object
-        ...(selectedCategory && {
-          category: selectedCategory,
-          categoryId: selectedCategory.id,
-        }),
+        // Convert endDate from string to timestamp
+        endDate: formData.endDate ? new Date(formData.endDate).getTime() : undefined,
+        // Remove category string and use only the GameCategory object
+        category: selectedCategory,
+        categoryId: selectedCategory?.id,
         updatedAt: Date.now(),
       };
 
@@ -497,8 +495,6 @@ export function AdminGamesPage() {
         maxParticipants: 100,
         endDate: '',
         isActive: true,
-        imageUrl: '',
-        thumbnailUrl: '',
       });
       toast.success('Game updated successfully');
     } catch (error) {
@@ -527,7 +523,7 @@ export function AdminGamesPage() {
 
     // Immediately update the UI
     queryClient.setQueryData(queryKey, (old: any) => {
-      if (old?.data) {
+      if (old?.data && Array.isArray(old.data)) {
         return {
           ...old,
           data: old.data.map((g: LotteryGame) =>
@@ -546,7 +542,7 @@ export function AdminGamesPage() {
         id: game.id,
         data: {
           isActive: newStatus,
-          status: newStatus ? 'ACTIVE' : 'INACTIVE',
+          status: newStatus ? 'ACTIVE' : 'DRAFT',
         },
       });
 
@@ -580,8 +576,7 @@ export function AdminGamesPage() {
         ? new Date(game.endDate).toISOString().split('T')[0]
         : '',
       isActive: game.isActive !== undefined ? game.isActive : true,
-      imageUrl: game.imageUrl || '',
-      thumbnailUrl: game.thumbnailUrl || '',
+
     });
     setShowEditModal(true);
   };
@@ -810,30 +805,16 @@ export function AdminGamesPage() {
                     directory='games/images'
                     userId={user?.id}
                   />
-                  {/* Game Image Preview */}
-                  {formData.imageUrl && (
-                    <div className='mt-3 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800'>
-                      <p className='text-xs font-medium text-purple-800 dark:text-purple-200 mb-2'>
-                        🎮 Game Image Preview:
-                      </p>
-                      <div className='space-y-2'>
-                        <div className='relative w-full h-24 rounded-lg border-2 border-purple-300 dark:border-purple-700 overflow-hidden bg-white dark:bg-gray-800'>
-                          <img
-                            src={formData.imageUrl}
-                            alt='Game image preview'
-                            className='w-full h-full object-cover'
-                          />
-                        </div>
-                        <p className='text-xs text-purple-600 dark:text-purple-400 break-all'>
-                          URL: {formData.imageUrl}
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                  {/* Note: Games use product images, not separate game images */}
+                  <div className='mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800'>
+                    <p className='text-xs font-medium text-blue-800 dark:text-blue-200'>
+                      ℹ️ Games use product images for display. Upload product images in the product management section.
+                    </p>
+                  </div>
                 </div>
 
                 {/* Game Thumbnail Upload */}
-                <div className='space-y-3'>
+                {/* <div className='space-y-3'>
                   <Label>{t('admin.games.gameThumbnail')}</Label>
                   <FileUpload
                     key='edit-game-thumbnail-upload'
@@ -849,35 +830,35 @@ export function AdminGamesPage() {
                     onUploadSuccess={url => {
                       setFormData(prev => ({
                         ...prev,
-                        thumbnailUrl: url,
+                        imageUrl: url,
                       }));
                     }}
                     className='bg-lottery-700/50 border-lottery-600/50'
                     // Firebase fallback props
                     directory='games/thumbnails'
                     userId={user?.id}
-                  />
-                  {/* Game Thumbnail Preview */}
-                  {formData.thumbnailUrl && (
+                  /> */}
+                {/* Game Image Preview */}
+                {/* {formData.imageUrl && (
                     <div className='mt-3 p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800'>
                       <p className='text-xs font-medium text-orange-800 dark:text-orange-200 mb-2'>
-                        🖼️ Thumbnail Preview:
+                        🖼️ Image Preview:
                       </p>
                       <div className='space-y-2'>
                         <div className='relative w-full h-20 rounded-lg border-2 border-orange-300 dark:border-orange-700 overflow-hidden bg-white dark:bg-gray-800'>
                           <img
-                            src={formData.thumbnailUrl}
-                            alt='Game thumbnail preview'
+                            src={formData.imageUrl}
+                            alt='Game image preview'
                             className='w-full h-full object-cover'
                           />
                         </div>
                         <p className='text-xs text-orange-600 dark:text-orange-400 break-all'>
-                          URL: {formData.thumbnailUrl}
+                          URL: {formData.imageUrl}
                         </p>
                       </div>
                     </div>
                   )}
-                </div>
+                </div> */}
               </div>
 
               <div>

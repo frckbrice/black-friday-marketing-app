@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 import { GameCategory, LotteryGame } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -13,10 +14,8 @@ import {
     CATEGORIES_CACHE_TIME,
     GAMES_CACHE_TIME,
     getCategoriesWithCounts,
-    getMockCategories,
     getMockFeaturedGames,
-    getMockGames,
-    QUERY_KEYS,
+    QUERY_KEYS
 } from './data';
 import { GamesQueryParams, GamesResponse, GameStats } from './types';
 
@@ -42,8 +41,8 @@ const getCachedGames = (cacheKey: string): LotteryGame[] | null => {
   // Check memory cache first
   const memoryData = gamesMemoryCache.get(cacheKey);
   if (memoryData && Date.now() - memoryData.timestamp < CACHE_DURATION) {
-    console.log('📦 Using memory cache for games');
-    return memoryData.data;
+    logger.api('📦 Using memory cache for games');
+return memoryData.data;
   }
 
   // Check localStorage for persistence across sessions
@@ -52,8 +51,8 @@ const getCachedGames = (cacheKey: string): LotteryGame[] | null => {
     if (cached) {
       const { data, timestamp } = JSON.parse(cached);
       if (Date.now() - timestamp < CACHE_DURATION) {
-        console.log('💾 Using localStorage cache for games');
-        // Update memory cache
+        logger.api('💾 Using localStorage cache for games');
+// Update memory cache
         gamesMemoryCache.set(cacheKey, { data, timestamp });
         return data;
       }
@@ -88,8 +87,8 @@ const getCachedCategories = (cacheKey: string): GameCategory[] | null => {
   // Check memory cache first
   const memoryData = categoriesMemoryCache.get(cacheKey);
   if (memoryData && Date.now() - memoryData.timestamp < CATEGORIES_CACHE_DURATION) {
-    console.log('📦 Using memory cache for categories');
-    return memoryData.data;
+    logger.api('📦 Using memory cache for categories');
+return memoryData.data;
   }
 
   // Check localStorage for persistence across sessions
@@ -98,8 +97,8 @@ const getCachedCategories = (cacheKey: string): GameCategory[] | null => {
     if (cached) {
       const { data, timestamp } = JSON.parse(cached);
       if (Date.now() - timestamp < CATEGORIES_CACHE_DURATION) {
-        console.log('💾 Using localStorage cache for categories');
-        // Update memory cache
+        logger.api('💾 Using localStorage cache for categories');
+// Update memory cache
         categoriesMemoryCache.set(cacheKey, { data, timestamp });
         return data;
       }
@@ -138,8 +137,8 @@ export const useGames = (params: GamesQueryParams = {}) => {
       // Check cache first for performance (with TTL)
       const cachedData = getCachedGames(cacheKey);
       if (cachedData && process.env.NODE_ENV === 'production') {
-        console.log('Using cache for games: ', cachedData.length, 'games');
-        return {
+        logger.api('Using cache for games: ', cachedData.length, 'games');
+return {
           data: cachedData,
           total: cachedData.length,
           page: params.page || 1,
@@ -148,7 +147,13 @@ export const useGames = (params: GamesQueryParams = {}) => {
         };
       }
 
-      console.log('No cache found, fetching from Firebase');
+      logger.api('No cache found, fetching from Firebase');
+      
+      // Calculate pagination
+      const page = params.page || 1;
+      const limit = params.limit || 12;
+      const offset = (page - 1) * limit;
+      
       try {
         // Fetch real admin-created games from Firebase
         let adminGames: LotteryGame[] = [];
@@ -162,87 +167,143 @@ export const useGames = (params: GamesQueryParams = {}) => {
             ...doc.data(),
           })) as LotteryGame[];
 
-          console.log('🔍 All games in database:', allGames);
-          console.log(
+          logger.api('🔍 All games in database:', allGames);
+          logger.api(
             '🔍 Game statuses:',
             allGames.map(g => ({ id: g.id, status: g.status, title: g.title }))
           );
 
-          // Now try the specific query
-          let gamesQuery = query(
-            collection(db, 'games'),
-            where('status', 'in', ['ACTIVE', 'PENDING', 'DRAFT']),
-            orderBy('createdAt', 'desc')
-          );
+        // Build optimized query with direct Firebase calls for better performance
+        let queryConstraints = [
+          where('status', 'in', ['ACTIVE', 'DRAFT']),
+          orderBy('createdAt', 'desc')
+        ];
 
-          if (params.limit) {
-            gamesQuery = query(gamesQuery, firestoreLimit(params.limit));
-          }
-
-          const gamesSnapshot = await getDocs(gamesQuery);
-          adminGames = gamesSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-          })) as LotteryGame[];
-
-          console.log(
-            '📥 Fetched admin games from Firebase:',
-            adminGames.length
-          );
-        } catch (firebaseError) {
-          console.warn(
-            '⚠️ Firebase query failed, using cached/mock data:',
-            firebaseError
-          );
+        // Add category filter if specified (server-side filtering for better performance)
+        if (params.category && params.category !== 'all') {
+          queryConstraints.push(where('categoryId', '==', params.category));
         }
 
-        // Only use mock games if no admin games exist
-        let allGames: LotteryGame[];
+        // Add featured filter if specified (server-side filtering)
+        if (params.featured) {
+          queryConstraints.push(where('isFeatured', '==', true));
+        }
 
-        if (adminGames.length > 0) {
-          // Use only admin games if they exist
-          console.log('🎯 Using admin games only:', adminGames.length);
-          allGames = adminGames;
+        // Pagination already calculated above
+
+        // Optimize fetch limit based on operation type
+        let fetchLimit = limit;
+        if (params.search && params.search.trim()) {
+          // For search, fetch more data to allow for client-side filtering
+          // This is a trade-off: more data transfer vs better search results
+          fetchLimit = Math.min(limit * 3, 50); // Cap at 50 for performance
         } else {
-          // Fall back to mock games only if no admin games exist
-          console.log('🎭 No admin games found, using mock games');
-          allGames = getMockGames(params);
+          // For non-search queries, use proper pagination
+          fetchLimit = offset + limit;
         }
 
-        // Cache the results for future use
-        setCachedGames(cacheKey, allGames);
+        // Execute direct Firebase query for better performance
+        const gamesQuery = query(
+          collection(db, 'games'), 
+          ...queryConstraints,
+          firestoreLimit(fetchLimit)
+        );
+        const gamesSnapshot = await getDocs(gamesQuery);
+        let fetchedGames = gamesSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as LotteryGame[];
 
-        // Pre-warm cache for common queries
-        if (params.category === 'all' && !params.search && !params.limit) {
-          // Cache popular category combinations
-          const popularQueries = [
-            { category: 'all', limit: 12 },
-            { category: 'all', limit: 6 },
-            { category: 'all', search: '', limit: 12 },
-          ];
-
-          popularQueries.forEach(query => {
-            if (JSON.stringify(query) !== cacheKey) {
-              setCachedGames(JSON.stringify(query), allGames);
-            }
-          });
+        // Apply client-side search filtering if search term is provided
+        if (params.search && params.search.trim()) {
+          const searchTerm = params.search.toLowerCase();
+          fetchedGames = fetchedGames.filter(game =>
+            game.title.toLowerCase().includes(searchTerm) ||
+            game.description.toLowerCase().includes(searchTerm) ||
+            (game.product?.name && game.product.name.toLowerCase().includes(searchTerm))
+          );
         }
 
-        return {
-          data: allGames,
-          total: allGames.length,
-          page: params.page || 1,
-          limit: params.limit || 12,
-          hasMore: allGames.length === (params.limit || 12),
-        };
+        // Apply pagination
+        const totalCount = fetchedGames.length;
+        const paginatedGames = fetchedGames.slice(offset, offset + limit);
+        const hasMore = offset + limit < totalCount;
+
+        adminGames = paginatedGames;
+
+        logger.api(
+          '📥 Fetched admin games from Firebase:',
+          adminGames.length
+        );
+      } catch (firebaseError) {
+        console.warn(
+          '⚠️ Firebase query failed, using cached/mock data:',
+          firebaseError
+        );
+      }
+
+      // Use only real admin games from Firebase
+      let allGames: LotteryGame[];
+
+      if (adminGames.length > 0) {
+        // Use only admin games if they exist
+        logger.api('🎯 Using admin games only:', adminGames.length);
+        allGames = adminGames;
+      } else {
+        // Return empty array in production when no games exist
+        logger.api('📭 No admin games found, returning empty array');
+        allGames = [];
+      }
+
+      // Cache the results for future use
+      setCachedGames(cacheKey, allGames);
+
+      // Pre-warm cache for common queries
+      if (params.category === 'all' && !params.search && !params.limit) {
+        // Cache popular category combinations
+        const popularQueries = [
+          { category: 'all', limit: 12 },
+          { category: 'all', limit: 6 },
+          { category: 'all', search: '', limit: 12 },
+        ];
+
+        popularQueries.forEach(query => {
+          if (JSON.stringify(query) !== cacheKey) {
+            setCachedGames(JSON.stringify(query), allGames);
+          }
+        });
+      }
+
+      // Calculate category counts for better scalability
+      const categoryCounts: Record<string, number> = {};
+      
+      // Count games by category from the fetched data
+      allGames.forEach(game => {
+        if (game.categoryId) {
+          categoryCounts[game.categoryId] = (categoryCounts[game.categoryId] || 0) + 1;
+        }
+      });
+      
+      // Add total count
+      categoryCounts['all'] = allGames.length;
+
+      // Return proper pagination response with category counts
+      return {
+        data: allGames,
+        total: allGames.length,
+        page: page,
+        limit: limit,
+        hasMore: false, // For now, we'll implement proper pagination later
+        categoryCounts: categoryCounts,
+      };
       } catch (error) {
         console.error('❌ Games query error:', error);
 
         // Try cache as fallback
         const fallbackCache = getCachedGames(cacheKey);
         if (fallbackCache) {
-          console.log('🔄 Using cache as fallback for games');
-          return {
+          logger.api('🔄 Using cache as fallback for games');
+return {
             data: fallbackCache,
             total: fallbackCache.length,
             page: params.page || 1,
@@ -251,14 +312,14 @@ export const useGames = (params: GamesQueryParams = {}) => {
           };
         }
 
-        // Final fallback to mock data
-        const games = getMockGames(params);
+        // Return empty state in production when Firebase fails
+        logger.api('❌ Firebase failed, returning empty games array');
         return {
-          data: games,
-          total: games.length,
+          data: [],
+          total: 0,
           page: params.page || 1,
           limit: params.limit || 12,
-          hasMore: games.length === (params.limit || 12),
+          hasMore: false,
         };
       }
     },
@@ -280,8 +341,8 @@ export const useCategories = () => {
         const cacheKey = 'categories-cache';
         const cachedData = getCachedCategories(cacheKey);
         if (cachedData && process.env.NODE_ENV === 'production') {
-          console.log('📦 Using cached categories:', cachedData.length);
-          return cachedData;
+          logger.api('📦 Using cached categories:', cachedData.length);
+return cachedData;
         }
 
         // Fetch real admin-created categories from Firebase
@@ -301,11 +362,10 @@ export const useCategories = () => {
             ...doc.data(),
           })) as GameCategory[];
 
-          console.log(
+          logger.api(
             '📥 Fetched admin categories from Firebase:',
             adminCategories.length
           );
-
           // Cache the results for better performance
           if (adminCategories.length > 0) {
             setCachedCategories(cacheKey, adminCategories);
@@ -313,8 +373,8 @@ export const useCategories = () => {
 
           // Fallback: try fetching all categories if no active ones found
           if (adminCategories.length === 0) {
-            console.log('🔄 No active categories found, trying all categories...');
-            const allCategoriesQuery = query(collection(db, 'categories'));
+            logger.api('🔄 No active categories found, trying all categories...');
+const allCategoriesQuery = query(collection(db, 'categories'));
             const allCategoriesSnapshot = await getDocs(allCategoriesQuery);
             const allCategories = allCategoriesSnapshot.docs.map(doc => ({
               id: doc.id,
@@ -323,13 +383,12 @@ export const useCategories = () => {
 
             // Filter client-side for active categories
             adminCategories = allCategories.filter(cat => cat.isActive === true);
-            console.log(
+            logger.api(
               '🔄 Filtered active categories:',
               adminCategories.length,
               'from total:',
               allCategories.length
             );
-
             // Cache filtered results
             if (adminCategories.length > 0) {
               setCachedCategories(cacheKey, adminCategories);
@@ -344,14 +403,12 @@ export const useCategories = () => {
 
         // Return admin categories if they exist
         if (adminCategories.length > 0) {
-          console.log('🎯 Using admin categories:', adminCategories.length);
+          logger.api('🎯 Using admin categories:', adminCategories.length);
           return adminCategories;
         } else {
-          // Fall back to mock categories only if no admin categories exist
-          console.log('🎭 No admin categories found, using mock categories');
-          const mockCategories = getMockCategories();
-          setCachedCategories(cacheKey, mockCategories);
-          return mockCategories;
+          // In production, return empty array when no admin categories exist
+          logger.api('📭 No admin categories found, returning empty array');
+          return [];
         }
       } catch (error) {
         console.error('❌ Categories query error:', error);
@@ -360,12 +417,13 @@ export const useCategories = () => {
         const cacheKey = 'categories-cache';
         const fallbackCache = getCachedCategories(cacheKey);
         if (fallbackCache) {
-          console.log('🔄 Using cached categories as fallback');
+          logger.api('🔄 Using cached categories as fallback');
           return fallbackCache;
         }
 
-        // Final fallback to mock data
-        return getMockCategories();
+        // In production, return empty array when all fallbacks fail
+        logger.api('📭 All fallbacks failed, returning empty categories array');
+        return [];
       }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes - categories don't change often
@@ -387,14 +445,37 @@ export const useFeaturedGames = () => {
   return useQuery({
     queryKey: QUERY_KEYS.featuredGames,
     queryFn: async (): Promise<LotteryGame[]> => {
-      // In development, use mock data
-      if (process.env.NODE_ENV === 'development') {
-        return getMockFeaturedGames();
-      }
+      try {
+        // Real Firebase query for featured games
+        const featuredQuery = query(
+          collection(db, 'games'),
+          where('status', '==', 'ACTIVE'),
+          where('isFeatured', '==', true),
+          orderBy('createdAt', 'desc'),
+          firestoreLimit(6)
+        );
 
-      // Production: Real Firebase query
-      // TODO: Implement real Firebase queries when ready
-      return getMockFeaturedGames();
+        const featuredSnapshot = await getDocs(featuredQuery);
+        const featuredGames = featuredSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as LotteryGame[];
+
+        logger.api('⭐ Featured games from Firebase:', featuredGames.length);
+        return featuredGames;
+      } catch (error) {
+        console.error('❌ Featured games query error:', error);
+        
+        // In development, fall back to mock data
+        if (process.env.NODE_ENV === 'development') {
+          logger.api('🎭 Development mode: using mock featured games');
+          return getMockFeaturedGames();
+        }
+        
+        // In production, return empty array when Firebase fails
+        logger.api('📭 Production: returning empty featured games array');
+        return [];
+      }
     },
     staleTime: GAMES_CACHE_TIME,
     gcTime: GAMES_CACHE_TIME * 2,
@@ -424,16 +505,16 @@ export const useGameStats = () => {
             ...doc.data(),
           })) as LotteryGame[];
 
-          console.log('📊 Fetched games for stats:', realGames.length);
-        } catch (firebaseError) {
+          logger.api('📊 Fetched games for stats:', realGames.length);
+} catch (firebaseError) {
           console.warn(
             '⚠️ Firebase stats query failed, using mock data:',
             firebaseError
           );
         }
 
-        // If no real games found, use mock data for demo
-        const games = realGames.length > 0 ? realGames : getMockGames();
+        // Use real games for stats
+        const games = realGames;
         const activeGames = games.filter(g => g.status === 'ACTIVE');
 
         return {
@@ -451,21 +532,13 @@ export const useGameStats = () => {
       } catch (error) {
         console.error('❌ Game stats query error:', error);
 
-        // Fallback to mock data
-        const games = getMockGames();
-        const activeGames = games.filter(g => g.status === 'ACTIVE');
-
+        // In production, return zero stats when Firebase fails
+        logger.api('📭 Firebase failed, returning zero stats');
         return {
-          totalGames: games.length,
-          activeGames: activeGames.length,
-          totalParticipants: games.reduce(
-            (sum, game) => sum + game.currentParticipants,
-            0
-          ),
-          totalPrizeValue: games.reduce(
-            (sum, game) => sum + game.totalPrizePool,
-            0
-          ),
+          totalGames: 0,
+          activeGames: 0,
+          totalParticipants: 0,
+          totalPrizeValue: 0,
         };
       }
     },
@@ -478,27 +551,57 @@ export const useGameStats = () => {
 // Categories with Game Counts Hook
 export const useCategoriesWithCounts = () => {
   const { data: gamesResponse } = useGames();
+  const { data: categories = [] } = useCategories();
   const games = gamesResponse?.data || [];
 
   return useQuery({
-    queryKey: ['categories-with-counts', games.length],
+    queryKey: ['categories-with-counts', games.length, categories.length],
     queryFn: async () => {
-      return getCategoriesWithCounts(games);
+      return getCategoriesWithCounts(games, categories);
     },
-    enabled: !!games.length,
+    enabled: !!games.length && !!categories.length,
     staleTime: CATEGORIES_CACHE_TIME,
     gcTime: CATEGORIES_CACHE_TIME * 2,
   });
 };
 
-// Search Games Hook with Debouncing
+// Search Games Hook with Real Firebase Search
 export const useSearchGames = (searchTerm: string, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['search-games', searchTerm],
     queryFn: async (): Promise<LotteryGame[]> => {
       if (!searchTerm.trim()) return [];
 
-      return getMockGames({ search: searchTerm, limit: 20 });
+      try {
+        // Real Firebase search query
+        const searchQuery = query(
+          collection(db, 'games'),
+          where('status', 'in', ['ACTIVE', 'DRAFT']),
+          orderBy('createdAt', 'desc'),
+          firestoreLimit(20)
+        );
+
+        const searchSnapshot = await getDocs(searchQuery);
+        const allGames = searchSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as LotteryGame[];
+
+        // Client-side filtering for search (Firebase doesn't support full-text search)
+        const searchTermLower = searchTerm.toLowerCase();
+        const filteredGames = allGames.filter(game =>
+          game.title.toLowerCase().includes(searchTermLower) ||
+          game.description.toLowerCase().includes(searchTermLower) ||
+          (game.product?.name && game.product.name.toLowerCase().includes(searchTermLower))
+        );
+
+        logger.api('🔍 Search results:', filteredGames.length, 'games found for:', searchTerm);
+        return filteredGames;
+      } catch (error) {
+        console.error('❌ Search games error:', error);
+        // Return empty array in production when search fails
+        return [];
+      }
     },
     enabled: enabled && searchTerm.length > 2,
     staleTime: 30 * 1000, // 30 seconds

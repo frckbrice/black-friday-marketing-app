@@ -7,7 +7,8 @@ export type PaymentMethod = 'MTN_MOMO' | 'ORANGE_MONEY';
 export interface PaymentRequest {
   gameId?: string;
   productId?: string;
-  paymentType: 'GAME' | 'PRODUCT';
+  orderId?: string;
+  paymentType: 'GAME' | 'PRODUCT' | 'ORDER';
   paymentMethod: PaymentMethod;
   phoneNumber: string;
   amount: number;
@@ -29,7 +30,8 @@ export type PaymentStatus =
   | 'PENDING'
   | 'SUCCESS'
   | 'FAILED'
-  | 'CANCELLED'
+  | 'CANCELED'
+  | 'TIMEOUT'
   | 'EXPIRED'
   | 'PROCESSING';
 
@@ -69,10 +71,14 @@ class SecurePaymentService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
+      // Get Firebase Auth token for backend authentication
+      const idToken = await user.getIdToken();
+
       const response = await fetch('/api/payment/initiate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           ...paymentRequest,
@@ -161,12 +167,16 @@ class SecurePaymentService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
 
+      // Get Firebase Auth token for backend authentication
+      const idToken = await user.getIdToken();
+
       const response = await fetch(
         `/api/payment/status/${transactionId}?userId=${user.uid}`,
         {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
           },
           signal: controller.signal,
         }

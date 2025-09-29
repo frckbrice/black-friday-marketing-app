@@ -1,87 +1,34 @@
-'use client';
+import { CheckoutPageClient } from '@/components/features/orders/components/checkout-page-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import CheckoutPage from '@/components/features/orders/components/CheckoutPage';
-import { useAuth } from '@/lib/contexts/AuthContext';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-interface CheckoutItem {
-  productId: string;
-  productName: string;
-  productImage: string;
-  quantity: number;
-  price: number;
-  size?: string;
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Commande - Finaliser votre Achat'
+        : 'Checkout - Complete Your Purchase',
+    description:
+      locale === 'fr'
+        ? 'Finalisez votre commande et procédez au paiement sécurisé'
+        : 'Complete your order and proceed to secure payment',
+    url: '/checkout',
+    locale,
+    section: 'Shopping',
+  });
 }
 
-export default function Checkout() {
-  const { user } = useAuth();
-  const router = useRouter();
-  const [checkoutData, setCheckoutData] = useState<{
-    items: CheckoutItem[];
-    shopId: string;
-    shopName: string;
-  } | null>(null);
+export default async function Checkout({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-  useEffect(() => {
-    if (!user) {
-      router.push('/auth/login?redirect=/checkout');
-      return;
-    }
-
-    // Get checkout items from session
-    const storedItems = sessionStorage.getItem('checkoutItems');
-    if (!storedItems) {
-      router.push('/cart');
-      return;
-    }
-
-    try {
-      const items = JSON.parse(storedItems);
-      if (!items || items.length === 0) {
-        router.push('/cart');
-        return;
-      }
-
-      // For simplicity, assume all items are from the same shop (first item's shop)
-      // In a real scenario, we'd handle multi-vendor checkout differently
-      const firstItem = items[0];
-      setCheckoutData({
-        items: items.map((item: any) => ({
-          productId: item.productId,
-          productName: item.productName,
-          productImage: item.productImage,
-          quantity: item.quantity,
-          price: item.price,
-          size: item.size,
-        })),
-        shopId: firstItem.shopId,
-        shopName: firstItem.shopName,
-      });
-    } catch (error) {
-      console.error('Error loading checkout data:', error);
-      router.push('/cart');
-    }
-  }, [user, router]);
-
-  const handleBack = () => {
-    router.push('/cart');
-  };
-
-  if (!checkoutData) {
-    return (
-      <div className='min-h-screen bg-gray-900 pt-20 flex items-center justify-center'>
-        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-orange-400'></div>
-      </div>
-    );
-  }
-
-  return (
-    <CheckoutPage
-      items={checkoutData.items}
-      shopId={checkoutData.shopId}
-      shopName={checkoutData.shopName}
-      onBack={handleBack}
-    />
-  );
+  return <CheckoutPageClient locale={locale} />;
 }

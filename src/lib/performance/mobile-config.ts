@@ -253,7 +253,7 @@ export const performanceUtils = {
   },
 
   // Debounce function for performance-critical operations
-  debounce: <T extends (...args: any[]) => any>(
+  debounce: <T extends (...args: unknown[]) => any>(
     func: T,
     wait: number,
     immediate = false
@@ -275,7 +275,7 @@ export const performanceUtils = {
   },
 
   // Throttle function for scroll and resize events
-  throttle: <T extends (...args: any[]) => any>(func: T, limit: number) => {
+  throttle: <T extends (...args: unknown[]) => any>(func: T, limit: number) => {
     let inThrottle: boolean;
 
     return (...args: Parameters<T>) => {

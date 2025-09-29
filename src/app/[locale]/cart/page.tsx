@@ -1,32 +1,34 @@
-'use client';
+import { CartPageClient } from '@/components/features/cart/components/cart-page-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import CartPage from '@/components/features/orders/components/CartPage';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { useCart } from '@/contexts/CartContext';
-import { useRouter } from 'next/navigation';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function Cart() {
-  const { user } = useAuth();
-  const router = useRouter();
-  const { state, updateQuantity, removeItem } = useCart();
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Panier - Vos Articles'
+        : 'Cart - Your Items',
+    description:
+      locale === 'fr'
+        ? 'Consultez et gérez les articles dans votre panier avant de procéder au paiement'
+        : 'Review and manage items in your cart before proceeding to checkout',
+    url: '/cart',
+    locale,
+    section: 'Shopping',
+  });
+}
 
-  const handleCheckout = async (items: typeof state.items) => {
-    if (!user) {
-      router.push('/auth/login?redirect=/cart');
-      return;
-    }
+export default async function Cart({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-    // Store checkout items in session
-    sessionStorage.setItem('checkoutItems', JSON.stringify(items));
-    router.push('/checkout');
-  };
-
-  return (
-    <CartPage
-      items={state.items}
-      onUpdateQuantity={updateQuantity}
-      onRemoveItem={removeItem}
-      onCheckout={handleCheckout}
-    />
-  );
+  return <CartPageClient locale={locale} />;
 }

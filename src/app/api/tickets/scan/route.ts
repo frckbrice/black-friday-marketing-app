@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { adminFirestore } from '@/lib/firebase/admin';
 import { requireAuth } from '@/lib/utils/auth-helpers';
 import {
@@ -7,6 +6,7 @@ import {
   verifyHMACSignature,
 } from '@/lib/utils/qr-utils';
 import { LotteryTicket, ScanEvent } from '@/types';
+import { NextRequest, NextResponse } from 'next/server';
 
 interface ScanRequest {
   ticketId?: string;
@@ -186,9 +186,34 @@ export async function POST(request: NextRequest) {
         if (ticketDoc.exists) {
           const ticket = ticketDoc.data() as LotteryTicket;
           if (ticket.coupon && !ticket.coupon.used) {
+            // Fetch shop name from vendor/shop data
+            let shopName = 'Shop Name';
+            
+            try {
+              // Try to get vendor info from the game
+              if (ticket.gameId) {
+                const { doc, getDoc } = await import('firebase/firestore');
+                const { db } = await import('@/lib/firebase/config');
+                const gameDoc = await getDoc(doc(db, 'games', ticket.gameId));
+                if (gameDoc.exists()) {
+                  const gameData = gameDoc.data();
+                  if (gameData?.createdBy) {
+                    const vendorDoc = await getDoc(doc(db, 'users', gameData.createdBy));
+                    if (vendorDoc.exists()) {
+                      const vendorData = vendorDoc.data();
+                      shopName = vendorData.companyName || vendorData.firstName || 'Vendor Shop';
+                    }
+                  }
+                }
+              }
+            } catch (error) {
+              console.error('Error fetching shop name:', error);
+              // Keep default shop name if fetch fails
+            }
+
             additionalData = {
               coupon: ticket.coupon,
-              shopName: 'Shop Name', // TODO: Fetch from vendor/shop data
+              shopName,
             };
           }
         }

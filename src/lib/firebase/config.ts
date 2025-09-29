@@ -1,17 +1,18 @@
 // // firebase.ts
+import { logger } from '@/lib/utils/logger';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
-  browserLocalPersistence,
-  connectAuthEmulator,
-  getAuth,
-  setPersistence,
+    browserLocalPersistence,
+    connectAuthEmulator,
+    getAuth,
+    setPersistence,
 } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 import {
-  connectFirestoreEmulator,
-  enableIndexedDbPersistence,
-  initializeFirestore,
-  persistentLocalCache,
+    connectFirestoreEmulator,
+    enableIndexedDbPersistence,
+    initializeFirestore,
+    persistentLocalCache,
 } from 'firebase/firestore';
 import { getMessaging, isSupported } from 'firebase/messaging';
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
@@ -45,6 +46,19 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       }
     });
   });
+
+  // Clear payment-related cache if there are persistent errors
+  import('@/lib/utils/cache-cleaner').then(({ clearPaymentCache }) => {
+    // Check for polling service errors in console
+    const hasPollingErrors = localStorage.getItem('payment-polling-errors');
+    if (hasPollingErrors) {
+      console.log('🧹 Detected payment polling errors, clearing cache...');
+      clearPaymentCache();
+      localStorage.removeItem('payment-polling-errors');
+    }
+  }).catch(() => {
+    // Silently handle import errors
+  });
 }
 
 // ---- Simple cache clear function ----
@@ -59,8 +73,7 @@ export const clearServiceWorkerCache = async () => {
     window.location.reload();
   }
 };
-console.log(firebaseConfig);
-
+logger.debug('Firebase config loaded:', firebaseConfig);
 // ---- Initialize Firebase ----
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
@@ -74,7 +87,7 @@ export const db = initializeFirestore(app, {
 });
 
 // Initialize database only if databaseURL is properly set
-let database: any = null;
+let database: ReturnType<typeof getDatabase> | null = null;
 try {
   if (firebaseConfig.databaseURL && 
       firebaseConfig.databaseURL !== 'undefined' && 
@@ -89,103 +102,56 @@ export { database };
 export const storage = getStorage(app);
 
 // Initialize Firebase Messaging (only in browser environment)
-let messaging: any = null;
+let messaging: ReturnType<typeof getMessaging> | null = null;
 let messagingInitialized = false;
 
 const initializeMessaging = async () => {
   if (typeof window === 'undefined' || messagingInitialized) return;
-  
+
   try {
+    // Check if we have valid Firebase configuration
+    if (firebaseConfig.projectId === 'demo-project' || 
+        firebaseConfig.apiKey === 'demo-api-key' ||
+        firebaseConfig.messagingSenderId === '123456789') {
+      console.warn('⚠️ Firebase Messaging disabled: Using demo configuration. Please set up real Firebase project.');
+      return;
+    }
+
     const supported = await isSupported();
     if (!supported) {
       console.warn('⚠️ Firebase Messaging not supported in this browser');
       return;
     }
 
-    // Wait for any existing service workers to stabilize
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // Check for existing Firebase service worker
-    const existingRegistrations = await navigator.serviceWorker.getRegistrations();
-    let firebaseRegistration = existingRegistrations.find(reg => 
-      reg.active?.scriptURL?.includes('firebase-messaging-sw.js')
-    );
-
-    if (!firebaseRegistration) {
-      console.log('🔄 Registering Firebase messaging service worker...');
-      try {
-        // Get current locale from URL and try both root and locale paths
-        const currentLocale = window.location.pathname.split('/')[1];
-        const isValidLocale = ['en', 'fr'].includes(currentLocale);
-        
-        const swPaths: string[] = [
-          '/firebase-messaging-sw.js', // Standard path (should work with rewrite)
-          ...(isValidLocale ? [`/${currentLocale}/firebase-messaging-sw.js`] : []), // Locale-specific path
-        ];
-
-        let registrationError;
-        for (const swPath of swPaths) {
-          try {
-            console.log(`Trying service worker path: ${swPath}`);
-            
-            // Use root scope for Firebase messaging (allowed by Service-Worker-Allowed header)
-            firebaseRegistration = await navigator.serviceWorker.register(swPath, {
-              updateViaCache: 'none',
-              scope: '/' // Root scope for Firebase messaging
-            });
-            console.log('✅ Firebase messaging service worker registered:', firebaseRegistration, 'with scope: /');
-            break; // Success, exit loop
-          } catch (pathError) {
-            console.warn(`Failed to register service worker at ${swPath}:`, pathError instanceof Error ? pathError.message : String(pathError));
-            registrationError = pathError;
-          }
-        }
-
-        if (!firebaseRegistration) {
-          throw registrationError || new Error('Failed to register service worker at any path');
-        }
-      } catch (error) {
-        console.error('❌ Firebase service worker registration failed:', error);
-        return;
-      }
+    // Simple service worker registration
+    logger.database('🔄 Registering Firebase messaging service worker...');
+const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+      scope: '/',
+      updateViaCache: 'none'
+    });
+    logger.database('✅ Firebase messaging service worker registered');
+// Send config to service worker
+    if (registration.active) {
+      registration.active.postMessage({
+        type: 'FIREBASE_CONFIG',
+        config: firebaseConfig
+      });
     }
 
-    // Wait for the service worker to be ready
-    if (firebaseRegistration) {
-      await firebaseRegistration.update(); // Force update check
-      
-      // Send config to service worker
-      const activeWorker = firebaseRegistration.active || firebaseRegistration.installing || firebaseRegistration.waiting;
-      if (activeWorker) {
-        activeWorker.postMessage({
-          type: 'FIREBASE_CONFIG',
-          config: firebaseConfig
-        });
-        console.log('✅ Firebase config sent to service worker');
-      }
-    }
-
-    // Initialize messaging with the registered service worker
-    try {
-      messaging = getMessaging(app);
-      messagingInitialized = true;
-      console.log('✅ Firebase Messaging initialized successfully');
-    } catch (messagingError) {
-      console.error('❌ Firebase Messaging initialization failed:', messagingError);
-      // Don't throw here, let the app continue
-    }
-
-  } catch (error) {
+    // Initialize messaging
+    messaging = getMessaging(app);
+    messagingInitialized = true;
+    logger.database('✅ Firebase Messaging initialized successfully');
+} catch (error) {
     console.error('❌ Error initializing Firebase Messaging:', error);
   }
 };
 
 // Initialize messaging when the window loads
 if (typeof window !== 'undefined') {
-  // Use a more reliable initialization approach
   const initWhenReady = () => {
     if (document.readyState === 'complete') {
-      setTimeout(initializeMessaging, 500); // Small delay to ensure PWA SW is ready
+      setTimeout(initializeMessaging, 500);
     } else {
       window.addEventListener('load', () => {
         setTimeout(initializeMessaging, 500);
@@ -213,39 +179,48 @@ const isLocalEnv =
 
 // Remove this section as it conflicts with Firebase messaging service worker
 
-console.log('Firebase Config:', {
+logger.database('Firebase Config:', {
   ...firebaseConfig,
   apiKey: firebaseConfig.apiKey === 'demo-api-key' ? 'demo-api-key' : '***',
   isLocal: isLocalEnv,
 });
-
 // ---- Configure Emulators if running locally ----
 if (isLocalEnv && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === 'true') {
   try {
     connectAuthEmulator(auth, 'http://localhost:9099');
     connectFirestoreEmulator(db, 'localhost', 8080);
     connectStorageEmulator(storage, 'localhost', 9199);
-    console.log('✅ Firebase emulators connected');
-  } catch (error) {
+    logger.database('✅ Firebase emulators connected');
+} catch (error) {
     console.warn('⚠️ Could not connect to emulators:', error);
   }
 }
 
 // ---- Enhanced Offline Persistence Setup ----
 export const setupOfflinePersistence = async () => {
+  // Check if IndexedDB is available before trying to enable persistence
+  const isIndexedDBAvailable = typeof window !== 'undefined' && 
+    'indexedDB' in window && 
+    window.indexedDB !== null;
+
+  if (!isIndexedDBAvailable) {
+    console.warn('⚠️ IndexedDB not available, using memory cache only');
+    return;
+  }
+
   try {
     // Enable Firestore offline persistence
     await enableIndexedDbPersistence(db, {
       forceOwnership: false, // Allow multiple tabs to share persistence
     });
-    console.log('✅ Firestore offline persistence enabled');
+    logger.database('✅ Firestore offline persistence enabled');
   } catch (error: any) {
     if (error.code === 'failed-precondition') {
       console.warn(
         '⚠️ Multiple tabs open, persistence can only be enabled in one tab at a time.'
       );
     } else if (error.code === 'unimplemented') {
-      console.warn("⚠️ Current browser doesn't support persistence");
+      console.warn("⚠️ Current browser doesn't support persistence, using memory cache");
     } else {
       console.error('❌ Error enabling persistence:', error);
     }
@@ -254,7 +229,7 @@ export const setupOfflinePersistence = async () => {
   // Set auth persistence
   try {
     await setPersistence(auth, browserLocalPersistence);
-    console.log('✅ Auth persistence enabled');
+    logger.auth('✅ Auth persistence enabled');
   } catch (error) {
     console.error('❌ Error setting auth persistence:', error);
   }
@@ -269,12 +244,18 @@ if (typeof window !== 'undefined') {
 export const initNetworkStatusMonitor = () => {
   if (typeof window !== 'undefined') {
     const handleOnline = () => {
-      console.log('✅ Online - syncing data...');
-      //TODO: We can add automatic sync logic here for background sync
+      logger.database('✅ Online - syncing data...');
+      // Trigger offline service queue processing
+      import('@/lib/services/offlineService').then(({ offlineService }) => {
+        // Process any queued operations
+        offlineService['processWriteQueue']();
+      }).catch(() => {
+        // Silently handle import errors
+      });
     };
 
     const handleOffline = () => {
-      console.warn('⚠️ Offline - using cached data');
+      logger.database('⚠️ Offline - using cached data');
     };
 
     window.addEventListener('online', handleOnline);
@@ -288,12 +269,15 @@ export const initNetworkStatusMonitor = () => {
 };
 
 // ---- Enhanced Error Handling Utilities ----
-export const isOfflineError = (error: any): boolean => {
+export const isOfflineError = (error: Error | { code?: string; message?: string }): boolean => {
   return (
-    error?.code === 'unavailable' ||
-    error?.code === 'failed-precondition' ||
-    error?.message?.includes('offline') ||
-    error?.message?.includes('network')
+    (error as any)?.code === 'unavailable' ||
+    (error as any)?.code === 'failed-precondition' ||
+    (error as any)?.code === 'cancelled' ||
+    (error as any)?.code === 'deadline-exceeded' ||
+    (error?.message?.includes('offline') ?? false) ||
+    (error?.message?.includes('network') ?? false) ||
+    (error?.message?.includes('connection') ?? false)
   );
 };
 
@@ -314,7 +298,7 @@ export const safeWindowClosedCheck = (windowRef: Window | null): boolean => {
 // export const analytics = null;
 
 // ---- Firebase Messaging Instance ----
-export const getMessagingInstance = async () => {
+export const getMessagingInstance = async (): Promise<ReturnType<typeof getMessaging> | null> => {
   if (typeof window === 'undefined') {
     return null;
   }
@@ -336,14 +320,13 @@ export const getMessagingInstance = async () => {
 // ---- Debugging ----
 if (typeof window !== 'undefined') {
   if (firebaseConfig.apiKey !== 'demo-api-key') {
-    console.log('✅ Firebase configured with real credentials');
-
-    // Monitor Firestore connection state - removed top-level await
+    logger.database('✅ Firebase configured with real credentials');
+// Monitor Firestore connection state - removed top-level await
     import('firebase/firestore')
       .then(({ onSnapshotsInSync }) => {
         onSnapshotsInSync(db, () => {
-          console.log('🔄 All listeners are in-sync');
-        });
+          logger.database('🔄 All listeners are in-sync');
+});
       })
       .catch(console.error);
   } else {

@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useUpdateAppSettings } from '../api/mutations';
 import { useAppSettings } from '../api/queries';
-import { AppSettings } from '../api/type';
+import { AppSettings } from '../api/types';
 
 export function AdminSettingsPage() {
   const { t } = useTranslation();
@@ -68,7 +68,7 @@ export function AdminSettingsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   useEffect(() => {
     if (!loading && user && user.role !== 'ADMIN') {
@@ -104,7 +104,7 @@ export function AdminSettingsPage() {
             t('admin.localSettings.saveSuccess', 'Settings saved successfully')
           );
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           console.error('Failed to save settings:', error);
           toast.error(
             t(
@@ -125,7 +125,7 @@ export function AdminSettingsPage() {
     }
   };
 
-  const updateSetting = (key: keyof AppSettings, value: any) => {
+  const updateSetting = (key: keyof AppSettings, value: unknown) => {
     setLocalSettings(prev => ({
       ...prev,
       [key]: value,

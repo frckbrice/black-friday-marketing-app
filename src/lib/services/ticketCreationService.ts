@@ -1,17 +1,22 @@
+import { APP_URL } from '@/lib/constants';
 import { db } from '@/lib/firebase/config';
+import { withRetry } from '@/lib/utils/firestore-retry';
+import { generateTicketQRCodeDataURL } from '@/lib/utils/server-qr-utils';
+import { LotteryGame, LotteryTicket, Product, User } from '@/types';
 import {
   addDoc,
   collection,
   doc,
+  FieldValue,
   getDoc,
   getDocs,
   query,
   serverTimestamp,
   where,
 } from 'firebase/firestore';
-import { withRetry } from '@/lib/utils/firestore-retry';
 
-interface TicketCreationData {
+// Use TypeScript utilities to create focused types from base LotteryTicket
+type TicketCreationData = {
   paymentId: string;
   gameId?: string;
   productId?: string;
@@ -21,24 +26,25 @@ interface TicketCreationData {
   amount: number;
   currency: string;
   phoneNumber: string;
-}
+};
 
-interface TicketData {
-  id: string;
-  ticketNumber: string;
-  gameId: string;
-  userId: string;
+// Create a type for ticket creation that extends LotteryTicket with additional fields needed for creation
+type TicketCreationPayload = Omit<LotteryTicket, 'id' | 'ticketNumber' | 'alternativeNumbers' | 'purchaseDate' | 'createdAt' | 'updatedAt'> & {
   paymentId: string;
   nokashTransactionId: string;
-  price: number;
-  currency: string;
-  status: string;
-  isWinner: boolean;
-  purchaseDate: any;
   phoneNumber: string;
-  createdAt: any;
-  updatedAt: any;
-}
+  purchaseDate: FieldValue;
+  createdAt: FieldValue;
+  updatedAt: FieldValue;
+};
+
+// Type for notification data with proper types
+type TicketNotificationData = Pick<LotteryTicket, 'id' | 'ticketNumber' | 'price' | 'currency' | 'status' | 'isWinner'> & {
+  purchaseDate: number;
+  paymentId: string;
+  nokashTransactionId: string;
+  phoneNumber: string;
+};
 
 /**
  * Safely create a ticket ensuring no duplicates
@@ -141,25 +147,28 @@ export async function createTicketSafely(
     // Generate unique ticket number
     const ticketNumber = generateTicketNumber(itemId);
 
-    // Create the ticket
-    const newTicketData: Omit<TicketData, 'id'> = {
-      ticketNumber,
+    // Create the ticket using the base LotteryTicket type
+    const newTicketData: TicketCreationPayload = {
       gameId: ticketData.gameId || '',
       userId: ticketData.userId,
-      paymentId: ticketData.paymentId,
-      nokashTransactionId: ticketData.nokashTransactionId,
+      vendorId: '', // Will be set based on game/product
       price: ticketData.amount,
       currency: ticketData.currency,
-      status: 'ACTIVE',
+      status: 'valid' as const, // Use correct status from LotteryTicket interface
       isWinner: false,
       purchaseDate: serverTimestamp(),
+      paymentId: ticketData.paymentId,
+      nokashTransactionId: ticketData.nokashTransactionId,
       phoneNumber: ticketData.phoneNumber,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
 
     const ticketRef = await withRetry(() =>
-      addDoc(collection(db, 'tickets'), newTicketData)
+      addDoc(collection(db, 'tickets'), {
+        ...newTicketData,
+        ticketNumber,
+      })
     );
 
     console.log('New ticket created successfully:', {
@@ -171,9 +180,17 @@ export async function createTicketSafely(
     });
 
     // Send notifications asynchronously (don't block response)
-    sendTicketNotifications(userDoc.data(), itemData, {
-      ...newTicketData,
+    sendTicketNotifications(userDoc.data() as User, itemData as LotteryGame | Product, {
       id: ticketRef.id,
+      ticketNumber,
+      price: newTicketData.price,
+      currency: newTicketData.currency,
+      status: newTicketData.status,
+      isWinner: newTicketData.isWinner,
+      purchaseDate: Date.now(), // Use current timestamp for notifications
+      paymentId: newTicketData.paymentId,
+      nokashTransactionId: newTicketData.nokashTransactionId,
+      phoneNumber: newTicketData.phoneNumber,
     }).catch(error => {
       console.error('Notification sending failed:', {
         paymentId: ticketData.paymentId,
@@ -218,9 +235,9 @@ function generateTicketNumber(gameId: string): string {
  * Send ticket notifications (email and SMS)
  */
 async function sendTicketNotifications(
-  userData: any,
-  gameData: any,
-  ticketData: TicketData
+  userData: User,
+  gameData: LotteryGame | Product,
+  ticketData: TicketNotificationData
 ): Promise<void> {
   const notifications = [];
 
@@ -235,7 +252,7 @@ async function sendTicketNotifications(
       sendTicketSMS(
         ticketData.phoneNumber,
         ticketData.ticketNumber,
-        gameData.title
+        'title' in gameData ? gameData.title : gameData.name
       )
     );
   }
@@ -249,9 +266,9 @@ async function sendTicketNotifications(
  * Send ticket via email
  */
 async function sendTicketEmail(
-  userData: any,
-  gameData: any,
-  ticketData: TicketData
+  userData: User,
+  gameData: LotteryGame | Product,
+  ticketData: TicketNotificationData
 ) {
   try {
     const emailData = {
@@ -262,19 +279,19 @@ async function sendTicketEmail(
         userName:
           `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
         ticketNumber: ticketData.ticketNumber,
-        gameTitle: gameData.title,
+        gameTitle: 'title' in gameData ? gameData.title : gameData.name,
         price: ticketData.price,
         currency: ticketData.currency,
         purchaseDate: new Date().toLocaleDateString(),
-        drawDate: gameData.drawDate
-          ? new Date(gameData.drawDate.seconds * 1000).toLocaleDateString()
+        drawDate: 'drawDate' in gameData && gameData.drawDate
+          ? new Date(typeof gameData.drawDate === 'number' ? gameData.drawDate : (gameData.drawDate as { seconds: number }).seconds * 1000).toLocaleDateString()
           : 'TBD',
-        qrCode: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ticketData.ticketNumber)}`,
+        qrCode: await generateTicketQRCodeDataURL(ticketData.id),
       },
     };
 
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/email`,
+      `${APP_URL}/api/email`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -290,7 +307,7 @@ async function sendTicketEmail(
       ticketNumber: ticketData.ticketNumber,
       email: userData.email,
     });
-  } catch (error) {
+} catch (error) {
     console.error('Error sending ticket email:', error);
     throw error;
   }
@@ -312,8 +329,8 @@ async function sendTicketSMS(
     };
 
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/notifications/send-sms`,
-      {
+      `${APP_URL}/api/notifications/send-sms`,
+      { 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(smsData),

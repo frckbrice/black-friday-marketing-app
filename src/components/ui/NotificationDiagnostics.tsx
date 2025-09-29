@@ -10,16 +10,49 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+interface DiagnosticsResults {
+    firebaseConfig?: {
+        apiKey: string;
+        authDomain: string;
+        projectId: string;
+        storageBucket: string;
+        messagingSenderId: string;
+        appId: string;
+        databaseURL: string;
+    };
+    vapidKey?: string;
+    browserSupport?: {
+        notifications: string;
+        serviceWorker: string;
+        pushManager: string;
+    };
+    fcmStatus?: {
+        initialized: string;
+        token: string;
+        error: string;
+    };
+    userStatus?: {
+        loggedIn: string;
+        userId: string;
+    };
+    messagingInstance?: string;
+    serviceWorker?: string;
+    notificationPermission?: {
+        permission: string;
+        granted: string;
+    };
+}
+
 export function NotificationDiagnostics() {
     const { t } = useTranslation();
     const { user } = useAuth();
     const { fcmToken, isInitialized, error } = useFCM();
-    const [diagnostics, setDiagnostics] = useState<any>({});
+    const [diagnostics, setDiagnostics] = useState<DiagnosticsResults>({});
     const [isRunning, setIsRunning] = useState(false);
 
     const runDiagnostics = async () => {
         setIsRunning(true);
-        const results: any = {};
+        const results: DiagnosticsResults = {};
 
         try {
             // Check Firebase Config
@@ -153,8 +186,8 @@ export function NotificationDiagnostics() {
                         <div>
                             <h3 className="font-semibold mb-2">VAPID Key</h3>
                             <div className="flex items-center gap-2 text-sm">
-                                {getStatusIcon(diagnostics.vapidKey)}
-                                <span className={getStatusColor(diagnostics.vapidKey)}>
+                                {getStatusIcon(diagnostics.vapidKey as string)}
+                                <span className={getStatusColor(diagnostics.vapidKey as string)}>
                                     {diagnostics.vapidKey}
                                 </span>
                             </div>
@@ -212,8 +245,8 @@ export function NotificationDiagnostics() {
                         <div>
                             <h3 className="font-semibold mb-2">Service Worker</h3>
                             <div className="flex items-center gap-2 text-sm">
-                                {getStatusIcon(diagnostics.serviceWorker)}
-                                <span className={getStatusColor(diagnostics.serviceWorker)}>
+                                {getStatusIcon(diagnostics.serviceWorker as string)}
+                                <span className={getStatusColor(diagnostics.serviceWorker as string)}>
                                     {diagnostics.serviceWorker}
                                 </span>
                             </div>
@@ -223,8 +256,8 @@ export function NotificationDiagnostics() {
                         <div>
                             <h3 className="font-semibold mb-2">Messaging Instance</h3>
                             <div className="flex items-center gap-2 text-sm">
-                                {getStatusIcon(diagnostics.messagingInstance)}
-                                <span className={getStatusColor(diagnostics.messagingInstance)}>
+                                {getStatusIcon(diagnostics.messagingInstance as string)}
+                                <span className={getStatusColor(diagnostics.messagingInstance as string)}>
                                     {diagnostics.messagingInstance}
                                 </span>
                             </div>

@@ -71,12 +71,12 @@ export const validationRules = {
 export interface ValidationResult {
   isValid: boolean;
   errors: string[];
-  sanitizedValue?: any;
+  sanitizedValue?: unknown;
 }
 
 // Main validation function
 export function validateInput(
-  value: any,
+  value: unknown,
   field: keyof typeof validationRules,
   customRules?: Partial<(typeof validationRules)[keyof typeof validationRules]>
 ): ValidationResult {
@@ -355,7 +355,7 @@ export function validateEnvVars(requiredVars: string[]): void {
 
 // API request validation
 export function validateApiRequest(
-  req: any,
+  req: unknown,
   expectedMethod: string | string[],
   requiredFields: string[] = []
 ): ValidationResult {
@@ -364,13 +364,21 @@ export function validateApiRequest(
     ? expectedMethod
     : [expectedMethod];
 
+  // Type guard for request object
+  if (!req || typeof req !== 'object') {
+    errors.push('Invalid request object');
+    return { isValid: false, errors };
+  }
+
+  const request = req as { method?: string; body?: any; headers?: Record<string, string> };
+
   // Check HTTP method
-  if (!methods.includes(req.method)) {
-    errors.push(`Method ${req.method} not allowed`);
+  if (!request.method || !methods.includes(request.method)) {
+    errors.push(`Method ${request.method || 'undefined'} not allowed`);
   }
 
   // Check required fields in body
-  const body = req.body || {};
+  const body = request.body || {};
   for (const field of requiredFields) {
     if (!(field in body) || body[field] === null || body[field] === undefined) {
       errors.push(`Missing required field: ${field}`);
@@ -378,8 +386,8 @@ export function validateApiRequest(
   }
 
   // Check Content-Type for POST/PUT requests
-  if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
-    const contentType = req.headers['content-type'];
+  if (request.method && ['POST', 'PUT', 'PATCH'].includes(request.method)) {
+    const contentType = request.headers?.['content-type'];
     if (!contentType || !contentType.includes('application/json')) {
       errors.push('Content-Type must be application/json');
     }

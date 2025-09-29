@@ -1,27 +1,34 @@
-'use client';
+import { AdminUsersClient } from '@/components/features/admin/components/admin-users-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-const AdminUsersPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-user-page').then(
-      mod => ({ default: mod.AdminUsersPage })
-    ),
-  {
-    loading: () => <LoadingSkeleton type='table' />,
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Utilisateurs - Admin'
+        : 'Users Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les utilisateurs, leurs rôles et permissions depuis le tableau de bord administrateur'
+        : 'Manage users, their roles and permissions from the admin dashboard',
+    url: '/admin/users',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function UsersManagementPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='table' />}>
-        <AdminUsersPage />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function UsersManagementPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminUsersClient locale={locale} />;
 }

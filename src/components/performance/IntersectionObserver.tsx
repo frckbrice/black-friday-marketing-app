@@ -41,8 +41,8 @@ export const useIntersectionObserver = ({
   // Force initial intersection for priority elements
   useEffect(() => {
     if (initialIsIntersecting && !isIntersecting) {
-      // console.log('IntersectionObserver: Force setting initial intersection to true');
-      setIsIntersecting(true);
+      // // console.log('IntersectionObserver: Force setting initial intersection to true');
+setIsIntersecting(true);
     }
   }, [initialIsIntersecting, isIntersecting]);
 

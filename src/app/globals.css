@@ -3,6 +3,117 @@
 @tailwind utilities;
 
 @layer base {
+  /* Modern Typography Base Styles */
+  * {
+    font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1, 'pnum' 1, 'tnum' 0, 'onum' 1, 'lnum' 0, 'dlig' 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: 0.025em;
+  }
+
+  body {
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.6;
+    letter-spacing: 0.025em;
+    font-weight: 400;
+  }
+
+  /* Heading styles */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    margin: 0;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    line-height: 1.1;
+    letter-spacing: -0.05em;
+  }
+
+  h2 {
+    font-size: 2rem;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+
+  h4 {
+    font-size: 1.25rem;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  h5 {
+    font-size: 1.125rem;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  h6 {
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+
+  /* Paragraph styles */
+  p {
+    margin: 0 0 1rem 0;
+    line-height: 1.6;
+    letter-spacing: 0.025em;
+  }
+
+  /* Link styles */
+  a {
+    color: inherit;
+    text-decoration: none;
+    transition: all 0.2s ease-in-out;
+  }
+
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* Button styles */
+  button {
+    font-family: inherit;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-transform: none;
+  }
+
+  /* Input styles */
+  input, textarea, select {
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: 0.025em;
+  }
+
+  /* Code styles */
+  code, pre {
+    font-family: 'JetBrains Mono', 'Fira Code', Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+
   :root {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 15%;

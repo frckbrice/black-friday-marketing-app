@@ -49,10 +49,9 @@ export const EnhancedImageZoom = ({
   const ZOOM_STEP = 0.1;
 
 
-  console.log('EnhancedImageZoom - fill:', fill);
-  console.log('EnhancedImageZoom - src:', src);
-
-  // Handle wheel zoom
+  // console.log('EnhancedImageZoom - fill:', fill);
+// console.log('EnhancedImageZoom - src:', src);
+// Handle wheel zoom
   const handleWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
       e.preventDefault();
@@ -209,8 +208,8 @@ export const EnhancedImageZoom = ({
 
   // Reset zoom when component unmounts or src changes
   useEffect(() => {
-    console.log('EnhancedImageZoom - src changed:', src);
-    setZoomLevel(MIN_ZOOM);
+    // console.log('EnhancedImageZoom - src changed:', src);
+setZoomLevel(MIN_ZOOM);
     setIsZoomed(false);
     setPanPosition({ x: 0, y: 0 });
     setLastPanPosition({ x: 0, y: 0 });
@@ -265,8 +264,8 @@ export const EnhancedImageZoom = ({
           priority={priority}
           quality={quality}
           onLoad={() => {
-            console.log('EnhancedImageZoom - Image loaded successfully:', src);
-            onLoad?.();
+            // console.log('EnhancedImageZoom - Image loaded successfully:', src);
+onLoad?.();
           }}
           onError={(error) => {
             console.error('EnhancedImageZoom - Image failed to load:', src, error);

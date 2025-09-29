@@ -1,15 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import {
-  createUserWithEmailAndPassword,
-  signInWithCredential,
-  PhoneAuthProvider,
-} from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase/config';
 import {
-  getVerificationCode,
-  deleteVerificationCode,
+    deleteVerificationCode,
+    getVerificationCode,
 } from '@/lib/services/verificationCodeStore';
+import {
+    createUserWithEmailAndPassword
+} from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
@@ -116,8 +114,8 @@ export async function POST(request: NextRequest) {
           );
           firebaseUser = userCredential.user;
           isNewUser = true;
-        } catch (createError: any) {
-          if (createError.code === 'auth/email-already-in-use') {
+        } catch (createError: unknown) {
+          if ((createError as any)?.code === 'auth/email-already-in-use') {
             // Unlikely but handle it
             return NextResponse.json(
               {
@@ -194,13 +192,13 @@ export async function POST(request: NextRequest) {
           userData: newUserData,
         });
       }
-    } catch (firebaseError: any) {
+    } catch (firebaseError: unknown) {
       console.error('Firebase error during phone auth:', firebaseError);
       return NextResponse.json(
         {
           success: false,
           error: 'Failed to create user account',
-          details: firebaseError.message,
+          details: firebaseError instanceof Error ? firebaseError.message : 'Unknown error',
         },
         { status: 500 }
       );

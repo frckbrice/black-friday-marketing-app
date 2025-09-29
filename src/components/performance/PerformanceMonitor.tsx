@@ -44,9 +44,9 @@ const PerformanceMonitor = () => {
             : metric.rating === 'needs-improvement'
               ? '🟡'
               : '🔴';
-        console.log(
-          `${emoji} ${metric.name}: ${metric.value.toFixed(2)}ms (${metric.rating})`
-        );
+        // console.log(
+        //   `${emoji} ${metric.name}: ${metric.value.toFixed(2)}ms (${metric.rating})`
+        // );
       }
     };
 
@@ -91,12 +91,12 @@ const PerformanceMonitor = () => {
       if ('connection' in navigator) {
         const connection = (navigator as any).connection;
         if (connection && process.env.NODE_ENV === 'development') {
-          console.log('📱 Connection:', {
-            effectiveType: connection.effectiveType,
-            downlink: connection.downlink + 'Mbps',
-            rtt: connection.rtt + 'ms',
-            saveData: connection.saveData ? 'enabled' : 'disabled',
-          });
+          // console.log('📱 Connection:', {
+          //   effectiveType: connection.effectiveType,
+          //   downlink: connection.downlink + 'Mbps',
+          //   rtt: connection.rtt + 'ms',
+          //   saveData: connection.saveData ? 'enabled' : 'disabled',
+          // });
         }
       }
 
@@ -113,7 +113,7 @@ const PerformanceMonitor = () => {
     return () => {
       window.removeEventListener('load', measureBasicMetrics);
     };
-  }, []);
+  }, []);  
 
   // Monitor memory usage for mobile optimization
   useEffect(() => {
@@ -129,9 +129,9 @@ const PerformanceMonitor = () => {
             100
           ).toFixed(1);
 
-          console.log(
-            `💾 Memory: ${used}MB / ${total}MB (Limit: ${limit}MB, Usage: ${usagePercent}%)`
-          );
+          // console.log(
+          //   `💾 Memory: ${used}MB / ${total}MB (Limit: ${limit}MB, Usage: ${usagePercent}%)`
+          // );
 
           // Enhanced memory warnings with different thresholds
           if (memoryInfo.usedJSHeapSize > 100 * 1024 * 1024) {
@@ -161,9 +161,9 @@ const PerformanceMonitor = () => {
           // Log admin component-specific guidance
           if (window.location.pathname.includes('/admin')) {
             if (memoryInfo.usedJSHeapSize > 60 * 1024 * 1024) {
-              console.info(
-                '🔧 Admin pages detected - consider implementing more aggressive lazy loading'
-              );
+              // console.info(
+              //   '🔧 Admin pages detected - consider implementing more aggressive lazy loading'
+              // );
             }
           }
         }
@@ -190,14 +190,34 @@ const PerformanceMonitor = () => {
       setTimeout(checkInitialPageType, 1000);
       setTimeout(logMemoryUsage, 3000);
 
-      // Periodic checks - more frequent on admin pages
+      // Periodic checks - optimized intervals based on memory pressure
       const isAdminPage = window.location.pathname.includes('/admin');
-      const interval = isAdminPage ? 15000 : 30000; // 15s for admin, 30s for regular pages
-      const memoryInterval = setInterval(logMemoryUsage, interval);
+      const baseInterval = isAdminPage ? 20000 : 45000; // 20s for admin, 45s for regular pages
+      
+      // Adaptive interval based on memory usage
+      let adaptiveInterval = baseInterval;
+      const checkMemoryAndAdjustInterval = () => {
+        const memoryInfo = (performance as any).memory;
+        if (memoryInfo) {
+          const usedMB = memoryInfo.usedJSHeapSize / (1024 * 1024);
+          // Increase monitoring frequency if memory usage is high
+          if (usedMB > 80) {
+            adaptiveInterval = Math.max(baseInterval / 2, 10000); // Minimum 10s
+          } else if (usedMB < 30) {
+            adaptiveInterval = baseInterval * 1.5; // Reduce frequency for low usage
+          }
+        }
+      };
+
+      checkMemoryAndAdjustInterval();
+      const memoryInterval = setInterval(() => {
+        logMemoryUsage();
+        checkMemoryAndAdjustInterval();
+      }, adaptiveInterval);
 
       return () => clearInterval(memoryInterval);
     }
-  }, []);
+  }, []);  
 
   return null;
 };

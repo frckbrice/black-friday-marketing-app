@@ -11,7 +11,7 @@ jest.mock('next/link', () => {
 // Mock next/image
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => (
+  default: ({ src, alt, ...props }: unknown) => (
     <img src={src} alt={alt} {...props} />
   ),
 }));
@@ -25,17 +25,22 @@ jest.mock('react-i18next', () => ({
 
 // Mock social components
 jest.mock('@/components/features/social', () => ({
-  ChatButton: ({ targetId, targetType, targetName }: any) => (
+  ChatButton: ({ targetId, targetType, targetName }: unknown) => (
     <button data-testid={`chat-button-${targetId}`}>
       Chat with {targetName}
     </button>
   ),
-  FollowButton: ({ targetId, targetName }: any) => (
+  FollowButton: ({ targetId, targetName }: unknown) => (
     <button data-testid={`follow-button-${targetId}`}>
       Follow {targetName}
     </button>
   ),
 }));
+
+// Add display names for mock components
+const mockSocial = require('@/components/features/social');
+if (mockSocial.ChatButton) mockSocial.ChatButton.displayName = 'ChatButton';
+if (mockSocial.FollowButton) mockSocial.FollowButton.displayName = 'FollowButton';
 
 describe('TopShops', () => {
   const mockShops = [

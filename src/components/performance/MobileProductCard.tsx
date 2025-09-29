@@ -54,7 +54,7 @@ const MobileProductCard = memo<MobileProductCardProps>(
     const formatPrice = (price: number, currency: string) => {
       return new Intl.NumberFormat('en-US', {
         style: 'currency',
-        currency: currency || 'USD',
+        currency: currency || 'XAF',
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
       }).format(price);

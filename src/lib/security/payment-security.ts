@@ -25,14 +25,25 @@ export interface PaymentValidationResult {
 
 // Validate payment data
 export function validatePaymentData(
-  data: any,
+  data: unknown,
   userId: string
 ): PaymentValidationResult {
   const errors: string[] = [];
   let riskScore = 0;
 
+  // Type guard to ensure data is an object
+  if (!data || typeof data !== 'object') {
+    return {
+      isValid: false,
+      errors: ['Invalid payment data format'],
+      riskScore: 100,
+    };
+  }
+
+  const paymentData = data as Record<string, any>;
+
   // Basic validation - flexible for both games and products
-  const validationFields: any = {
+  const validationFields: Record<string, string> = {
     amount: 'price',
     currency: 'productName',
     paymentMethod: 'productName',
@@ -41,14 +52,14 @@ export function validatePaymentData(
   };
 
   // Add gameId or productId validation based on payment type
-  if (data.paymentType === 'GAME' || data.gameId) {
+  if (paymentData.paymentType === 'GAME' || paymentData.gameId) {
     validationFields.gameId = 'productName';
   }
-  if (data.paymentType === 'PRODUCT' || data.productId) {
+  if (paymentData.paymentType === 'PRODUCT' || paymentData.productId) {
     validationFields.productId = 'productName';
   }
 
-  const formValidation = validateForm(data, validationFields);
+  const formValidation = validateForm(paymentData, validationFields);
 
   if (!formValidation.isValid) {
     Object.values(formValidation.errors)
@@ -59,7 +70,7 @@ export function validatePaymentData(
   }
 
   // Additional payment-specific validation
-  const amount = Number(data.amount);
+  const amount = Number(paymentData.amount);
   if (isNaN(amount) || amount <= 0) {
     errors.push('Invalid payment amount');
     riskScore += 30;
@@ -73,47 +84,47 @@ export function validatePaymentData(
 
   // Validate currency code
   const validCurrencies = ['USD', 'EUR', 'GBP', 'CAD', 'XAF', 'XOF']; // Add supported currencies
-  if (!validCurrencies.includes(data.currency)) {
+  if (!validCurrencies.includes(paymentData.currency)) {
     errors.push('Unsupported currency');
     riskScore += 20;
   }
 
   // Validate payment method
   const validMethods = ['MTN_MOMO', 'ORANGE_MONEY'];
-  if (!validMethods.includes(data.paymentMethod)) {
+  if (!validMethods.includes(paymentData.paymentMethod)) {
     errors.push('Invalid payment method');
     riskScore += 40;
   }
 
   // User validation
-  if (!userId || userId !== data.userId) {
+  if (!userId || userId !== paymentData.userId) {
     errors.push('User authentication mismatch');
     riskScore += 100; // High risk
   }
 
   // Risk assessment
-  if (data.metadata && Object.keys(data.metadata).length > 10) {
+  if (paymentData.metadata && Object.keys(paymentData.metadata).length > 10) {
     riskScore += 10; // Too much metadata could be suspicious
   }
 
   const sanitizedData: SecurePaymentData = {
-    amount: Number(data.amount),
-    currency: String(data.currency).toUpperCase(),
-    userId: String(data.userId),
-    paymentMethod: String(data.paymentMethod).toUpperCase() as any,
-    phoneNumber: String(data.phoneNumber),
-    paymentType: (data.paymentType || (data.gameId ? 'GAME' : 'PRODUCT')) as
+    amount: Number(paymentData.amount),
+    currency: String(paymentData.currency).toUpperCase(),
+    userId: String(paymentData.userId),
+    paymentMethod: String(paymentData.paymentMethod).toUpperCase() as any,
+    phoneNumber: String(paymentData.phoneNumber),
+    paymentType: (paymentData.paymentType || (paymentData.gameId ? 'GAME' : 'PRODUCT')) as
       | 'GAME'
       | 'PRODUCT',
-    metadata: data.metadata ? sanitizeMetadata(data.metadata) : undefined,
+    metadata: paymentData.metadata ? sanitizeMetadata(paymentData.metadata) : undefined,
   };
 
   // Add gameId or productId based on payment type
-  if (data.gameId) {
-    sanitizedData.gameId = String(data.gameId);
+  if (paymentData.gameId) {
+    sanitizedData.gameId = String(paymentData.gameId);
   }
-  if (data.productId) {
-    sanitizedData.productId = String(data.productId);
+  if (paymentData.productId) {
+    sanitizedData.productId = String(paymentData.productId);
   }
 
   return {
@@ -125,7 +136,7 @@ export function validatePaymentData(
 }
 
 // Sanitize payment metadata
-function sanitizeMetadata(metadata: any): Record<string, string> {
+function sanitizeMetadata(metadata: unknown): Record<string, string> {
   const sanitized: Record<string, string> = {};
   const allowedKeys = [
     'orderReference',
@@ -134,7 +145,7 @@ function sanitizeMetadata(metadata: any): Record<string, string> {
     'campaignId',
   ];
 
-  if (typeof metadata !== 'object') return {};
+  if (typeof metadata !== 'object' || metadata === null) return {};
 
   for (const [key, value] of Object.entries(metadata)) {
     if (allowedKeys.includes(key) && typeof value === 'string') {
@@ -283,16 +294,22 @@ export async function processSecurePayment(
       paymentData.amount
     );
 
-    // TODO: Implement actual payment processing based on method
+    // Process payment based on method
+    let paymentResult;
+    
     switch (paymentData.paymentMethod) {
       case 'MTN_MOMO':
-        // Integrate with MTN Mobile Money via NOKASH
+        paymentResult = await processMTNPayment(paymentData, paymentId);
         break;
       case 'ORANGE_MONEY':
-        // Integrate with Orange Money via NOKASH
+        paymentResult = await processOrangePayment(paymentData, paymentId);
         break;
       default:
         throw new Error('Unsupported payment method');
+    }
+
+    if (!paymentResult.success) {
+      throw new Error(paymentResult.error || 'Payment processing failed');
     }
 
     // Log successful payment
@@ -375,7 +392,7 @@ export function decryptPaymentData(
 
 // Validate payment webhook authenticity
 export function validatePaymentWebhook(
-  body: any,
+  body: unknown,
   headers: Record<string, string>,
   expectedSource: string
 ): boolean {
@@ -407,5 +424,90 @@ export function validatePaymentWebhook(
 
     default:
       return false;
+  }
+}
+
+// Payment processing functions
+async function processMTNPayment(
+  paymentData: SecurePaymentData,
+  paymentId: string
+): Promise<{ success: boolean; error?: string; transactionId?: string }> {
+  try {
+    // Call MTN Mobile Money API via NOKASH
+    const response = await fetch('/api/payment/initiate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: paymentData.amount,
+        currency: paymentData.currency,
+        phoneNumber: paymentData.phoneNumber,
+        paymentMethod: 'MTN_MOMO',
+        gameId: paymentData.gameId,
+        productId: paymentData.productId,
+        userId: paymentData.userId,
+        paymentId,
+      }),
+    });
+
+    const result = await response.json();
+    
+    if (result.success) {
+      return {
+        success: true,
+        transactionId: result.transactionId,
+      };
+    } else {
+      return {
+        success: false,
+        error: result.error || 'MTN payment failed',
+      };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'MTN payment processing failed',
+    };
+  }
+}
+
+async function processOrangePayment(
+  paymentData: SecurePaymentData,
+  paymentId: string
+): Promise<{ success: boolean; error?: string; transactionId?: string }> {
+  try {
+    // Call Orange Money API via NOKASH
+    const response = await fetch('/api/payment/initiate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: paymentData.amount,
+        currency: paymentData.currency,
+        phoneNumber: paymentData.phoneNumber,
+        paymentMethod: 'ORANGE_MONEY',
+        gameId: paymentData.gameId,
+        productId: paymentData.productId,
+        userId: paymentData.userId,
+        paymentId,
+      }),
+    });
+
+    const result = await response.json();
+    
+    if (result.success) {
+      return {
+        success: true,
+        transactionId: result.transactionId,
+      };
+    } else {
+      return {
+        success: false,
+        error: result.error || 'Orange Money payment failed',
+      };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Orange payment processing failed',
+    };
   }
 }

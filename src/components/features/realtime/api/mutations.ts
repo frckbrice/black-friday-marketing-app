@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { realtimeService } from '@/lib/services/realtimeService';
 import type { LiveNotification } from './types';
 
-// Query keys for realtime
-export const realtimeQueryKeys = {
+// Mutation keys for realtime - renamed to avoid conflict with queries
+export const realtimeMutationKeys = {
   all: ['realtime'] as const,
   notifications: (userId: string) =>
     ['realtime', 'notifications', userId] as const,
@@ -74,8 +74,8 @@ export const useDeleteNotification = () => {
       try {
         // Assuming realtimeService has a delete method
         // await realtimeService.deleteNotification(notificationId);
-        console.log('Deleting notification:', notificationId);
-        return { success: true, notificationId };
+        // console.log('Deleting notification:', notificationId);
+return { success: true, notificationId };
       } catch (error) {
         console.error('Error deleting notification:', error);
         throw error;
@@ -116,8 +116,8 @@ export const useUpdateNotificationSettings = () => {
       try {
         // Assuming realtimeService has an updateSettings method
         // await realtimeService.updateNotificationSettings(settings);
-        console.log('Updating notification settings:', settings);
-        return { success: true, settings };
+        // console.log('Updating notification settings:', settings);
+return { success: true, settings };
       } catch (error) {
         console.error('Error updating notification settings:', error);
         throw error;
@@ -126,7 +126,7 @@ export const useUpdateNotificationSettings = () => {
     onSuccess: data => {
       // Invalidate settings queries
       queryClient.invalidateQueries({
-        queryKey: ['realtime', 'settings', data.settings.userId],
+        queryKey: realtimeMutationKeys.settings(data.settings.userId),
       });
     },
     onError: error => {
@@ -142,14 +142,14 @@ export const useSendRealtimeEvent = () => {
   return useMutation({
     mutationFn: async (event: {
       type: string;
-      data: any;
+      data: unknown;
       targetUsers?: string[];
     }) => {
       try {
         // Assuming realtimeService has a sendEvent method
         // await realtimeService.sendEvent(event);
-        console.log('Sending realtime event:', event);
-        return { success: true, event };
+        // console.log('Sending realtime event:', event);
+return { success: true, event };
       } catch (error) {
         console.error('Error sending realtime event:', error);
         throw error;
@@ -157,7 +157,7 @@ export const useSendRealtimeEvent = () => {
     },
     onSuccess: data => {
       // Invalidate relevant queries based on event type
-      queryClient.invalidateQueries({ queryKey: ['realtime'] });
+      queryClient.invalidateQueries({ queryKey: realtimeMutationKeys.all });
     },
     onError: error => {
       console.error('Error in send realtime event mutation:', error);
@@ -174,8 +174,8 @@ export const useConnectToRealtime = () => {
       try {
         // Assuming realtimeService has a connect method
         // await realtimeService.connect(userId);
-        console.log('Connecting to realtime service for user:', userId);
-        return { success: true, userId };
+        // console.log('Connecting to realtime service for user:', userId);
+return { success: true, userId };
       } catch (error) {
         console.error('Error connecting to realtime service:', error);
         throw error;
@@ -184,7 +184,7 @@ export const useConnectToRealtime = () => {
     onSuccess: data => {
       // Invalidate connection queries
       queryClient.invalidateQueries({
-        queryKey: ['realtime', 'connection', data.userId],
+        queryKey: realtimeMutationKeys.connection(data.userId),
       });
     },
     onError: error => {
@@ -202,8 +202,8 @@ export const useDisconnectFromRealtime = () => {
       try {
         // Assuming realtimeService has a disconnect method
         // await realtimeService.disconnect(userId);
-        console.log('Disconnecting from realtime service for user:', userId);
-        return { success: true, userId };
+        // console.log('Disconnecting from realtime service for user:', userId);
+return { success: true, userId };
       } catch (error) {
         console.error('Error disconnecting from realtime service:', error);
         throw error;
@@ -212,7 +212,7 @@ export const useDisconnectFromRealtime = () => {
     onSuccess: data => {
       // Invalidate connection queries
       queryClient.invalidateQueries({
-        queryKey: ['realtime', 'connection', data.userId],
+        queryKey: realtimeMutationKeys.connection(data.userId),
       });
     },
     onError: error => {

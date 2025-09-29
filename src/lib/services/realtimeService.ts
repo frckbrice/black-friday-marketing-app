@@ -1,11 +1,26 @@
-import { database } from '@/lib/firebase/config';
 import {
-    ChatMessage,
-    GameCounter,
-    LiveNotification,
-    UserPresence,
-} from '@/types';
+  GameCounter,
+  LiveNotification,
+  SystemStatus,
+  UserPresence,
+  WinnerAnnouncement,
+} from '@/components/features/realtime/api/types';
+import { database } from '@/lib/firebase/config';
+import { ChatMessage } from '@/types';
 import { get, off, onValue, push, ref, set } from 'firebase/database';
+
+export interface PaymentStatusUpdate {
+  status: string;
+  nokashStatus: string;
+  amount: string;
+  phone: string;
+  confirmed_at?: string;
+  payment_method?: string;
+  updatedAt: number;
+  timestamp: string;
+  confirmed: boolean;
+  fees: number;
+}
 
 // Ensure database is available
 const db = database;
@@ -389,7 +404,7 @@ class RealtimeService {
   }
 
   subscribeToWinnerAnnouncements(
-    callback: (announcements: any[]) => void
+    callback: (announcements: WinnerAnnouncement[]) => void
   ): () => void {
     if (!db) {
       console.warn('Realtime Database not available');
@@ -400,9 +415,9 @@ class RealtimeService {
 
     const unsubscribe = onValue(announcementsRef, snapshot => {
       if (snapshot.exists()) {
-        const announcements = Object.values(snapshot.val());
+        const announcements = Object.values(snapshot.val()) as WinnerAnnouncement[];
         callback(
-          announcements.sort((a: any, b: any) => b.timestamp - a.timestamp)
+          announcements.sort((a, b) => b.timestamp - a.timestamp)
         );
       } else {
         callback([]);
@@ -418,6 +433,38 @@ class RealtimeService {
   }
 
   // System Status
+  async getSystemStatus(): Promise<SystemStatus> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return {
+        online: false,
+        maintenanceMode: false,
+        version: 'unknown',
+        lastUpdate: Date.now(),
+      };
+    }
+    try {
+      const systemRef = ref(db, 'systemStatus');
+      const snapshot = await get(systemRef);
+      const data = snapshot.exists() ? snapshot.val() : null;
+      
+      return {
+        online: data?.status === 'online' || false,
+        maintenanceMode: data?.status === 'maintenance' || false,
+        version: data?.version || '1.0.0',
+        lastUpdate: data?.lastUpdate || Date.now(),
+      };
+    } catch (error) {
+      console.error('Error getting system status:', error);
+      return {
+        online: false,
+        maintenanceMode: false,
+        version: 'unknown',
+        lastUpdate: Date.now(),
+      };
+    }
+  }
+
   async updateSystemStatus(
     status: 'online' | 'maintenance',
     message?: string
@@ -439,7 +486,7 @@ class RealtimeService {
     }
   }
 
-  subscribeToSystemStatus(callback: (status: any) => void): () => void {
+  subscribeToSystemStatus(callback: (status: SystemStatus) => void): () => void {
     if (!db) {
       console.warn('Realtime Database not available');
       return () => {};
@@ -460,6 +507,89 @@ class RealtimeService {
       this.listeners.delete(listenerKey);
       off(systemRef);
     };
+  }
+
+  // Active Users Count
+  async getActiveUsersCount(): Promise<number> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return 0;
+    }
+    try {
+      const presenceRef = ref(db, 'presence');
+      const snapshot = await get(presenceRef);
+      
+      if (snapshot.exists()) {
+        const presenceData = snapshot.val();
+        const activeUsers = Object.values(presenceData).filter(
+          (user: unknown): user is UserPresence => 
+            typeof user === 'object' && user !== null && 'status' in user && (user as UserPresence).status === 'online'
+        );
+        return activeUsers.length;
+      }
+      return 0;
+    } catch (error) {
+      console.error('Error getting active users count:', error);
+      return 0;
+    }
+  }
+
+  // Payment Status Management
+  subscribeToPaymentStatus(
+    paymentId: string,
+    callback: (update: PaymentStatusUpdate) => void
+  ): () => void {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return () => {};
+    }
+
+    const paymentRef = ref(db, `payments/${paymentId}/status`);
+    const listenerKey = `payment_${paymentId}`;
+
+    const unsubscribe = onValue(
+      paymentRef,
+      (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          console.log('Real-time payment update received:', {
+            paymentId,
+            status: data.status,
+            timestamp: data.timestamp
+          });
+          
+          callback(data as PaymentStatusUpdate);
+        }
+      },
+      (error) => {
+        console.error('Error listening to payment status:', error);
+      }
+    );
+
+    this.listeners.set(listenerKey, unsubscribe);
+
+    return () => {
+      this.listeners.delete(listenerKey);
+      off(paymentRef);
+    };
+  }
+
+  async updatePaymentStatus(
+    paymentId: string,
+    statusData: PaymentStatusUpdate
+  ): Promise<void> {
+    if (!db) {
+      console.warn('Realtime Database not available');
+      return;
+    }
+
+    try {
+      const paymentRef = ref(db, `payments/${paymentId}/status`);
+      await set(paymentRef, statusData);
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+      throw error;
+    }
   }
 
   // Cleanup

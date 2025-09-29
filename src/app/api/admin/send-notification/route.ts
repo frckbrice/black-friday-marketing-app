@@ -1,11 +1,11 @@
 import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  updateDoc,
-  where,
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    query,
+    updateDoc,
+    where,
 } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '../../../../lib/firebase/admin';
@@ -162,19 +162,17 @@ export async function POST(req: NextRequest) {
     const batchSize = 100;
     const rateLimitDelay = 1000; // 1 second between batches
 
-    console.log(
-      `🚀 Starting notification delivery to ${targetUsers.length} users in batches of ${batchSize}`
-    );
-
+    // console.log(
+    //   `🚀 Starting notification delivery to ${targetUsers.length} users in batches of ${batchSize}`
+    // );
     for (let i = 0; i < targetUsers.length; i += batchSize) {
       const batch = targetUsers.slice(i, i + batchSize);
       const batchNumber = Math.floor(i / batchSize) + 1;
       const totalBatches = Math.ceil(targetUsers.length / batchSize);
 
-      console.log(
-        `📦 Processing batch ${batchNumber}/${totalBatches} with ${batch.length} users`
-      );
-
+      // console.log(
+      //   `📦 Processing batch ${batchNumber}/${totalBatches} with ${batch.length} users`
+      // );
       // Get FCM tokens for batch users
       const tokens: string[] = [];
       const userPromises = batch.map(async userId => {
@@ -264,11 +262,11 @@ export async function POST(req: NextRequest) {
             console.error('FCM sending error:', fcmError);
             // Fallback to mock implementation if FCM fails
             if (process.env.NODE_ENV === 'development') {
-              console.log(`📱 Mock FCM: Sending to ${tokens.length} devices`, {
-                title,
-                message,
-                tokens: tokens.slice(0, 3), // Show first 3 tokens only
-              });
+              // console.log(`📱 Mock FCM: Sending to ${tokens.length} devices`, {
+              //   title,
+              //   message,
+              //   tokens: tokens.slice(0, 3), // Show first 3 tokens only
+              // });
               sentCount += tokens.length;
             } else {
               failedCount += tokens.length;
@@ -277,8 +275,8 @@ export async function POST(req: NextRequest) {
 
           // Add delay between batches to avoid rate limiting
           if (i + batchSize < targetUsers.length) {
-            console.log(`⏳ Waiting ${rateLimitDelay}ms before next batch...`);
-            await new Promise(resolve => setTimeout(resolve, rateLimitDelay));
+            // console.log(`⏳ Waiting ${rateLimitDelay}ms before next batch...`);
+await new Promise(resolve => setTimeout(resolve, rateLimitDelay));
           }
         } catch (error) {
           console.error('Error sending FCM batch:', error);
@@ -309,9 +307,9 @@ export async function POST(req: NextRequest) {
         })
       );
       await Promise.all(inAppPromises);
-      console.log(
-        `✅ Created in-app notifications for ${targetUsers.length} users`
-      );
+      // console.log(
+      //   `✅ Created in-app notifications for ${targetUsers.length} users`
+      // );
     } catch (inAppError) {
       console.error('In-app notification creation failed:', inAppError);
     }
@@ -332,14 +330,14 @@ export async function POST(req: NextRequest) {
     const deliveryRate =
       totalRecipients > 0 ? (sentCount / totalRecipients) * 100 : 0;
 
-    console.log(`✅ Notification delivery completed!`, {
-      notificationId,
-      totalRecipients,
-      sentCount,
-      failedCount,
-      deliveryRate: `${deliveryRate.toFixed(2)}%`,
-      failedTokens: failedTokens.length,
-    });
+    // console.log(`✅ Notification delivery completed!`, {
+    //   notificationId,
+    //   totalRecipients,
+    //   sentCount,
+    //   failedCount,
+    //   deliveryRate: `${deliveryRate.toFixed(2)}%`,
+    //   failedTokens: failedTokens.length,
+    // });
 
     return NextResponse.json({
       success: true,
@@ -396,28 +394,27 @@ async function sendEmailNotification({
     if (userEmails.length > 0) {
       // In production, integrate with your email service (Nodemailer, SendGrid, etc.)
       if (process.env.NODE_ENV === 'development') {
-        console.log(
-          `📧 Mock Email: Sending to ${userEmails.length} recipients`,
-          {
-            title,
-            message,
-            emails: userEmails.slice(0, 3), // Show first 3 emails only
-          }
-        );
+        // console.log(
+        //   `📧 Mock Email: Sending to ${userEmails.length} recipients`,
+        //   {
+        //     title,
+        //     message,
+        //     emails: userEmails.slice(0, 3), // Show first 3 emails only
+        //   }
+        // );
       } else {
         // Production email implementation
         try {
           console.log(
             `📧 Production Email: Attempting to send to ${userEmails.length} recipients`
           );
-
-          // Try SendGrid first
+// Try SendGrid first
           try {
             await sendEmailWithSendGrid(title, message, userEmails);
             console.log(
               `✅ SendGrid: Successfully sent emails to ${userEmails.length} recipients`
             );
-          } catch (sendGridError) {
+} catch (sendGridError) {
             const sendGridMessage =
               sendGridError instanceof Error
                 ? sendGridError.message
@@ -433,7 +430,7 @@ async function sendEmailNotification({
               console.log(
                 `✅ Nodemailer: Successfully sent emails to ${userEmails.length} recipients`
               );
-            } catch (nodemailerError) {
+} catch (nodemailerError) {
               const nodemailerMessage =
                 nodemailerError instanceof Error
                   ? nodemailerError.message
@@ -567,8 +564,7 @@ async function sendEmailWithNodemailer(
     console.log(
       `📧 Using existing email service to send to ${userEmails.length} recipients`
     );
-
-    // Send emails in batches using existing service
+// Send emails in batches using existing service
     const batchSize = 50; // Batch size for email service
 
     for (let i = 0; i < userEmails.length; i += batchSize) {

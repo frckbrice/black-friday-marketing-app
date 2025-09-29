@@ -20,6 +20,7 @@ import {
 import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -38,6 +39,7 @@ import {
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useProductImageUpload } from '@/lib/hooks/useFirebaseStorage';
+import { CreateProductData, Product } from '@/types';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -55,25 +57,15 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import OptimizedImage from '../../../performance/OptimizedImage';
 
-interface CreateProductData {
-  name: string;
-  description: string;
-  price: number;
-  currency: string;
-  image?: string;
-  category?: string;
-  tags: string[];
-  isAvailable: boolean;
-  stockQuantity: number;
-}
 
 export function AdminProductsPage() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
 
@@ -96,7 +88,7 @@ export function AdminProductsPage() {
     description: '',
     price: 0,
     currency: 'USD',
-    image: '',
+    images: [],
     category: '',
     tags: [],
     isAvailable: true,
@@ -118,7 +110,7 @@ export function AdminProductsPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Auth protection
   useEffect(() => {
@@ -193,7 +185,7 @@ export function AdminProductsPage() {
         description: '',
         price: 0,
         currency: 'USD',
-        image: '',
+        images: [],
         category: '',
         tags: [],
         isAvailable: true,
@@ -230,7 +222,7 @@ export function AdminProductsPage() {
     }
   };
 
-  const handleToggleAvailability = async (product: any) => {
+  const handleToggleAvailability = async (product: Product) => {
     setLoadingProductId(product.id);
     const newAvailability = !product.isAvailable;
 
@@ -246,14 +238,14 @@ export function AdminProductsPage() {
     }
   };
 
-  const openEditModal = (product: any) => {
+  const openEditModal = (product: Product) => {
     setSelectedProduct(product);
     setFormData({
       name: product.name || '',
       description: product.description || '',
       price: product.price || 0,
       currency: product.currency || 'USD',
-      image: product.image || '',
+      images: product.images || [],
       category: product.category || '',
       tags: product.tags || [],
       isAvailable: product.isAvailable || false,
@@ -373,20 +365,23 @@ export function AdminProductsPage() {
                       <Label htmlFor='currency'>
                         {t('admin.products.currency')}
                       </Label>
-                      <select
-                        id='currency'
+                      <Select
                         value={formData.currency}
-                        onChange={e =>
-                          setFormData({ ...formData, currency: e.target.value })
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, currency: value })
                         }
-                        className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
                       >
-                        <option value='USD'>USD</option>
-                        <option value='EUR'>EUR</option>
-                        <option value='GBP'>GBP</option>
-                        <option value='XAF'>XAF</option>
-                        <option value='XOF'>XOF</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue placeholder={t('admin.products.selectCurrency')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='USD'>USD</SelectItem>
+                          <SelectItem value='EUR'>EUR</SelectItem>
+                          <SelectItem value='GBP'>GBP</SelectItem>
+                          <SelectItem value='XAF'>XAF</SelectItem>
+                          <SelectItem value='XOF'>XOF</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
@@ -440,14 +435,15 @@ export function AdminProductsPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor='image'>
-                      {t('admin.products.imageUpload')}
+                    <Label htmlFor='images'>
+                      {t('admin.products.imagesUpload')} ({formData.images.length}/5)
                     </Label>
                     <FileUpload
                       directory='products/images'
                       userId={user?.id}
                       accept='image/*'
-                      placeholder={t('admin.products.imageUploadPlaceholder')}
+                      multiple={true}
+                      placeholder={t('admin.products.imagesUploadPlaceholder')}
                       validation={{
                         maxSize: 10 * 1024 * 1024, // 10MB
                         allowedTypes: ['image/'],
@@ -455,17 +451,35 @@ export function AdminProductsPage() {
                         maxHeight: 2048,
                       }}
                       onUploadSuccess={url => {
-                        setFormData({ ...formData, image: url });
+                        if (formData.images.length < 5) {
+                          setFormData({ ...formData, images: [...formData.images, url] });
+                        }
                       }}
                       className='bg-gray-50 dark:bg-gray-800'
                     />
-                    {formData.image && (
-                      <div className='mt-2'>
-                        <img
-                          src={formData.image}
-                          alt='Product preview'
-                          className='w-20 h-20 object-cover rounded-lg'
-                        />
+                    {formData.images.length > 0 && (
+                      <div className='mt-2 grid grid-cols-5 gap-2'>
+                        {formData.images.map((image, index) => (
+                          <div key={index} className='relative group'>
+                            <OptimizedImage
+                              src={image}
+                              alt={`Product image ${index + 1}`}
+                              width={80}
+                              height={80}
+                              className='w-20 h-20 object-cover rounded-lg'
+                            />
+                            <button
+                              type='button'
+                              onClick={() => {
+                                const newImages = formData.images.filter((_, i) => i !== index);
+                                setFormData({ ...formData, images: newImages });
+                              }}
+                              className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity'
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -528,44 +542,56 @@ export function AdminProductsPage() {
 
             <div>
               <Label>{t('admin.status')}</Label>
-              <select
+              <Select
                 value={statusFilter}
-                onChange={e => setStatusFilter(e.target.value as any)}
-                className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
+                onValueChange={(value) => setStatusFilter(value as 'all' | 'available' | 'unavailable')}
               >
-                <option value='all'>{t('admin.allStatuses')}</option>
-                <option value='available'>
-                  {t('admin.products.available')}
-                </option>
-                <option value='unavailable'>
-                  {t('admin.products.unavailable')}
-                </option>
-              </select>
+                <SelectTrigger>
+                  <SelectValue placeholder={t('admin.selectStatus')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>{t('admin.allStatuses')}</SelectItem>
+                  <SelectItem value='available'>
+                    {t('admin.products.available')}
+                  </SelectItem>
+                  <SelectItem value='unavailable'>
+                    {t('admin.products.unavailable')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
               <Label>{t('admin.sortBy')}</Label>
-              <select
+              <Select
                 value={sortBy}
-                onChange={e => setSortBy(e.target.value as any)}
-                className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
+                onValueChange={(value) => setSortBy(value as 'name' | 'price' | 'createdAt')}
               >
-                <option value='createdAt'>{t('admin.sortBy.createdAt')}</option>
-                <option value='name'>{t('admin.sortBy.name')}</option>
-                <option value='price'>{t('admin.sortBy.price')}</option>
-              </select>
+                <SelectTrigger>
+                  <SelectValue placeholder={t('admin.selectSortBy')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='createdAt'>{t('admin.sortBy.createdAt')}</SelectItem>
+                  <SelectItem value='name'>{t('admin.sortBy.name')}</SelectItem>
+                  <SelectItem value='price'>{t('admin.sortBy.price')}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
               <Label>{t('admin.sortOrder')}</Label>
-              <select
+              <Select
                 value={sortOrder}
-                onChange={e => setSortOrder(e.target.value as any)}
-                className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
+                onValueChange={(value) => setSortOrder(value as 'asc' | 'desc')}
               >
-                <option value='desc'>{t('admin.descending')}</option>
-                <option value='asc'>{t('admin.ascending')}</option>
-              </select>
+                <SelectTrigger>
+                  <SelectValue placeholder={t('admin.selectSortOrder')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='desc'>{t('admin.descending')}</SelectItem>
+                  <SelectItem value='asc'>{t('admin.ascending')}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </Card>
@@ -615,10 +641,12 @@ export function AdminProductsPage() {
                     <TableRow key={product.id}>
                       <TableCell>
                         <div className='flex items-center gap-3'>
-                          {product.image && (
-                            <img
-                              src={product.image}
+                          {product.images && product.images.length > 0 && (
+                            <OptimizedImage
+                              src={product.images[0]}
                               alt={product.name}
+                              width={40}
+                              height={40}
                               className='h-10 w-10 rounded-lg object-cover'
                             />
                           )}
@@ -808,20 +836,23 @@ export function AdminProductsPage() {
                   <Label htmlFor='edit-currency'>
                     {t('admin.products.currency')}
                   </Label>
-                  <select
-                    id='edit-currency'
+                  <Select
                     value={formData.currency}
-                    onChange={e =>
-                      setFormData({ ...formData, currency: e.target.value })
+                    onValueChange={(value) =>
+                      setFormData({ ...formData, currency: value })
                     }
-                    className='w-full px-3 py-2 border border-gray-300 rounded-md dark:border-gray-600 dark:bg-gray-800'
                   >
-                    <option value='USD'>USD</option>
-                    <option value='EUR'>EUR</option>
-                    <option value='GBP'>GBP</option>
-                    <option value='XAF'>XAF</option>
-                    <option value='XOF'>XOF</option>
-                  </select>
+                    <SelectTrigger>
+                      <SelectValue placeholder={t('admin.products.selectCurrency')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='USD'>USD</SelectItem>
+                      <SelectItem value='EUR'>EUR</SelectItem>
+                      <SelectItem value='GBP'>GBP</SelectItem>
+                      <SelectItem value='XAF'>XAF</SelectItem>
+                      <SelectItem value='XOF'>XOF</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -872,14 +903,15 @@ export function AdminProductsPage() {
               </div>
 
               <div>
-                <Label htmlFor='edit-image'>
-                  {t('admin.products.imageUpload')}
+                <Label htmlFor='edit-images'>
+                  {t('admin.products.imagesUpload')} ({formData.images.length}/5)
                 </Label>
                 <FileUpload
                   directory='products/images'
                   userId={user?.id}
                   accept='image/*'
-                  placeholder={t('admin.products.imageUploadPlaceholder')}
+                  multiple={true}
+                  placeholder={t('admin.products.imagesUploadPlaceholder')}
                   validation={{
                     maxSize: 10 * 1024 * 1024, // 10MB
                     allowedTypes: ['image/'],
@@ -887,17 +919,35 @@ export function AdminProductsPage() {
                     maxHeight: 2048,
                   }}
                   onUploadSuccess={url => {
-                    setFormData({ ...formData, image: url });
+                    if (formData.images.length < 5) {
+                      setFormData({ ...formData, images: [...formData.images, url] });
+                    }
                   }}
                   className='bg-gray-50 dark:bg-gray-800'
                 />
-                {formData.image && (
-                  <div className='mt-2'>
-                    <img
-                      src={formData.image}
-                      alt='Product preview'
-                      className='w-20 h-20 object-cover rounded-lg'
-                    />
+                {formData.images.length > 0 && (
+                  <div className='mt-2 grid grid-cols-5 gap-2'>
+                    {formData.images.map((image, index) => (
+                      <div key={index} className='relative group'>
+                        <OptimizedImage
+                          src={image}
+                          alt={`Product image ${index + 1}`}
+                          width={80}
+                          height={80}
+                          className='w-20 h-20 object-cover rounded-lg'
+                        />
+                        <button
+                          type='button'
+                          onClick={() => {
+                            const newImages = formData.images.filter((_, i) => i !== index);
+                            setFormData({ ...formData, images: newImages });
+                          }}
+                          className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity'
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

@@ -264,3 +264,23 @@ export interface VendorDashboardData {
   error: Error | null;
   refetch: () => void;
 }
+
+// Vendor Games Response Types
+export interface VendorGamesResponse {
+  data: VendorGame[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}
+
+// Optimistic Game Type for mutations
+export interface OptimisticGame extends Omit<VendorGame, 'id' | 'status'> {
+  id: string;
+  status: 'PENDING' | 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED';
+  isActive: boolean;
+  currentParticipants: number;
+  totalPrizePool: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}

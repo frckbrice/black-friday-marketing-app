@@ -1,12 +1,34 @@
-'use client';
+import { AdminShopsClient } from '@/components/features/admin/components/admin-shops-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { AdminShopsPage } from '@/components/features/admin/components/admin-shops';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function AdminShops() {
-  return (
-    <AdminLayout>
-      <AdminShopsPage />
-    </AdminLayout>
-  );
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Boutiques - Admin'
+        : 'Shops Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les boutiques, leurs statuts et leurs performances sur la plateforme'
+        : 'Manage shops, their status and performance on the platform',
+    url: '/admin/shops',
+    locale,
+    section: 'Admin',
+  });
+}
+
+export default async function AdminShops({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminShopsClient locale={locale} />;
 }

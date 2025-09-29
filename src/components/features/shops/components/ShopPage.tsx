@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { Shop, ShopBanner } from '@/types';
+import { Product, Shop, ShopBanner } from '@/types';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -36,6 +36,36 @@ import { toast } from 'sonner';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
 import type { Review } from '../api/types';
+
+// Helper function to get proper image URL with Firebase Storage support
+const getImageUrl = (imageUrl: string | undefined, type: 'banner' | 'logo'): string => {
+  // If no URL provided, use default
+  if (!imageUrl) {
+    return type === 'banner'
+      ? '/images/default-shop-banner.png'
+      : '/images/default-shop-logo.jpg';
+  }
+
+  // If it's already a full URL (Firebase Storage URL), return as is
+  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+    return imageUrl;
+  }
+
+  // If it's a local path, return as is (works for both dev and production)
+  if (imageUrl.startsWith('/')) {
+    return imageUrl;
+  }
+
+  // If it's a relative path without leading slash, add it
+  if (!imageUrl.startsWith('/')) {
+    return '/' + imageUrl;
+  }
+
+  // Fallback to defaults
+  return type === 'banner'
+    ? '/images/default-shop-banner.png'
+    : '/images/default-shop-logo.jpg';
+};
 
 // Import optimized components
 import { MarketplacePaymentModal } from '../../games/components/MarketplacePaymentModal';
@@ -76,7 +106,7 @@ const ShopHeader = memo(
         {/* Hero Banner */}
         <div className='relative h-48 sm:h-64 lg:h-80 overflow-hidden'>
           <OptimizedImage
-            src={shop.bannerUrl || '/images/default-shop-banner.jpg'}
+            src={getImageUrl(shop.bannerUrl, 'banner')}
             alt={shop.name}
             fill
             className='object-cover'
@@ -90,7 +120,7 @@ const ShopHeader = memo(
             <div className='flex flex-col sm:flex-row sm:items-end gap-4'>
               <div className='relative'>
                 <OptimizedImage
-                  src={shop.logoUrl || '/images/default-shop-logo.jpg'}
+                  src={getImageUrl(shop.logoUrl, 'logo')}
                   alt={shop.name}
                   width={80}
                   height={80}
@@ -194,7 +224,7 @@ const ProductGrid = memo(
     isLoading,
     locale,
   }: {
-    products: any[];
+      products: Product[];
     viewMode: 'grid' | 'list';
     isLoading: boolean;
     locale: string;
@@ -236,7 +266,7 @@ const ProductGrid = memo(
       <div
         className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}
       >
-        {products.map(product => (
+        {products.map((product: Product) => (
           <Suspense
             key={product.id}
             fallback={<Skeleton className='h-48 w-full rounded-lg' />}
@@ -252,8 +282,9 @@ const ProductGrid = memo(
 ProductGrid.displayName = 'ProductGrid';
 
 // Enhanced Banner Carousel Component
-const BannerCarousel = memo(({ banners }: { banners: ShopBanner[] }) => {
+const BannerCarousel = memo(({ banners, currentShopId }: { banners: ShopBanner[]; currentShopId: string }) => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const router = useRouter();
 
   const nextSlide = useCallback(() => {
     setCurrentSlide(prev => (prev + 1) % banners.length);
@@ -279,16 +310,15 @@ const BannerCarousel = memo(({ banners }: { banners: ShopBanner[] }) => {
       {banners.map((banner, index) => (
         <div
           key={banner.id}
-          className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
-            index === currentSlide
+          className={`absolute inset-0 transition-all duration-1000 ease-in-out ${index === currentSlide
               ? 'opacity-100 scale-100'
               : 'opacity-0 scale-105'
-          }`}
+            }`}
         >
           {/* Image Layer - z-0 */}
           <div className='absolute inset-0 z-0'>
             <OptimizedImage
-              src={banner.imageUrl || '/en/images/default-banner.jpg'}
+              src={getImageUrl(banner.imageUrl, 'banner')}
               alt={banner.title}
               fill
               className='object-cover w-full h-full'
@@ -311,15 +341,38 @@ const BannerCarousel = memo(({ banners }: { banners: ShopBanner[] }) => {
                   <p className='text-sm sm:text-base lg:text-lg text-white/90 mb-4 drop-shadow-md leading-relaxed line-clamp-2'>
                     {banner.subtitle}
                   </p>
-                  {banner.ctaText && (
-                    <Button
-                      size='sm'
-                      className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold px-6 py-2 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105'
-                      onClick={() => window.open(banner.ctaLink, '_blank')}
-                    >
-                      {banner.ctaText}
-                    </Button>
-                  )}
+                  {banner.ctaText && (() => {
+                    // Check if CTA link points to the same shop
+                    const isSameShop = banner.ctaLink?.startsWith('/shops/') &&
+                      banner.ctaLink.replace('/shops/', '') === currentShopId;
+
+                    // Don't show CTA button if it points to the same shop
+                    if (isSameShop) {
+                      return null;
+                    }
+
+                    return (
+                      <Button
+                        size='sm'
+                        className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold px-6 py-2 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105'
+                        onClick={() => {
+                          // Handle CTA link navigation
+                          if (banner.ctaLink) {
+                            // Check if it's an internal shop link
+                            if (banner.ctaLink.startsWith('/shops/')) {
+                              // Different shop - navigate to that shop
+                              router.push(banner.ctaLink);
+                            } else {
+                              // External link - open in new tab
+                              window.open(banner.ctaLink, '_blank');
+                            }
+                          }
+                        }}
+                      >
+                        {banner.ctaText}
+                      </Button>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -354,11 +407,10 @@ const BannerCarousel = memo(({ banners }: { banners: ShopBanner[] }) => {
             <button
               key={index}
               onClick={() => setCurrentSlide(index)}
-              className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                index === currentSlide
+              className={`w-2 h-2 rounded-full transition-all duration-300 ${index === currentSlide
                   ? 'bg-white shadow-md scale-125'
                   : 'bg-white/60 hover:bg-white/80'
-              }`}
+                }`}
               aria-label={`Go to banner ${index + 1}`}
             />
           ))}
@@ -414,9 +466,9 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   const shareProductMutation = useShareProduct();
   const playGameMutation = usePlayGame();
   const buyNowMutation = useBuyNow({
-    onSuccess: data => {
+    onSuccess: (data: { success: boolean; productId: string; quantity: number; product?: Product; paymentType: string }) => {
       // Find the product and open payment modal
-      const product = products.find(p => p.id === data.productId);
+      const product = data.product || products.find(p => p.id === data.productId);
       if (product) {
         setSelectedProduct(product);
         setPaymentModalOpen(true);
@@ -647,15 +699,11 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
         {/* Enhanced Banner Carousel */}
         <div className='h-64 sm:h-80 lg:h-96 relative overflow-hidden rounded-b-xl'>
           {shop?.banners && shop.banners.length > 0 ? (
-            <BannerCarousel banners={shop.banners} />
+            <BannerCarousel banners={shop.banners} currentShopId={shopId} />
           ) : (
             <>
               <OptimizedImage
-                src={
-                  shop?.bannerUrl ||
-                  shop?.logoUrl ||
-                  '/images/default-banner.jpg'
-                }
+                  src={getImageUrl(shop?.bannerUrl || shop?.logoUrl, 'banner')}
                 alt={shop?.name || 'Shop banner'}
                 fill
                 className='object-cover'
@@ -677,7 +725,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                   <div className='relative group'>
                     <div className='w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-4 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl group-hover:border-orange-300 dark:group-hover:border-orange-500 group-hover:shadow-2xl transition-all duration-500 transform group-hover:scale-105'>
                       <OptimizedImage
-                        src={shop?.logoUrl || '/images/default-logo.jpg'}
+                        src={getImageUrl(shop?.logoUrl, 'logo')}
                         alt={shop?.name || 'Shop logo'}
                         fill
                         className='object-cover object-center group-hover:scale-110 transition-transform duration-500'
@@ -703,11 +751,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                     <Button
                       onClick={handleFollowShop}
                       disabled={followShopMutation.isPending}
-                      className={`px-6 py-2 font-semibold rounded-lg transition-all transform hover:scale-105 shadow-md flex-shrink-0 ${
-                        isFollowed
+                      className={`px-6 py-2 font-semibold rounded-lg transition-all transform hover:scale-105 shadow-md flex-shrink-0 ${isFollowed
                           ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600 shadow-red-500/30'
                           : 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 shadow-orange-500/30'
-                      }`}
+                        }`}
                     >
                       <Heart
                         className={`w-4 h-4 mr-2 ${isFollowed ? 'fill-current' : ''}`}
@@ -790,7 +837,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                   <div className='relative group'>
                     <div className='w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-4 border-white/40 backdrop-blur-md bg-white/20 shadow-2xl group-hover:border-white/60 group-hover:shadow-3xl transition-all duration-500 transform group-hover:scale-105'>
                       <OptimizedImage
-                        src={shop?.logoUrl || '/images/default-logo.jpg'}
+                          src={getImageUrl(shop?.logoUrl, 'logo')}
                         alt={shop?.name || 'Shop logo'}
                         fill
                         className='object-cover object-center group-hover:scale-110 transition-transform duration-500'
@@ -818,11 +865,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                     <Button
                       onClick={handleFollowShop}
                       disabled={followShopMutation.isPending}
-                      className={`px-6 py-2 font-semibold rounded-xl transition-all transform hover:scale-105 shadow-lg flex-shrink-0 ${
-                        isFollowed
+                        className={`px-6 py-2 font-semibold rounded-xl transition-all transform hover:scale-105 shadow-lg flex-shrink-0 ${isFollowed
                           ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600 shadow-red-500/30'
                           : 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 shadow-orange-500/30'
-                      }`}
+                          }`}
                     >
                       <Heart
                         className={`w-4 h-4 mr-2 ${isFollowed ? 'fill-current' : ''}`}
@@ -923,11 +969,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                    activeTab === tab.id
+                  className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${activeTab === tab.id
                       ? 'border-orange-500 text-orange-600 dark:text-orange-400'
                       : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 hover:border-gray-300'
-                  }`}
+                    }`}
                 >
                   <Icon className='w-4 h-4' />
                   {tab.name}
@@ -954,7 +999,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
 
         {/* Tab Content */}
         {activeTab === 'products' && (
-          <div>
+          <div id="products-section">
             {/* Products Header */}
             <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6'>
               <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
@@ -1002,21 +1047,19 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 <div className='flex rounded-lg border border-gray-300 dark:border-gray-600'>
                   <button
                     onClick={() => setViewMode('grid')}
-                    className={`p-2 ${
-                      viewMode === 'grid'
+                    className={`p-2 ${viewMode === 'grid'
                         ? 'bg-orange-500 text-white'
                         : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                    }`}
+                      }`}
                   >
                     <Grid className='w-4 h-4' />
                   </button>
                   <button
                     onClick={() => setViewMode('list')}
-                    className={`p-2 ${
-                      viewMode === 'list'
+                    className={`p-2 ${viewMode === 'list'
                         ? 'bg-orange-500 text-white'
                         : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                    }`}
+                      }`}
                   >
                     <List className='w-4 h-4' />
                   </button>
@@ -1049,11 +1092,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
               </div>
             ) : (
               <div
-                className={`grid gap-6 ${
-                  viewMode === 'grid'
+                    className={`grid gap-6 ${viewMode === 'grid'
                     ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
                     : 'grid-cols-1'
-                }`}
+                      }`}
               >
                 {(displayProducts.length > 0 && displayProducts
                   ? displayProducts
@@ -1167,11 +1209,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                           {[...Array(5)].map((_, i) => (
                             <Star
                               key={i}
-                              className={`w-4 h-4 ${
-                                i < review.rating
+                              className={`w-4 h-4 ${i < review.rating
                                   ? 'text-yellow-500 fill-current'
                                   : 'text-gray-300 dark:text-gray-600'
-                              }`}
+                                }`}
                             />
                           ))}
                         </div>

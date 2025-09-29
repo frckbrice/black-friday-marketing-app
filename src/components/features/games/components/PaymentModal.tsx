@@ -1,5 +1,6 @@
 'use client';
 
+import { TicketQRDisplay } from '@/components/features/tickets/components/ticket-qr-display';
 import { Button } from '@/components/ui/Button';
 import {
   Dialog,
@@ -11,6 +12,7 @@ import {
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useGamification } from '@/lib/hooks/useGamification';
 import { securePaymentService } from '@/lib/services/securePaymentService';
+import { realtimeService } from '@/lib/services/realtimeService';
 import { formatCurrency } from '@/lib/utils/currency';
 import { generateAllTicketNumbers } from '@/lib/utils/ticket-utils';
 import { LotteryGame, Product } from '@/types';
@@ -26,6 +28,7 @@ import {
   Shield,
   Smartphone,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -65,6 +68,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     isOpen,
     onClose,
   }) {
+    const router = useRouter();
   const { user } = useAuth();
   const { t } = useTranslation();
   const { awardGamePlayPoints, awardPurchasePoints } = useGamification();
@@ -140,14 +144,14 @@ export const PaymentModal = React.memo<PaymentModalProps>(
             }
 
             // Log payment success notification (service will be implemented later)
-            console.log('Payment success notification needed:', {
-              userId: user?.id || '',
-              type: 'payment_success',
-              transactionId: currentTransactionId || '',
-              gameId: game?.id || '',
-              amount: convertedPrice,
-              currency: userCurrency,
-            });
+            // console.log('Payment success notification needed:', {
+            //   userId: user?.id || '',
+            //   type: 'payment_success',
+            //   transactionId: currentTransactionId || '',
+            //   gameId: game?.id || '',
+            //   amount: convertedPrice,
+            //   currency: userCurrency,
+            // });
             break;
           }
 
@@ -167,19 +171,19 @@ export const PaymentModal = React.memo<PaymentModalProps>(
             toast.error(errorMessage);
 
             // Log failure notification data (notification service removed)
-            console.log('Payment failure notification data:', {
-              userId: user?.id || '',
-              type:
-                status === 'EXPIRED'
-                  ? 'payment_timeout'
-                  : status === 'CANCELLED'
-                    ? 'payment_cancelled'
-                    : 'payment_failed',
-              transactionId: currentTransactionId || '',
-              gameId: game?.id || '',
-              amount: convertedPrice,
-              currency: userCurrency,
-            });
+            // console.log('Payment failure notification data:', {
+            //   userId: user?.id || '',
+            //   type:
+            //     status === 'EXPIRED'
+            //       ? 'payment_timeout'
+            //       : status === 'CANCELLED'
+            //         ? 'payment_cancelled'
+            //         : 'payment_failed',
+            //   transactionId: currentTransactionId || '',
+            //   gameId: game?.id || '',
+            //   amount: convertedPrice,
+            //   currency: userCurrency,
+            // });
             break;
           }
 
@@ -201,10 +205,91 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       ]
     );
 
-    // Stop any potential polling - simplified implementation
+    // Polling state and controls
+    const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(null);
+    const [isPolling, setIsPolling] = useState(false);
+
+    // Start automatic polling for payment status
+    const startPolling = useCallback(() => {
+      if (!currentTransactionId || isPolling) return;
+
+      setIsPolling(true);
+      const interval = setInterval(async () => {
+        try {
+          const statusResult = await securePaymentService.checkTransactionStatus(currentTransactionId);
+          if (statusResult?.status && statusResult.status !== 'PENDING') {
+            handlePaymentStatusChange(statusResult.status);
+            stopPolling();
+          }
+        } catch (error) {
+          console.error('Polling error:', error);
+          // Continue polling on error
+        }
+      }, 10000); // Poll every 10 seconds
+
+      setPollingInterval(interval);
+    }, [currentTransactionId, isPolling, handlePaymentStatusChange]);
+
+    // Stop polling
     const stopPolling = useCallback(() => {
-      console.log('Manual polling control - no automatic polling active');
-    }, []);
+      if (pollingInterval) {
+        clearInterval(pollingInterval);
+        setPollingInterval(null);
+      }
+      setIsPolling(false);
+    }, [pollingInterval]);
+
+    // Cleanup on modal close or unmount
+    useEffect(() => {
+      if (!isOpen) {
+        stopPolling();
+        // Reset state when modal closes
+        setStep('method');
+        setProcessing(false);
+        setCurrentTransactionId(null);
+        setTicket(null);
+      }
+    }, [isOpen, stopPolling]);
+
+    // Cleanup on component unmount
+    useEffect(() => {
+      return () => {
+        stopPolling();
+      };
+    }, [stopPolling]);
+
+    // Start polling when payment processing begins
+    useEffect(() => {
+      if (processing && currentTransactionId && !isPolling) {
+        startPolling();
+      }
+    }, [processing, currentTransactionId, isPolling, startPolling]);
+
+    // Real-time payment status listener
+    useEffect(() => {
+      if (!currentTransactionId) {
+        return;
+      }
+
+      const unsubscribe = realtimeService.subscribeToPaymentStatus(
+        currentTransactionId,
+        (data) => {
+          if (data.status && data.status !== 'PENDING') {
+            // Handle the real-time status change
+            handlePaymentStatusChange(data.status);
+            // Stop polling since we got the final status
+            stopPolling();
+            
+            // Show success toast for confirmed payments
+            if (data.confirmed && data.status === 'SUCCESS') {
+              toast.success(t('payment.notifications.confirmed') || 'Payment confirmed via callback!');
+            }
+          }
+        }
+      );
+
+      return unsubscribe;
+    }, [currentTransactionId, handlePaymentStatusChange, stopPolling, t]);
 
     // Payment timeout handler to prevent infinite processing state
     useEffect(() => {
@@ -214,54 +299,36 @@ export const PaymentModal = React.memo<PaymentModalProps>(
           if (processing) {
             toast.info(
               t('payment.notifications.longProcessing') ||
-                'Payment is taking longer than usual. Please use the "Check Status" button to verify.'
+              'Payment is taking longer than usual. We are checking status automatically.'
             );
             setPaymentStatus(
               t('payment.status.takingLong') ||
-                'Payment taking longer than usual - please check status'
+              'Payment taking longer than usual - checking status automatically'
             );
           }
         }, 120000); // 2 minutes
 
-        // Set up a timeout to automatically suggest manual check after 5 minutes
-        const checkTimeout = setTimeout(() => {
+        // Set up a timeout to stop polling and suggest manual check after 5 minutes
+        const stopPollingTimeout = setTimeout(() => {
           if (processing && step === 'processing') {
+            stopPolling();
             setPaymentStatus(
               t('payment.status.pleaseCheck') ||
-                'Please use the "Check Status" button to verify your payment'
+              'Automatic checking stopped. Please use the "Check Status" button to verify your payment'
             );
             toast.warning(
               t('payment.notifications.pleaseCheck') ||
-                'Please check your payment status manually by clicking "Check Status"'
-            );
-          }
-        }, 300000); // 5 minutes
-
-        // Set up a final timeout to stop processing after 5 minutes (for development)
-        const stopProcessingTimeout = setTimeout(() => {
-          if (processing && step === 'processing') {
-            console.log(
-              'Payment processing timeout reached - stopping automatic checks'
-            );
-            setProcessing(false);
-            setPaymentStatus(
-              t('payment.status.timeout') ||
-                'Payment processing timeout. Please check status manually or contact support.'
-            );
-            toast.info(
-              t('payment.notifications.timeout') ||
-                'Processing timeout reached. You can now close this modal or check status manually.'
+              'Automatic checking stopped. Please check your payment status manually by clicking "Check Status"'
             );
           }
         }, 300000); // 5 minutes
 
         return () => {
           clearTimeout(reminderTimeout);
-          clearTimeout(checkTimeout);
-          clearTimeout(stopProcessingTimeout);
+          clearTimeout(stopPollingTimeout);
         };
       }
-    }, [processing, currentTransactionId, step, t]);
+    }, [processing, currentTransactionId, step, t, stopPolling]);
 
     // Convert price to XAF
     const convertPrice = useCallback(async () => {
@@ -320,7 +387,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       const handleStatusUpdate = (event: CustomEvent) => {
         const { transactionId, status } = event.detail;
         if (transactionId === currentTransactionId) {
-          console.log('Payment status update:', status);
+          // console.log('Payment status update:', status);
           setPaymentStatus(status);
           handlePaymentStatusChange(status);
         }
@@ -355,7 +422,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         price: convertedPrice,
         currency: userCurrency,
         purchaseDate: Date.now(),
-        qrCode: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uniqueId)}`,
+        qrCode: '', // Will be generated securely by TicketQRDisplay component
       };
     };
 
@@ -372,7 +439,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         price: convertedPrice,
         currency: userCurrency,
         purchaseDate: Date.now(),
-        qrCode: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uniqueId)}`,
+        qrCode: '', // Will be generated securely by TicketQRDisplay component
       };
     };
 
@@ -387,7 +454,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         price: convertedPrice,
         currency: userCurrency,
         purchaseDate: Date.now(),
-        qrCode: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uniqueId)}`,
+        qrCode: '', // Will be generated securely by TicketQRDisplay component
       };
     };
 
@@ -462,24 +529,23 @@ export const PaymentModal = React.memo<PaymentModalProps>(
           paymentData.productId = product.id;
         }
 
-        console.log('Payment request payload:', {
-          ...paymentData,
-          phoneNumber: paymentData.phoneNumber
-            ? paymentData.phoneNumber.substring(0, 6) + '***'
-            : undefined,
-        }); // Debug log with masked phone
+        // console.log('Payment request payload:', {
+        //   ...paymentData,
+        //   phoneNumber: paymentData.phoneNumber
+        //     ? paymentData.phoneNumber.substring(0, 6) + '***'
+        //     : undefined,
+        // }); // Debug log with masked phone
 
         // Enhanced debugging
-        console.log('Payment context:', {
-          isGame,
-          isProduct,
-          gameId: game?.id,
-          productId: product?.id,
-          isLotteryPlay,
-          hasValidProduct: !!product && !!product.id,
-          hasValidGame: !!game && !!game.id,
-        });
-
+        // console.log('Payment context:', {
+        //   isGame,
+        //   isProduct,
+        //   gameId: game?.id,
+        //   productId: product?.id,
+        //   isLotteryPlay,
+        //   hasValidProduct: !!product && !!product.id,
+        //   hasValidGame: !!game && !!game.id,
+        // });
         const paymentResult =
           await securePaymentService.initiatePayment(paymentData);
 
@@ -498,11 +564,11 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         );
 
         // 3. Payment initiated successfully - user can manually check status
-        console.log(
-          'Payment initiated successfully. Transaction ID:',
-          paymentResult.transactionId
-        );
-        console.log('Use manual status check button to check payment status.');
+        // console.log(
+        //   'Payment initiated successfully. Transaction ID:',
+        //   paymentResult.transactionId
+        // );
+        // console.log('Use manual status check button to check payment status.');
       } catch (error) {
         console.error('Payment failed:', error);
         setProcessing(false);
@@ -567,7 +633,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         ])) as any;
 
         if (statusResult?.status) {
-          console.log('Manual status check result:', statusResult.status);
+          // console.log('Manual status check result:', statusResult.status);
           handlePaymentStatusChange(statusResult.status);
 
           // Don't show success toast for pending status
@@ -741,8 +807,8 @@ export const PaymentModal = React.memo<PaymentModalProps>(
               <p><strong>Purchase Date:</strong> ${new Date(ticket.purchaseDate).toLocaleString()}</p>
               <p><strong>Player:</strong> ${user?.firstName} ${user?.lastName}</p>
             </div>
-            <div class="qr-code">
-              <img src="${ticket.qrCode}" alt="QR Code" />
+            <div class="qr-note">
+              <p><strong>QR Code:</strong> Use mobile app to view secure QR code</p>
               <p>{t('payment.scanToVerify')}</p>
             </div>
             <div class="footer">
@@ -785,9 +851,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     const handleClose = () => {
       if (!processing) {
         // Clean up polling
-        if (currentTransactionId) {
-          stopPolling();
-        }
+        stopPolling();
 
         setStep('method');
         setPhoneNumber('');
@@ -799,7 +863,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
     const handlePlayAgain = () => {
       handleClose();
-      window.location.href = '/games';
+      router.push('/games');
     };
 
     const getModalTitle = () => {
@@ -1042,6 +1106,14 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                   {t('payment.checkPhone')}
                 </p>
 
+                {/* Status indicator */}
+                <div className='flex items-center justify-center space-x-2 text-sm mb-4'>
+                  <div className={`w-2 h-2 rounded-full ${isPolling ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
+                  <span className='text-gray-600 dark:text-gray-400'>
+                    {isPolling ? 'Checking status automatically...' : 'Manual check required'}
+                  </span>
+                </div>
+
                 {paymentStatus && (
                   <div className='bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-lg p-3 mb-4'>
                     <div className='flex items-center justify-center space-x-2'>
@@ -1157,13 +1229,26 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                   </div>
 
                   <div className='text-center'>
-                    <img
-                      src={ticket.qrCode}
-                      alt='Ticket QR Code'
-                      className='w-20 h-20 mx-auto bg-white rounded-lg p-1'
-                    />
-                    <div className='text-xs opacity-75 mt-2'>
-                      {t('payment.ticket.scanToVerify')}
+                    <div className='scale-75 transform origin-center'>
+                      <TicketQRDisplay
+                        ticket={{
+                          id: ticket.id || '',
+                          gameId: ticket.gameId || '',
+                          userId: user?.id || '',
+                          vendorId: ticket.gameId || '',
+                          ticketNumber: ticket.ticketNumber,
+                          alternativeNumbers: ticket.alternativeNumbers,
+                          purchaseDate: ticket.purchaseDate,
+                          price: ticket.price,
+                          currency: ticket.currency,
+                          status: 'valid' as const,
+                          isWinner: false,
+                          expiresAt: undefined,
+                          createdAt: Date.now(),
+                          updatedAt: Date.now()
+                        }}
+                        showActions={false}
+                      />
                     </div>
                   </div>
                 </div>
@@ -1222,7 +1307,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                       variant='outline'
                       onClick={() => {
                         handleClose();
-                        window.location.href = '/profile';
+                        router.push('/profile');
                       }}
                     >
                       {t('payment.ticket.viewProfile')}

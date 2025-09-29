@@ -1,31 +1,29 @@
+import { db } from '@/lib/firebase/config';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  collection,
-  doc,
   addDoc,
+  collection,
   deleteDoc,
-  updateDoc,
-  setDoc,
-  query,
-  where,
+  doc,
   getDocs,
-  serverTimestamp,
   increment,
+  query,
+  updateDoc,
+  where
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase/config';
 import { toast } from 'sonner';
 import {
-  FollowRequest,
-  LikeRequest,
+  ChatMessage,
   ChatMessageRequest,
   CreateReviewRequest,
-  UpdateReviewRequest,
-  ReviewResponseRequest,
-  ReviewVoteRequest,
   Follow,
+  FollowRequest,
   Like,
-  ChatMessage,
+  LikeRequest,
+  LikeStats,
   Review,
+  ReviewVoteRequest,
+  UpdateReviewRequest
 } from './types';
 
 // Follow System Mutations
@@ -201,15 +199,62 @@ export const useLike = () => {
         throw error;
       }
     },
+    onMutate: async ({ userId, request }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
+
+      // Snapshot the previous value
+      const previousStats = queryClient.getQueryData([
+        'like-stats',
+        request.targetId,
+        request.targetType,
+        userId,
+      ]);
+
+      // Optimistically update the like stats
+      queryClient.setQueryData(
+        ['like-stats', request.targetId, request.targetType, userId],
+        (old: LikeStats | undefined) => {
+          if (!old) return {
+            isLiked: true,
+            likesCount: 1,
+            recentLikers: [],
+          };
+          return {
+            ...old,
+            isLiked: true,
+            likesCount: (old.likesCount || 0) + 1,
+          };
+        }
+      );
+
+      // Return a context object with the snapshotted value
+      return { previousStats, request };
+    },
+    onError: (err, variables, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          ['like-stats', context.request.targetId, context.request.targetType, variables.userId],
+          context.previousStats
+        );
+      }
+      console.error('Like error:', err);
+      toast.error(err.message || 'Failed to like');
+    },
     onSuccess: (_, { request }) => {
-      // Invalidate like stats
+      // Invalidate like stats to ensure fresh data
       queryClient.invalidateQueries({
         queryKey: ['like-stats', request.targetId, request.targetType],
       });
     },
-    onError: (error: Error) => {
-      console.error('Like error:', error);
-      toast.error(error.message || 'Failed to like');
+    onSettled: (_, __, { userId, request }) => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
     },
   });
 };
@@ -258,15 +303,62 @@ export const useUnlike = () => {
         throw error;
       }
     },
+    onMutate: async ({ userId, request }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
+
+      // Snapshot the previous value
+      const previousStats = queryClient.getQueryData([
+        'like-stats',
+        request.targetId,
+        request.targetType,
+        userId,
+      ]);
+
+      // Optimistically update the like stats
+      queryClient.setQueryData(
+        ['like-stats', request.targetId, request.targetType, userId],
+        (old: LikeStats | undefined) => {
+          if (!old) return {
+            isLiked: false,
+            likesCount: 0,
+            recentLikers: [],
+          };
+          return {
+            ...old,
+            isLiked: false,
+            likesCount: Math.max(0, (old.likesCount || 0) - 1),
+          };
+        }
+      );
+
+      // Return a context object with the snapshotted value
+      return { previousStats, request };
+    },
+    onError: (err, variables, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          ['like-stats', context.request.targetId, context.request.targetType, variables.userId],
+          context.previousStats
+        );
+      }
+      console.error('Unlike error:', err);
+      toast.error(err.message || 'Failed to unlike');
+    },
     onSuccess: (_, { request }) => {
-      // Invalidate like stats
+      // Invalidate like stats to ensure fresh data
       queryClient.invalidateQueries({
         queryKey: ['like-stats', request.targetId, request.targetType],
       });
     },
-    onError: (error: Error) => {
-      console.error('Unlike error:', error);
-      toast.error(error.message || 'Failed to unlike');
+    onSettled: (_, __, { userId, request }) => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
     },
   });
 };
@@ -448,7 +540,7 @@ export const useUpdateReview = () => {
       try {
         const reviewRef = doc(db, 'reviews', request.reviewId);
 
-        const updateData: any = {
+        const updateData: Record<string, any> = {
           updatedAt: Date.now(),
         };
 

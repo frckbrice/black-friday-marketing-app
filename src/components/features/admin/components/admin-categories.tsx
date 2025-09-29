@@ -99,12 +99,12 @@ export function AdminCategoriesPage() {
 
   // Debug: Log loading state and error (remove in production)
   if (process.env.NODE_ENV === 'development') {
-    console.log('Categories loading state:', {
-      loadingCategories,
-      categoriesCount: categories.length,
-      categoriesError,
-      categories: categories,
-    });
+    // console.log('Categories loading state:', {
+    //   loadingCategories,
+    //   categoriesCount: categories.length,
+    //   categoriesError,
+    //   categories: categories,
+    // });
   }
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
@@ -184,7 +184,7 @@ export function AdminCategoriesPage() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   useEffect(() => {
     if (!loading && user && user.role !== 'ADMIN') {
@@ -266,7 +266,7 @@ export function AdminCategoriesPage() {
     }
   };
 
-  const handleToggleActive = async (category: any) => {
+  const handleToggleActive = async (category: Category) => {
     setLoadingCategoryId(category.id);
     updateCategoryMutation.mutate(
       {
@@ -281,7 +281,7 @@ export function AdminCategoriesPage() {
     );
   };
 
-  const openEditModal = (category: any) => {
+  const openEditModal = (category: Category) => {
     setSelectedCategory(category);
     setFormData({
       name: category.nameEn || category.nameFr || category.name || '',
@@ -293,7 +293,7 @@ export function AdminCategoriesPage() {
       color: category.color || '#FF5722',
       icon: category.icon || 'grid',
       isActive: category.isActive,
-      sortOrder: category.sortOrder,
+      sortOrder: category.sortOrder || 0,
     });
     setShowEditModal(true);
   };

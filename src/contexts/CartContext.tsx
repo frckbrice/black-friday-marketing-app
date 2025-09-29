@@ -164,10 +164,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
-  // Save cart to localStorage whenever it changes
+  // Save cart to localStorage whenever it changes (backup storage)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('cart', JSON.stringify(state.items));
+      
+      // Also save to sessionStorage for checkout persistence
+      sessionStorage.setItem('cart', JSON.stringify(state.items));
     }
   }, [state.items]);
 

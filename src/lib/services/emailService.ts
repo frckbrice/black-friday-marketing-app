@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { APP_URL } from '../constants';
+import { generateTicketQRCodeDataURL } from '../utils/server-qr-utils';
 
 export interface EmailData {
   to: string;
@@ -45,8 +46,8 @@ export class EmailService {
         html: emailData.html,
       });
 
-      console.log('Email sent successfully:', info.messageId);
-      return true;
+      // console.log('Email sent successfully:', info.messageId);
+return true;
     } catch (error) {
       console.error('Error sending email:', error);
       return false;
@@ -89,7 +90,7 @@ export class EmailService {
             </div>
             
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${APP_URL || process.env.NEXT_PUBLIC_LOCAL_APP_URL}/en/vendor-dashboard" 
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/vendor-dashboard" 
                  style="background: #4caf50; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
                 Go to Dashboard
               </a>
@@ -178,9 +179,25 @@ export class EmailService {
       currency: string;
       purchaseDate: string;
       drawDate: string;
-      qrCode: string;
+      qrCode?: string; // Made optional since we'll generate it securely
+      ticketId?: string; // Added for secure QR generation
     }
   ): Promise<boolean> {
+    // Generate secure QR code
+    let secureQRCode = ticketData.qrCode || '';
+    if (ticketData.ticketId) {
+      try {
+        secureQRCode = await generateTicketQRCodeDataURL(ticketData.ticketId, {
+          width: 150,
+          errorCorrectionLevel: 'M'
+        });
+      } catch (error) {
+        console.error('Failed to generate secure QR code for email:', error);
+        // Fallback to provided QR code or placeholder
+        secureQRCode = ticketData.qrCode || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2YwZjBmMCIvPjx0ZXh0IHg9IjUwIiB5PSI1MCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNjY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+UVIgQ29kZTwvdGV4dD48L3N2Zz4=';
+      }
+    }
+
     const subject = `🎫 Your BlackFriday Ticket - ${ticketData.ticketNumber}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -220,7 +237,7 @@ export class EmailService {
             
             <div style="margin: 25px 0; padding: 20px; background: #e8f5e8; border-radius: 10px;">
               <p style="margin: 0 0 10px 0; font-weight: bold; color: #2e7d32;">QR Code for Verification:</p>
-              <img src="${ticketData.qrCode}" alt="Ticket QR Code" style="width: 120px; height: 120px; border: 2px solid #4CAF50; border-radius: 5px; background: white; padding: 5px;" />
+              <img src="${secureQRCode}" alt="Secure Ticket QR Code" style="width: 120px; height: 120px; border: 2px solid #4CAF50; border-radius: 5px; background: white; padding: 5px;" />
               <p style="margin: 10px 0 0 0; font-size: 12px; color: #666;">Scan this code to verify your ticket</p>
             </div>
           </div>
@@ -287,7 +304,7 @@ export class EmailService {
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${APP_URL || 'http://localhost:3000'}/en/dashboard" 
+            <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/dashboard" 
                style="background: ${colorMap[type]}; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
               Go to Dashboard
             </a>
@@ -303,6 +320,268 @@ export class EmailService {
     return this.sendEmail({
       to: userEmail,
       subject: title,
+      html,
+    });
+  }
+
+  // Send order confirmation email
+  async sendOrderConfirmationEmail(
+    userEmail: string,
+    orderData: {
+      orderId: string;
+      customerName: string;
+      items: Array<{
+        name: string;
+        quantity: number;
+        price: number;
+        imageUrl?: string;
+      }>;
+      totalAmount: number;
+      currency: string;
+      orderDate: string;
+      deliveryDate?: string;
+      shippingAddress?: string;
+      trackingNumber?: string;
+    }
+  ): Promise<boolean> {
+    const subject = `🛍️ Order Confirmation - ${orderData.orderId}`;
+    
+    const itemsHtml = orderData.items.map(item => `
+      <tr style="border-bottom: 1px solid #eee;">
+        <td style="padding: 15px 10px; text-align: left;">
+          <div style="display: flex; align-items: center;">
+            ${item.imageUrl ? `<img src="${item.imageUrl}" alt="${item.name}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px; margin-right: 15px;" />` : ''}
+            <div>
+              <h4 style="margin: 0; color: #333; font-size: 16px;">${item.name}</h4>
+              <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">Quantity: ${item.quantity}</p>
+            </div>
+          </div>
+        </td>
+        <td style="padding: 15px 10px; text-align: right; font-weight: bold; color: #FF5722;">
+          ${item.price.toLocaleString()} ${orderData.currency}
+        </td>
+      </tr>
+    `).join('');
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%); padding: 30px; text-align: center; color: white;">
+          <h1 style="margin: 0; font-size: 32px;">🛍️ Order Confirmed!</h1>
+          <p style="margin: 10px 0 0 0; font-size: 18px; opacity: 0.9;">Thank you for your purchase</p>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9;">
+          <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <h2 style="color: #333; margin: 0 0 20px 0;">Order Details</h2>
+            
+            <div style="background: #e8f5e8; border-left: 4px solid #4CAF50; padding: 15px; margin: 20px 0; border-radius: 5px;">
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: #2e7d32;">Order ID:</span>
+                <span style="font-family: 'Courier New', monospace; color: #2e7d32;">${orderData.orderId}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: #2e7d32;">Customer:</span>
+                <span style="color: #2e7d32;">${orderData.customerName}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: #2e7d32;">Order Date:</span>
+                <span style="color: #2e7d32;">${orderData.orderDate}</span>
+              </div>
+              ${orderData.deliveryDate ? `
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: #2e7d32;">Expected Delivery:</span>
+                <span style="color: #2e7d32;">${orderData.deliveryDate}</span>
+              </div>
+              ` : ''}
+            </div>
+            
+            <h3 style="color: #333; margin: 25px 0 15px 0;">Items Ordered</h3>
+            <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 5px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+              <thead>
+                <tr style="background: #f5f5f5;">
+                  <th style="padding: 15px 10px; text-align: left; font-weight: bold; color: #333;">Item</th>
+                  <th style="padding: 15px 10px; text-align: right; font-weight: bold; color: #333;">Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsHtml}
+                <tr style="background: #e8f5e8; font-weight: bold;">
+                  <td style="padding: 20px 10px; text-align: left; color: #2e7d32; font-size: 18px;">Total Amount</td>
+                  <td style="padding: 20px 10px; text-align: right; color: #2e7d32; font-size: 18px;">${orderData.totalAmount.toLocaleString()} ${orderData.currency}</td>
+                </tr>
+              </tbody>
+            </table>
+            
+            ${orderData.shippingAddress ? `
+            <div style="background: #e3f2fd; border-left: 4px solid #2196F3; padding: 15px; margin: 20px 0; border-radius: 5px;">
+              <h3 style="color: #1976d2; margin: 0 0 10px 0;">📍 Shipping Address</h3>
+              <p style="color: #1976d2; margin: 0; line-height: 1.6;">${orderData.shippingAddress}</p>
+            </div>
+            ` : ''}
+            
+            ${orderData.trackingNumber ? `
+            <div style="background: #fff3cd; border-left: 4px solid #FF9800; padding: 15px; margin: 20px 0; border-radius: 5px;">
+              <h3 style="color: #f57c00; margin: 0 0 10px 0;">📦 Tracking Information</h3>
+              <p style="color: #f57c00; margin: 0; line-height: 1.6;">
+                Tracking Number: <strong>${orderData.trackingNumber}</strong>
+              </p>
+            </div>
+            ` : ''}
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile?tab=orders" 
+                 style="background: #4CAF50; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
+                Track Your Order
+              </a>
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/shops" 
+                 style="background: #FF5722; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
+                Continue Shopping
+              </a>
+            </div>
+          </div>
+        </div>
+        
+        <div style="background: #333; color: white; text-align: center; padding: 20px; font-size: 12px;">
+          <p style="margin: 0;">© 2025 BlackFriday Marketing App. All rights reserved.</p>
+          <p style="margin: 5px 0 0 0;">Questions? Contact our support team for assistance.</p>
+        </div>
+      </div>
+    `;
+
+    return this.sendEmail({
+      to: userEmail,
+      subject,
+      html,
+    });
+  }
+
+  // Send order status update email
+  async sendOrderStatusUpdateEmail(
+    userEmail: string,
+    orderData: {
+      orderId: string;
+      customerName: string;
+      status: 'processing' | 'shipped' | 'delivered' | 'cancelled';
+      trackingNumber?: string;
+      estimatedDelivery?: string;
+      cancellationReason?: string;
+    }
+  ): Promise<boolean> {
+    const statusConfig = {
+      processing: {
+        title: '⚡ Order is Being Processed',
+        color: '#FF9800',
+        message: 'Your order is currently being prepared and will be shipped soon.',
+        icon: '📦'
+      },
+      shipped: {
+        title: '🚚 Order Shipped',
+        color: '#2196F3',
+        message: 'Great news! Your order is on its way to you.',
+        icon: '🚛'
+      },
+      delivered: {
+        title: '✅ Order Delivered',
+        color: '#4CAF50',
+        message: 'Your order has been successfully delivered. Thank you for your purchase!',
+        icon: '🎉'
+      },
+      cancelled: {
+        title: '❌ Order Cancelled',
+        color: '#F44336',
+        message: 'Your order has been cancelled and you will receive a full refund.',
+        icon: '💔'
+      }
+    };
+
+    const config = statusConfig[orderData.status];
+    const subject = `${config.icon} ${config.title} - ${orderData.orderId}`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: ${config.color}; padding: 30px; text-align: center; color: white;">
+          <h1 style="margin: 0; font-size: 32px;">${config.icon} ${config.title}</h1>
+          <p style="margin: 10px 0 0 0; font-size: 18px; opacity: 0.9;">Order ${orderData.orderId}</p>
+        </div>
+        
+        <div style="padding: 30px; background: #f9f9f9;">
+          <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <h2 style="color: #333; margin: 0 0 20px 0;">Hi ${orderData.customerName},</h2>
+            
+            <p style="color: #666; line-height: 1.6; margin-bottom: 20px; font-size: 16px;">
+              ${config.message}
+            </p>
+            
+            <div style="background: rgba(${config.color === '#4CAF50' ? '76, 175, 80' : config.color === '#2196F3' ? '33, 150, 243' : config.color === '#FF9800' ? '255, 152, 0' : '244, 67, 54'}, 0.1); border-left: 4px solid ${config.color}; padding: 15px; margin: 20px 0; border-radius: 5px;">
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: ${config.color};">Order ID:</span>
+                <span style="font-family: 'Courier New', monospace; color: ${config.color};">${orderData.orderId}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: ${config.color};">Status:</span>
+                <span style="color: ${config.color}; text-transform: capitalize; font-weight: bold;">${orderData.status}</span>
+              </div>
+              ${orderData.trackingNumber && orderData.status === 'shipped' ? `
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: ${config.color};">Tracking Number:</span>
+                <span style="color: ${config.color}; font-family: 'Courier New', monospace;">${orderData.trackingNumber}</span>
+              </div>
+              ` : ''}
+              ${orderData.estimatedDelivery && orderData.status === 'shipped' ? `
+              <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                <span style="font-weight: bold; color: ${config.color};">Estimated Delivery:</span>
+                <span style="color: ${config.color};">${orderData.estimatedDelivery}</span>
+              </div>
+              ` : ''}
+            </div>
+            
+            ${orderData.cancellationReason && orderData.status === 'cancelled' ? `
+            <div style="background: #ffebee; border-left: 4px solid #f44336; padding: 15px; margin: 20px 0; border-radius: 5px;">
+              <h3 style="color: #c62828; margin: 0 0 10px 0;">Cancellation Reason:</h3>
+              <p style="color: #c62828; margin: 0; line-height: 1.6;">${orderData.cancellationReason}</p>
+            </div>
+            ` : ''}
+            
+            ${orderData.status === 'delivered' ? `
+            <div style="background: #e8f5e8; border-left: 4px solid #4CAF50; padding: 20px; margin: 20px 0; border-radius: 5px;">
+              <h3 style="color: #2e7d32; margin: 0 0 15px 0;">🌟 How was your experience?</h3>
+              <p style="color: #2e7d32; margin: 0 0 15px 0; line-height: 1.6;">
+                We'd love to hear your feedback about your purchase and delivery experience.
+              </p>
+              <div style="text-align: center;">
+                <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile?tab=orders&review=${orderData.orderId}" 
+                   style="background: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 20px; display: inline-block; font-weight: bold; font-size: 14px;">
+                  Leave a Review
+                </a>
+              </div>
+            </div>
+            ` : ''}
+            
+            <div style="text-align: center; margin: 30px 0;">
+              ${orderData.status !== 'cancelled' ? `
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile?tab=orders" 
+                 style="background: ${config.color}; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
+                ${orderData.status === 'shipped' ? 'Track Package' : 'View Order Details'}
+              </a>
+              ` : ''}
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/shops" 
+                 style="background: #666; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
+                Continue Shopping
+              </a>
+            </div>
+          </div>
+        </div>
+        
+        <div style="background: #333; color: white; text-align: center; padding: 20px; font-size: 12px;">
+          <p style="margin: 0;">© 2025 BlackFriday Marketing App. All rights reserved.</p>
+          <p style="margin: 5px 0 0 0;">Questions about your order? Contact our support team.</p>
+        </div>
+      </div>
+    `;
+
+    return this.sendEmail({
+      to: userEmail,
+      subject,
       html,
     });
   }
@@ -343,11 +622,11 @@ export class EmailService {
             </div>
             
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/games" 
+              <a href="${process.env.NEXT_PUBLIC_ || 'http://localhost:3000'}/en/games" 
                  style="background: #FF5722; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
                 Start Playing Now
               </a>
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/en/profile" 
+              <a href="${process.env.NEXT_PUBLIC_ || 'http://localhost:3000'}/en/profile" 
                  style="background: #4CAF50; color: white; padding: 15px 30px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; margin: 5px;">
                 Manage Preferences
               </a>

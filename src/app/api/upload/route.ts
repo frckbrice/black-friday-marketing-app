@@ -8,7 +8,7 @@ import {
 import { getStorage as getAdminStorage } from 'firebase-admin/storage';
 
 // Initialize Firebase Admin (server-side)
-let adminApp: any;
+let adminApp: unknown;
 try {
   if (!getApps().length) {
     adminApp = initializeAdminApp({

@@ -54,12 +54,12 @@ export default function AdminAnalyticsPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Helper function to format currency with fallback
-  const formatCurrency = (amount: number, currency: string = 'USD'): string => {
+  const formatCurrency = (amount: number, currency: string = 'XAF'): string => {
     if (currencyService?.formatCurrency) {
       return currencyService.formatCurrency(amount, currency);
     }
     // Fallback formatting
-    const symbol = currency === 'USD' ? '$' : currency;
+    const symbol = currency === 'XAF' ? 'FCFA' : currency === 'USD' ? '$' : currency;
     return `${symbol}${amount.toLocaleString()}`;
   };
 
@@ -188,7 +188,7 @@ export default function AdminAnalyticsPage() {
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
                         {formatCurrency(
                           analyticsData.overview.totalRevenue,
-                          'USD'
+                          'XAF'
                         )}
                       </p>
                       <div className='flex items-center mt-1'>

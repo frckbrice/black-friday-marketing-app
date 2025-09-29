@@ -10,6 +10,7 @@ import {
   useVendorStats,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { LotteryGame } from '@/types';
 import {
   Activity,
   Award,
@@ -82,7 +83,7 @@ export function VendorDashboard() {
   // Transform games to recent games format
   const recentGames: RecentGame[] = vendorGames
     .slice(0, 5)
-    .map((game: any) => ({
+    .map((game: LotteryGame) => ({
       id: game.id,
       title: game.title,
       status: game.status,
@@ -310,7 +311,10 @@ export function VendorDashboard() {
               <ResponsiveContainer width='100%' height='100%'>
                 <PieChart>
                   <Pie
-                    data={participationChart}
+                    data={participationChart.map(item => ({
+                      name: item.week,
+                      value: item.participants
+                    }))}
                     cx='50%'
                     cy='50%'
                     labelLine={false}
@@ -321,7 +325,7 @@ export function VendorDashboard() {
                     fill='#8884d8'
                     dataKey='value'
                   >
-                    {participationChart.map((_: any, index: number) => (
+                    {participationChart.map((_, index: number) => (
                       <Cell
                         key={`cell-${index}`}
                         fill={CHART_COLORS[index % CHART_COLORS.length]}

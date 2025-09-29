@@ -12,9 +12,9 @@ import {
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCreateOrder } from '../api/mutations';
 import { useAddresses, useDeliveryMethods } from '../api/queries';
 import { CheckoutPageProps } from '../api/types';
+import OrderPaymentModal from './OrderPaymentModal';
 
 const CheckoutPage = React.memo<CheckoutPageProps>(
   ({ items, shopId, shopName, onBack }) => {
@@ -30,10 +30,10 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
     >('MOBILE_MONEY');
     const [isProcessing, setIsProcessing] = useState(false);
     const [showAddressForm, setShowAddressForm] = useState(false);
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
 
     const { data: addresses = [] } = useAddresses(user?.id || '');
     const { data: deliveryMethods = [] } = useDeliveryMethods(shopId);
-    const createOrderMutation = useCreateOrder();
 
     const selectedDeliveryMethodData = deliveryMethods.find(
       dm => dm.id === selectedDeliveryMethod
@@ -81,26 +81,8 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
         return;
       }
 
-      setIsProcessing(true);
-
-      try {
-        await createOrderMutation.mutateAsync({
-          userId: user.id,
-          shopId,
-          shopName,
-          items,
-          deliveryMethodId: selectedDeliveryMethod,
-          deliveryAddressId: needsAddress ? selectedAddress : undefined,
-          paymentMethod: selectedPaymentMethod,
-        });
-
-        // Redirect to order confirmation
-        router.push('/orders/success');
-      } catch (error) {
-        console.error('Order creation failed:', error);
-      } finally {
-        setIsProcessing(false);
-      }
+      // Open payment modal instead of directly creating order
+      setShowPaymentModal(true);
     };
 
     return (
@@ -412,6 +394,36 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
             </div>
           </div>
         </div>
+
+        {/* Order Payment Modal */}
+        <OrderPaymentModal
+          isOpen={showPaymentModal}
+          onClose={() => setShowPaymentModal(false)}
+          orderData={{
+            items,
+            shopId,
+            shopName,
+            deliveryMethod: selectedDeliveryMethodData || {
+              id: selectedDeliveryMethod,
+              name: 'Standard Delivery',
+              price: 0,
+              currency: 'XAF',
+            },
+            deliveryAddress: selectedAddressData ? {
+              fullName: selectedAddressData.fullName,
+              phone: selectedAddressData.phoneNumber,
+              street: selectedAddressData.streetAddress,
+              city: selectedAddressData.city,
+              state: selectedAddressData.state,
+              postalCode: selectedAddressData.postalCode,
+              country: selectedAddressData.country,
+            } : undefined,
+            subtotal,
+            deliveryFee,
+            tax,
+            total,
+          }}
+        />
       </div>
     );
   }

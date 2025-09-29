@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { VendorGames } from '../vendor-games';
 
@@ -6,7 +7,7 @@ jest.mock('next/navigation', () => ({}));
 
 // Mock next/link
 jest.mock('next/link', () => {
-  const MockLink = ({ children, href, ...props }: any) => (
+  const MockLink = ({ children, href, ...props }: { children: React.ReactNode; href: string;[key: string]: unknown }) => (
     <a href={href} {...props}>
       {children}
     </a>
@@ -25,7 +26,7 @@ jest.mock('@/lib/contexts/AuthContext', () => ({
 }));
 
 // Mock react-i18next
-const mockT = jest.fn((key: string, options?: any) => {
+const mockT = jest.fn((key: string, options?: Record<string, unknown>) => {
   const translations: Record<string, string> = {
     'vendor.myGames': 'My Games',
     'vendor.myGamesDescription': 'Manage your lottery games',
@@ -347,9 +348,8 @@ describe('VendorGames', () => {
         .closest('div');
 
       // Active game should not have edit button
-      expect(activeGame).not.toContainElement(
-        screen.queryByRole('link', { name: /edit/i })
-      );
+      const editButtonInActiveGame = activeGame?.querySelector('a[href*="/edit"]');
+      expect(editButtonInActiveGame).not.toBeInTheDocument();
     });
   });
 
@@ -445,8 +445,8 @@ describe('VendorGames', () => {
       const nextButton = screen.getByRole('button', { name: /next/i });
 
       // First page: previous should be disabled, next should be enabled
-      expect(prevButton).toBeDisabled();
-      expect(nextButton).toBeEnabled();
+      expect(prevButton).toHaveAttribute('disabled');
+      expect(nextButton).not.toHaveAttribute('disabled');
     });
 
     it('changes page when pagination buttons are clicked', () => {

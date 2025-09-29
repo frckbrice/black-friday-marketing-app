@@ -1,20 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import {
-  Package,
-  MapPin,
-  Bell,
-  User,
-  CreditCard,
-  Shield,
-  Settings,
-  Eye,
-  EyeOff,
-  Gamepad2,
-  Download,
-  Clock,
-} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/Button';
 import {
   Card,
   CardContent,
@@ -22,12 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/Button';
-import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -35,29 +18,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAuth } from '@/lib/contexts/AuthContext';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Address,
+  LotteryTicket,
+  Order,
+  UserNotificationPreferences,
+  User as UserType,
+} from '@/types';
+import {
+  Bell,
+  Clock,
+  Download,
+  Eye,
+  EyeOff,
+  Gamepad2,
+  MapPin,
+  Package,
+  Shield,
+  User
+} from 'lucide-react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-  User as UserType,
-  Order,
-  Address,
-  UserNotificationPreferences,
-} from '@/types';
 
-// Add ticket and game types for completeness
-interface Ticket {
-  id: string;
-  gameId: string;
-  ticketNumber: string;
-  purchaseDate: number;
-  price: number;
-  currency: string;
-  status: 'ACTIVE' | 'EXPIRED' | 'USED';
-  isWinner: boolean;
-  prizeAmount?: number;
-  expiresAt?: number;
-}
+// Use centralized LotteryTicket type from @/types
+type Ticket = LotteryTicket;
 
 interface Game {
   id: string;
@@ -477,7 +464,7 @@ export const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
                       ? ticket.expiresAt < currentTime
                       : false;
                     const canDownload =
-                      ticket.status === 'ACTIVE' && !isExpired;
+                      ticket.status === 'valid' && !isExpired;
 
                     return (
                       <div key={ticket.id} className='border rounded-lg p-4'>
@@ -498,14 +485,14 @@ export const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
                           <div className='flex items-center space-x-2'>
                             <Badge
                               variant={
-                                ticket.status === 'ACTIVE'
+                                ticket.status === 'valid'
                                   ? 'default'
                                   : 'secondary'
                               }
                               className={
-                                ticket.status === 'ACTIVE'
+                                ticket.status === 'valid'
                                   ? 'bg-green-500'
-                                  : ticket.status === 'EXPIRED'
+                                  : ticket.status === 'expired'
                                     ? 'bg-red-500'
                                     : ''
                               }

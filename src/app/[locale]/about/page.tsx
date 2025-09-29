@@ -1,5 +1,5 @@
-import { Metadata } from 'next';
 import AboutPageComponent from '@/components/pages/about/AboutPage';
+import { Metadata } from 'next';
 
 interface AboutPageProps {
   params: Promise<{
@@ -8,9 +8,9 @@ interface AboutPageProps {
 }
 
 export const metadata: Metadata = {
-  title: 'About Us - Lottery App',
-  description: 'Learn about our mission, team, and commitment to providing the best lottery gaming experience.',
-  keywords: 'about us, lottery app, team, mission, company',
+  title: 'About Us - BlackFriday App',
+  description: 'Learn about our mission, team, and commitment to providing the best game experience.',
+  keywords: 'about us, BlackFriday app, team, mission, company',
 };
 
 export default async function AboutPage({ params }: AboutPageProps) {

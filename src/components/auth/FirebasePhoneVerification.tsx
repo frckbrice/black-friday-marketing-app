@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/input';
-import { toast } from 'react-hot-toast';
 import { useFirebasePhoneAuth } from '@/lib/services/firebasePhoneAuth';
-import { useTranslation } from 'react-i18next';
 import { Loader2, Phone, Shield } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 
 interface FirebasePhoneVerificationProps {
   onVerificationSuccess: (phoneNumber: string) => void;
@@ -64,9 +64,9 @@ export default function FirebasePhoneVerification({
       const message = await phoneAuth.sendVerificationCode(phoneNumber);
       toast.success(message);
       setStep('code');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Send code error:', error);
-      const errorMessage = error.message || 'Failed to send verification code';
+      const errorMessage = error instanceof Error ? error.message : 'Failed to send verification code';
       toast.error(errorMessage);
       onError?.(errorMessage);
     } finally {
@@ -89,9 +89,9 @@ export default function FirebasePhoneVerification({
       } else {
         throw new Error('Verification failed');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Verify code error:', error);
-      const errorMessage = error.message || 'Failed to verify code';
+      const errorMessage = error instanceof Error ? error.message : 'Failed to verify code';
       toast.error(errorMessage);
       onError?.(errorMessage);
     } finally {

@@ -1,25 +1,34 @@
-'use client';
+import { AdminGamesClient } from '@/components/features/admin/components/admin-games-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-// Lazy load the games page component with proper default export handling
-const AdminGamesPage = dynamic(
-  () => import('@/components/features/admin/components/admin-game-page'),
-  {
-    loading: () => <LoadingSkeleton type='table' />,
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Jeux - Admin'
+        : 'Games Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez tous les jeux créés sur la plateforme depuis le tableau de bord administrateur'
+        : 'Manage all games created on the platform from the admin dashboard',
+    url: '/admin/games',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function GamesManagementPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='table' />}>
-        <AdminGamesPage />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function GamesManagementPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminGamesClient locale={locale} />;
 }

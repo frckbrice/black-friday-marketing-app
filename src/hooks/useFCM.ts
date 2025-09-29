@@ -24,13 +24,23 @@ export const useFCM = () => {
         }
 
         setIsInitialized(true);
-        console.log('FCM initialized successfully');
-      } else {
+        // console.log('FCM initialized successfully');
+} else {
         setError('Failed to get FCM token');
         setIsInitialized(true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to initialize FCM');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to initialize FCM';
+      
+      // Check if it's a demo configuration issue
+      if (errorMessage.includes('not supported or not initialized') || 
+          errorMessage.includes('demo configuration')) {
+        console.warn('⚠️ FCM not available: Using demo Firebase configuration. Please set up a real Firebase project for push notifications.');
+        setError('Push notifications require a real Firebase project configuration');
+      } else {
+        setError(errorMessage);
+      }
+      
       setIsInitialized(true);
       console.error('FCM initialization error:', err);
     }
@@ -50,8 +60,8 @@ export const useFCM = () => {
           await firestoreService.updateUserFCMToken(user.id, token);
         }
 
-        console.log('FCM token updated successfully');
-      }
+        // console.log('FCM token updated successfully');
+}
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to update FCM token'
@@ -97,8 +107,8 @@ export const useFCM = () => {
   // Listen for FCM notifications
   useEffect(() => {
     const handleFCMNotification = (event: CustomEvent) => {
-      console.log('FCM notification received:', event.detail);
-      // TODO: You can handle the notification here (e.g., show toast, update state)
+      // console.log('FCM notification received:', event.detail);
+// TODO: You can handle the notification here (e.g., show toast, update state)
     };
 
     window.addEventListener(
@@ -112,7 +122,7 @@ export const useFCM = () => {
         handleFCMNotification as EventListener
       );
     };
-  }, []);
+  }, []);  
 
   return {
     fcmToken,

@@ -139,7 +139,7 @@ const mockUserGames = [
 const mockVendorApplication = {
   id: 'app1',
   userId: 'user1',
-  status: 'PENDING_VERIFICATION',
+  status: 'PENDING',
   submittedAt: new Date('2024-01-01').getTime(),
 };
 

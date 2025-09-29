@@ -1,12 +1,12 @@
-// APP_URL removed - now handled in ticket creation service
+// a removed - now handled in ticket creation service
 import { db } from '@/lib/firebase/config';
 import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  serverTimestamp,
-  updateDoc,
+    addDoc,
+    collection,
+    doc,
+    getDoc,
+    serverTimestamp,
+    updateDoc,
 } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -150,7 +150,6 @@ export async function POST(request: NextRequest) {
         currentStatus: paymentData.status,
         webhookStatus: status,
       });
-
       return NextResponse.json({
         success: true,
         message: 'Status unchanged - no update needed',
@@ -160,7 +159,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Update payment record with webhook data
-    const updateData: any = {
+    const updateData: Record<string, any> = {
       status: internalStatus,
       nokashStatus: status,
       nokashTransactionId: nokashTransactionId,
@@ -274,7 +273,7 @@ export async function POST(request: NextRequest) {
       processingTime: Date.now() - startTime,
     });
 
-    // Return success response to NOKASH
+    // Return success response to NOKASH (keep existing behavior)
     return NextResponse.json({
       success: true,
       message: 'Webhook processed successfully',
@@ -306,7 +305,10 @@ export async function POST(request: NextRequest) {
  * Process successful payment - generate ticket and send notifications
  */
 interface PaymentData {
-  gameId: string;
+  gameId?: string;
+  productId?: string;
+  orderId?: string;
+  paymentType: 'GAME' | 'PRODUCT' | 'ORDER';
   userId: string;
   currency: string;
   amount: number;
@@ -345,10 +347,10 @@ interface TicketData {
   currency: string;
   status: string;
   isWinner: boolean;
-  purchaseDate: any;
+  purchaseDate: number;
   phoneNumber: string;
-  createdAt: any;
-  updatedAt: any;
+  createdAt: number;
+  updatedAt: number;
 }
 
 async function processSuccessfulPayment(
@@ -445,7 +447,6 @@ async function verifyWebhookSignature(
       userAgent,
       isFromNokash,
     });
-
     return isFromNokash;
   } catch (error) {
     console.error('Webhook signature verification error:', error);
@@ -462,9 +463,34 @@ async function sendRealtimeUpdate(
   payload: NokashWebhookPayload
 ): Promise<void> {
   try {
-    // This would typically use Firebase Realtime Database or WebSockets
-    // For now, we'll use console logging and prepare for future implementation
-    console.log('Real-time update sent:', {
+    // Import Firebase Realtime Database
+    const { database } = await import('@/lib/firebase/config');
+    
+    if (!database) {
+      console.warn('Firebase Realtime Database not available, skipping real-time update');
+      return;
+    }
+    
+    const { ref, set } = await import('firebase/database');
+    
+    // Send real-time update to client
+    const realtimeData = {
+      status,
+      nokashStatus: payload.status,
+      amount: payload.amount,
+      phone: payload.phone?.substring(0, 6) + '***', // Mask for security
+      confirmed_at: payload.confirmed_at,
+      payment_method: payload.payment_method,
+      updatedAt: Date.now(),
+      timestamp: new Date().toISOString(),
+      confirmed: status === 'SUCCESS',
+      fees: payload.fees ? parseFloat(payload.fees) : 0
+    };
+    
+    // Write to Firebase Realtime Database
+    await set(ref(database, `payments/${paymentId}/status`), realtimeData);
+    
+    console.log('Real-time update sent successfully:', {
       paymentId,
       status,
       nokashStatus: payload.status,
@@ -472,20 +498,8 @@ async function sendRealtimeUpdate(
       confirmed_at: payload.confirmed_at,
       timestamp: new Date().toISOString(),
     });
-
-    // TODO: Implement real-time updates using:
-    // 1. Firebase Realtime Database for instant client notifications
-    // 2. WebSocket connections for real-time UI updates
-    // 3. Server-Sent Events (SSE) for payment status streaming
-
-    // Example Firebase Realtime Database update:
-    // await realtimeDb.ref(`payments/${paymentId}/status`).set({
-    //   status,
-    //   nokashStatus: payload.status,
-    //   updatedAt: Date.now(),
-    //   confirmed: status === 'SUCCESS'
-    // });
   } catch (error) {
     console.error('Error sending real-time update:', error);
+    // Don't fail the webhook if real-time update fails
   }
 }

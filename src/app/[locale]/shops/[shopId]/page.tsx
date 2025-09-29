@@ -23,19 +23,19 @@ async function getShopData(shopId: string) {
     }
 
     // Try API call
-    // const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    // const response = await fetch(`${baseUrl}/api/shops/${shopId}`, {
-    //   cache: 'no-store' // Ensure fresh data
-    // });
+    const baseUrl = process.env.APP_URL||process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const response = await fetch(`${baseUrl}/api/shops/${shopId}`, {
+      cache: 'no-store' // Ensure fresh data
+    });
 
-    // if (response.ok) {
-    //   return await response.json();
-    // }
+    if (response.ok) {
+      return await response.json();
+    }
 
     // Development fallback to mock data
     if (process.env.NODE_ENV === 'development') {
       console.warn(`Using mock shop data for shopId: ${shopId}`);
-      // const mockShops = {
+
       //   'fashion-hub': {
       //     id: 'fashion-hub',
       //     name: 'Fashion Hub',
@@ -95,8 +95,7 @@ async function getShopData(shopId: string) {
     // In development, still try to return mock data even on error
     if (process.env.NODE_ENV === 'development') {
       console.warn('Falling back to mock data due to error');
-      // const mockShops = {
-      //   'fashion-hub': {
+      
       //     id: 'fashion-hub',
       //     name: 'Fashion Hub',
       //     description:

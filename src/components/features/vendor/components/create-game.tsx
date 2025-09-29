@@ -134,7 +134,7 @@ export function CreateGame() {
     description: '',
     categoryId: '',
     ticketPrice: 5,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 100,
     images: [],
     prizes: [{ name: '', description: '', value: 0 }],
@@ -163,13 +163,13 @@ export function CreateGame() {
       endDate: nextWeek.toISOString().slice(0, 16),
       drawDate: nextWeek.toISOString().slice(0, 16),
     }));
-  }, []);
+  }, []);  
 
-  const handleInputChange = (field: keyof FormData, value: any) => {
+  const handleInputChange = (field: keyof FormData, value: string | number | string[] | Prize[] | 'daily' | 'weekly' | 'special') => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePrizeChange = (index: number, field: keyof Prize, value: any) => {
+  const handlePrizeChange = (index: number, field: keyof Prize, value: string | number) => {
     const newPrizes = [...formData.prizes];
     newPrizes[index] = { ...newPrizes[index], [field]: value };
     setFormData(prev => ({ ...prev, prizes: newPrizes }));
@@ -423,7 +423,7 @@ export function CreateGame() {
                     <Label htmlFor='type'>{t('vendor.gameType')}</Label>
                     <Select
                       value={formData.type}
-                      onValueChange={(value: any) =>
+                      onValueChange={(value: 'daily' | 'weekly' | 'special') =>
                         handleInputChange('type', value)
                       }
                     >
@@ -494,9 +494,9 @@ export function CreateGame() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value='XAF'>XAF (FCFA)</SelectItem>
                         <SelectItem value='USD'>USD ($)</SelectItem>
                         <SelectItem value='EUR'>EUR (€)</SelectItem>
-                        <SelectItem value='XAF'>XAF (FCFA)</SelectItem>
                         <SelectItem value='XOF'>XOF (FCFA)</SelectItem>
                       </SelectContent>
                     </Select>

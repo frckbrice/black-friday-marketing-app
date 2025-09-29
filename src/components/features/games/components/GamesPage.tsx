@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
-import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -175,6 +175,8 @@ export function GamesPage({ locale }: { locale: string }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [allGames, setAllGames] = useState<LotteryGame[]>([]);
 
   // API hooks with caching strategy
   const {
@@ -191,6 +193,7 @@ export function GamesPage({ locale }: { locale: string }) {
     category: selectedCategory,
     search: searchTerm,
     limit: 12,
+    page: currentPage,
   });
 
   const { data: stats, isLoading: statsLoading } = useGameStats();
@@ -201,11 +204,21 @@ export function GamesPage({ locale }: { locale: string }) {
   // Event handlers
   const handleCategorySelect = useCallback((categoryId: string) => {
     setSelectedCategory(categoryId);
+    setCurrentPage(1); // Reset to first page when category changes
+    setAllGames([]); // Clear accumulated games
   }, []);
 
   const handleSearchChange = useCallback((term: string) => {
     setSearchTerm(term);
+    setCurrentPage(1); // Reset to first page when search changes
+    setAllGames([]); // Clear accumulated games
   }, []);
+
+  const handleLoadMore = useCallback(() => {
+    if (gamesData?.hasMore && !gamesLoading) {
+      setCurrentPage(prev => prev + 1);
+    }
+  }, [gamesData?.hasMore, gamesLoading]);
 
   const handleBecomeVendor = useCallback(() => {
     if (!user) {
@@ -226,47 +239,28 @@ export function GamesPage({ locale }: { locale: string }) {
     ];
   }, [categoriesData, t]);
 
-  const filteredGames = useMemo(() => {
-    if (!gamesData?.data) return [];
-
-    let filtered = gamesData.data;
-
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(
-        (game: LotteryGame) => game.categoryId === selectedCategory
-      );
-    }
-
-    if (searchTerm) {
-      const search = searchTerm.toLowerCase();
-      filtered = filtered.filter(
-        (game: LotteryGame) =>
-          game.title.toLowerCase().includes(search) ||
-          game.description.toLowerCase().includes(search)
-      );
-    }
-
-    return filtered;
-  }, [gamesData?.data, selectedCategory, searchTerm]);
-
-  // Calculate games count by category
-  const gamesCounts = useMemo(() => {
-    if (!gamesData?.data) return {};
-
-    const counts: Record<string, number> = {};
-
-    // Count games for each category
-    gamesData.data.forEach((game: LotteryGame) => {
-      if (game.categoryId) {
-        counts[game.categoryId] = (counts[game.categoryId] || 0) + 1;
+  // Accumulate games for infinite scroll
+  useEffect(() => {
+    if (gamesData?.data) {
+      if (currentPage === 1) {
+        // First page or filter change - replace games
+        setAllGames(gamesData.data);
+      } else {
+        // Subsequent pages - append games
+        setAllGames(prev => [...prev, ...gamesData.data]);
       }
-    });
+    }
+  }, [gamesData?.data, currentPage]);
 
-    // Add 'all' category count
-    counts['all'] = gamesData.data.length;
+  // Use accumulated games for display
+  const filteredGames = allGames;
 
-    return counts;
-  }, [gamesData?.data]);
+  // Use server-side category counts for better scalability
+  const gamesCounts = useMemo(() => {
+    if (!gamesData?.categoryCounts) return {};
+
+    return gamesData.categoryCounts;
+  }, [gamesData?.categoryCounts]);
 
   const loading = gamesLoading || categoriesLoading;
 
@@ -474,6 +468,26 @@ export function GamesPage({ locale }: { locale: string }) {
                   {t('games.empty.clearSearch')}
                 </button>
               )}
+            </div>
+          )}
+
+          {/* Load More Button for Infinite Scroll */}
+          {filteredGames.length > 0 && gamesData?.hasMore && (
+            <div className='flex justify-center mt-8'>
+              <button
+                onClick={handleLoadMore}
+                disabled={gamesLoading}
+                className='px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg font-medium hover:shadow-lg transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none'
+              >
+                {gamesLoading ? (
+                  <div className='flex items-center gap-2'>
+                    <Loader2 className='w-4 h-4 animate-spin' />
+                    {t('games.loading', 'Loading...')}
+                  </div>
+                ) : (
+                  t('games.loadMore', 'Load More Games')
+                )}
+              </button>
             </div>
           )}
         </div>

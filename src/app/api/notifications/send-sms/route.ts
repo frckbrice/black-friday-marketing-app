@@ -422,8 +422,9 @@ export async function POST(request: NextRequest) {
       status: 'sent',
     };
 
-    if (process.env.NODE_ENV === 'development') console.log('SMS Log:', smsLog);
-
+    if (process.env.NODE_ENV === 'development') {
+      // console.log('SMS Log:', smsLog);
+    }
     // Determine SMS provider based on phone number and environment
     const smsResult = await sendSMS(cleanPhone, finalMessage, type);
 

@@ -21,11 +21,19 @@ import {
   useVendorApplication,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { LotteryTicket, LotteryGame } from '@/types';
+import { LotteryGame, LotteryTicket } from '@/types';
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
 import {
   ArrowLeft,
   Award,
-  Calendar,
   CheckCircle,
   Clock,
   DollarSign,
@@ -33,37 +41,26 @@ import {
   Eye,
   Gamepad2,
   Gift,
-  MoreHorizontal,
   Search,
   Star,
   Trash2,
-  Trophy,
   TrendingUp,
-  Users,
-  XCircle,
+  Trophy,
+  XCircle
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import {
+  lazy,
+  memo,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
   useState,
-  lazy,
-  Suspense,
-  memo,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import {
-  useReactTable,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  createColumnHelper,
-  flexRender,
-} from '@tanstack/react-table';
 
 // Lazy load heavy components for better performance
 const TicketDetailsDialog = lazy(() => import('./TicketDetailsDialog'));
@@ -191,7 +188,7 @@ const VirtualizedTableRow = memo(
     onDownloadTicket,
     onDeleteTicket,
   }: {
-    row: any;
+      row: any;
     onViewTicket: (ticket: EnhancedTicket) => void;
     onDownloadTicket: (ticket: EnhancedTicket) => void;
     onDeleteTicket: (ticket: EnhancedTicket) => void;
@@ -251,7 +248,7 @@ export const PerformanceOptimizedProfile = () => {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   useEffect(() => {
     if (!loading && !user && !redirecting) {
@@ -444,7 +441,7 @@ export const PerformanceOptimizedProfile = () => {
       month: 'short',
       day: 'numeric',
     });
-  }, []);
+  }, []);  
 
   const formatCurrency = useCallback((amount: number, currency = 'USD') => {
     return new Intl.NumberFormat('en-US', {
@@ -665,7 +662,7 @@ export const PerformanceOptimizedProfile = () => {
                   >
                     🏢 {t('profile.applyToBeVendor')}
                   </Button>
-                ) : vendorApplication.status === 'PENDING_VERIFICATION' ? (
+                ) : vendorApplication.status === 'PENDING' ? (
                   <Button
                     disabled
                     className='bg-blue-500 text-white cursor-not-allowed'

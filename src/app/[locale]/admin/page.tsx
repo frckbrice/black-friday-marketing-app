@@ -1,29 +1,34 @@
-'use client';
+import { AdminPageClient } from '@/components/features/admin/components/admin-page-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-const AdminOverview = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-overview').then(mod => ({
-      default: mod.AdminOverview,
-    })),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-    ssr: false,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Tableau de Bord Admin - Gestion de la Plateforme'
+        : 'Admin Dashboard - Platform Management',
+    description:
+      locale === 'fr'
+        ? 'Gérez tous les aspects de votre plateforme depuis le tableau de bord administrateur'
+        : 'Manage all aspects of your platform from the admin dashboard',
+    url: '/admin',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function AdminPage() {
-  return (
-    <AdminLayout>
-      <div className='p-6'>
-        <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-          <AdminOverview />
-        </Suspense>
-      </div>
-    </AdminLayout>
-  );
+export default async function AdminPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminPageClient locale={locale} />;
 }

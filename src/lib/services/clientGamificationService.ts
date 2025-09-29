@@ -1,15 +1,29 @@
 import {
-    ApplyReferralRequest,
-    AwardPointsRequest,
-    GenerateReferralCodeRequest,
-    LoyaltyProfileResponse,
-    MarkNotificationReadRequest
+  ApplyReferralRequest,
+  AwardPointsRequest,
+  GenerateReferralCodeRequest,
+  LoyaltyProfileResponse,
+  MarkNotificationReadRequest
 } from '@/components/features/gamification/api/types';
 
 const API_BASE = '/api/gamification';
 
+// Union type for all possible request types
+type GamificationRequest = 
+  | AwardPointsRequest 
+  | ApplyReferralRequest 
+  | GenerateReferralCodeRequest 
+  | MarkNotificationReadRequest
+  | { action: 'update_streak' }
+  | { action: 'get_badges' }
+  | { action: 'get_notifications' }
+  | { action: 'mark_notification_read'; notificationId: string }
+  | { action: 'get_leaderboard' }
+  | { action: 'update_progress'; gamesPlayed: number }
+  | { action: 'check_badges' };
+
 // Helper for authenticated POST requests
-const postWithAuth = async (url: string, data: any) => {
+const postWithAuth = async (url: string, data: GamificationRequest): Promise<any> => {
   const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
   const response = await fetch(url, {
     method: 'POST',
@@ -21,14 +35,14 @@ const postWithAuth = async (url: string, data: any) => {
   });
 
   if (!response.ok) {
-    const errorData = await response.json();
+    const errorData = await response.json() as { error?: string };
     throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
   }
   return response.json();
 };
 
 // Helper for authenticated GET requests
-const fetchWithAuth = async (url: string) => {
+const fetchWithAuth = async (url: string): Promise<LoyaltyProfileResponse> => {
   const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
   const response = await fetch(url, {
     headers: {
@@ -37,7 +51,7 @@ const fetchWithAuth = async (url: string) => {
   });
 
   if (!response.ok) {
-    const errorData = await response.json();
+    const errorData = await response.json() as { error?: string };
     throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
   }
   return response.json();
@@ -46,7 +60,7 @@ const fetchWithAuth = async (url: string) => {
 class ClientGamificationService {
   async getUserLoyaltyProfile(userId: string): Promise<LoyaltyProfileResponse['profile'] | null> {
     try {
-      const data = await fetchWithAuth(`${API_BASE}/loyalty`);
+      const data = await fetchWithAuth(`${API_BASE}/loyalty?userId=${userId}`);
       return data.profile;
     } catch (error) {
       console.error('Error fetching client loyalty profile:', error);
@@ -69,7 +83,7 @@ class ClientGamificationService {
         referenceId,
         referenceType,
       };
-      const response = await postWithAuth(`${API_BASE}/loyalty`, data);
+      const response = await postWithAuth(`${API_BASE}/loyalty?userId=${userId}`, data);
       return response.success;
     } catch (error) {
       console.error('Error awarding points:', error);
@@ -79,8 +93,8 @@ class ClientGamificationService {
 
   async updateDailyStreak(userId: string): Promise<boolean> {
     try {
-      const data = { action: 'update_streak' };
-      const response = await postWithAuth(`${API_BASE}/streak`, data);
+      const data = { action: 'update_streak' as const };
+      const response = await postWithAuth(`${API_BASE}/streak?userId=${userId}`, data);
       return response.success;
     } catch (error) {
       console.error('Error updating daily streak:', error);
@@ -91,7 +105,7 @@ class ClientGamificationService {
   async generateReferralCode(userId: string): Promise<string> {
     try {
       const data: GenerateReferralCodeRequest = { action: 'generate_code' };
-      const response = await postWithAuth(`${API_BASE}/referrals`, data);
+      const response = await postWithAuth(`${API_BASE}/referrals?userId=${userId}`, data);
       if (!response.success) {
         throw new Error('Failed to generate referral code');
       }
@@ -108,7 +122,7 @@ class ClientGamificationService {
   ): Promise<boolean> {
     try {
       const data: ApplyReferralRequest = { action: 'apply_referral', referralCode };
-      const response = await postWithAuth(`${API_BASE}/referrals`, data);
+      const response = await postWithAuth(`${API_BASE}/referrals?userId=${newUserId}`, data);
       if (!response.success) {
         throw new Error('Failed to process referral');
       }
@@ -121,8 +135,8 @@ class ClientGamificationService {
 
   async updateReferralProgress(userId: string, gamesPlayed: number): Promise<boolean> {
     try {
-      const data = { action: 'update_progress', gamesPlayed };
-      await postWithAuth(`${API_BASE}/referrals`, data);
+      const data = { action: 'update_progress' as const, gamesPlayed };
+      await postWithAuth(`${API_BASE}/referrals?userId=${userId}`, data);
       return true;
     } catch (error) {
       console.error('Error updating referral progress:', error);
@@ -132,8 +146,8 @@ class ClientGamificationService {
 
   async checkAndAwardBadges(userId: string): Promise<boolean> {
     try {
-      const data = { action: 'check_badges' };
-      const response = await postWithAuth(`${API_BASE}/badges`, data);
+      const data = { action: 'check_badges' as const };
+      const response = await postWithAuth(`${API_BASE}/badges?userId=${userId}`, data);
       return response.success;
     } catch (error) {
       console.error('Error checking and awarding badges:', error);
@@ -141,10 +155,10 @@ class ClientGamificationService {
     }
   }
 
-  async markNotificationRead(notificationId: string): Promise<boolean> {
+  async markNotificationRead(userId: string, notificationId: string): Promise<boolean> {
     try {
       const data: MarkNotificationReadRequest = { notificationId };
-      const response = await postWithAuth(`${API_BASE}/notifications`, data);
+      const response = await postWithAuth(`${API_BASE}/notifications?userId=${userId}`, data);
       return response.success;
     } catch (error) {
       console.error('Error marking notification as read:', error);

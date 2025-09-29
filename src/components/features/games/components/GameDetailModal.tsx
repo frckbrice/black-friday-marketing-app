@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { LotteryGame } from '@/types';
-import { Clock, ExternalLink, Users, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, ExternalLink, Users, X } from 'lucide-react';
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,7 @@ export function GameDetailModal({
 }: GameDetailModalProps) {
   const { t } = useTranslation();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   // Memoize expensive calculations
   const gameStats = useMemo(() => {
@@ -53,20 +54,36 @@ export function GameDetailModal({
   // Early return if no game
   if (!game || !isOpen) return null;
 
-  const mainImage = game.images?.[0]?.url || game.imageUrl || game.thumbnailUrl || game.product?.image;
+  // Get all available images (product images only)
+  const allImages = [
+    ...(game.product?.images || []).map((url, index) => ({ url, id: `product-${index}`, type: 'product' }))
+  ];
+
+  const mainImage = allImages[selectedImageIndex]?.url;
   const isSponsored = false; // Sponsor functionality not implemented yet
 
-  // Debug logging
-  console.log('GameDetailModal - Game data:', {
-    title: game.title,
-    images: game.images,
-    imageUrl: game.imageUrl,
-    thumbnailUrl: game.thumbnailUrl,
-    product: game.product,
-    mainImage,
-    product_image: game.product?.image
-  });
+  // Navigation functions for image gallery
+  const goToPreviousImage = () => {
+    setSelectedImageIndex(prev =>
+      prev > 0 ? prev - 1 : allImages.length - 1
+    );
+  };
 
+  const goToNextImage = () => {
+    setSelectedImageIndex(prev =>
+      prev < allImages.length - 1 ? prev + 1 : 0
+    );
+  };
+
+  // Debug logging
+  // console.log('GameDetailModal - Game data:', {
+  //   title: game.title,
+  //   images: game.images,
+  //   imageUrl: game.imageUrl,
+  //   product: game.product,
+  //   mainImage,
+  //   product_image: game.product?.image
+  // });
   // Ensure game has required properties with fallbacks
   const safeCategory = game.category || {
     id: 'general',
@@ -122,19 +139,46 @@ export function GameDetailModal({
             <div className='relative'>
               {/* Image Container */}
               <div
-                className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden'
+                className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden group'
                 style={{ minHeight: '400px' }}
               >
                 {mainImage ? (
-                  <EnhancedImageZoom
-                    src={mainImage}
-                    alt={game.title}
-                    fill
-                    className='object-contain'
-                    sizes='(max-width: 768px) 100vw, 50vw'
-                    priority
-                    onLoad={() => console.log('Game image loaded successfully:', mainImage)}
-                  />
+                  <>
+                    <EnhancedImageZoom
+                      src={mainImage}
+                      alt={game.title}
+                      fill
+                      className='object-contain'
+                      sizes='(max-width: 768px) 100vw, 50vw'
+                      priority
+                      onLoad={() => {
+                        // console.log('Game image loaded successfully:', mainImage);
+                      }}
+                    />
+
+                    {/* Navigation Arrows (only show if multiple images) */}
+                    {allImages.length > 1 && (
+                      <>
+                        <button
+                          onClick={goToPreviousImage}
+                          className='absolute left-2 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200'
+                        >
+                          <ChevronLeft className='w-5 h-5' />
+                        </button>
+                        <button
+                          onClick={goToNextImage}
+                          className='absolute right-2 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200'
+                        >
+                          <ChevronRight className='w-5 h-5' />
+                        </button>
+
+                        {/* Image counter */}
+                        <div className='absolute bottom-2 right-2 bg-black/70 text-white text-sm px-2 py-1 rounded'>
+                          {selectedImageIndex + 1} / {allImages.length}
+                        </div>
+                      </>
+                    )}
+                  </>
                 ) : (
                   <div className='w-full h-full flex items-center justify-center'>
                     <div className='text-8xl opacity-30'>
@@ -144,23 +188,36 @@ export function GameDetailModal({
                 )}
               </div>
 
-              {/* Image Gallery (if multiple images) */}
-              {game.images && game.images.length > 1 && (
-                <div className='mt-4 flex space-x-2 overflow-x-auto'>
-                  {game.images.map((image, index) => (
-                    <div
-                      key={image.id}
-                      className='flex-shrink-0 w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border-2 border-transparent hover:border-orange-500 transition-colors'
-                    >
-                      <Image
-                        src={image.url}
-                        alt={`${game.title} - Image ${index + 1}`}
-                        width={64}
-                        height={64}
-                        className='w-full h-full object-cover'
-                      />
-                    </div>
-                  ))}
+              {/* Enhanced Image Gallery (game images + product images) */}
+              {allImages.length > 1 && (
+                <div className='mt-4'>
+                  <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                    {t('games.gameDetail.allImages', 'All Images')} ({allImages.length})
+                  </h4>
+                  <div className='flex space-x-2 overflow-x-auto pb-2'>
+                    {allImages.map((image, index) => (
+                      <div
+                        key={image.id}
+                        onClick={() => setSelectedImageIndex(index)}
+                        className={`flex-shrink-0 w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border-2 transition-colors cursor-pointer group relative ${selectedImageIndex === index
+                          ? 'border-orange-500 ring-2 ring-orange-200'
+                          : 'border-transparent hover:border-orange-500'
+                          }`}
+                      >
+                        <Image
+                          src={image.url}
+                          alt={`${game.title} - ${image.type === 'game' ? 'Game' : 'Product'} Image ${index + 1}`}
+                          width={64}
+                          height={64}
+                          className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-200'
+                        />
+                        {/* Image type indicator */}
+                        <div className='absolute top-1 right-1 bg-black/70 text-white text-xs px-1 py-0.5 rounded'>
+                          {image.type === 'game' ? 'G' : 'P'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

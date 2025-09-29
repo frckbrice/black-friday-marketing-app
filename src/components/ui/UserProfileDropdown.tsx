@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { LiveNotifications } from '@/components/features/realtime';
 import {
   BarChart3,
   Gamepad2,

@@ -894,6 +894,9 @@
   "validation": {
     "fillRequiredFields": "Veuillez remplir tous les champs obligatoires",
     "selectShopFirst": "Veuillez d'abord sélectionner une boutique",
+    "selectCategoryFirst": "Veuillez d'abord sélectionner une catégorie",
+    "noCategoriesForShop": "Aucune catégorie disponible pour cette boutique",
+    "noProductsForCategory": "Aucun produit disponible pour cette catégorie",
     "invalidSelections": "Sélections invalides détectées",
     "invalidDates": "Format de date invalide",
     "shopNameRequired": "Le nom de la boutique est obligatoire",
@@ -1300,6 +1303,9 @@
     "vendorPromotion": "Promo Vendeur",
     "featured": "En Vedette",
     "shopNow": "Acheter Maintenant",
+    "noProductsFound": "Aucun produit trouvé",
+    "shopHasNoProducts": "Cette boutique n'a aucun produit disponible",
+    "noProductsMatchSearch": "Aucun produit ne correspond à votre recherche",
     "previousBanner": "Bannière précédente",
     "nextBanner": "Bannière suivante",
     "goToSlide": "Aller à la diapositive",
@@ -1714,7 +1720,18 @@
     "applyToBeVendor": "Postuler pour Devenir Vendeur",
     "applicationUnderReview": "Demande en Cours d'Examen",
     "accessVendorDashboard": "Accéder au Tableau de Bord Vendeur",
-    "reapplyAsVendor": "Postuler à Nouveau comme Vendeur"
+    "reapplyAsVendor": "Postuler à Nouveau comme Vendeur",
+    "myOrders": "Mes Commandes",
+    "orders": "Commandes",
+    "tickets": "Billets",
+    "notifications": "Notifications",
+    "messages": "Messages",
+    "manageYourOrders": "Gérez vos commandes et suivez leur statut",
+    "yourNotifications": "Vos notifications et mises à jour",
+    "yourMessages": "Vos messages et conversations",
+    "noMessages": "Aucun message pour le moment",
+    "noMessagesDescription": "Commencez à magasiner pour recevoir des messages des vendeurs",
+    "browseShops": "Parcourir les Boutiques"
   },
 
   "vendor": {
@@ -1953,10 +1970,16 @@
   },
   "payment": {
     "title": {
-      "purchase": "Acheter le Produit"
+      "purchase": "Acheter le Produit",
+      "processing": "Traitement du Paiement"
     },
     "description": {
-      "purchase": "Finalisez votre achat pour obtenir ce produit incroyable"
+      "purchase": "Finalisez votre achat pour obtenir ce produit incroyable",
+      "processing": "Veuillez patienter pendant que nous traitons votre paiement"
+    },
+    "processing": {
+      "title": "Traitement du Paiement",
+      "phonePrompt": "Veuillez vérifier votre téléphone pour la demande de paiement..."
     },
     "method": {
       "title": "Méthode de Paiement"
@@ -1966,7 +1989,8 @@
       "format": "Entrez votre numéro de téléphone au format : 6XXXXXXXX"
     },
     "button": {
-      "pay": "Payer Maintenant"
+      "pay": "Payer Maintenant",
+      "checkStatus": "Vérifier le Statut"
     },
     "chooseMethod": "Choisir la Méthode de Paiement",
     "selectMethodSubtitle": "Sélectionnez votre fournisseur de mobile money préféré",
@@ -2369,8 +2393,69 @@
   "about": {
     "hero": {
       "title": "À Propos de Nous",
-      "subtitle": "Transformer les rêves en réalité grâce à des jeux de loterie innovants"
+      "subtitle": "Transformer les rêves en réalité grâce à des jeux innovants"
     },
+    "heroTitle": "Révolutionner les Achats par les Jeux",
+    "heroSubtitle": "Où chaque achat est une chance de gagner des prix incroyables",
+    "notGambling": "Ce n'est pas du jeu d'argent - c'est du shopping avec une chance de gagner !",
+    "ourVision": "Notre Vision",
+    "visionDesc": "Nous croyons que le shopping devrait être excitant et gratifiant pour tous. Notre plateforme crée une situation gagnant-gagnant où les commerçants gagnent en visibilité et les clients ont des chances de gagner des prix incroyables.",
+    "merchantsWin": "Les Commerçants Gagnent",
+    "merchantsWinDesc": "Visibilité accrue, nouveaux clients et fidélité de marque renforcée grâce à notre plateforme innovante.",
+    "customersDiscover": "Les Clients Découvrent",
+    "customersDiscoverDesc": "Nouveaux magasins, offres exclusives et chances excitantes de gagner des prix à chaque achat.",
+    "techMakes": "La Technologie Rend Tout Possible",
+    "techMakesDesc": "Des algorithmes avancés garantissent un jeu équitable et des résultats transparents pour tous les participants.",
+    "howItWorks": "Comment Ça Marche",
+    "step1Title": "Les Commerçants Créent des Jeux",
+    "step1Desc": "Les propriétaires de magasins créent des jeux excitants avec leurs produits comme prix, définissant les règles de participation et les pools de prix.",
+    "step2Title": "Les Clients Participent",
+    "step2Desc": "Les acheteurs effectuent des achats et entrent automatiquement dans les jeux, chaque achat leur donnant une chance de gagner.",
+    "step3Title": "Les Gagnants Sont Sélectionnés",
+    "step3Desc": "Notre système transparent sélectionne aléatoirement les gagnants, garantissant un jeu équitable et des résultats excitants pour tous.",
+    "noOneEmpty": "Personne Ne Repart les Mains Vides",
+    "everyoneWins": "Chaque participant obtient de la valeur, les gagnants obtiennent des prix !",
+    "ourValues": "Nos Valeurs",
+    "transparency": "Transparence",
+    "transparencyDesc": "Tous les jeux sont menés avec une transparence et une équité complètes.",
+    "equity": "Équité",
+    "equityDesc": "Chaque participant a une chance égale de gagner, quel que soit le montant de l'achat.",
+    "responsibility": "Responsabilité",
+    "responsibilityDesc": "Nous promouvons une participation responsable et nous assurons que personne ne perd d'argent.",
+    "valueSharing": "Partage de Valeur",
+    "valueSharingDesc": "Nous créons de la valeur pour les commerçants et les clients grâce à notre plateforme.",
+    "benefitsForAll": "Avantages pour Tous",
+    "forMerchants": "Pour les Commerçants",
+    "forCustomers": "Pour les Clients",
+    "increasedVisibility": "Visibilité Accrue",
+    "increasedVisibilityDesc": "Atteignez de nouveaux clients et augmentez la notoriété de votre marque grâce à des jeux excitants.",
+    "newCustomers": "Nouveaux Clients",
+    "newCustomersDesc": "Attirez des clients qui découvrent votre magasin grâce à notre plateforme.",
+    "customerLoyalty": "Fidélité Client",
+    "customerLoyaltyDesc": "Construisez des relations plus fortes avec les clients grâce à des expériences engageantes.",
+    "winChance": "Gagnez des Prix Incroyables",
+    "winChanceDesc": "Chaque achat vous donne une chance de gagner des produits et expériences précieux.",
+    "guaranteedDiscount": "Remises Garanties",
+    "guaranteedDiscountDesc": "Même si vous ne gagnez pas, vous obtenez toujours de bons produits à des prix compétitifs.",
+    "discoverShops": "Découvrez de Nouveaux Magasins",
+    "discoverShopsDesc": "Trouvez des entreprises locales incroyables et des produits uniques que vous ne connaissiez pas.",
+    "whatWeDontDo": "Ce Que Nous Ne Faisons Pas",
+    "notLikeGambling": "Nous ne sommes PAS une plateforme de jeu d'argent. Voici ce qui nous différencie :",
+    "noBetsWithLoss": "Pas de paris avec de l'argent que vous pouvez perdre",
+    "noAddiction": "Pas de comportements addictifs",
+    "noRevenueFromLoss": "Pas de revenus provenant des pertes des clients",
+    "everyTicketIsParticipation": "Chaque ticket est une participation à une expérience d'achat avec des prix bonus !",
+    "ourCommitment": "Notre Engagement",
+    "commitmentDesc": "Nous nous engageons à créer une plateforme qui profite à tous les participants.",
+    "missionDesc": "Notre mission est de révolutionner l'expérience d'achat en rendant chaque achat excitant et gratifiant.",
+    "startShopping": "Commencer à Acheter",
+    "becomePartner": "Devenir Partenaire",
+    "campaignExample": "Exemple de Campagne",
+    "participateInCampaign": "Participez à notre campagne BlackFriday !",
+    "campaignText1": "Achetez n'importe quel produit chez les commerçants participants et entrez automatiquement dans notre tirage au sort principal.",
+    "campaignText2": "La campagne dure 7 jours, donnant à tous une chance équitable de participer.",
+    "campaignText3": "Les gagnants seront annoncés en direct et les prix livrés directement à votre porte.",
+    "campaignText4": "Visitez les magasins participants ou achetez en ligne pour rejoindre l'excitation !",
     "stats": {
       "users": "Utilisateurs Actifs",
       "winners": "Gagnants",
@@ -2514,7 +2599,7 @@
       },
       "paymentMethods": {
         "question": "Quelles méthodes de paiement acceptez-vous ?",
-        "answer": "Nous acceptons le mobile money (MTN, Orange, Moov), les virements bancaires, les cartes de crédit/débit, et d'autres méthodes de paiement locales. Toutes les transactions sont sécurisées et chiffrées."
+        "answer": "Nous acceptons les paiements mobile money via MTN et Orange Money. Toutes les transactions sont sécurisées et chiffrées pour votre sécurité."
       },
       "prizeClaim": {
         "question": "Comment réclamer mes prix ?",
@@ -2531,7 +2616,10 @@
       "technicalIssues": {
         "question": "Que faire si j'éprouve des problèmes techniques ?",
         "answer": "Si vous rencontrez des problèmes techniques, essayez de rafraîchir la page, de vider le cache de votre navigateur, ou de mettre à jour votre application. Contactez notre support technique si les problèmes persistent."
-      }
+      },
+      "stillHaveQuestions": "Vous avez encore des questions ? Nous sommes là pour vous aider !",
+      "contactSupport": "Contacter le Support",
+      "viewHelpCenter": "Voir le Centre d'Aide"
     },
     "contact": {
       "title": "Contacter le Support",

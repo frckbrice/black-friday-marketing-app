@@ -6,6 +6,7 @@ import { useFileUpload } from '@/lib/hooks/useFirebaseStorage';
 import {
   CLOUDINARY_FOLDERS,
   CLOUDINARY_VALIDATION_RULES,
+  FileValidation,
 } from '@/lib/services/cloudinary-service';
 import { cn } from '@/lib/utils';
 import { FileIcon, FileText, Image, Upload, X } from 'lucide-react';
@@ -20,7 +21,7 @@ interface ShopBannerUploadProps {
   disabled?: boolean;
   // Cloudinary specific props
   folder?: string;
-  validation?: any;
+  validation?: FileValidation;
   // Upload service preference
   uploadService?: 'cloudinary' | 'firebase' | 'auto';
   // Firebase Storage fallback props
@@ -64,14 +65,14 @@ export function ShopBannerUpload({
   // Cloudinary upload hook
   const cloudinaryUpload = useCloudinaryUpload({
     folder: folder,
-    validation: validation,
+    validation: validation as FileValidation,
   });
 
   // Firebase upload hook (fallback)
   const firebaseUpload = useFileUpload({
     directory: directory,
     userId,
-    validation: validation || {
+    validation: validation as FileValidation || {
       maxSize: 15 * 1024 * 1024, // 15MB
       allowedTypes: ['image/'],
     },
@@ -86,18 +87,18 @@ export function ShopBannerUpload({
       if (service === 'cloudinary') {
         const result = await cloudinaryUpload.uploadFile(file);
         // Handle success
-        console.log(
-          'ShopBannerUpload - Cloudinary upload success - file:',
-          file.name,
-          'url:',
-          result.secureUrl
-        );
+        // console.log(
+        //   'ShopBannerUpload - Cloudinary upload success - file:',
+        //   file.name,
+        //   'url:',
+        //   result.secureUrl
+        // );
         if (onUploadSuccess) {
-          console.log(
-            'ShopBannerUpload - Calling onUploadSuccess callback with:',
-            result.secureUrl,
-            file.name
-          );
+          // console.log(
+          //   'ShopBannerUpload - Calling onUploadSuccess callback with:',
+          //   result.secureUrl,
+          //   file.name
+          // );
           onUploadSuccess(result.secureUrl, file);
         }
         // Update the file preview with upload success
@@ -114,18 +115,18 @@ export function ShopBannerUpload({
       } else {
         const result = await firebaseUpload.uploadFile(file);
         // Handle success
-        console.log(
-          'ShopBannerUpload - Firebase upload success - file:',
-          file.name,
-          'url:',
-          result.url
-        );
+        // console.log(
+        //   'ShopBannerUpload - Firebase upload success - file:',
+        //   file.name,
+        //   'url:',
+        //   result.url
+        // );
         if (onUploadSuccess) {
-          console.log(
-            'ShopBannerUpload - Calling onUploadSuccess callback with:',
-            result.url,
-            file.name
-          );
+          // console.log(
+          //   'ShopBannerUpload - Calling onUploadSuccess callback with:',
+          //   result.url,
+          //   file.name
+          // );
           onUploadSuccess(result.url, file);
         }
         // Update the file preview with upload success
@@ -182,11 +183,10 @@ export function ShopBannerUpload({
         // Mark as uploading
         setFile(prev => (prev ? { ...prev, uploading: true } : null));
 
-        console.log(
-          'ShopBannerUpload - Starting upload for file:',
-          selectedFile.name
-        );
-
+        // console.log(
+        //   'ShopBannerUpload - Starting upload for file:',
+        //   selectedFile.name
+        // );
         // Upload with the appropriate service
         const serviceToUse = useCloudinary ? 'cloudinary' : 'firebase';
 

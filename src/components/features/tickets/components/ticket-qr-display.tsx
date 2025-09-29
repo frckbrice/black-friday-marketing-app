@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Download, Share2, QrCode } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { generateQRCodeData } from '@/lib/utils/qr-utils';
 import { LotteryTicket } from '@/types';
+import { AlertCircle, CheckCircle, Download, QrCode, Share2 } from 'lucide-react';
+import QRCode from 'qrcode';
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 interface TicketQRDisplayProps {
   ticket: LotteryTicket;
@@ -19,93 +21,85 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
 }) => {
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Generate QR code
+  // Generate QR code with real data
   const generateQRCode = async () => {
     if (!canvasRef.current) return;
 
-    const qrData = generateQRCodeData(ticket.id);
+    setIsGenerating(true);
+    setError(null);
 
-    // In a real implementation, use a QR code library like 'qrcode'
-    // For now, we'll create a placeholder
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
+    try {
+    // Generate secure QR code data containing real ticket information
+      const qrData = generateQRCodeData(ticket.id);
 
-    if (ctx) {
-      // Set canvas size
-      canvas.width = 200;
-      canvas.height = 200;
+      // Generate real QR code using the qrcode library
+      await QRCode.toCanvas(canvasRef.current, qrData, {
+        width: 200,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        },
+        errorCorrectionLevel: 'M', // Medium error correction for better scanning
+      });
 
-      // Create a simple QR-like pattern (placeholder)
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, 200, 200);
+      // Also generate data URL for sharing/downloading
+      const dataUrl = await QRCode.toDataURL(qrData, {
+        width: 200,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        },
+        errorCorrectionLevel: 'M',
+      });
 
-      ctx.fillStyle = '#FFFFFF';
-      // Draw some QR-like squares
-      for (let i = 0; i < 20; i++) {
-        for (let j = 0; j < 20; j++) {
-          if (Math.random() > 0.5) {
-            ctx.fillRect(i * 10, j * 10, 10, 10);
-          }
-        }
-      }
-
-      // Add positioning squares (corner markers)
-      ctx.fillStyle = '#000000';
-      // Top-left
-      ctx.fillRect(0, 0, 70, 70);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(10, 10, 50, 50);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(20, 20, 30, 30);
-
-      // Top-right
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(130, 0, 70, 70);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(140, 10, 50, 50);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(150, 20, 30, 30);
-
-      // Bottom-left
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 130, 70, 70);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(10, 140, 50, 50);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(20, 150, 30, 30);
-
-      // In real implementation, you would use:
-      // import QRCode from 'qrcode';
-      // QRCode.toCanvas(canvas, qrData, { width: 200 });
+      setQrCodeUrl(dataUrl);
+      setIsGenerating(false);
+      toast.success(t('tickets.qrGenerated') || 'QR code generated successfully');
+    } catch (error) {
+      console.error('QR code generation failed:', error);
+      setError(t('tickets.qrGenerationError') || 'Failed to generate QR code');
+      setIsGenerating(false);
     }
   };
 
   // Download QR code as image
   const downloadQRCode = () => {
-    if (!canvasRef.current) return;
+    if (!qrCodeUrl && !canvasRef.current) return;
 
-    const canvas = canvasRef.current;
+    const dataUrl = qrCodeUrl || canvasRef.current?.toDataURL();
+    if (!dataUrl) return;
+
     const link = document.createElement('a');
-    link.download = `ticket-${ticket.ticketNumber}-qr.png`;
-    link.href = canvas.toDataURL();
+    link.download = `ticket-${ticket.ticketNumber}-qr-${Date.now()}.png`;
+    link.href = dataUrl;
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
+
+    toast.success(t('tickets.qrDownloaded') || 'QR code downloaded successfully');
   };
 
   // Share QR code
   const shareQRCode = async () => {
-    if (!canvasRef.current) return;
+    if (!qrCodeUrl && !canvasRef.current) return;
 
     try {
-      const canvas = canvasRef.current;
-      canvas.toBlob(async blob => {
-        if (!blob) return;
+      if (qrCodeUrl) {
+        // Convert data URL to blob for sharing
+        const response = await fetch(qrCodeUrl);
+        const blob = await response.blob();
 
         const file = new File([blob], `ticket-${ticket.ticketNumber}-qr.png`, {
           type: 'image/png',
         });
 
-        if (navigator.share) {
+        if (navigator.share && navigator.canShare({ files: [file] })) {
           await navigator.share({
             title: t('tickets.shareTicket'),
             text: t('tickets.ticketNumber', { number: ticket.ticketNumber }),
@@ -115,21 +109,48 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
           // Fallback: copy QR data to clipboard
           const qrData = generateQRCodeData(ticket.id);
           await navigator.clipboard.writeText(qrData);
-          alert(t('tickets.qrDataCopied'));
+          toast.success(t('tickets.qrDataCopied') || 'QR code data copied to clipboard');
         }
-      });
+      } else if (canvasRef.current) {
+        // Legacy canvas approach
+        canvasRef.current.toBlob(async blob => {
+          if (!blob) return;
+
+          const file = new File([blob], `ticket-${ticket.ticketNumber}-qr.png`, {
+            type: 'image/png',
+          });
+
+          if (navigator.share && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: t('tickets.shareTicket'),
+              text: t('tickets.ticketNumber', { number: ticket.ticketNumber }),
+              files: [file],
+            });
+          } else {
+            // Fallback: copy QR data to clipboard
+            const qrData = generateQRCodeData(ticket.id);
+            await navigator.clipboard.writeText(qrData);
+            toast.success(t('tickets.qrDataCopied') || 'QR code data copied to clipboard');
+          }
+        });
+      }
     } catch (error) {
       console.error('Share failed:', error);
+      toast.error(t('tickets.shareError') || 'Failed to share QR code');
     }
   };
 
   // Print ticket with QR code
   const printTicket = () => {
     const printWindow = window.open('', '_blank');
-    if (!printWindow || !canvasRef.current) return;
+    if (!printWindow) return;
 
-    const canvas = canvasRef.current;
-    const qrDataUrl = canvas.toDataURL();
+    const qrDataUrl = qrCodeUrl || canvasRef.current?.toDataURL();
+    if (!qrDataUrl) {
+      toast.error(t('tickets.qrNotReady') || 'QR code not ready for printing');
+      printWindow.close();
+      return;
+    }
 
     printWindow.document.write(`
       <!DOCTYPE html>
@@ -200,6 +221,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
     printWindow.onload = () => {
       printWindow.print();
       printWindow.close();
+      toast.success(t('tickets.ticketPrinted') || 'Ticket sent to printer successfully');
     };
   };
 
@@ -217,11 +239,47 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
       </CardHeader>
       <CardContent className='text-center space-y-4'>
         {/* QR Code Display */}
-        <div className='flex justify-center'>
+        <div className='flex justify-center relative'>
+          {isGenerating && (
+            <div className='absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 rounded-lg z-10'>
+              <div className='flex items-center space-x-2'>
+                <div className='animate-spin rounded-full h-6 w-6 border-b-2 border-orange-500'></div>
+                <span className='text-sm text-gray-600'>{t('tickets.generatingQR') || 'Generating QR code...'}</span>
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className='absolute inset-0 flex items-center justify-center bg-red-50 bg-opacity-90 rounded-lg z-10'>
+              <div className='flex flex-col items-center space-y-2 text-center p-4'>
+                <AlertCircle className='w-8 h-8 text-red-500' />
+                <span className='text-sm text-red-600'>{error}</span>
+                <Button
+                  onClick={generateQRCode}
+                  size='sm'
+                  variant='outline'
+                  className='text-xs'
+                >
+                  {t('common.retry') || 'Retry'}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {!isGenerating && !error && qrCodeUrl && (
+            <div className='absolute top-2 right-2 z-20'>
+              <CheckCircle className='w-5 h-5 text-green-500' />
+            </div>
+          )}
+
           <canvas
             ref={canvasRef}
-            className='border rounded-lg shadow-sm'
-            style={{ maxWidth: '200px', maxHeight: '200px' }}
+            className='border rounded-lg shadow-sm transition-opacity duration-200'
+            style={{
+              maxWidth: '200px',
+              maxHeight: '200px',
+              opacity: isGenerating || error ? 0.3 : 1
+            }}
           />
         </div>
 
@@ -297,6 +355,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
               variant='outline'
               size='sm'
               className='flex items-center space-x-1'
+              disabled={isGenerating || !!error || !qrCodeUrl}
             >
               <Download className='w-4 h-4' />
               <span>{t('common.download')}</span>
@@ -306,6 +365,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
               variant='outline'
               size='sm'
               className='flex items-center space-x-1'
+              disabled={isGenerating || !!error || !qrCodeUrl}
             >
               <Share2 className='w-4 h-4' />
               <span>{t('common.share')}</span>
@@ -315,6 +375,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
               variant='outline'
               size='sm'
               className='col-span-2 flex items-center justify-center space-x-1'
+              disabled={isGenerating || !!error || !qrCodeUrl}
             >
               <QrCode className='w-4 h-4' />
               <span>{t('tickets.printTicket')}</span>

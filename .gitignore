@@ -67,3 +67,4 @@ auth error 2.jpeg
 auth error*.jpeg
 src/scripts/**
 src/features/**
+CREATE_BUCKET_MANUAL.md

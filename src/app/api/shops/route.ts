@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search');
 
     // Build query parameters
-    const params: any = {};
+    const params: Record<string, string | number> = {};
     if (limit) params.limit = parseInt(limit);
     if (status) params.status = status;
 
@@ -20,8 +20,8 @@ export async function GET(request: NextRequest) {
     // If no shops found in Firebase, use mock data for development
     let filteredShops = shops;
     if (shops.length === 0 && process.env.NODE_ENV === 'development') {
-      console.log('No shops found in Firebase, using mock data');
-      filteredShops = [
+      // console.log('No shops found in Firebase, using mock data');
+filteredShops = [
         {
           id: 'shop_1',
           name: 'Electronics Store',
@@ -71,18 +71,18 @@ export async function GET(request: NextRequest) {
 
     if (category) {
       filteredShops = filteredShops.filter(
-        (shop: any) =>
+        (shop: Record<string, unknown>) =>
           shop.category === category ||
-          (shop.categories && shop.categories.includes(category))
+          (Array.isArray(shop.categories) && shop.categories.includes(category))
       );
     }
 
     if (search) {
       const searchTerm = search.toLowerCase();
       filteredShops = filteredShops.filter(
-        (shop: any) =>
-          shop.name?.toLowerCase().includes(searchTerm) ||
-          shop.description?.toLowerCase().includes(searchTerm)
+        (shop: Record<string, unknown>) =>
+          (typeof shop.name === 'string' && shop.name.toLowerCase().includes(searchTerm)) ||
+          (typeof shop.description === 'string' && shop.description.toLowerCase().includes(searchTerm))
       );
     }
 

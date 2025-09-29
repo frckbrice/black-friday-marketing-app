@@ -224,8 +224,8 @@ describe('AdminNotificationsPage', () => {
           expect(screen.getByText('Notification Details')).toBeInTheDocument();
         } else {
           // If no view buttons found, skip this test
-          console.log('No view buttons found, skipping view modal test');
-        }
+          // console.log('No view buttons found, skipping view modal test');
+}
       });
     });
   });
@@ -246,8 +246,8 @@ describe('AdminNotificationsPage', () => {
           expect(screen.getByText('Edit Notification')).toBeInTheDocument();
         } else {
           // If no edit buttons found, skip this test
-          console.log('No edit buttons found, skipping edit modal test');
-        }
+          // console.log('No edit buttons found, skipping edit modal test');
+}
       });
     });
   });

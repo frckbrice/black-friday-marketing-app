@@ -3,7 +3,7 @@ import { CategoryTabs } from '../CategoryTabs';
 
 // Mock next/image
 jest.mock('next/image', () => {
-  return ({ src, alt, width, height, className }: any) => (
+  return ({ src, alt, width, height, className }: unknown) => (
     <img
       src={src}
       alt={alt}

@@ -7,6 +7,7 @@ import { ReferralProcessor } from '@/components/features/auth/ReferralProcessor'
 import ServiceWorkerManager from '@/components/performance/ServiceWorkerManager';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { ServerStructuredData } from '@/components/seo/ServerStructuredData';
+import { ConnectionStatus } from '@/components/ui/ConnectionStatus';
 import { NotificationPermission } from '@/components/ui/NotificationPermission';
 import { PWALoadingWrapper } from '@/components/ui/pwa-loading-wrapper';
 import { CartProvider } from '@/contexts/CartContext';
@@ -20,12 +21,12 @@ import {
 } from '@/lib/seo/structured-data';
 import { ThemeProvider } from '@/lib/themes/theme-provider';
 // import { Inter } from 'next/font/google';
+import { Analytics } from "@vercel/analytics/next";
 import { notFound } from 'next/navigation';
 import { Toaster } from 'sonner';
 import { I18nProvider } from '../../components/providers/I18nProvider';
 import { AuthProvider } from '../../lib/contexts/AuthContext';
 import '../globals.css';
-
 // Define supported locales
 const locales = ['en', 'fr'] as const;
 type Locale = (typeof locales)[number];
@@ -73,7 +74,8 @@ export default async function RootLayout({
   const { locale } = await params;
 
   if (!locales.includes(locale as Locale)) {
-    // console.log('Locale not found', locale); // TODO: Add proper logging
+    // // console.log('Locale not found', locale);
+    // TODO: Add proper logging
     notFound();
   }
 
@@ -157,8 +159,11 @@ export default async function RootLayout({
                   <CartProvider>
                   <I18nProvider locale={locale}>
                     <PerformanceMonitor />
+                      <ConnectionStatus position="top-right" showDetails={false} />
                     {children}
                       <NotificationPermission />
+                      <Analytics />
+
                     <Toaster
                       position='top-right'
                       richColors

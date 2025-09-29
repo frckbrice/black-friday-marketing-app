@@ -9,7 +9,7 @@ import {
 } from 'firebase/firestore';
 import { Product, Shop } from '../../../../types';
 import { mockProducts, mockShops, mockVendorBanners } from './data';
-import { VendorBanner } from './types';
+import { MarketplaceStats, MarketplaceTrends, ProductPerformanceData, ShopPerformanceData, VendorBanner } from './types';
 
 // Development environment check
 const isDev = process.env.NODE_ENV === 'development';
@@ -46,8 +46,8 @@ export const useShops = (params?: {
           };
         }) as any[];
 
-        console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
-        console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
+        // console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
+        // console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
 
         // Normalize Firebase shop data to match expected Shop structure
         const normalizedShops = firebaseShops.map((shop: any): Shop => ({
@@ -84,11 +84,12 @@ export const useShops = (params?: {
           updatedAt: shop.updatedAt || Date.now(),
         }));
 
-        // Combine with mock data for development/testing
-        const allShops = [...normalizedShops, ...mockShops]
-          .filter((shop, index, self) => 
-            index === self.findIndex(s => s.id === shop.id)
-          );
+        // Use only Firebase data for production, combine with mock data for development
+        const allShops = isDev 
+          ? [...normalizedShops, ...mockShops].filter((shop, index, self) => 
+              index === self.findIndex(s => s.id === shop.id)
+            )
+          : normalizedShops;
 
         // Apply filters
         let filteredShops = allShops;
@@ -115,7 +116,7 @@ export const useShops = (params?: {
           filteredShops = filteredShops.slice(0, params.limit);
         }
 
-        console.log('🎯 Final shops for shops page:', filteredShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
+        // console.log('🎯 Final shops for shops page:', filteredShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
         return filteredShops;
       } catch (error) {
         console.error('❌ Shops query error:', error);
@@ -197,8 +198,8 @@ export const useTopShops = (limit: number = 6) => {
           ...doc.data(),
         })) as Shop[];
 
-        console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
-        console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
+        // console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
+        // console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
 
         // Normalize Firebase shop data to match expected Shop structure
         const normalizedShops = firebaseShops.map((shop: any): Shop => ({
@@ -235,11 +236,12 @@ export const useTopShops = (limit: number = 6) => {
           updatedAt: shop.updatedAt || Date.now(),
         }));
 
-        // Simple scoring: followers + rating + verified bonus
-        const allShops = [...normalizedShops, ...mockShops]
-          .filter((shop, index, self) => 
-            index === self.findIndex(s => s.id === shop.id)
-          )
+        // Use only Firebase data for production, combine with mock data for development
+        const allShops = (isDev 
+          ? [...normalizedShops, ...mockShops].filter((shop, index, self) => 
+              index === self.findIndex(s => s.id === shop.id)
+            )
+          : normalizedShops)
           .filter(shop => shop.status === 'active' && shop.name && shop.description)
           .sort((a, b) => {
             const scoreA = (a.followersCount || 0) + (a.rating || 0) * 10 + (a.isVerified ? 100 : 0);
@@ -248,7 +250,7 @@ export const useTopShops = (limit: number = 6) => {
           })
           .slice(0, limit);
 
-        console.log('🎯 Final top shops:', allShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
+        // console.log('🎯 Final top shops:', allShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
         return allShops;
       } catch (error) {
         console.error('❌ Top shops query error:', error);
@@ -277,12 +279,27 @@ export const useShopsProducts = (params?: {
     queryKey: ['products', params],
     queryFn: async (): Promise<Product[]> => {
       try {
-        // Build Firebase query based on parameters
-        let constraints: any[] = [where('status', '==', 'ACTIVE')];
-        
+        // If shopId is provided, use the dedicated shop products API for better filtering
         if (params?.shopId) {
-          constraints.push(where('shop.id', '==', params.shopId));
+          const searchParams = new URLSearchParams();
+          if (params.search) searchParams.set('search', params.search);
+          if (params.category) searchParams.set('category', params.category);
+          if (params.featured) searchParams.set('featured', 'true');
+          if (params.sortBy) searchParams.set('sortBy', params.sortBy);
+          if (params.limit) searchParams.set('limit', params.limit.toString());
+
+          const response = await fetch(`/api/shops/${params.shopId}/products?${searchParams}`);
+          
+          if (!response.ok) {
+            throw new Error('Failed to fetch shop products');
+          }
+
+          const result = await response.json();
+          return result.data || [];
         }
+
+        // For general product queries (no specific shop), use Firebase directly
+        let constraints: any[] = [where('status', '==', 'ACTIVE')];
         
         if (params?.category) {
           constraints.push(where('category', '==', params.category));
@@ -304,13 +321,12 @@ export const useShopsProducts = (params?: {
           ...doc.data(),
         })) as Product[];
 
-        console.log('📥 Fetched products from Firebase:', firebaseProducts.length);
-
-        // Apply additional filters
-        let filteredProducts = [...firebaseProducts, ...mockProducts]
-          .filter((product, index, self) => 
-            index === self.findIndex(p => p.id === product.id)
-          );
+        // Use only Firebase data for production, combine with mock data for development
+        let filteredProducts = (isDev 
+          ? [...firebaseProducts, ...mockProducts].filter((product, index, self) => 
+              index === self.findIndex(p => p.id === product.id)
+            )
+          : firebaseProducts);
 
         // Search filter
         if (params?.search) {
@@ -348,15 +364,8 @@ export const useShopsProducts = (params?: {
       } catch (error) {
         console.error('❌ Products query error:', error);
         
-        // Simple fallback to mock data
-        return mockProducts
-          .filter(product => {
-            if (params?.shopId && product.shop.id !== params.shopId) return false;
-            if (params?.category && product.category !== params.category) return false;
-            if (params?.featured && !product.isFeatured) return false;
-            return true;
-          })
-          .slice(0, params?.limit || 50);
+        // In production, return empty array when Firebase fails
+        return [];
       }
     },
     staleTime: 5 * 60 * 1000,
@@ -370,9 +379,7 @@ export const useProduct = (productId: string) => {
     queryFn: async (): Promise<Product | null> => {
       await simulateDelay();
 
-      if (isDev) {
-        return mockProducts.find(product => product.id === productId) || null;
-      }
+      // Always use Firebase in production
 
       // Production API call
       const response = await fetch(`/api/products/${productId}`);
@@ -409,13 +416,13 @@ export const useFeaturedProducts = (limit: number = 8) => {
           ...doc.data(),
         })) as Product[];
 
-        console.log('📥 Fetched featured products from Firebase:', firebaseProducts.length);
-
-        // Combine Firebase products with mock products
-        const allProducts = [...firebaseProducts, ...mockProducts.filter(p => p.isFeatured)]
-          .filter((product, index, self) => 
-            index === self.findIndex(p => p.id === product.id)
-          )
+        // console.log('📥 Fetched featured products from Firebase:', firebaseProducts.length);
+        // Use only Firebase data for production, combine with mock data for development
+        const allProducts = (isDev 
+          ? [...firebaseProducts, ...mockProducts.filter(p => p.isFeatured)].filter((product, index, self) => 
+              index === self.findIndex(p => p.id === product.id)
+            )
+          : firebaseProducts)
           .filter(product => product.status === 'ACTIVE' && product.isAvailable)
           .sort((a, b) => {
             // Simple scoring: featured + new + rating
@@ -429,10 +436,8 @@ export const useFeaturedProducts = (limit: number = 8) => {
       } catch (error) {
         console.error('❌ Featured products query error:', error);
         
-        // Simple fallback
-        return mockProducts
-          .filter(product => product.isFeatured)
-          .slice(0, limit);
+        // In production, return empty array when Firebase fails
+        return [];
       }
     },
     staleTime: 5 * 60 * 1000,
@@ -459,13 +464,13 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
           ...doc.data(),
         })) as Product[];
 
-        console.log('📥 Fetched products for personalization:', firebaseProducts.length);
-
-        // Simple personalization: combine Firebase + mock, prioritize new/popular products
-        const allProducts = [...firebaseProducts, ...mockProducts]
-          .filter((product, index, self) => 
-            index === self.findIndex(p => p.id === product.id)
-          )
+        // console.log('📥 Fetched products for personalization:', firebaseProducts.length);
+        // Use only Firebase data for production, combine with mock data for development
+        const allProducts = (isDev 
+          ? [...firebaseProducts, ...mockProducts].filter((product, index, self) => 
+              index === self.findIndex(p => p.id === product.id)
+            )
+          : firebaseProducts)
           .filter(product => product.status === 'ACTIVE' && product.isAvailable)
           .sort((a, b) => {
             // Simple scoring: new + popular + rating
@@ -507,18 +512,283 @@ export const useVendorBanners = (limit?: number) => {
         return limit ? activeBanners.slice(0, limit) : activeBanners;
       }
 
-      // Production API call
-      const response = await fetch(
-        `/api/vendor-banners${limit ? `?limit=${limit}` : ''}`
-      );
+      try {
+        // Production API call
+        const response = await fetch(
+          `/api/vendor-banners${limit ? `?limit=${limit}` : ''}`
+        );
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch vendor banners');
+        if (!response.ok) {
+          throw new Error(`API returned ${response.status}: ${response.statusText}`);
+        }
+
+        const result = await response.json();
+        
+        if (result.success && result.data) {
+          return result.data;
+        } else {
+          throw new Error(result.message || 'Invalid response format');
+        }
+      } catch (error) {
+        console.error('❌ Vendor banners API error:', error);
+        
+        // Fallback to mock data in production if API fails
+        console.warn('⚠️ Falling back to mock vendor banners');
+        const activeBanners = mockVendorBanners
+          .filter(banner => banner.isActive)
+          .sort((a, b) => a.priority - b.priority);
+
+        return limit ? activeBanners.slice(0, limit) : activeBanners;
       }
-
-      return response.json();
     },
     staleTime: 10 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
+    retry: 2,
+    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 10000),
+  });
+};
+
+// ===== MARKETPLACE ANALYTICS QUERIES (moved from admin feature) =====
+
+// Mock data generators for marketplace analytics
+const generateMockMarketplaceStats = (): MarketplaceStats => ({
+  totalShops: 127,
+  totalProducts: 1834,
+  totalOrders: 5649,
+  totalMarketplaceRevenue: 284750,
+  totalLikes: 12459,
+  totalFollows: 7823,
+  totalReviews: 3456,
+  averageShopRating: 4.3,
+  activeShops: 98,
+  pendingShopApplications: 23,
+});
+
+const generateMockShopPerformance = (): ShopPerformanceData[] => [
+  {
+    shopId: '1',
+    shopName: 'TechZone Central Africa',
+    revenue: 12450,
+    orders: 89,
+    products: 23,
+    likes: 567,
+    follows: 234,
+    reviews: 45,
+    rating: 4.8,
+    conversionRate: 3.2,
+  },
+  {
+    shopId: '2',
+    shopName: 'Fashion Hub Cameroon', 
+    revenue: 9870,
+    orders: 76,
+    products: 34,
+    likes: 789,
+    follows: 345,
+    reviews: 67,
+    rating: 4.5,
+    conversionRate: 2.8,
+  },
+  {
+    shopId: '3',
+    shopName: 'Home Essentials Chad',
+    revenue: 7650,
+    orders: 54,
+    products: 19,
+    likes: 432,
+    follows: 189,
+    reviews: 32,
+    rating: 4.3,
+    conversionRate: 2.1,
+  },
+];
+
+const generateMockProductPerformance = (): ProductPerformanceData[] => [
+  {
+    productId: '1',
+    productName: 'iPhone 15 Pro Max',
+    shopName: 'TechZone Central Africa',
+    sales: 23,
+    revenue: 34500,
+    likes: 234,
+    views: 1234,
+    conversionRate: 1.86,
+    rating: 4.9,
+  },
+  {
+    productId: '2',
+    productName: 'Samsung 4K Smart TV',
+    shopName: 'TechZone Central Africa',
+    sales: 17,
+    revenue: 25500,
+    likes: 189,
+    views: 987,
+    conversionRate: 1.72,
+    rating: 4.7,
+  },
+];
+
+// Marketplace analytics queries
+export const useMarketplaceStats = () => {
+  return useQuery({
+    queryKey: ['marketplace', 'stats'],
+    queryFn: async (): Promise<MarketplaceStats> => {
+      await simulateDelay();
+
+      if (isDev) {
+        return generateMockMarketplaceStats();
+      }
+
+      // Production API call
+      const response = await fetch('/api/admin/marketplace/stats');
+      if (!response.ok) {
+        throw new Error('Failed to fetch marketplace stats');
+      }
+      return response.json();
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+};
+
+export const useTopShopsPerformance = (limit: number = 10) => {
+  return useQuery({
+    queryKey: ['marketplace', 'shops', 'performance', limit],
+    queryFn: async (): Promise<ShopPerformanceData[]> => {
+      await simulateDelay();
+
+      if (isDev) {
+        return generateMockShopPerformance().slice(0, limit);
+      }
+
+      // Production API call
+      const response = await fetch(`/api/admin/marketplace/shops/performance?limit=${limit}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch shop performance data');
+      }
+      return response.json();
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+};
+
+export const useTopProductsPerformance = (limit: number = 10) => {
+  return useQuery({
+    queryKey: ['marketplace', 'products', 'performance', limit],
+    queryFn: async (): Promise<ProductPerformanceData[]> => {
+      await simulateDelay();
+
+      if (isDev) {
+        return generateMockProductPerformance().slice(0, limit);
+      }
+
+      // Production API call  
+      const response = await fetch(`/api/admin/marketplace/products/performance?limit=${limit}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch product performance data');
+      }
+      return response.json();
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+};
+
+export const useMarketplaceTrends = (days: number = 30) => {
+  return useQuery({
+    queryKey: ['marketplace', 'trends', days],
+    queryFn: async (): Promise<MarketplaceTrends[]> => {
+      await simulateDelay();
+
+      if (isDev) {
+        // Generate mock trends data
+        const trends: MarketplaceTrends[] = [];
+        for (let i = days - 1; i >= 0; i--) {
+          const date = new Date();
+          date.setDate(date.getDate() - i);
+          trends.push({
+            period: date.toISOString().split('T')[0],
+            totalShops: 127 + Math.floor(Math.random() * 5),
+            totalProducts: 1834 + Math.floor(Math.random() * 20),
+            totalRevenue: 280000 + Math.floor(Math.random() * 10000),
+            newShops: Math.floor(Math.random() * 3),
+            newProducts: Math.floor(Math.random() * 15),
+            growth: Math.random() * 10 - 2, // -2% to +8%
+          });
+        }
+        return trends;
+      }
+
+      // Production API call
+      const response = await fetch(`/api/admin/marketplace/trends?days=${days}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch marketplace trends');
+      }
+      return response.json();
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+};
+
+// ===== CHAT QUERIES =====
+
+// Chat messages query with real-time updates
+export const useChatMessages = (shopId: string, userId: string) => {
+  return useQuery({
+    queryKey: ['chat', 'messages', shopId, userId],
+    queryFn: async () => {
+      if (isDev) {
+        // Mock messages for development
+        return {
+          messages: [
+            {
+              id: 'msg-1',
+              message: 'Hello! Welcome to our shop. How can I help you today?',
+              senderId: 'shop-assistant',
+              receiverId: userId || 'current-user',
+              timestamp: Date.now() - 2 * 60 * 60 * 1000,
+              read: true,
+              type: 'text' as const,
+              status: 'sent' as const,
+            },
+            {
+              id: 'msg-2',
+              message: "Hi! I'm interested in the latest products. What do you recommend?",
+              senderId: userId || 'current-user',
+              receiverId: 'shop-assistant',
+              timestamp: Date.now() - 1 * 60 * 60 * 1000,
+              read: true,
+              type: 'text' as const,
+              status: 'sent' as const,
+            },
+            {
+              id: 'msg-3',
+              message: "Great! Let me show you our bestsellers. We have some amazing new arrivals that I think you'll love!",
+              senderId: 'shop-assistant',
+              receiverId: userId || 'current-user',
+              timestamp: Date.now() - 30 * 60 * 1000,
+              read: true,
+              type: 'text' as const,
+              status: 'sent' as const,
+            },
+          ],
+        };
+      }
+
+      // Production: fetch real chat messages
+      const response = await fetch(`/api/chat/${shopId}/messages?userId=${userId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch chat messages');
+      }
+      return response.json();
+    },
+    enabled: !!shopId && !!userId,
+    staleTime: 30 * 1000, // 30 seconds
+    gcTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 30 * 1000, // Poll every 30 seconds for new messages
+    refetchOnWindowFocus: true,
+    retry: 2,
   });
 };

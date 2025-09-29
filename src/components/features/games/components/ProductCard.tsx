@@ -160,7 +160,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
           targetId={product.id}
           targetType='PRODUCT'
           variant='icon'
-          showCount={false}
+          showCount={true}
           size='sm'
           className='!w-10 !h-10 !bg-white/90 !shadow-xl !border !border-gray-200/50 backdrop-blur-md hover:!bg-pink-50 hover:!border-pink-200 hover:!shadow-2xl !rounded-full !transition-all !duration-300 hover:!scale-110 !text-gray-600 hover:!text-pink-500'
         />
@@ -238,11 +238,11 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
           <div className='flex items-center space-x-2 mb-2'>
             {hasDiscount && (
               <span className='text-sm text-gray-500 dark:text-gray-400 line-through'>
-                {formatCurrency(product.originalPrice!, product.currency)}
+                {formatCurrency(product.originalPrice!, product.currency || 'XAF')}
               </span>
             )}
             <span className='text-lg font-bold text-gray-900 dark:text-white'>
-              {formatCurrency(product.price, product.currency)}
+              {formatCurrency(product.price, product.currency || 'XAF')}
             </span>
           </div>
         </Link>
@@ -257,7 +257,21 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
             <Play className='w-4 h-4 mr-1' />
             <span className='underline'>
               {t('marketplace.playFor')}{' '}
-              {formatCurrency(product.lotteryPrice, product.currency)}
+              {formatCurrency(product.lotteryPrice, product.currency || 'XAF')}
+            </span>
+          </button>
+        )}
+        {/* Show play button for products without explicit lottery setup but with default lottery pricing */}
+        {!product.isLotteryEnabled && product.price > 0 && (
+          <button
+            onClick={handlePlay}
+            disabled={product.status === 'OUT_OF_STOCK'}
+            className='flex items-center text-sm text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 mb-3 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            <Play className='w-4 h-4 mr-1' />
+            <span className='underline'>
+              {t('marketplace.playFor')}{' '}
+              {formatCurrency(Math.floor(product.price * 0.1), product.currency || 'XAF')}
             </span>
           </button>
         )}
@@ -269,7 +283,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
               {t('marketplace.likes')}
             </div>
             <div className='font-semibold text-sm text-gray-900 dark:text-white'>
-              {product.likeCount}
+              {product.likeCount || 0}
             </div>
           </div>
           <div className='text-center'>
@@ -277,7 +291,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
               {t('marketplace.played')}
             </div>
             <div className='font-semibold text-sm text-gray-900 dark:text-white'>
-              {product.playedCount}
+              {product.playedCount || 0}
             </div>
           </div>
           <div className='text-center'>

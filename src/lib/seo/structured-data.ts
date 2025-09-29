@@ -9,15 +9,72 @@ export interface StructuredDataConfig {
     | 'BreadcrumbList'
     | 'FAQPage'
     | 'Article';
-  data: any;
+  data: unknown;
 }
+
+import type { LotteryGame, Shop } from '@/types';
+
+// Use existing types and create utility types
+type ProductData = {
+  id: string;
+  name: string;
+  description: string;
+  images?: Array<{ url: string }>;
+  brand?: string;
+  price: number;
+  currency?: string;
+  stock: number;
+  category?: string;
+  shop?: { name: string };
+  rating?: number;
+  reviewsCount?: number;
+};
+
+type GameData = Pick<LotteryGame, 'title' | 'description' | 'ticketPrice' | 'currency' | 'status'> & {
+  images?: Array<{ url: string }>;
+  bannerUrl?: string;
+  rating?: number;
+  participantsCount?: number;
+  startDate?: number;
+  updatedAt?: number;
+};
+
+type ShopData = Pick<Shop, 'id' | 'name' | 'description' | 'bannerUrl' | 'logoUrl' | 'rating' | 'reviewsCount'> & {
+  phone?: string;
+  email?: string;
+  address?: {
+    street?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    country?: string;
+  };
+  openingHours?: string;
+  priceRange?: string;
+  socialMedia?: {
+    facebook?: string;
+    twitter?: string;
+    instagram?: string;
+    linkedin?: string;
+  };
+};
+
+type ArticleData = {
+  title: string;
+  description?: string;
+  image?: string;
+  author?: string;
+  publishedAt: number;
+  updatedAt: number;
+  url: string;
+};
 
 export function generateWebSiteStructuredData() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'Lottery App',
-    url: 'https://lottery-app.vercel.app',
+    name: 'BlackFriday',
+    url: 'https://blackfriday-app.vercel.app',
     description:
       'Participate in exciting lottery games and win incredible prizes',
     potentialAction: {
@@ -25,17 +82,17 @@ export function generateWebSiteStructuredData() {
       target: {
         '@type': 'EntryPoint',
         urlTemplate:
-          'https://lottery-app.vercel.app/search?q={search_term_string}',
+          'https://blackfriday-app.vercel.app/search?q={search_term_string}',
       },
       'query-input': 'required name=search_term_string',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Lottery App',
-      url: 'https://lottery-app.vercel.app',
+      name: 'BlackFriday',
+      url: 'https://blackfriday-app.vercel.app',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://lottery-app.vercel.app/images/logo.png',
+        url: 'https://blackfriday-app.vercel.app/images/logo.png',
       },
     },
   };
@@ -45,8 +102,8 @@ export function generateOrganizationStructuredData() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'Lottery App',
-    url: 'https://lottery-app.vercel.app',
+    name: 'BlackFriday',
+    url: 'https://blackfriday-app.vercel.app',
     logo: 'https://lottery-app.vercel.app/images/logo.png',
     description:
       'A secure and fair lottery platform for exciting games and prizes',
@@ -57,23 +114,23 @@ export function generateOrganizationStructuredData() {
       availableLanguage: ['English', 'French'],
     },
     sameAs: [
-      'https://twitter.com/lotteryapp',
-      'https://facebook.com/lotteryapp',
-      'https://instagram.com/lotteryapp',
+      'https://twitter.com/blackfridayapp',
+      'https://facebook.com/blackfridayapp',
+      'https://instagram.com/blackfridayapp',
     ],
   };
 }
 
-export function generateProductStructuredData(product: any) {
+export function generateProductStructuredData(product: ProductData) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.images?.map((img: any) => img.url) || [product.thumbnailUrl],
+    image: product.images?.map((img) => img.url) || [],
     brand: {
       '@type': 'Brand',
-      name: product.brand || 'Lottery App',
+      name: product.brand || 'BlackFriday',
     },
     offers: {
       '@type': 'Offer',
@@ -85,7 +142,7 @@ export function generateProductStructuredData(product: any) {
           : 'https://schema.org/OutOfStock',
       seller: {
         '@type': 'Organization',
-        name: product.shop?.name || 'Lottery App',
+        name: product.shop?.name || 'BlackFriday',
       },
     },
     aggregateRating: product.rating
@@ -100,18 +157,18 @@ export function generateProductStructuredData(product: any) {
   };
 }
 
-export function generateGameStructuredData(game: any) {
+export function generateGameStructuredData(game: GameData) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Game',
     name: game.title,
     description: game.description,
-    image: game.images?.map((img: any) => img.url) || [game.bannerUrl],
+    image: game.images?.map((img) => img.url) || [game.bannerUrl],
     genre: 'Lottery',
     gamePlatform: 'Web',
     publisher: {
       '@type': 'Organization',
-      name: 'Lottery App',
+      name: 'BlackFriday',
     },
     offers: {
       '@type': 'Offer',
@@ -129,19 +186,19 @@ export function generateGameStructuredData(game: any) {
           reviewCount: game.participantsCount || 0,
         }
       : undefined,
-    datePublished: new Date(game.startDate).toISOString(),
-    dateModified: new Date(game.updatedAt).toISOString(),
+    datePublished: game.startDate ? new Date(game.startDate).toISOString() : undefined,
+    dateModified: game.updatedAt ? new Date(game.updatedAt).toISOString() : undefined,
   };
 }
 
-export function generateShopStructuredData(shop: any) {
+export function generateShopStructuredData(shop: ShopData) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Store',
     name: shop.name,
     description: shop.description,
     image: [shop.bannerUrl, shop.logoUrl].filter(Boolean),
-    url: `https://lottery-app.vercel.app/shops/${shop.id}`,
+    url: `https://blackfriday-app.vercel.app/shops/${shop.id}`,
     telephone: shop.phone,
     email: shop.email,
     address: shop.address
@@ -178,7 +235,7 @@ export function generateBreadcrumbStructuredData(
       '@type': 'ListItem',
       position: index + 1,
       name: crumb.name,
-      item: `https://lottery-app.vercel.app${crumb.url}`,
+      item: `https://blackfriday-app.vercel.app${crumb.url}`,
     })),
   };
 }
@@ -200,7 +257,7 @@ export function generateFAQStructuredData(
   };
 }
 
-export function generateArticleStructuredData(article: any) {
+export function generateArticleStructuredData(article: ArticleData) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -209,21 +266,21 @@ export function generateArticleStructuredData(article: any) {
     image: article.image,
     author: {
       '@type': 'Person',
-      name: article.author || 'Lottery App Team',
+      name: article.author || 'BlackFriday Team',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Lottery App',
+      name: 'BlackFriday',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://lottery-app.vercel.app/images/logo.png',
+        url: 'https://blackfriday-app.vercel.app/images/logo.png',
       },
     },
     datePublished: new Date(article.publishedAt).toISOString(),
     dateModified: new Date(article.updatedAt).toISOString(),
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://lottery-app.vercel.app${article.url}`,
+      '@id': `https://blackfriday-app.vercel.app${article.url}`,
     },
   };
 }

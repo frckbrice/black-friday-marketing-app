@@ -1,4 +1,5 @@
 import { vendorService } from '@/lib/api/vendorService';
+import type { CreateProductData } from '@/types';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -110,7 +111,7 @@ export const useCreateProduct = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (productData: any) => {
+    mutationFn: async (productData: CreateProductData) => {
       if (!user?.id) throw new Error('Not authenticated');
 
       // Mock implementation - replace with real API when available

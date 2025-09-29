@@ -1,4 +1,4 @@
-import { Address, Order } from '@/types';
+import { Address, Order, PaginatedResponse } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { mockAddresses, mockDeliveryMethods, mockOrders } from './data';
@@ -112,10 +112,11 @@ export const useCreateOrder = () => {
     onSuccess: newOrder => {
       queryClient.setQueryData(
         ['orders', { userId: newOrder.userId }],
-        (old: any) => {
-          if (!old) return { orders: [newOrder], total: 1 };
+        (old: PaginatedResponse<Order> | undefined) => {
+          if (!old) return { data: [newOrder], total: 1, page: 1, pageSize: 10, totalPages: 1, hasNext: false, hasPrevious: false };
           return {
-            orders: [newOrder, ...old.orders],
+            ...old,
+            data: [newOrder, ...old.data],
             total: old.total + 1,
           };
         }
@@ -173,11 +174,11 @@ export const useUpdateOrder = () => {
       // Update orders list cache
       queryClient.setQueryData(
         ['orders', { userId: updatedOrder.userId }],
-        (old: any) => {
+        (old: PaginatedResponse<Order> | undefined) => {
           if (!old) return old;
           return {
             ...old,
-            orders: old.orders.map((order: Order) =>
+            data: old.data.map((order: Order) =>
               order.id === updatedOrder.id ? updatedOrder : order
             ),
           };
@@ -239,11 +240,11 @@ export const useCancelOrder = () => {
       // Update orders list cache
       queryClient.setQueryData(
         ['orders', { userId: cancelledOrder.userId }],
-        (old: any) => {
+        (old: PaginatedResponse<Order> | undefined) => {
           if (!old) return old;
           return {
             ...old,
-            orders: old.orders.map((order: Order) =>
+            data: old.data.map((order: Order) =>
               order.id === cancelledOrder.id ? cancelledOrder : order
             ),
           };

@@ -1,10 +1,10 @@
 'use client';
 
-import * as React from 'react';
 import {
   ColumnDef,
   ColumnFiltersState,
   SortingState,
+  Table as TanStackTable,
   VisibilityState,
   flexRender,
   getCoreRowModel,
@@ -15,6 +15,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import * as React from 'react';
 
 import {
   Table,
@@ -25,27 +26,27 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-import { Button } from './Button';
-import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import {
   ChevronDown,
-  Filter,
-  Search,
   ChevronLeft,
   ChevronRight,
+  Filter,
   MoreHorizontal,
+  Search,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from './Button';
 
-interface DataTableToolbarProps {
-  table: any;
+interface DataTableToolbarProps<TData> {
+  table: TanStackTable<TData>;
   searchKey?: string;
   searchPlaceholder?: string;
   showSearch?: boolean;
@@ -54,7 +55,7 @@ interface DataTableToolbarProps {
   additionalFilters?: React.ReactNode;
 }
 
-function DataTableToolbar({
+function DataTableToolbar<TData>({
   table,
   searchKey,
   searchPlaceholder = 'Search...',
@@ -62,7 +63,7 @@ function DataTableToolbar({
   showColumnVisibility = true,
   showRowSelection = false,
   additionalFilters,
-}: DataTableToolbarProps) {
+}: DataTableToolbarProps<TData>) {
   const { t } = useTranslation();
 
   return (
@@ -108,12 +109,8 @@ function DataTableToolbar({
           <DropdownMenuContent align='end' className='w-[200px]'>
             {table
               .getAllColumns()
-              .filter(
-                (column: any) =>
-                  typeof column.accessorFn !== 'undefined' &&
-                  column.getCanHide()
-              )
-              .map((column: any) => {
+              .filter(column => column.getCanHide())
+              .map(column => {
                 return (
                   <DropdownMenuCheckboxItem
                     key={column.id}
@@ -132,15 +129,15 @@ function DataTableToolbar({
   );
 }
 
-interface DataTablePaginationProps {
-  table: any;
+interface DataTablePaginationProps<TData> {
+  table: TanStackTable<TData>;
   showSelection?: boolean;
 }
 
-function DataTablePagination({
+function DataTablePagination<TData>({
   table,
   showSelection = false,
-}: DataTablePaginationProps) {
+}: DataTablePaginationProps<TData>) {
   const { t } = useTranslation();
 
   return (
@@ -360,7 +357,7 @@ export function AdvancedDataTable<TData, TValue>({
   return (
     <div className={`space-y-4 ${className || ''}`}>
       {/* Toolbar */}
-      <DataTableToolbar
+      <DataTableToolbar<TData>
         table={table}
         searchKey={searchKey}
         searchPlaceholder={searchPlaceholder}
@@ -443,7 +440,7 @@ export function AdvancedDataTable<TData, TValue>({
 
       {/* Pagination */}
       {showPagination && (
-        <DataTablePagination table={table} showSelection={showRowSelection} />
+        <DataTablePagination<TData> table={table} showSelection={showRowSelection} />
       )}
     </div>
   );

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { DEFAULT_NAV_ITEMS } from '../api/data';
-import { AdminSidebarProps } from '../api/type';
+import { AdminSidebarProps } from '../api/types';
 
 export function AdminSidebar({ className }: AdminSidebarProps) {
   const pathname = usePathname();

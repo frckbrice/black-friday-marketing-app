@@ -79,7 +79,7 @@ export const ProfilePage = () => {
   // Ensure component is mounted before accessing theme
   useEffect(() => {
     setMounted(true);
-  }, []);
+  }, []);  
 
   // Redirect to home if user is not authenticated
   useEffect(() => {
@@ -200,7 +200,7 @@ export const ProfilePage = () => {
   const handleAddressUpdate = async (addresses: Address[]) => {
     // This handler is for the UserProfileTabs component
     // Individual address operations are handled by separate mutations
-    console.log('Address update requested:', addresses);
+    // console.log('Address update requested:', addresses);
   };
 
   return (
@@ -243,7 +243,7 @@ export const ProfilePage = () => {
                   >
                     🏢 Apply to Become a Vendor
                   </Button>
-                ) : vendorApplication.status === 'PENDING_VERIFICATION' ? (
+                ) : vendorApplication.status === 'PENDING' ? (
                   <Button
                     disabled
                     className='bg-blue-500 text-white cursor-not-allowed'
@@ -401,7 +401,7 @@ export const ProfilePage = () => {
                             <TableCell>
                               <Badge
                                 variant={
-                                  ticket.status === 'ACTIVE'
+                                  ticket.status === 'valid'
                                     ? 'default'
                                     : 'secondary'
                                 }

@@ -72,20 +72,47 @@ export async function GET(
     let paymentDoc;
     try {
       paymentDoc = await withRetry(() =>
-        getDoc(doc(db, 'payments', transactionId))
+        getDoc(doc(db, 'payments', transactionId)),
+        {
+          maxAttempts: 5,
+          baseDelay: 1000,
+          maxDelay: 5000,
+          backoffFactor: 1.5,
+        }
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Payment status check error:', error);
 
-      if (error?.code === 'unavailable') {
+      // Enhanced offline error handling
+      const errorCode = (error as any)?.code;
+      const errorMessage = (error as any)?.message || '';
+
+      if (errorCode === 'unavailable' || 
+          errorMessage.includes('offline') || 
+          errorMessage.includes('connection') ||
+          errorMessage.includes('network')) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Database temporarily unavailable. Please try again.',
+            error: 'Database temporarily unavailable. Please check your connection and try again in 30 seconds.',
             code: 'DATABASE_OFFLINE',
+            retryAfter: 30000,
             processingTime: Date.now() - startTime,
           },
           { status: 503 }
+        );
+      }
+
+      if (errorCode === 'cancelled' || errorCode === 'deadline-exceeded') {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Request timed out. Please try again.',
+            code: 'TIMEOUT_ERROR',
+            retryAfter: 5000,
+            processingTime: Date.now() - startTime,
+          },
+          { status: 408 }
         );
       }
 
@@ -95,6 +122,7 @@ export async function GET(
           error: 'Internal server error during status check',
           code: 'INTERNAL_ERROR',
           processingTime: Date.now() - startTime,
+          retryAfter: 5000,
         },
         { status: 500 }
       );
@@ -155,7 +183,7 @@ export async function GET(
       if (internalStatus !== paymentData.status) {
         statusChanged = true;
 
-        const updateData: any = {
+        const updateData: Record<string, unknown> = {
           status: internalStatus,
           nokashStatus: data.status,
           updatedAt: serverTimestamp(),
@@ -279,8 +307,8 @@ export async function GET(
   } catch (error) {
     const processingTime = Date.now() - startTime;
 
-    // const searchParams = new URL(request.url).searchParams;
-    // const requestUserId = searchParams.get('userId');
+    const searchParams = new URL(request.url).searchParams;
+    const requestUserId = searchParams.get('userId');
 
     // logSecurityEvent(
     //   'payment_status_check_error',

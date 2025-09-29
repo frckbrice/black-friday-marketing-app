@@ -40,7 +40,7 @@ import {
   useSendNotification,
 } from '../api/mutations';
 import { useNotifications } from '../api/queries';
-import { Notification } from '../api/type';
+import { Notification } from '../api/types';
 
 export function AdminNotificationsPage() {
   const { t } = useTranslation();

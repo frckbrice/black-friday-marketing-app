@@ -251,20 +251,33 @@ class AdminService {
     try {
       let q = query(collection(db, 'users'), orderBy('createdAt', 'desc'));
 
-      if (options.search) {
-        //TODO:  Simple search implementation - in production, use Algolia or similar
-        q = query(
-          q,
-          where('firstName', '>=', options.search),
-          where('firstName', '<=', options.search + '\uf8ff')
-        );
-      }
+      // Get all users first, then filter client-side for better search functionality
+      // Note: In production with large datasets, use Algolia or Elasticsearch
 
       const snapshot = await getDocs(q);
-      const allUsers = snapshot.docs.map(doc => ({
+      let allUsers = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data(),
       })) as User[];
+
+      // Apply search filter across multiple fields
+      if (options.search) {
+        const searchTerm = options.search.toLowerCase();
+        allUsers = allUsers.filter(user => {
+          const firstName = (user.firstName || '').toLowerCase();
+          const lastName = (user.lastName || '').toLowerCase();
+          const email = (user.email || '').toLowerCase();
+          const role = (user.role || '').toLowerCase();
+          const phoneNumber = (user.phoneNumber || '').toLowerCase();
+          
+          return firstName.includes(searchTerm) ||
+                 lastName.includes(searchTerm) ||
+                 email.includes(searchTerm) ||
+                 role.includes(searchTerm) ||
+                 phoneNumber.includes(searchTerm) ||
+                 `${firstName} ${lastName}`.includes(searchTerm);
+        });
+      }
 
       const startIndex = (options.page - 1) * options.limit;
       const endIndex = startIndex + options.limit;

@@ -2,6 +2,7 @@ import { useGamification } from '@/lib/hooks/useGamification';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { QUERY_KEYS } from './data';
+import type { LotteryGame, PaginatedResponse } from '@/types';
 
 // Join Game Mutation with optimistic updates
 export const useJoinGame = () => {
@@ -39,16 +40,16 @@ export const useJoinGame = () => {
       const previousGames = queryClient.getQueryData(QUERY_KEYS.games);
 
       // Optimistically update game participants
-      queryClient.setQueryData(QUERY_KEYS.games, (oldData: any) => {
+      queryClient.setQueryData(QUERY_KEYS.games, (oldData: PaginatedResponse<LotteryGame> | undefined) => {
         if (!oldData?.data) return oldData;
 
         return {
           ...oldData,
-          data: oldData.data.map((game: any) =>
+          data: oldData.data.map((game: LotteryGame) =>
             game.id === gameId
               ? {
                   ...game,
-                  currentParticipants: game.currentParticipants + ticketCount,
+                  currentParticipants: game.currentParticipants + (ticketCount || 1),
                 }
               : game
           ),

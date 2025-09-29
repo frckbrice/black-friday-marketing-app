@@ -100,17 +100,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // Try to get user data
             try {
               userData = await firestoreService.getUser(firebaseUser.uid);
-            } catch (firestoreError: any) {
+            } catch (firestoreError: unknown) {
               console.error(
                 'Failed to get user data from Firestore:',
                 firestoreError
               );
 
               // If offline, try to use only cached user data from previous successful login
-              if (
-                firestoreError.code === 'unavailable' ||
-                firestoreError.message?.includes('offline')
-              ) {
+              const isOfflineError =
+                (firestoreError as any)?.code === 'unavailable' ||
+                (firestoreError as any)?.message?.includes('offline');
+
+              if (isOfflineError) {
                 const cachedUser = localStorage.getItem('lottery-user-session');
                 const cachedTimestamp = localStorage.getItem(
                   'lottery-session-timestamp'
@@ -129,9 +130,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         !parsedUser._pendingSync
                       ) {
                         userData = parsedUser;
-                        console.log(
-                          'Using cached user data due to offline status'
-                        );
+                        // console.log(
+                        //   'Using cached user data due to offline status'
+                        // );
                       }
                     } catch (parseError) {
                       console.error(
@@ -154,9 +155,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             // If user exists in Firebase Auth but not in Firestore, create the document
             if (!userData && firebaseUser.email) {
-              console.log(
-                'User found in Firebase Auth but not in Firestore. Creating user document...'
-              );
+              // console.log(
+              //   'User found in Firebase Auth but not in Firestore. Creating user document...'
+              // );
               const newUserData = {
                 email: firebaseUser.email,
                 firstName: firebaseUser.displayName?.split(' ')[0] || 'User',
@@ -208,8 +209,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
                 await setDoc(doc(db, 'users', firebaseUser.uid), newUserData);
                 userData = { ...newUserData, id: firebaseUser.uid };
-                console.log('Successfully created user document in Firestore');
-              } catch (createError) {
+                // console.log('Successfully created user document in Firestore');
+} catch (createError) {
                 console.error(
                   'Failed to create user document in Firestore:',
                   createError
@@ -349,14 +350,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Try to get user data, handle offline gracefully
       try {
         userData = await firestoreService.getUser(firebaseUser.uid);
-      } catch (firestoreError: any) {
+      } catch (firestoreError: unknown) {
         console.warn('Firestore error during login:', firestoreError);
 
         // If offline, try cached data or create minimal user
-        if (
-          firestoreError.code === 'unavailable' ||
-          firestoreError.message?.includes('offline')
-        ) {
+        const isOfflineError =
+          (firestoreError as any)?.code === 'unavailable' ||
+          (firestoreError as any)?.message?.includes('offline');
+
+        if (isOfflineError) {
           const cachedUser = localStorage.getItem('lottery-user-session');
           if (cachedUser) {
             try {
@@ -487,16 +489,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Try to fetch user data, handle offline gracefully
         try {
           userData = await firestoreService.getUser(firebaseUser.uid);
-        } catch (firestoreError: any) {
+        } catch (firestoreError: unknown) {
           console.warn(
             'Firestore error during Google sign-in:',
             firestoreError
           );
 
-          if (
-            firestoreError.code === 'unavailable' ||
-            firestoreError.message?.includes('offline')
-          ) {
+          const isOfflineError =
+            (firestoreError as any)?.code === 'unavailable' ||
+            (firestoreError as any)?.message?.includes('offline');
+
+          if (isOfflineError) {
             // Create minimal user data for offline mode
             userData = {
               id: firebaseUser.uid,
@@ -544,11 +547,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           );
         }
       }
-    } catch (error: any) {
-      if (error.message === 'Redirecting to Google sign-in...') {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === 'Redirecting to Google sign-in...') {
         // This is expected when falling back to redirect
-        console.log('Redirecting to Google sign-in...');
-        return;
+        // console.log('Redirecting to Google sign-in...');
+return;
       }
       console.error('Google sign-in error:', error);
       // Clear any corrupted session data

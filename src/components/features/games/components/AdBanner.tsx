@@ -42,13 +42,12 @@
 //     onClose?.();
 //   }, [onClose]);
 
-//   console.log('AdBanner imageUrl', imageUrl);
-
+//   // console.log('AdBanner imageUrl', imageUrl);
 //   const handleClick = useCallback(() => {
 //     // window.open(ctaUrl, '_blank', 'noopener,noreferrer');
 
 //     // Track ad click (in production, send to analytics)
-//     console.log('Ad clicked:', { company: company.name, title, ctaUrl });
+//     // console.log('Ad clicked:', { company: company.name, title, ctaUrl });
 //   }, [ctaUrl, company.name, title]);
 
 //   // Memoize layout and image classes
@@ -143,7 +142,7 @@
 //                 setImageError(true);
 //               }}
 //               onLoad={() => {
-//                 console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
+//                 // console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
 //               }}
 //               lazy={false}
 //               priority={true}
@@ -316,13 +315,12 @@
 //     onClose?.();
 //   }, [onClose]);
 
-//   console.log('AdBanner imageUrl', imageUrl);
-
+//   // console.log('AdBanner imageUrl', imageUrl);
 //   const handleClick = useCallback(() => {
 //     // window.open(ctaUrl, '_blank', 'noopener,noreferrer');
 
 //     // Track ad click (in production, send to analytics)
-//     console.log('Ad clicked:', { company: company.name, title, ctaUrl });
+//     // console.log('Ad clicked:', { company: company.name, title, ctaUrl });
 //   }, [ctaUrl, company.name, title]);
 
 //   // Memoize layout classes
@@ -380,7 +378,7 @@
 //                 setImageError(true);
 //               }}
 //               onLoad={() => {
-//                 console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
+//                 // console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
 //               }}
 //               lazy={false}
 //               priority={true}
@@ -565,8 +563,8 @@ export const AdBanner = ({
     // window.open(ctaUrl, '_blank', 'noopener,noreferrer');
 
     // Track ad click (in production, send to analytics)
-    console.log('Ad clicked:', { company: company.name, title, ctaUrl });
-  }, [ctaUrl, company.name, title]);
+    // console.log('Ad clicked:', { company: company.name, title, ctaUrl });
+}, [ctaUrl, company.name, title]);
 
   // Memoize layout classes - more flexible heights
   const layoutClasses = useMemo(() => {
@@ -623,8 +621,8 @@ export const AdBanner = ({
                 setImageError(true);
               }}
               onLoad={() => {
-                console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
-              }}
+                // console.log('AdBanner OptimizedImage loaded successfully:', imageUrl);
+}}
               lazy={false}
               priority={true}
             />
