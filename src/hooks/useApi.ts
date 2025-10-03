@@ -2,7 +2,6 @@
 
 import { firestoreService } from '@/lib/firebase/client-services';
 import type {
-  CreateGameData,
   GameCategory,
   LotteryGame,
   LotteryTicket,
@@ -895,42 +894,22 @@ export const useDeleteCategory = (
 
 // Game Mutations
 export const useCreateGameAdmin = (
-  options?: UseMutationOptions<string, ApiError, CreateGameData>
+  options?: UseMutationOptions<string, ApiError, Omit<LotteryGame, 'id'>>
 ) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: CreateGameData) => {
-      // Fetch the category details to construct the full category object
-      const categories =
-        queryClient.getQueryData<GameCategory[]>(queryKeys.categories) || [];
-      const category = categories.find(cat => cat.id === data.categoryId);
-
-      // Create the complete LotteryGame object
+    mutationFn: async (data: Omit<LotteryGame, 'id'>) => {
+      // Use the data as provided, just ensure timestamps are set
       const gameData: Omit<LotteryGame, 'id'> = {
         ...data,
-        status: 'DRAFT' as const,
-        isActive: false,
-        currentParticipants: 0,
-        totalTickets: 0,
-        prizes: [],
-        rules: [],
-        category: category || {
-          id: data.categoryId,
-          name: 'Default Category',
-          description: 'Default category description',
-          icon: 'default-icon',
-          color: '#000000',
-          isActive: true,
-          sortOrder: 0,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        },
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
 
-      return firestoreService.createGame(gameData);
+      const result = await firestoreService.createGame(gameData);
+
+      return result;
     },
     onSuccess: () => {
       // Invalidate games queries from both admin and public APIs

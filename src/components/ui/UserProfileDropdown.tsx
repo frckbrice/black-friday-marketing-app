@@ -10,19 +10,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { LiveNotifications } from '@/components/features/realtime';
-import {
-  BarChart3,
-  Gamepad2,
-  LogOut,
-  Settings,
-  Trophy,
-  User,
-} from 'lucide-react';
+import { Gamepad2, LogOut, Settings, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useState } from 'react';
 
 export function UserProfileDropdown() {
   const { user, logout } = useAuth();
@@ -119,10 +111,10 @@ export function UserProfileDropdown() {
 
         {(user.role === 'VENDOR' || user.role === 'ADMIN') && (
           <>
-            <DropdownMenuItem onClick={handleDashboardClick}>
+            {/* <DropdownMenuItem onClick={handleDashboardClick}>
               <BarChart3 className='mr-3 h-5 w-5' />
               <span className='text-base'>{t('navigation.dashboard')}</span>
-            </DropdownMenuItem>
+            </DropdownMenuItem> */}
             <DropdownMenuItem onClick={handleProfileClick}>
               <User className='mr-3 h-5 w-5' />
               <span className='text-base'>{t('navigation.profile')}</span>
@@ -137,10 +129,10 @@ export function UserProfileDropdown() {
           </DropdownMenuItem>
         )}
 
-        <DropdownMenuItem onClick={() => router.push('/winners')}>
+        {/* <DropdownMenuItem onClick={() => router.push('/winners')}>
           <Trophy className='mr-2 h-4 w-4' />
           <span>{t('navigation.winners')}</span>
-        </DropdownMenuItem>
+        </DropdownMenuItem> */}
 
         <DropdownMenuSeparator />
 

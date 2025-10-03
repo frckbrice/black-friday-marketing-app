@@ -1,5 +1,5 @@
 import { db } from '@/lib/firebase/config';
-import { CreateGameData, GameCategory, LotteryGame } from '@/types';
+import { GameCategory, LotteryGame } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   addDoc,
@@ -420,7 +420,7 @@ export const useCreateGameAdmin = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (gameData: CreateGameData) => {
+    mutationFn: async (gameData: Omit<LotteryGame, 'id'>) => {
       try {
         const newGame: Omit<LotteryGame, 'id'> = {
           ...gameData,

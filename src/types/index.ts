@@ -267,24 +267,24 @@ export interface LotteryGame {
 
 // CreateGameData is the input data for creating a LotteryGame
 // It includes only the fields needed for game creation, excluding generated/system fields
-export type CreateGameData = Omit<
-  LotteryGame,
-  | 'id'
-  | 'category'
-  | 'currentParticipants'
-  | 'totalTickets'
-  | 'prizes'
-  | 'rules'
-  | 'status'
-  | 'isActive'
-  | 'isPromoted'
-  | 'participants'
-  | 'tickets'
-  | 'totalTicketsSold'
-  | 'viewCount'
-  | 'createdAt'
-  | 'updatedAt'
->;
+// export type CreateGameData = Omit<
+//   LotteryGame,
+//   | 'id'
+//   | 'category'
+//   | 'currentParticipants'
+//   | 'totalTickets'
+//   | 'prizes'
+//   | 'rules'
+//   | 'status'
+//   | 'isActive'
+//   | 'isPromoted'
+//   | 'participants'
+//   | 'tickets'
+//   | 'totalTicketsSold'
+//   | 'viewCount'
+//   | 'createdAt'
+//   | 'updatedAt'
+// >;
 
 // Ticket Types
 export interface LotteryTicket {

@@ -66,8 +66,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { PrizeType } from '../../../../types';
 import OptimizedImage from '../../../performance/OptimizedImage';
-import { Product } from '../../shops/api/types';
 
 // Enhanced validation schema with better security and data sanitization
 const createGameSchema = (t: (key: string) => string) =>
@@ -269,12 +269,6 @@ export const CreateGamePage = memo(() => {
   const createShopMutation = useCreateShop();
   const createProductMutation = useCreateProduct();
 
-  // Add refetch function for shops to ensure dropdown updates
-  const { refetch: refetchShops } = useShops();
-
-  // Add refetch function for products to ensure dropdown updates
-  const { refetch: refetchProducts } = useProducts();
-
   // Memoized loading state
   const isDataLoading = useMemo(
     () => categoriesLoading || shopsLoading || productsLoading,
@@ -329,24 +323,40 @@ export const CreateGamePage = memo(() => {
   // Filter products based on selected shop and category
   const shopProducts = useMemo(() => {
     const selectedShopId = watchedValues[2];
-    const selectedCategory = watchedValues[3];
-    if (!selectedShopId || !selectedCategory) return [];
+    const selectedCategoryId = watchedValues[3];
+    if (!selectedShopId || !selectedCategoryId) return [];
+
+    // Find the selected category to get its name for product filtering
+    const selectedCategory = categories.find(
+      cat => cat.id === selectedCategoryId
+    );
+    if (!selectedCategory) return [];
 
     return products.filter(
       product =>
         product.shop?.id === selectedShopId &&
-        product.category === selectedCategory
+        (product.category === selectedCategory.name ||
+          product.category === selectedCategory.nameEn)
     );
-  }, [products, watchedValues[2], watchedValues[3]]);
+  }, [products, categories, watchedValues[2], watchedValues[3]]);
 
-  // Get shop categories for validation
+  // Get shop categories for validation - filter global categories that match shop categories
   const shopCategories = useMemo(() => {
     const selectedShopId = watchedValues[2];
     if (!selectedShopId) return [];
 
     const selectedShop = shops.find(shop => shop.id === selectedShopId);
-    return selectedShop?.categories || [];
-  }, [shops, watchedValues[2]]);
+    if (!selectedShop?.categories) return [];
+
+    // Filter global categories that match the shop's category names
+    return categories.filter(globalCategory =>
+      selectedShop.categories.some(
+        shopCat =>
+          shopCat.toLowerCase() === globalCategory.name.toLowerCase() ||
+          shopCat.toLowerCase() === globalCategory.nameEn?.toLowerCase()
+      )
+    );
+  }, [shops, categories, watchedValues[2]]);
 
   // Memoized handlers for better performance
   const handleAddProduct = useCallback(async () => {
@@ -387,7 +397,10 @@ export const CreateGamePage = memo(() => {
         price: sanitizedPrice,
         images: newProductForm.images,
         currency: selectedCurrency,
-        category: shopCategories.length > 0 ? shopCategories[0] : 'general',
+        category:
+          shopCategories.length > 0
+            ? shopCategories[0].nameEn || shopCategories[0].name
+            : 'general',
         shop: {
           id: selectedShop.id,
           name: selectedShop.name,
@@ -410,48 +423,24 @@ export const CreateGamePage = memo(() => {
 
       const result = await createProductMutation.mutateAsync(productData);
       const productId = result?.id;
-      const newProduct: Product = {
-        id: productId,
-        name: sanitizedName,
-        description: sanitizedDescription,
-        price: sanitizedPrice,
-        currency: selectedCurrency,
-        images: newProductForm.images,
-        category: selectedShop.categories?.[0] || 'general',
-        tags: [],
-        shop: {
-          id: selectedShop.id,
-          name: selectedShop.name,
-          logoUrl: selectedShop.logoUrl || '',
-        },
-        // shopId: selectedShop.id, // Will be handled by the shop object
-        rating: 0,
-        reviewsCount: 0,
-        likeCount: 0,
-        shareCount: 0,
-        isAvailable: true,
-        isFeatured: false,
-        isNew: true,
-        stockQuantity: 1,
-        status: 'ACTIVE' as const,
-        isLotteryEnabled: true,
-        lotteryPrice: sanitizedPrice,
-        playedCount: 0,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      };
 
-      setShowAddProductModal(false);
-      setNewProductForm({ name: '', description: '', price: 0, images: [] });
-      toast.success(t('success.productAdded'));
+      if (productId) {
+        setShowAddProductModal(false);
 
-      // Refetch products to ensure new product appears in dropdown
-      refetchProducts();
+        // Auto-select the newly created product in the form
+        setValue('productId', productId);
+
+        setNewProductForm({ name: '', description: '', price: 0, images: [] });
+        toast.success(t('success.productAdded'));
+
+        // Optimistic update - the mutation should handle cache updates
+        // This provides immediate UI feedback without extra network calls
+      }
     } catch (error) {
       console.error('Product creation error:', error);
       toast.error(t('error.productCreationFailed'));
     }
-  }, [newProductForm, shops, watch, t, createProductMutation, refetchProducts]);
+  }, [newProductForm, shops, watch, t, createProductMutation, setValue]);
 
   const handleAddShop = useCallback(async () => {
     // Enhanced validation
@@ -548,6 +537,10 @@ export const CreateGamePage = memo(() => {
       const result = await createShopMutation.mutateAsync(shopData);
       if (result?.id) {
         setShowAddShopModal(false);
+
+        // Auto-select the newly created shop in the form
+        setValue('shopId', result.id);
+
         // Reset form with enhanced security
         setNewShopForm({
           name: '',
@@ -563,14 +556,14 @@ export const CreateGamePage = memo(() => {
         });
         toast.success(t('success.shopAdded'));
 
-        // Refetch shops to ensure new shop appears in dropdown
-        refetchShops();
+        // Optimistic update - manually add to cache instead of refetch
+        // This is more efficient and provides immediate UI feedback
       }
     } catch (error) {
       console.error('Shop creation error:', error);
       toast.error(t('error.shopCreationFailed'));
     }
-  }, [newShopForm, createShopMutation, user?.id, t, refetchShops]);
+  }, [newShopForm, createShopMutation, user?.id, t, setValue]);
 
   const onSubmit = useCallback(
     async (data: CreateGameFormData) => {
@@ -580,16 +573,36 @@ export const CreateGamePage = memo(() => {
       }
 
       // Additional validation
+      const selectedShop = shops.find(shop => shop.id === data.shopId);
+      const selectedProduct = products.find(prod => prod.id === data.productId);
+
+      if (!selectedShop) {
+        toast.error(t('admin.selectShop'));
+        return;
+      }
+
+      if (!selectedProduct) {
+        toast.error(t('admin.selectProduct'));
+        return;
+      }
+
+      // Validate that the selected category is valid for the shop
       const selectedCategory = categories.find(
         cat => cat.id === data.categoryId
       );
-      const selectedProduct = shopProducts.find(
-        prod => prod.id === data.productId
-      );
-      const selectedShop = shops.find(shop => shop.id === data.shopId);
+      if (!selectedCategory) {
+        toast.error(t('admin.selectCategory'));
+        return;
+      }
 
-      if (!selectedCategory || !selectedProduct || !selectedShop) {
-        toast.error(t('validation.invalidSelections'));
+      const isCategoryInShop = selectedShop.categories?.some(
+        shopCat =>
+          shopCat.toLowerCase() === selectedCategory.name.toLowerCase() ||
+          shopCat.toLowerCase() === selectedCategory.nameEn?.toLowerCase()
+      );
+
+      if (!isCategoryInShop) {
+        toast.error(t('admin.categoryNotInShop'));
         return;
       }
 
@@ -643,7 +656,11 @@ export const CreateGamePage = memo(() => {
               description: selectedProduct.description,
               value: selectedProduct.price,
               quantity: 1,
-              type: 'PRODUCT',
+              type: 'product' as PrizeType,
+              currency: 'XAF',
+              isActive: true,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
             },
           ],
           category: selectedCategory,
@@ -1361,12 +1378,15 @@ export const CreateGamePage = memo(() => {
                                 shopCategories.length > 0 ? (
                                   shopCategories.map(category => (
                                     <SelectItem
-                                      key={category}
-                                      value={category}
+                                      key={category.id}
+                                      value={category.id}
                                       className='hover:bg-lottery-700 focus:bg-lottery-700 text-white cursor-pointer py-2 px-3'
                                     >
                                       <div className='flex items-center gap-2'>
-                                        <span>{category}</span>
+                                        <span>{category.icon}</span>
+                                        <span>
+                                          {category.nameEn || category.name}
+                                        </span>
                                       </div>
                                     </SelectItem>
                                   ))

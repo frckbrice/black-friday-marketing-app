@@ -588,6 +588,7 @@
     "selectCategory": "Sélectionner une catégorie",
     "shop": "Boutique",
     "selectShop": "Sélectionner une boutique",
+    "categoryNotInShop": "La catégorie sélectionnée n'est pas disponible dans la boutique choisie",
     "addShop": "Ajouter une Boutique",
     "addNewShop": "Ajouter une Nouvelle Boutique",
     "shopName": "Nom de la Boutique",
@@ -641,6 +642,16 @@
     "createGame": "Créer un Jeu",
     "createNewGame": "Créer un Nouveau Jeu",
     "launchNewMarketingLottery": "Lancer une nouvelle loterie marketing",
+
+    "noProductsForCategory": "Aucun produit trouvé pour cette catégorie",
+    "productImagesUploadPlaceholder": "Télécharger les images du produit",
+    "noProductsForSelectedShop": "Aucun produit trouvé pour la boutique sélectionnée",
+    "createGameDisabledNoProducts": "Veuillez vous assurer que des produits sont disponibles avant de créer un jeu",
+    "productImagesUploadDescription": "Télécharger les images du produit pour ce produit",
+    "noShopsForCategory": "Aucune boutique trouvée pour cette catégorie",
+    "productImagesUpload": "Télécharger les images du produit",
+    "selectShopFirst": "Veuillez sélectionner une boutique d'abord",
+    "selectCategoryFirst": "Veuillez sélectionner une catégorie d'abord",
 
     "validation": {
       "titleMinLength": "Le titre doit contenir au moins 3 caractères",

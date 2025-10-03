@@ -79,12 +79,41 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
 
     // Handle navigation based on notification type
     const data = notification.data as Record<string, any>;
-    if (data?.type === 'game-started' && data.gameId) {
-      router.push(`/games/${data.gameId}`);
-    } else if (data?.type === 'new-message') {
-      router.push('/profile/messages');
-    } else if (data?.type === 'order-confirmed' && data.orderId) {
-      router.push(`/profile/orders/${data.orderId}`);
+
+    // Handle defined notification types
+    if (notification.type === 'game_update' || data?.type === 'game-started') {
+      // Navigate to games page
+      router.push('/games');
+    } else if (
+      notification.type === 'new_message' ||
+      data?.type === 'new-message'
+    ) {
+      // Navigate to profile page with messages tab
+      router.push('/profile?tab=messages');
+    } else if (notification.type === 'winner_announcement') {
+      // Navigate to profile page with awards tab to see winnings
+      router.push('/profile?tab=awards');
+    } else if (notification.type === 'system_alert') {
+      // Navigate to profile page with notifications tab for system alerts
+      router.push('/profile?tab=notifications');
+    }
+    // Handle additional notification types that might be used in data.type
+    else if (
+      data?.type === 'order-confirmed' ||
+      data?.type === 'order-update' ||
+      data?.type === 'payment-success'
+    ) {
+      // Navigate to profile page with orders tab for any order-related notifications
+      router.push('/profile?tab=orders');
+    } else if (data?.type === 'ticket-winner' || data?.type === 'prize-claim') {
+      // Navigate to profile page with awards tab for winning notifications
+      router.push('/profile?tab=awards');
+    } else if (
+      data?.type === 'profile-update' ||
+      data?.type === 'account-update'
+    ) {
+      // Navigate to profile page with tickets tab (main profile view)
+      router.push('/profile?tab=tickets');
     }
   };
 
@@ -97,9 +126,9 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
         variant='ghost'
         size='sm'
         onClick={() => setIsOpen(!isOpen)}
-        className='relative p-2'
+        className='relative p-2 [&>svg]:text-gray-700 [&>svg]:dark:text-gray-300 hover:[&>svg]:text-gray-900 hover:[&>svg]:dark:text-gray-100'
       >
-        <Bell className='w-5 h-5' />
+        <Bell className='w-5 h-5 !text-gray-700 dark:!text-gray-300' />
         {unreadCount > 0 && (
           <Badge className='absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center text-xs p-0 bg-red-500 text-white'>
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -115,7 +144,7 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
               {/* Header */}
               <div className='flex items-center justify-between p-4 border-b'>
                 <div className='flex items-center space-x-2'>
-                  <Bell className='w-5 h-5' />
+                  <Bell className='w-5 h-5 !text-gray-700 dark:!text-gray-300' />
                   <h3 className='font-semibold'>
                     {t('notifications.live.title')}
                   </h3>
@@ -195,7 +224,7 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
                                     e.stopPropagation();
                                     handleMarkAsRead(notification.id);
                                   }}
-                                  className='p-1 h-auto text-gray-400 hover:text-gray-600'
+                                  className='p-1 h-auto text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300'
                                 >
                                   <Check className='w-3 h-3' />
                                 </Button>
@@ -207,8 +236,8 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
                     );
                   })
                 ) : (
-                  <div className='p-8 text-center text-gray-500'>
-                    <Bell className='w-12 h-12 mx-auto mb-3 opacity-50' />
+                  <div className='p-8 text-center text-gray-500 dark:text-gray-300'>
+                    <Bell className='w-12 h-12 mx-auto mb-3 opacity-50 !text-gray-400 dark:!text-gray-300' />
                     <p className='text-sm'>
                       {t('notifications.live.noNotifications')}
                     </p>

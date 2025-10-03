@@ -72,7 +72,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -104,6 +104,7 @@ export const EnhancedProfilePage = () => {
   const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('tickets');
@@ -156,6 +157,24 @@ export const EnhancedProfilePage = () => {
       }
     };
   }, [globalFilter]);
+
+  // Handle URL parameter for tab selection
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (
+      tabParam &&
+      [
+        'tickets',
+        'orders',
+        'notifications',
+        'messages',
+        'awards',
+        'analytics',
+      ].includes(tabParam)
+    ) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   // Debug logging (can be removed in production)
   // // console.log('Profile Debug:', {
