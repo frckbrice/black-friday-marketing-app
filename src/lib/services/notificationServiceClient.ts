@@ -19,6 +19,56 @@ export class NotificationServiceClient {
 
   private constructor() {}
 
+  // Helper method to get current locale from URL
+  private getCurrentLocale(): string | null {
+    if (typeof window === 'undefined') return null;
+
+    const pathname = window.location.pathname;
+    const localeMatch = pathname.match(/^\/([a-z]{2})(?:\/|$)/);
+    const locale = localeMatch ? localeMatch[1] : null;
+
+    // Validate that it's a supported locale
+    if (locale && ['en', 'fr'].includes(locale)) {
+      return locale;
+    }
+
+    // Default to English if no valid locale found
+    return 'en';
+  }
+
+  // Send Firebase configuration to service worker
+  private async sendFirebaseConfigToSW(
+    registration: ServiceWorkerRegistration
+  ): Promise<void> {
+    try {
+      // Get Firebase config from environment variables
+      const firebaseConfig = {
+        apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+        databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
+      };
+
+      // Only send if we have a valid config
+      if (firebaseConfig.apiKey && firebaseConfig.apiKey !== 'demo-api-key') {
+        if (registration.active) {
+          registration.active.postMessage({
+            type: 'FIREBASE_CONFIG',
+            config: firebaseConfig,
+          });
+          console.log('📤 Firebase config sent to service worker');
+        }
+      } else {
+        console.warn('⚠️ Firebase config not available for service worker');
+      }
+    } catch (error) {
+      console.warn('Failed to send Firebase config to service worker:', error);
+    }
+  }
+
   public static getInstance(): NotificationServiceClient {
     if (!NotificationServiceClient.instance) {
       NotificationServiceClient.instance = new NotificationServiceClient();
@@ -76,52 +126,128 @@ export class NotificationServiceClient {
         throw new Error('VAPID key not configured');
       }
 
-      // Try to get FCM token with simplified logic
+      // Get current locale from URL for service worker path
+      const currentLocale = this.getCurrentLocale();
+
+      // Try to get FCM token with locale-aware service worker registration
       let token: string | null = null;
       let attempts = 0;
-      const maxAttempts = 2; // Reduced attempts
+      const maxAttempts = 3;
 
       while (!token && attempts < maxAttempts) {
         try {
-          // Try to get token with default registration first (simpler approach)
-          token = (await Promise.race([
-            getToken(messaging, { vapidKey }),
-            new Promise((_, reject) =>
-              setTimeout(
-                () => reject(new Error('Token generation timeout')),
-                5000
-              )
-            ),
-          ])) as string | null;
+          attempts++;
 
-          if (token) break;
+          // Method 1: Try with locale-specific service worker first
+          if (attempts === 1) {
+            const swPath = `/${currentLocale}/firebase-messaging-sw.js`;
+            try {
+              const registration = await navigator.serviceWorker.register(
+                swPath,
+                {
+                  scope: `/${currentLocale}/`,
+                  updateViaCache: 'none',
+                }
+              );
 
-          // If default fails, try with specific service worker registration
-          const registrations =
-            await navigator.serviceWorker.getRegistrations();
-          const firebaseRegistration = registrations.find(reg =>
-            reg.active?.scriptURL?.includes('firebase-messaging-sw.js')
-          );
+              // Wait for the service worker to be ready
+              await navigator.serviceWorker.ready;
 
-          if (firebaseRegistration && firebaseRegistration.active) {
-            token = (await Promise.race([
-              getToken(messaging, {
+              // Send Firebase config to service worker
+              await this.sendFirebaseConfigToSW(registration);
+
+              token = await getToken(messaging, {
                 vapidKey,
-                serviceWorkerRegistration: firebaseRegistration,
-              }),
-              new Promise((_, reject) =>
-                setTimeout(
-                  () => reject(new Error('Token generation timeout')),
-                  5000
-                )
-              ),
-            ])) as string | null;
+                serviceWorkerRegistration: registration,
+              });
+
+              if (token) {
+                console.log(
+                  `✅ FCM token obtained with locale-specific SW: ${swPath}`
+                );
+                break;
+              }
+            } catch (swError) {
+              console.warn(
+                `Locale-specific SW registration failed for ${swPath}:`,
+                swError
+              );
+            }
           }
 
-          if (token) break;
+          // Method 2: Try with alternative locale-specific service worker
+          if (!token && attempts === 2) {
+            try {
+              // Try the other locale as a fallback
+              const fallbackLocale = currentLocale === 'en' ? 'fr' : 'en';
+              const swPath = `/${fallbackLocale}/firebase-messaging-sw.js`;
+              const registration = await navigator.serviceWorker.register(
+                swPath,
+                {
+                  scope: `/${currentLocale}/`,
+                  updateViaCache: 'none',
+                }
+              );
+
+              await navigator.serviceWorker.ready;
+
+              // Send Firebase config to service worker
+              await this.sendFirebaseConfigToSW(registration);
+
+              token = await getToken(messaging, {
+                vapidKey,
+                serviceWorkerRegistration: registration,
+              });
+
+              if (token) {
+                console.log(
+                  `✅ FCM token obtained with fallback SW: ${swPath}`
+                );
+                break;
+              }
+            } catch (swError) {
+              console.warn('Fallback locale SW registration failed:', swError);
+            }
+          }
+
+          // Method 3: Force register with English locale if no locale detected
+          if (!token && attempts === 3) {
+            try {
+              console.log(
+                'Attempting final registration with default English locale'
+              );
+              const swPath = '/en/firebase-messaging-sw.js';
+              const registration = await navigator.serviceWorker.register(
+                swPath,
+                {
+                  scope: '/en/',
+                  updateViaCache: 'none',
+                }
+              );
+
+              await navigator.serviceWorker.ready;
+
+              // Send Firebase config to service worker
+              await this.sendFirebaseConfigToSW(registration);
+
+              token = await getToken(messaging, {
+                vapidKey,
+                serviceWorkerRegistration: registration,
+              });
+
+              if (token) {
+                console.log(
+                  '✅ FCM token obtained with default English locale'
+                );
+                break;
+              }
+            } catch (finalError) {
+              console.warn('Final registration attempt failed:', finalError);
+              console.warn('FCM initialization failed after all attempts');
+            }
+          }
         } catch (tokenError) {
-          console.warn(`FCM token attempt ${attempts + 1} failed:`, tokenError);
-          attempts++;
+          console.warn(`FCM token attempt ${attempts} failed:`, tokenError);
           if (attempts < maxAttempts) {
             await new Promise(resolve => setTimeout(resolve, 1000));
           }
@@ -270,6 +396,51 @@ export class NotificationServiceClient {
   // Check if notifications are supported
   isSupported(): boolean {
     return 'Notification' in window && 'serviceWorker' in navigator;
+  }
+
+  // Test FCM functionality
+  async testFCM(): Promise<{
+    success: boolean;
+    message: string;
+    token?: string;
+  }> {
+    try {
+      if (!this.isSupported()) {
+        return {
+          success: false,
+          message:
+            'Notifications or Service Workers not supported in this browser',
+        };
+      }
+
+      const permission = await this.requestPermission();
+      if (permission !== 'granted') {
+        return {
+          success: false,
+          message: `Notification permission ${permission}`,
+        };
+      }
+
+      const token = await this.initializeFCM();
+      if (token) {
+        return {
+          success: true,
+          message: 'FCM initialized successfully',
+          token,
+        };
+      } else {
+        return {
+          success: false,
+          message: 'Failed to get FCM token',
+        };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message:
+          error instanceof Error ? error.message : 'Unknown error occurred',
+      };
+    }
   }
 }
 

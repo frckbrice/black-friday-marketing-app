@@ -26,8 +26,8 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
     const [selectedDeliveryMethod, setSelectedDeliveryMethod] =
       useState<string>('');
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<
-      'MOBILE_MONEY' | 'CREDIT_CARD' | 'PAYPAL'
-    >('MOBILE_MONEY');
+      'MTN_MOMO' | 'CREDIT_CARD' | 'PAYPAL' | 'ORANGE_MONEY'
+    >('MTN_MOMO');
     const [isProcessing, setIsProcessing] = useState(false);
     const [showAddressForm, setShowAddressForm] = useState(false);
     const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -268,7 +268,7 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
                 <div className='space-y-3'>
                   {[
                     {
-                      id: 'MOBILE_MONEY',
+                      id: 'MTN_MOMO',
                       name: t('checkout.mobileMoney'),
                       icon: '📱',
                     },

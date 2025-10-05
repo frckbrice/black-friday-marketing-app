@@ -15,7 +15,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { AdminUser, NavItem, Permission } from './types';
+import { NavItem, Permission } from './types';
 
 // Mock data removed - production ready
 // All data now fetched from Firebase/API
@@ -63,6 +63,236 @@ export const COLORS = [
   '#8b5cf6',
   '#f59e0b',
   '#06b6d4',
+];
+
+// Marketplace analytics colors
+export const MARKETPLACE_COLORS = [
+  '#FF6B6B',
+  '#4ECDC4',
+  '#45B7D1',
+  '#96CEB4',
+  '#FFEAA7',
+  '#DDA0DD',
+  '#98D8C8',
+  '#F7DC6F',
+];
+
+// Currency options for game creation
+export const CURRENCY_OPTIONS = [
+  { value: 'XAF', label: 'XAF - CFA Franc (FCFA)' },
+  { value: 'USD', label: 'USD - US Dollar' },
+  { value: 'EUR', label: 'EUR - Euro' },
+  { value: 'GBP', label: 'GBP - British Pound' },
+  { value: 'CAD', label: 'CAD - Canadian Dollar' },
+  { value: 'AUD', label: 'AUD - Australian Dollar' },
+  { value: 'XOF', label: 'XOF - West African Franc' },
+] as const;
+
+// Report templates with icons (requires React import in consuming components)
+export const REPORT_TEMPLATES = [
+  {
+    id: 'financial-summary',
+    name: 'Financial Summary',
+    description:
+      'Complete financial overview including revenue, transactions, and trends',
+    type: 'FINANCIAL' as const,
+    defaultFormat: 'PDF' as const,
+    iconName: 'BarChart3',
+    iconColor: 'text-green-500',
+    parameters: [
+      {
+        name: 'startDate',
+        label: 'Start Date',
+        type: 'date' as const,
+        required: true,
+      },
+      {
+        name: 'endDate',
+        label: 'End Date',
+        type: 'date' as const,
+        required: true,
+      },
+      {
+        name: 'includeVendors',
+        label: 'Include Vendor Breakdown',
+        type: 'boolean' as const,
+        required: false,
+      },
+    ],
+  },
+  {
+    id: 'user-analytics',
+    name: 'User Analytics',
+    description: 'Detailed user behavior and engagement statistics',
+    type: 'USERS' as const,
+    defaultFormat: 'XLSX' as const,
+    iconName: 'Users',
+    iconColor: 'text-blue-500',
+    parameters: [
+      {
+        name: 'period',
+        label: 'Period',
+        type: 'select' as const,
+        required: true,
+        options: [
+          { value: '7d', label: '7 days' },
+          { value: '30d', label: '30 days' },
+          { value: '90d', label: '90 days' },
+          { value: '1y', label: '1 year' },
+        ],
+      },
+      {
+        name: 'segmentation',
+        label: 'User Segmentation',
+        type: 'boolean' as const,
+        required: false,
+      },
+    ],
+  },
+  {
+    id: 'game-performance',
+    name: 'Game Performance',
+    description: 'Game statistics, popularity, and revenue analysis',
+    type: 'GAMES' as const,
+    defaultFormat: 'PDF' as const,
+    iconName: 'Gamepad2',
+    iconColor: 'text-purple-500',
+    parameters: [
+      {
+        name: 'gameIds',
+        label: 'Specific Games',
+        type: 'multiselect' as const,
+        required: false,
+      },
+      {
+        name: 'includeInactive',
+        label: 'Include Inactive Games',
+        type: 'boolean' as const,
+        required: false,
+      },
+    ],
+  },
+  {
+    id: 'vendor-report',
+    name: 'Vendor Report',
+    description: 'Vendor performance and commission details',
+    type: 'VENDORS' as const,
+    defaultFormat: 'XLSX' as const,
+    iconName: 'Building2',
+    iconColor: 'text-orange-500',
+    parameters: [
+      {
+        name: 'vendorId',
+        label: 'Vendor',
+        type: 'select' as const,
+        required: false,
+      },
+      {
+        name: 'commissionDetails',
+        label: 'Include Commission Details',
+        type: 'boolean' as const,
+        required: false,
+      },
+    ],
+  },
+];
+
+// Mock user analytics data for development
+export const MOCK_USER_BEHAVIOR_DATA = [
+  {
+    date: '2025-01-01',
+    newUsers: 45,
+    activeUsers: 320,
+    gameParticipants: 180,
+    conversionRate: 56.25,
+    avgSessionDuration: 12.5,
+  },
+  {
+    date: '2025-01-02',
+    newUsers: 52,
+    activeUsers: 340,
+    gameParticipants: 195,
+    conversionRate: 57.35,
+    avgSessionDuration: 13.2,
+  },
+  {
+    date: '2025-01-03',
+    newUsers: 38,
+    activeUsers: 385,
+    gameParticipants: 220,
+    conversionRate: 57.14,
+    avgSessionDuration: 14.1,
+  },
+  {
+    date: '2025-01-04',
+    newUsers: 41,
+    activeUsers: 362,
+    gameParticipants: 205,
+    conversionRate: 56.63,
+    avgSessionDuration: 13.8,
+  },
+  {
+    date: '2025-01-05',
+    newUsers: 47,
+    activeUsers: 398,
+    gameParticipants: 235,
+    conversionRate: 59.05,
+    avgSessionDuration: 15.2,
+  },
+  {
+    date: '2025-01-06',
+    newUsers: 55,
+    activeUsers: 420,
+    gameParticipants: 255,
+    conversionRate: 60.71,
+    avgSessionDuration: 16.1,
+  },
+  {
+    date: '2025-01-07',
+    newUsers: 49,
+    activeUsers: 435,
+    gameParticipants: 268,
+    conversionRate: 61.61,
+    avgSessionDuration: 16.8,
+  },
+];
+
+export const MOCK_USER_METRICS = {
+  totalUsers: 2847,
+  activeUsers: 1623,
+  newUsers: 327,
+  gameParticipants: 1558,
+  conversionRate: 57.8,
+  avgSessionDuration: 14.5,
+  retentionRate: 68.2,
+  userGrowth: 12.8,
+};
+
+export const MOCK_USER_SEGMENTS = [
+  {
+    name: 'High Value Players',
+    count: 285,
+    percentage: 18.2,
+    color: '#f97316',
+  },
+  {
+    name: 'Regular Players',
+    count: 624,
+    percentage: 39.8,
+    color: '#10b981',
+  },
+  {
+    name: 'Casual Players',
+    count: 456,
+    percentage: 29.1,
+    color: '#3b82f6',
+  },
+  {
+    name: 'New Users',
+    count: 203,
+    percentage: 12.9,
+    color: '#8b5cf6',
+  },
 ];
 
 // Mock notifications removed - production ready

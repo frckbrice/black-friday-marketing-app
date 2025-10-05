@@ -1,19 +1,18 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  doc,
-  updateDoc,
-  collection,
-  addDoc,
-  deleteDoc,
-  setDoc,
-} from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
 import {
-  storageService,
   STORAGE_DIRECTORIES,
+  storageService,
   VALIDATION_RULES,
 } from '@/lib/firebase/storage-service';
-import { User, Address, UserNotificationPreferences } from '@/types';
+import { Address, User, UserNotificationPreferences } from '@/types';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  updateDoc,
+} from 'firebase/firestore';
 import { toast } from 'sonner';
 
 // Cloudinary upload function
@@ -491,6 +490,78 @@ export const useUpdateAvatar = () => {
     onError: error => {
       console.error('Avatar update error:', error);
       toast.error('Failed to update avatar');
+    },
+  });
+};
+
+// Download ticket as PDF
+export const useDownloadTicket = () => {
+  return useMutation({
+    mutationFn: async (ticketId: string): Promise<Blob> => {
+      try {
+        const response = await fetch(`/api/tickets/${ticketId}/download`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to download ticket');
+        }
+
+        return response.blob();
+      } catch (error) {
+        console.error('Error downloading ticket:', error);
+        throw new Error('Failed to download ticket');
+      }
+    },
+    onSuccess: (blob, ticketId) => {
+      // Create download link and trigger download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ticket-${ticketId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Ticket downloaded successfully');
+    },
+    onError: error => {
+      console.error('Download ticket error:', error);
+      toast.error('Failed to download ticket');
+    },
+  });
+};
+
+// Delete ticket
+export const useDeleteTicket = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (ticketId: string): Promise<void> => {
+      try {
+        const response = await fetch(`/api/tickets/${ticketId}`, {
+          method: 'DELETE',
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to delete ticket');
+        }
+      } catch (error) {
+        console.error('Error deleting ticket:', error);
+        throw new Error('Failed to delete ticket');
+      }
+    },
+    onSuccess: (_, ticketId) => {
+      // Invalidate user tickets query to refresh the list
+      queryClient.invalidateQueries({ queryKey: ['user-tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['enhanced-user-profile'] });
+      toast.success('Ticket deleted successfully');
+    },
+    onError: error => {
+      console.error('Delete ticket error:', error);
+      toast.error('Failed to delete ticket');
     },
   });
 };

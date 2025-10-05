@@ -25,6 +25,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import type { VendorApplication } from '../../vendor-application/api/types';
+import {
+  getStatusBadgeText,
+  getStatusBadgeClasses,
+  getStatusIcon,
+} from '../api/functions';
 
 export function AdminVendorApplicationsPage() {
   const { t } = useTranslation();
@@ -267,33 +272,7 @@ export function AdminVendorApplicationsPage() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'PENDING':
-        return (
-          <Badge className='bg-yellow-500 text-white'>Pending Review</Badge>
-        );
-      case 'APPROVED':
-        return <Badge className='bg-green-500 text-white'>Approved</Badge>;
-      case 'REJECTED':
-        return <Badge className='bg-red-500 text-white'>Rejected</Badge>;
-      default:
-        return <Badge className='bg-gray-500 text-white'>Unknown</Badge>;
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'PENDING':
-        return <Clock className='w-5 h-5 text-yellow-500' />;
-      case 'APPROVED':
-        return <CheckCircle className='w-5 h-5 text-green-500' />;
-      case 'REJECTED':
-        return <XCircle className='w-5 h-5 text-red-500' />;
-      default:
-        return <AlertCircle className='w-5 h-5 text-gray-500' />;
-    }
-  };
+  // Status functions are now imported from api/functions.ts
 
   const filteredApplications = applications.filter(
     app => filterStatus === 'all' || app.status === filterStatus
@@ -475,7 +454,11 @@ export function AdminVendorApplicationsPage() {
                       </p>
                       <div className='flex items-center flex-wrap gap-2 mt-1'>
                         {getStatusIcon(application.status)}
-                        {getStatusBadge(application.status)}
+                        <span
+                          className={getStatusBadgeClasses(application.status)}
+                        >
+                          {getStatusBadgeText(application.status)}
+                        </span>
                         <span className='text-xs sm:text-sm text-gray-500'>
                           Submitted{' '}
                           {new Date(
@@ -667,7 +650,13 @@ export function AdminVendorApplicationsPage() {
                     </p>
                     <p>
                       <strong>Status:</strong>{' '}
-                      {getStatusBadge(selectedApplication.status)}
+                      <span
+                        className={getStatusBadgeClasses(
+                          selectedApplication.status
+                        )}
+                      >
+                        {getStatusBadgeText(selectedApplication.status)}
+                      </span>
                     </p>
                     {selectedApplication.reviewedAt && (
                       <p>

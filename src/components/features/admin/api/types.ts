@@ -1,3 +1,5 @@
+import { Shop } from '../../../../types';
+
 export interface VendorData {
   id: string;
   firstName: string;
@@ -97,7 +99,14 @@ export interface ReportTemplate {
 export interface ReportParameter {
   name: string;
   label: string;
-  type: 'text' | 'select' | 'date' | 'daterange' | 'number';
+  type:
+    | 'text'
+    | 'select'
+    | 'date'
+    | 'daterange'
+    | 'number'
+    | 'boolean'
+    | 'multiselect';
   required: boolean;
   options?: { value: string; label: string }[];
   defaultValue?: unknown;
@@ -251,4 +260,29 @@ export interface NavItem {
   children?: NavItem[];
 }
 
-// Product interface is imported from shops feature
+export interface CreateShopData
+  extends Omit<
+    Shop,
+    | 'id'
+    | 'rating'
+    | 'reviewsCount'
+    | 'followersCount'
+    | 'createdAt'
+    | 'updatedAt'
+  > {
+  // Override specific fields for creation
+  contactEmail: string; // Required for shop creation
+  contactPhone?: string;
+  website?: string;
+}
+
+export interface BannerFormData {
+  id: string;
+  imageUrl: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  ctaLink: string;
+  isActive: boolean;
+  order: number;
+}

@@ -15,7 +15,7 @@ import { realtimeService } from '@/lib/services/realtimeService';
 import { securePaymentService } from '@/lib/services/securePaymentService';
 import { formatCurrency } from '@/lib/utils/currency';
 import { generateAllTicketNumbers } from '@/lib/utils/ticket-utils';
-import { LotteryGame, Product } from '@/types';
+import { LotteryGame, Product, Ticket } from '@/types';
 import {
   AlertCircle,
   CheckCircle,
@@ -32,6 +32,7 @@ import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useSendTicketEmail, useSendTicketSMS } from '../api/mutations';
 
 interface PaymentModalProps {
   game?: LotteryGame;
@@ -39,22 +40,6 @@ interface PaymentModalProps {
   isLotteryPlay?: boolean; // true when playing product lottery, false when buying product
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface Ticket {
-  id?: string;
-  gameId: string;
-  gameTitle: string;
-  ticketNumber: string;
-  alternativeNumbers?: {
-    readable: string;
-    simple: string;
-    formatted: string;
-  };
-  price: number;
-  currency: string;
-  purchaseDate: number;
-  qrCode: string;
 }
 
 type PaymentMethod = 'ORANGE_MONEY' | 'MTN_MOMO';
@@ -72,6 +57,10 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     const { user } = useAuth();
     const { t } = useTranslation();
     const { awardGamePlayPoints, awardPurchasePoints } = useGamification();
+
+    // API mutations
+    const sendTicketSMSMutation = useSendTicketSMS();
+    const sendTicketEmailMutation = useSendTicketEmail();
 
     // Determine what type of item we're processing
     const isGame = !!game;
@@ -507,6 +496,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         currency: userCurrency,
         purchaseDate: Date.now(),
         qrCode: '', // Will be generated securely by TicketQRDisplay component
+        status: 'valid',
       };
     };
 
@@ -524,6 +514,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         currency: userCurrency,
         purchaseDate: Date.now(),
         qrCode: '', // Will be generated securely by TicketQRDisplay component
+        status: 'valid',
       };
     };
 
@@ -539,6 +530,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         currency: userCurrency,
         purchaseDate: Date.now(),
         qrCode: '', // Will be generated securely by TicketQRDisplay component
+        status: 'valid',
       };
     };
 
@@ -818,51 +810,15 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       }
     };
 
-    // Send SMS notification
+    // Send SMS notification using mutation
     const sendTicketSMS = async (ticketData: Ticket, phone: string) => {
-      try {
-        await fetch('/api/notifications/send-sms', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: phone,
-            message: `🎫 Your lottery ticket: ${ticketData.ticketNumber} for ${ticketData.gameTitle}. Good luck! Check your email for full details.`,
-            ticketNumber: ticketData.ticketNumber,
-          }),
-        });
-      } catch (error) {
-        console.error('Error sending SMS:', error);
-      }
+      sendTicketSMSMutation.mutate({ ticketData, phone });
     };
 
-    // Send email notification
+    // Send email notification using mutation
     const sendTicketEmail = async (ticketData: Ticket) => {
-      try {
-        await fetch('/api/email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'ticket',
-            to: user?.email,
-            data: {
-              ticketNumber: ticketData.ticketNumber,
-              gameTitle: ticketData.gameTitle,
-              price: ticketData.price,
-              currency: ticketData.currency,
-              purchaseDate: new Date(
-                ticketData.purchaseDate
-              ).toLocaleDateString(),
-              drawDate:
-                isGame && game?.drawDate
-                  ? new Date(game.drawDate).toLocaleDateString()
-                  : new Date().toLocaleDateString(),
-              qrCode: ticketData.qrCode,
-              userName: `${user?.firstName} ${user?.lastName}`,
-            },
-          }),
-        });
-      } catch (error) {
-        console.error('Error sending email:', error);
+      if (user?.email) {
+        sendTicketEmailMutation.mutate({ ticketData, userEmail: user.email });
       }
     };
 

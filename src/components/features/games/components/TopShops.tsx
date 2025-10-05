@@ -62,7 +62,16 @@ const TopShops = React.memo<TopShopsProps>(function TopShops({
               <div className='group relative bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:transform hover:scale-[1.02] h-full'>
                 {/* Shop Banner */}
                 <div className='relative h-20 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/20 dark:to-pink-900/20'>
-                  {shop.bannerUrl ? (
+                  {/* Use shop banners if available, otherwise fall back to bannerUrl */}
+                  {shop.banners && shop.banners.length > 0 ? (
+                    <Image
+                      src={shop.banners[0].imageUrl}
+                      alt={`${shop.name} banner`}
+                      fill
+                      className='object-cover'
+                      sizes='256px'
+                    />
+                  ) : shop.bannerUrl ? (
                     <Image
                       src={shop.bannerUrl}
                       alt={`${shop.name} banner`}

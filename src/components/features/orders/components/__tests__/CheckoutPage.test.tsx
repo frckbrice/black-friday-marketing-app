@@ -288,7 +288,7 @@ describe('CheckoutPage', () => {
         items: mockItems,
         addressId: 'addr-1',
         deliveryMethodId: 'delivery-1',
-        paymentMethod: 'MOBILE_MONEY',
+        paymentMethod: 'MTN_MOMO',
         shopId: 'shop-1',
         userId: 'test-user-1',
       });

@@ -21,7 +21,8 @@ import {
   useVendorApplication,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { LotteryGame, LotteryTicket } from '@/types';
+import { formatCurrency } from '@/lib/utils/index';
+import { LotteryGame } from '@/types';
 import {
   createColumnHelper,
   flexRender,
@@ -60,19 +61,26 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
+import {
+  calculateTicketStatistics,
+  formatDetailedDate,
+  getBestMonth,
+  getCurrentStreak,
+  getInitials,
+  getMostPlayedCategory,
+  getStatusColor,
+  type EnhancedTicket,
+} from '../api/functions';
+import { useDeleteTicket, useDownloadTicket } from '../api/mutations';
+
+// Wrapper function to match the expected interface
+const formatDate = (timestamp: number): string => {
+  return formatDetailedDate(timestamp);
+};
 
 // Lazy load heavy components for better performance
 const TicketDetailsDialog = lazy(() => import('./TicketDetailsDialog'));
 const AdvancedAnalytics = lazy(() => import('./AdvancedAnalytics'));
-
-// Enhanced ticket type with game info
-interface EnhancedTicket extends LotteryTicket {
-  game?: LotteryGame;
-  formattedPrice?: string;
-  formattedPurchaseDate?: string;
-  statusColor?: string;
-}
 
 // Memoized components for performance
 const StatsCard = memo(
@@ -120,12 +128,12 @@ const AwardsCard = memo(
   ({
     ticket,
     game,
-    formatDate,
+    formatDetailedDate,
     formatCurrency,
   }: {
     ticket: EnhancedTicket;
     game?: LotteryGame;
-    formatDate: (timestamp: number) => string;
+    formatDetailedDate: (timestamp: number) => string;
     formatCurrency: (amount: number, currency?: string) => string;
   }) => {
     const { t } = useTranslation();
@@ -142,7 +150,7 @@ const AwardsCard = memo(
                 {game?.title || t('profile.unknownGame')}
               </h3>
               <p className='text-sm text-gray-500'>
-                {formatDate(ticket.purchaseDate)}
+                {formatDetailedDate(ticket.purchaseDate)}
               </p>
             </div>
           </div>
@@ -246,6 +254,10 @@ export const PerformanceOptimizedProfile = () => {
     enabled: !!user?.id && user.role === 'USER',
   });
 
+  // Ticket mutations
+  const downloadTicketMutation = useDownloadTicket();
+  const deleteTicketMutation = useDeleteTicket();
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -265,7 +277,7 @@ export const PerformanceOptimizedProfile = () => {
         ...ticket,
         game,
         formattedPrice: formatCurrency(ticket.price, ticket.currency),
-        formattedPurchaseDate: formatDate(ticket.purchaseDate),
+        formattedPurchaseDate: formatDetailedDate(ticket.purchaseDate),
         statusColor: getStatusColor(ticket.status),
       };
     });
@@ -273,35 +285,20 @@ export const PerformanceOptimizedProfile = () => {
 
   // Memoized statistics for performance
   const statistics = useMemo(() => {
-    const totalTickets = userTickets.length;
-    const totalSpent = userTickets.reduce(
-      (sum, ticket) => sum + ticket.price,
-      0
-    );
-    const winningTickets = userTickets.filter(ticket => ticket.isWinner);
-    const totalWinnings = winningTickets.reduce(
-      (sum, ticket) => sum + (ticket.prizeAmount || 0),
-      0
-    );
+    const baseStats = calculateTicketStatistics(userTickets);
     const uniqueGames = new Set(userTickets.map(ticket => ticket.gameId)).size;
-    const winRate =
-      totalTickets > 0 ? (winningTickets.length / totalTickets) * 100 : 0;
-    const avgTicketPrice = totalTickets > 0 ? totalSpent / totalTickets : 0;
     const recentTickets = userTickets.filter(
       ticket => ticket.purchaseDate > Date.now() - 30 * 24 * 60 * 60 * 1000
     ).length;
-    const netProfit = totalWinnings - totalSpent;
+    const netProfit = baseStats.totalWinnings - baseStats.totalSpent;
+    const winningTickets = userTickets.filter(ticket => ticket.isWinner);
 
     return {
-      totalTickets,
-      totalSpent,
-      totalWinnings,
+      ...baseStats,
       uniqueGames,
-      winningTickets: winningTickets.length,
-      winRate,
-      avgTicketPrice,
       recentTickets,
       netProfit,
+      avgTicketPrice: baseStats.averageTicketPrice,
       favoriteCategory: getMostPlayedCategory(enhancedTickets),
       currentStreak: getCurrentStreak(userTickets),
       bestMonth: getBestMonth(winningTickets),
@@ -434,102 +431,9 @@ export const PerformanceOptimizedProfile = () => {
     },
   });
 
-  // Helper functions (memoized for performance)
-  const formatDate = useCallback((timestamp: number) => {
-    return new Date(timestamp).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-  }, []);
+  // Helper functions are now imported from api/functions.ts
 
-  const formatCurrency = useCallback((amount: number, currency = 'USD') => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-    }).format(amount);
-  }, []);
-
-  const getStatusColor = useCallback((status: string) => {
-    switch (status) {
-      case 'valid':
-        return 'default';
-      case 'used':
-        return 'secondary';
-      case 'expired':
-        return 'destructive';
-      case 'cancelled':
-        return 'outline';
-      default:
-        return 'default';
-    }
-  }, []);
-
-  const getInitials = useCallback((firstName: string, lastName: string) => {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  }, []);
-
-  // Memoized analytics functions
-  const getMostPlayedCategory = useCallback((tickets: EnhancedTicket[]) => {
-    const categoryCounts: Record<string, number> = {};
-    tickets.forEach(ticket => {
-      if (ticket.game?.category?.name) {
-        categoryCounts[ticket.game.category.name] =
-          (categoryCounts[ticket.game.category.name] || 0) + 1;
-      }
-    });
-
-    return (
-      Object.entries(categoryCounts).reduce((a, b) =>
-        categoryCounts[a[0]] > categoryCounts[b[0]] ? a : b
-      )?.[0] || 'N/A'
-    );
-  }, []);
-
-  const getCurrentStreak = useCallback((tickets: LotteryTicket[]) => {
-    const sortedTickets = [...tickets].sort(
-      (a, b) => b.purchaseDate - a.purchaseDate
-    );
-    let streak = 0;
-    let currentDate = new Date();
-
-    for (const ticket of sortedTickets) {
-      const ticketDate = new Date(ticket.purchaseDate);
-      const daysDiff = Math.floor(
-        (currentDate.getTime() - ticketDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      if (daysDiff === streak) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-
-    return streak;
-  }, []);
-
-  const getBestMonth = useCallback((winningTickets: LotteryTicket[]) => {
-    const monthlyWinnings: Record<string, number> = {};
-
-    winningTickets.forEach(ticket => {
-      const month = new Date(ticket.purchaseDate).toLocaleDateString(
-        undefined,
-        {
-          year: 'numeric',
-          month: 'long',
-        }
-      );
-      monthlyWinnings[month] =
-        (monthlyWinnings[month] || 0) + (ticket.prizeAmount || 0);
-    });
-
-    return (
-      Object.entries(monthlyWinnings).reduce((a, b) =>
-        monthlyWinnings[a[0]] > monthlyWinnings[b[0]] ? a : b
-      )?.[0] || 'N/A'
-    );
-  }, []);
+  // Analytics functions are now imported from api/functions.ts
 
   // Event handlers (memoized for performance)
   const handleViewTicket = useCallback((ticket: EnhancedTicket) => {
@@ -539,50 +443,17 @@ export const PerformanceOptimizedProfile = () => {
 
   const handleDownloadTicket = useCallback(
     async (ticket: EnhancedTicket) => {
-      try {
-        const response = await fetch(`/api/tickets/${ticket.id}/download`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (!response.ok) throw new Error('Download failed');
-
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `ticket-${ticket.ticketNumber}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-
-        toast.success(t('profile.downloadSuccess'));
-      } catch (error) {
-        toast.error(t('profile.downloadError'));
-      }
+      downloadTicketMutation.mutate(ticket.id);
     },
-    [t]
+    [downloadTicketMutation]
   );
 
   const handleDeleteTicket = useCallback(
     async (ticket: EnhancedTicket) => {
       if (!confirm(t('profile.confirmDelete'))) return;
-
-      try {
-        const response = await fetch(`/api/tickets/${ticket.id}`, {
-          method: 'DELETE',
-        });
-
-        if (!response.ok) throw new Error('Delete failed');
-
-        refetchTickets();
-        toast.success(t('profile.deleteSuccess'));
-      } catch (error) {
-        toast.error(t('profile.deleteError'));
-      }
+      deleteTicketMutation.mutate(ticket.id);
     },
-    [t, refetchTickets]
+    [t, deleteTicketMutation]
   );
 
   const handleBecomeVendor = useCallback(() => {
@@ -710,7 +581,8 @@ export const PerformanceOptimizedProfile = () => {
                   <div className='flex flex-wrap justify-center sm:justify-start gap-2'>
                     <Badge variant='secondary'>{user.role}</Badge>
                     <Badge variant='outline'>
-                      {t('profile.memberSince')}: {formatDate(user.createdAt)}
+                      {t('profile.memberSince')}:{' '}
+                      {formatDetailedDate(user.createdAt)}
                     </Badge>
                   </div>
                 </div>
@@ -740,7 +612,7 @@ export const PerformanceOptimizedProfile = () => {
               title={t('profile.totalSpent')}
               value={formatCurrency(statistics.totalSpent)}
               icon={<DollarSign className='h-4 w-4 text-red-500' />}
-              subtitle={`${t('profile.avgPerTicket')}: ${formatCurrency(statistics.avgTicketPrice)}`}
+              subtitle={`${t('profile.avgPerTicket')}: ${formatCurrency(statistics.averageTicketPrice)}`}
             />
             <StatsCard
               title={t('profile.totalWinnings')}
@@ -964,7 +836,7 @@ export const PerformanceOptimizedProfile = () => {
                             key={ticket.id}
                             ticket={ticket as EnhancedTicket}
                             game={game}
-                            formatDate={formatDate}
+                            formatDetailedDate={formatDetailedDate}
                             formatCurrency={formatCurrency}
                           />
                         );

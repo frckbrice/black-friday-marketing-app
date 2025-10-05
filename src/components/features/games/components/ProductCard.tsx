@@ -13,6 +13,7 @@ import { Play, Plus, Share2, ShoppingCart, Star, Users } from 'lucide-react';
 import Link from 'next/link';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Product } from '../../../../types';
 import { PaymentModal } from './PaymentModal';
 
@@ -28,6 +29,7 @@ interface ProductCardProps {
   followedShops?: Set<string>;
   showBuyNow?: boolean; // Control whether to show buy now button
   showAddToCart?: boolean; // Control whether to show add to cart button
+  handlePaymentInternally?: boolean; // If true, handle payment modal internally, don't call parent handlers
   className?: string;
 }
 
@@ -43,6 +45,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
   followedShops = new Set(),
   showBuyNow = false, // Default to false for game page
   showAddToCart = false, // Default to false for game page
+  handlePaymentInternally = true, // Default to true to avoid parent handler conflicts
   className = '',
 }) {
   const { t } = useTranslation();
@@ -79,16 +82,18 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
       e.preventDefault();
       e.stopPropagation();
 
-      // Open payment modal for lottery play if product has lottery enabled
-      if (product.isLotteryEnabled && product.lotteryPrice) {
+      if (handlePaymentInternally) {
+        // Handle lottery play internally
         setIsLotteryPlay(true);
         setShowPaymentModal(true);
-      } else if (onPlayGame) {
-        // Fallback to parent handler if no lottery enabled
-        onPlayGame(product.id);
+      } else {
+        // Let parent handle the play flow
+        if (onPlayGame) {
+          onPlayGame(product.id);
+        }
       }
     },
-    [onPlayGame, product.id, product.isLotteryEnabled, product.lotteryPrice]
+    [onPlayGame, product.id, handlePaymentInternally]
   );
 
   const handleBuyNow = useCallback(
@@ -96,16 +101,18 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
       e.preventDefault();
       e.stopPropagation();
 
-      // Open payment modal for regular purchase
-      setIsLotteryPlay(false);
-      setShowPaymentModal(true);
-
-      // Also call parent handler if provided (for analytics, etc.)
-      if (onBuyNow) {
-        onBuyNow(product.id);
+      if (handlePaymentInternally) {
+        // Handle payment internally - open our own payment modal
+        setIsLotteryPlay(false);
+        setShowPaymentModal(true);
+      } else {
+        // Let parent handle the payment flow
+        if (onBuyNow) {
+          onBuyNow(product.id);
+        }
       }
     },
-    [onBuyNow, product.id]
+    [onBuyNow, product.id, handlePaymentInternally]
   );
 
   const handleAddToCart = useCallback(
@@ -113,27 +120,38 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
       e.preventDefault();
       e.stopPropagation();
 
-      if (product.status === 'OUT_OF_STOCK')
-        return console.warn('Product not in stock!');
+      if (product.status === 'OUT_OF_STOCK') {
+        toast.error(t('marketplace.outOfStock'));
+        return;
+      }
+
+      if (!product.shop) {
+        toast.error(t('marketplace.shopInformationUnavailable'));
+        return;
+      }
 
       addItem({
         productId: product.id,
         productName: product.name,
-        productImage: product.images.length > 0 ? product.images[0] : '',
+        productImage:
+          product.images.length > 0
+            ? product.images[0]
+            : '/placeholder-product.jpg',
         price: product.price,
         quantity: 1,
-        shopId: product.shop?.id || '',
-        shopName: product.shop.name || 'Unknown Shop',
+        size: undefined, // You might want to add size selection
+        shopId: product.shop.id || '',
+        shopName: product.shop.name || '',
       });
     },
-    [addItem, product]
+    [addItem, product, t]
   );
 
   const cartQuantity = getItemQuantity(product.id);
 
   return (
     <div
-      className={`group relative bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:transform hover:scale-[1.02] h-[520px] sm:h-[540px] flex flex-col ${className}`}
+      className={`group relative bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:transform hover:scale-[1.02] h-[560px] sm:h-[580px] flex flex-col ${className}`}
     >
       {/* Status Badges */}
       <div className='absolute top-3 left-3 z-20 flex flex-col space-y-1'>
@@ -176,7 +194,7 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
 
       {/* Enhanced Product Image with Mouse Zooming */}
       <Link href={`/products/${product.id}`} className='block'>
-        <div className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden'>
+        <div className='relative h-56 sm:h-64 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 overflow-hidden'>
           {!imageLoaded && (
             <div className='absolute inset-0 animate-pulse bg-gray-200 dark:bg-gray-600' />
           )}
@@ -185,11 +203,13 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
             <OptimizedImage
               src={product.images[0] || ''}
               alt={product.name || 'Product Image'}
+              // width={300}
+              // height={300}
               fill
-              className='w-full h-full transition-transform duration-300 hover:scale-105'
+              className='object-cover h-full w-full p-2 transition-transform duration-300 hover:scale-105'
               sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
               priority={product.isFeatured}
-              quality={75}
+              quality={80}
               onLoad={() => setImageLoaded(true)}
             />
           ) : (
@@ -377,16 +397,18 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
       {/* Hover Effect Overlay */}
       <div className='absolute inset-0 bg-gradient-to-br from-purple-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl' />
 
-      {/* Payment Modal */}
-      <PaymentModal
-        product={product}
-        isLotteryPlay={isLotteryPlay}
-        isOpen={showPaymentModal}
-        onClose={() => {
-          setShowPaymentModal(false);
-          setIsLotteryPlay(false);
-        }}
-      />
+      {/* Payment Modal - Only render when handling payment internally */}
+      {handlePaymentInternally && (
+        <PaymentModal
+          product={product}
+          isLotteryPlay={isLotteryPlay}
+          isOpen={showPaymentModal}
+          onClose={() => {
+            setShowPaymentModal(false);
+            setIsLotteryPlay(false);
+          }}
+        />
+      )}
     </div>
   );
 });

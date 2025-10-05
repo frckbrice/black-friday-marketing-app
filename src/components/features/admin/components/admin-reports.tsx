@@ -29,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { formatFileSize } from '@/lib/utils/index';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -49,6 +50,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 // Import API types and hooks
+import { REPORT_TEMPLATES as REPORT_TEMPLATES_DATA } from '../api/data';
 import { useCreateReport } from '../api/mutations';
 import { useReports } from '../api/queries';
 import {
@@ -204,6 +206,26 @@ const REPORT_TEMPLATES: ReportTemplateWithIcon[] = [
     ],
   },
 ];
+
+// Helper function to convert template data to UI templates with icons
+const getReportTemplatesWithIcons = (): ReportTemplateWithIcon[] => {
+  const iconMap = {
+    BarChart3: <BarChart3 className='w-5 h-5 text-green-500' />,
+    Users: <Users className='w-5 h-5 text-blue-500' />,
+    Gamepad2: <Gamepad2 className='w-5 h-5 text-purple-500' />,
+    Building2: <TrendingUp className='w-5 h-5 text-orange-500' />,
+  };
+
+  return REPORT_TEMPLATES_DATA.map(template => ({
+    ...template,
+    icon: iconMap[template.iconName as keyof typeof iconMap] || (
+      <FileText className='w-5 h-5' />
+    ),
+  }));
+};
+
+// Use centralized data instead of hardcoded templates
+const REPORT_TEMPLATES_WITH_ICONS = getReportTemplatesWithIcons();
 
 // Type filters now imported from API types
 
@@ -392,13 +414,6 @@ export function AdminReportsPage() {
       default:
         return <FileText className='w-4 h-4 text-gray-500' />;
     }
-  };
-
-  const formatFileSize = (bytes: number) => {
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    if (bytes === 0) return '0 Bytes';
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round((bytes / Math.pow(1024, i)) * 100) / 100 + ' ' + sizes[i];
   };
 
   const filteredReports = reports.filter(report => {
@@ -776,40 +791,42 @@ export function AdminReportsPage() {
                 {t('admin.reports.selectReportType', 'Select Report Type')}
               </h3>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                {REPORT_TEMPLATES.map((template: ReportTemplateWithIcon) => (
-                  <Card
-                    key={template.id}
-                    className='p-4 cursor-pointer hover:shadow-md transition-shadow border-2 border-transparent hover:border-orange-500'
-                    onClick={() => {
-                      setSelectedTemplate(template);
-                      // Set default values
-                      const defaults: Record<string, any> = {};
-                      template.parameters.forEach(param => {
-                        if (param.defaultValue !== undefined) {
-                          defaults[param.name] = param.defaultValue;
-                        }
-                      });
-                      setReportParameters(defaults);
-                    }}
-                  >
-                    <div className='flex items-start space-x-3'>
-                      <div className='p-2 bg-gray-50 dark:bg-gray-700 rounded-lg'>
-                        {template.icon}
+                {REPORT_TEMPLATES_WITH_ICONS.map(
+                  (template: ReportTemplateWithIcon) => (
+                    <Card
+                      key={template.id}
+                      className='p-4 cursor-pointer hover:shadow-md transition-shadow border-2 border-transparent hover:border-orange-500'
+                      onClick={() => {
+                        setSelectedTemplate(template);
+                        // Set default values
+                        const defaults: Record<string, any> = {};
+                        template.parameters.forEach(param => {
+                          if (param.defaultValue !== undefined) {
+                            defaults[param.name] = param.defaultValue;
+                          }
+                        });
+                        setReportParameters(defaults);
+                      }}
+                    >
+                      <div className='flex items-start space-x-3'>
+                        <div className='p-2 bg-gray-50 dark:bg-gray-700 rounded-lg'>
+                          {template.icon}
+                        </div>
+                        <div className='flex-1'>
+                          <h4 className='font-medium text-gray-900 dark:text-white'>
+                            {template.name}
+                          </h4>
+                          <p className='text-sm text-gray-500 mt-1'>
+                            {template.description}
+                          </p>
+                          <Badge variant='outline' className='mt-2'>
+                            {template.type}
+                          </Badge>
+                        </div>
                       </div>
-                      <div className='flex-1'>
-                        <h4 className='font-medium text-gray-900 dark:text-white'>
-                          {template.name}
-                        </h4>
-                        <p className='text-sm text-gray-500 mt-1'>
-                          {template.description}
-                        </p>
-                        <Badge variant='outline' className='mt-2'>
-                          {template.type}
-                        </Badge>
-                      </div>
-                    </div>
-                  </Card>
-                ))}
+                    </Card>
+                  )
+                )}
               </div>
             </div>
           ) : (

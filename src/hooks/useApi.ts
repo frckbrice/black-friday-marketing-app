@@ -7,6 +7,7 @@ import type {
   LotteryTicket,
   PaginatedResponse,
   Payment,
+  PaymentMethod,
   Product,
   Shop,
   User,
@@ -74,7 +75,7 @@ interface PaymentCreateData {
   userId: string;
   amount: number;
   currency: string;
-  method: string;
+  method: PaymentMethod;
   ticketId?: string;
   description?: string;
 }

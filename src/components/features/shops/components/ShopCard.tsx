@@ -12,9 +12,9 @@ import {
   Star,
   Users,
 } from 'lucide-react';
-import Image from 'next/image';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import OptimizedImage from '../../../performance/OptimizedImage';
 
 interface ShopCardShop {
   id: string;
@@ -22,6 +22,16 @@ interface ShopCardShop {
   description: string;
   logoUrl?: string;
   bannerUrl?: string;
+  banners?: Array<{
+    id: string;
+    imageUrl: string;
+    title: string;
+    subtitle: string;
+    ctaText: string;
+    ctaLink: string;
+    isActive: boolean;
+    order: number;
+  }>;
   categories: string[];
   rating: number;
   reviewsCount: number;
@@ -217,17 +227,21 @@ export const ShopCard = memo<ShopCardProps>(
       >
         {/* Banner Image */}
         <div className='relative h-48 overflow-hidden bg-gray-200 dark:bg-gray-700'>
-          <Image
-            src={shop.bannerUrl || '/en/images/bf.png'}
+          <OptimizedImage
+            src={
+              shop.banners && shop.banners.length > 0
+                ? shop.banners[0].imageUrl
+                : shop.bannerUrl || '/en/images/bf.png'
+            }
             alt={shop.name}
             fill
-            className='object-cover group-hover:scale-105 transition-transform duration-300'
+            className='object-cover h-full w-full group-hover:scale-105 transition-transform duration-300'
             sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
             priority={true}
             onLoad={() => {
               // console.log('Banner image loaded successfully:', shop.bannerUrl || '/en/images/lemougoubannerimage.jpeg');
             }}
-            onError={e => {
+            onError={(e: any) => {
               console.warn('Banner image failed to load:', shop.bannerUrl);
               const target = e.currentTarget as HTMLImageElement;
               if (target) {
@@ -252,17 +266,17 @@ export const ShopCard = memo<ShopCardProps>(
           {/* Logo */}
           <div className='absolute bottom-4 left-4 w-16 h-16 border-4 border-white dark:border-gray-800 rounded-xl overflow-hidden bg-white dark:bg-gray-800 shadow-lg'>
             {shop.logoUrl ? (
-              <Image
+              <OptimizedImage
                 src={shop.logoUrl}
                 alt={`${shop.name} logo`}
                 fill
-                className='object-cover'
+                className='object-cover w-full h-full'
                 sizes='64px'
                 priority={true}
                 onLoad={() => {
                   // console.log('Logo image loaded successfully:', shop.logoUrl);
                 }}
-                onError={e => {
+                onError={(e: any) => {
                   console.warn('Logo image failed to load:', shop.logoUrl);
                   const target = e.currentTarget as HTMLImageElement;
                   if (target) {

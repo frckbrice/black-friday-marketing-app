@@ -27,6 +27,7 @@ import {
   useVendorApplication,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { formatCurrency, formatDate } from '@/lib/utils/index';
 import { Address, User, UserNotificationPreferences } from '@/types';
 import {
   ArrowLeft,
@@ -43,6 +44,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { getInitials } from '../api/functions';
 import {
   useAddAddress,
   useUpdateNotificationPreferences,
@@ -160,21 +162,7 @@ export const ProfilePage = () => {
   const paginatedTickets = userTickets.slice(startIndex, endIndex);
   const totalPages = Math.ceil(totalTickets / pageSize);
 
-  // Generate initials from first and last name
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  };
-
-  const formatDate = (timestamp: number) => {
-    return new Date(timestamp).toLocaleDateString();
-  };
-
-  const formatCurrency = (amount: number, currency: string = 'USD') => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency,
-    }).format(amount);
-  };
+  // Utility functions are now imported from api/functions.ts
 
   // Enhanced profile handlers
   const handleProfileUpdate = async (profileData: Partial<User>) => {
@@ -393,7 +381,7 @@ export const ProfilePage = () => {
                             </TableCell>
                             <TableCell>{ticket.ticketNumber}</TableCell>
                             <TableCell>
-                              {formatDate(ticket.purchaseDate)}
+                              {formatDate(ticket.purchaseDate.toString())}
                             </TableCell>
                             <TableCell>
                               {formatCurrency(ticket.price, ticket.currency)}

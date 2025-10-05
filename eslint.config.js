@@ -79,6 +79,11 @@ export default [
       'react-hooks': reactHooks,
       '@next/next': nextjs,
     },
+    settings: {
+      react: {
+        version: 'detect',
+      },
+    },
     rules: {
       ...typescript.configs.recommended.rules,
       ...react.configs.recommended.rules,
@@ -106,6 +111,9 @@ export default [
       'public/workbox-*.js',
       'public/*/sw.js',
       'public/*/workbox-*.js',
+      'public/firebase-messaging-sw.js',
+      'public/en/firebase-messaging-sw.js',
+      'public/fr/firebase-messaging-sw.js',
       'dist/**',
       'build/**',
       'coverage/**',

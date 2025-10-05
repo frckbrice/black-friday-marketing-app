@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select';
 import { useUserAnalytics } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { formatPercentage } from '@/lib/utils/index';
 import {
   BarChart3,
   Clock,
@@ -28,6 +29,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDuration, formatNumber } from '../api/functions';
 
 interface UserBehaviorData {
   date: string;
@@ -56,88 +58,11 @@ interface UserSegment {
   color: string;
 }
 
-// Mock data for development
-const mockBehaviorData: UserBehaviorData[] = [
-  {
-    date: '2025-01-01',
-    newUsers: 45,
-    activeUsers: 320,
-    gameParticipants: 180,
-    conversionRate: 56.25,
-    avgSessionDuration: 12.5,
-  },
-  {
-    date: '2025-01-02',
-    newUsers: 52,
-    activeUsers: 340,
-    gameParticipants: 195,
-    conversionRate: 57.35,
-    avgSessionDuration: 13.2,
-  },
-  {
-    date: '2025-01-03',
-    newUsers: 38,
-    activeUsers: 385,
-    gameParticipants: 220,
-    conversionRate: 57.14,
-    avgSessionDuration: 14.1,
-  },
-  {
-    date: '2025-01-04',
-    newUsers: 41,
-    activeUsers: 362,
-    gameParticipants: 205,
-    conversionRate: 56.63,
-    avgSessionDuration: 13.8,
-  },
-  {
-    date: '2025-01-05',
-    newUsers: 47,
-    activeUsers: 398,
-    gameParticipants: 235,
-    conversionRate: 59.05,
-    avgSessionDuration: 15.2,
-  },
-  {
-    date: '2025-01-06',
-    newUsers: 55,
-    activeUsers: 420,
-    gameParticipants: 255,
-    conversionRate: 60.71,
-    avgSessionDuration: 16.1,
-  },
-  {
-    date: '2025-01-07',
-    newUsers: 49,
-    activeUsers: 435,
-    gameParticipants: 268,
-    conversionRate: 61.61,
-    avgSessionDuration: 16.8,
-  },
-];
-
-const mockMetrics: UserMetrics = {
-  totalUsers: 2847,
-  activeUsers: 1623,
-  newUsers: 327,
-  gameParticipants: 1558,
-  conversionRate: 57.8,
-  avgSessionDuration: 14.5,
-  retentionRate: 68.2,
-  userGrowth: 12.8,
-};
-
-const mockUserSegments: UserSegment[] = [
-  {
-    name: 'High Value Players',
-    count: 285,
-    percentage: 17.6,
-    color: '#10B981',
-  },
-  { name: 'Regular Players', count: 623, percentage: 38.4, color: '#3B82F6' },
-  { name: 'Casual Players', count: 487, percentage: 30.0, color: '#F59E0B' },
-  { name: 'New Users', count: 228, percentage: 14.0, color: '#EF4444' },
-];
+import {
+  MOCK_USER_BEHAVIOR_DATA,
+  MOCK_USER_METRICS,
+  MOCK_USER_SEGMENTS,
+} from '../api/data';
 
 export function AdminAnalyticsUsersPage() {
   const { t } = useTranslation();
@@ -169,22 +94,36 @@ export function AdminAnalyticsUsersPage() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        // Use real data if available, otherwise use mock data
+        // Use real data if available
         if (userAnalytics) {
-          setBehaviorData(userAnalytics.behaviorData || mockBehaviorData);
-          setMetrics(userAnalytics.metrics || mockMetrics);
-          setUserSegments(userAnalytics.segments || mockUserSegments);
+          setBehaviorData(userAnalytics.behaviorData || []);
+          setMetrics(userAnalytics.metrics || null);
+          setUserSegments(userAnalytics.segments || []);
         } else {
-          setBehaviorData(mockBehaviorData);
-          setMetrics(mockMetrics);
-          setUserSegments(mockUserSegments);
+          // Only use mock data in development
+          if (process.env.NODE_ENV === 'development') {
+            setBehaviorData([...MOCK_USER_BEHAVIOR_DATA]);
+            setMetrics({ ...MOCK_USER_METRICS });
+            setUserSegments([...MOCK_USER_SEGMENTS]);
+          } else {
+            // In production, use empty states
+            setBehaviorData([]);
+            setMetrics(null);
+            setUserSegments([]);
+          }
         }
       } catch (error) {
         console.error('Error loading user analytics:', error);
-        // Fallback to mock data on error
-        setBehaviorData(mockBehaviorData);
-        setMetrics(mockMetrics);
-        setUserSegments(mockUserSegments);
+        // Fallback to empty data on error in production
+        if (process.env.NODE_ENV === 'development') {
+          setBehaviorData([...MOCK_USER_BEHAVIOR_DATA]);
+          setMetrics({ ...MOCK_USER_METRICS });
+          setUserSegments([...MOCK_USER_SEGMENTS]);
+        } else {
+          setBehaviorData([]);
+          setMetrics(null);
+          setUserSegments([]);
+        }
       } finally {
         setPageLoading(false);
       }
@@ -209,22 +148,7 @@ export function AdminAnalyticsUsersPage() {
     return null;
   }
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num);
-  };
-
-  const formatPercentage = (num: number) => {
-    return `${num.toFixed(1)}%`;
-  };
-
-  const formatDuration = (minutes: number) => {
-    if (minutes >= 60) {
-      const hours = Math.floor(minutes / 60);
-      const mins = Math.floor(minutes % 60);
-      return `${hours}h ${mins}m`;
-    }
-    return `${minutes.toFixed(1)}m`;
-  };
+  // Utility functions are now imported from api/functions.ts
 
   return (
     <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>

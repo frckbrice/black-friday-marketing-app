@@ -3,7 +3,9 @@ import { useGamificationQueries } from '@/components/features/gamification/api';
 import { LiveNotifications } from '@/components/features/realtime';
 import { LocaleSwitcher } from '@/components/ui/LocaleSwitcher';
 import { UserProfileDropdown } from '@/components/ui/UserProfileDropdown';
+import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -21,6 +23,8 @@ export function DesktopHeader({ isDark, onThemeToggle }: DesktopHeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const router = useRouter();
   const { loyalty } = useGamificationQueries(user?.id);
+  const { state } = useCart();
+  const { itemCount } = state;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -133,8 +137,29 @@ export function DesktopHeader({ isDark, onThemeToggle }: DesktopHeaderProps) {
             </Link>
           </nav>
 
-          {/* Right side - Theme toggle and auth */}
+          {/* Right side - Cart, Theme toggle and auth */}
           <div className='flex items-center space-x-4'>
+            {/* Cart Icon */}
+            <Link
+              href='/cart'
+              className={`relative p-3 rounded-full shadow-lg hover:scale-105 transition-all duration-300 ${
+                isScrolled
+                  ? isDark
+                    ? 'bg-gray-800/80 text-orange-400 hover:bg-gray-700/80'
+                    : 'bg-white/80 text-orange-600 hover:bg-gray-50/80'
+                  : isDark
+                    ? 'bg-gray-800/50 text-orange-400 hover:bg-gray-700/50'
+                    : 'bg-white/50 text-orange-600 hover:bg-gray-100/50'
+              }`}
+            >
+              <ShoppingCart className='w-6 h-6' />
+              {itemCount > 0 && (
+                <span className='absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold'>
+                  {itemCount > 99 ? '99+' : itemCount}
+                </span>
+              )}
+            </Link>
+
             {/* Language Switcher */}
             <LocaleSwitcher />
 

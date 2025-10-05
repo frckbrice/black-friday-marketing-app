@@ -3,15 +3,14 @@
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { Badge } from '@/components/ui/badge';
-import { useAuth } from '@/lib/contexts/AuthContext';
 import { useAdminStats } from '@/hooks/useApi';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Activity,
   BarChart3,
   Building2,
   DollarSign,
   Gamepad2,
-  Package,
   Plus,
   Settings,
   Shield,
@@ -336,6 +335,12 @@ export const AdminDashboard = () => {
                 className='w-full bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white py-3 sm:py-2.5 px-4 sm:px-4 rounded-lg sm:rounded-md shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02] text-left text-sm sm:text-base font-medium'
               >
                 {t('admin.manageWinners')}
+              </button>
+              <button
+                onClick={() => router.push('/admin/reviews')}
+                className='w-full bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white py-3 sm:py-2.5 px-4 sm:px-4 rounded-lg sm:rounded-md shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02] text-left text-sm sm:text-base font-medium'
+              >
+                {t('admin.manageReviews')}
               </button>
             </div>
           </div>

@@ -1,5 +1,7 @@
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { firestoreService } from '@/lib/firebase/client-services';
 import { db } from '@/lib/firebase/config';
-import { GameCategory, LotteryGame } from '@/types';
+import { GameCategory, LotteryGame, Product, Shop } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   addDoc,
@@ -679,4 +681,415 @@ const generateVisuallyAppealingReport = async (
     );
     throw error;
   }
+};
+
+// ===== CORE ADMIN MUTATIONS (moved from useApi.ts) =====
+
+// Category Mutations
+export const useCreateCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (categoryData: Omit<GameCategory, 'id'>) => {
+      try {
+        if (firestoreService.createCategory) {
+          return await firestoreService.createCategory(categoryData);
+        }
+        throw new Error('Category service not available');
+      } catch (error) {
+        console.error('Error creating category:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+  });
+};
+
+export const useUpdateCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...updateData
+    }: Partial<GameCategory> & { id: string }) => {
+      try {
+        if (firestoreService.updateCategory) {
+          return await firestoreService.updateCategory(id, updateData);
+        }
+        throw new Error('Category service not available');
+      } catch (error) {
+        console.error('Error updating category:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+  });
+};
+
+export const useDeleteCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (categoryId: string) => {
+      try {
+        if (firestoreService.deleteCategory) {
+          return await firestoreService.deleteCategory(categoryId);
+        }
+        throw new Error('Category service not available');
+      } catch (error) {
+        console.error('Error deleting category:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+  });
+};
+
+// Shop Mutations
+export const useCreateShop = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (shopData: Omit<Shop, 'id'>) => {
+      try {
+        if (firestoreService.createShop) {
+          return await firestoreService.createShop(shopData);
+        }
+        throw new Error('Shop service not available');
+      } catch (error) {
+        console.error('Error creating shop:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
+    },
+  });
+};
+
+export const useUpdateShop = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...updateData
+    }: Partial<Shop> & { id: string }) => {
+      try {
+        if (firestoreService.updateShop) {
+          return await firestoreService.updateShop(id, updateData);
+        }
+        throw new Error('Shop service not available');
+      } catch (error) {
+        console.error('Error updating shop:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
+    },
+  });
+};
+
+export const useDeleteShop = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (shopId: string) => {
+      try {
+        if (firestoreService.deleteShop) {
+          return await firestoreService.deleteShop(shopId);
+        }
+        throw new Error('Shop service not available');
+      } catch (error) {
+        console.error('Error deleting shop:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
+    },
+  });
+};
+
+// Product Mutations
+export const useCreateProduct = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (productData: Omit<Product, 'id'>) => {
+      try {
+        if (firestoreService.createProduct) {
+          return await firestoreService.createProduct(productData);
+        }
+        throw new Error('Product service not available');
+      } catch (error) {
+        console.error('Error creating product:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['shops'] });
+    },
+  });
+};
+
+export const useUpdateProduct = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...updateData
+    }: Partial<Product> & { id: string }) => {
+      try {
+        if (firestoreService.updateProduct) {
+          return await firestoreService.updateProduct(id, updateData);
+        }
+        throw new Error('Product service not available');
+      } catch (error) {
+        console.error('Error updating product:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+};
+
+export const useDeleteProduct = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (productId: string) => {
+      try {
+        if (firestoreService.deleteProduct) {
+          return await firestoreService.deleteProduct(productId);
+        }
+        throw new Error('Product service not available');
+      } catch (error) {
+        console.error('Error deleting product:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+};
+
+// Game Mutations (admin-specific ones)
+export const useUpdateGame = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...updateData
+    }: Partial<LotteryGame> & { id: string }) => {
+      try {
+        if (firestoreService.updateGame) {
+          return await firestoreService.updateGame(id, updateData);
+        }
+        throw new Error('Game service not available');
+      } catch (error) {
+        console.error('Error updating game:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['games'] });
+    },
+  });
+};
+
+export const useDeleteGame = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (gameId: string) => {
+      try {
+        if (firestoreService.deleteGame) {
+          return await firestoreService.deleteGame(gameId);
+        }
+        throw new Error('Game service not available');
+      } catch (error) {
+        console.error('Error deleting game:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['games'] });
+    },
+  });
+};
+
+// Vendor Application Mutations
+export const useApproveVendorApplication = () => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (applicationId: string) => {
+      try {
+        if (!user?.id) {
+          throw new Error('User not authenticated');
+        }
+        if (firestoreService.approveVendorApplication) {
+          return await firestoreService.approveVendorApplication(
+            applicationId,
+            user.id
+          );
+        }
+        throw new Error('Vendor application service not available');
+      } catch (error) {
+        console.error('Error approving vendor application:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendor-applications'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+};
+
+export const useRejectVendorApplication = () => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({
+      applicationId,
+      reason,
+    }: {
+      applicationId: string;
+      reason?: string;
+    }) => {
+      try {
+        if (!user?.id) {
+          throw new Error('User not authenticated');
+        }
+        if (firestoreService.rejectVendorApplication) {
+          return await firestoreService.rejectVendorApplication(
+            applicationId,
+            user.id,
+            reason || 'No reason provided'
+          );
+        }
+        throw new Error('Vendor application service not available');
+      } catch (error) {
+        console.error('Error rejecting vendor application:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendor-applications'] });
+    },
+  });
+};
+
+// User Management Mutations
+export const useCreateUser = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (userData: Omit<any, 'id'>) => {
+      try {
+        if (firestoreService.createUser) {
+          return await firestoreService.createUser(userData);
+        }
+        throw new Error('User service not available');
+      } catch (error) {
+        console.error('Error creating user:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+};
+
+export const useUpdateUser = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...updateData
+    }: Partial<any> & { id: string }) => {
+      try {
+        if (firestoreService.updateUser) {
+          return await firestoreService.updateUser(id, updateData);
+        }
+        throw new Error('User service not available');
+      } catch (error) {
+        console.error('Error updating user:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+};
+
+export const useDeleteUser = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      try {
+        if (firestoreService.deleteUser) {
+          return await firestoreService.deleteUser(userId);
+        }
+        throw new Error('User service not available');
+      } catch (error) {
+        console.error('Error deleting user:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+};
+
+export const useUpdateUserStatus = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      status,
+    }: {
+      userId: string;
+      status: string;
+    }) => {
+      try {
+        if (firestoreService.updateUser) {
+          return await firestoreService.updateUser(userId, {
+            status: status as any,
+          });
+        }
+        throw new Error('User service not available');
+      } catch (error) {
+        console.error('Error updating user status:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
 };

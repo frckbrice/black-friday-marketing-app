@@ -1,8 +1,8 @@
 'use client';
 
 import CartPage from '@/components/features/orders/components/CartPage';
-import { useAuth } from '@/lib/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 
 interface CartPageClientProps {
@@ -25,12 +25,5 @@ export function CartPageClient({ locale }: CartPageClientProps) {
     router.push('/checkout');
   };
 
-  return (
-    <CartPage
-      items={state.items}
-      onUpdateQuantity={updateQuantity}
-      onRemoveItem={removeItem}
-      onCheckout={handleCheckout}
-    />
-  );
+  return <CartPage />;
 }

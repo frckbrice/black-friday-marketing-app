@@ -1,4 +1,10 @@
-import { ID, Timestamp } from '@/types';
+import {
+  BusinessAddress,
+  BusinessContact,
+  BusinessDocument,
+  ID,
+  Timestamp,
+} from '@/types';
 
 // Vendor Types
 export interface Vendor {
@@ -51,30 +57,7 @@ export interface VendorProfile extends Vendor {
   analytics: VendorAnalytics;
 }
 
-export interface BusinessAddress {
-  street: string;
-  city: string;
-  state: string;
-  country: string;
-  postalCode: string;
-}
-
-export interface BusinessContact {
-  name: string;
-  email: string;
-  phone: string;
-}
-
-export interface BusinessDocument {
-  id: ID;
-  type: 'business_license' | 'tax_certificate' | 'id_document' | 'other';
-  name: string;
-  url: string;
-  uploadedAt: Timestamp;
-  verifiedAt?: Timestamp;
-  status: 'PENDING' | 'VERIFIED' | 'REJECTED';
-  rejectionReason?: string;
-}
+// Duplicated types are already imported at the top of the file
 
 export interface VendorAnalytics {
   totalViews: number;

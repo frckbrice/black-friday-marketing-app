@@ -36,6 +36,8 @@ const OrderConfirmationPage = React.memo<OrderConfirmationPageProps>(
           id: 'item-1',
           productId: 'product-1',
           productName: 'iPhone 15 Pro Max 256GB',
+          name: 'iPhone 15 Pro Max 256GB',
+          description: 'Latest iPhone with 256GB storage',
           productImage:
             'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=400&q=80',
           quantity: 1,
@@ -45,11 +47,24 @@ const OrderConfirmationPage = React.memo<OrderConfirmationPageProps>(
       ],
       subtotal: 599000,
       deliveryFee: 2500,
+      shippingCost: 2500,
       tax: 59900,
+      taxAmount: 59900,
+      discountAmount: 0,
       total: 661400,
       totalAmount: 661400,
       currency: 'XAF',
       deliveryMethod: {
+        id: 'standard',
+        name: 'Standard Delivery',
+        description: 'Delivery within 3-5 business days',
+        price: 2500,
+        currency: 'XAF',
+        estimatedDays: 4,
+        isAvailable: true,
+        type: 'HOME_DELIVERY',
+      },
+      shippingMethod: {
         id: 'standard',
         name: 'Standard Delivery',
         description: 'Delivery within 3-5 business days',
@@ -89,7 +104,7 @@ const OrderConfirmationPage = React.memo<OrderConfirmationPageProps>(
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
-      paymentMethod: 'MOBILE_MONEY',
+      paymentMethod: 'MTN_MOMO',
       paymentStatus: 'COMPLETED',
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -121,7 +136,7 @@ const OrderConfirmationPage = React.memo<OrderConfirmationPageProps>(
 
     const getPaymentMethodIcon = (method: string) => {
       switch (method) {
-        case 'MOBILE_MONEY':
+        case 'MTN_MOMO':
           return '📱';
         case 'CREDIT_CARD':
           return '💳';

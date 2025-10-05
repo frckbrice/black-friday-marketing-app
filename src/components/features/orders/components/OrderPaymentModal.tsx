@@ -11,11 +11,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+// Remove unused payment hooks - we'll use the existing NOKASH system
 import { useAuth } from '@/lib/contexts/AuthContext';
-import {
-  PaymentMethod,
-  securePaymentService,
-} from '@/lib/services/securePaymentService';
+import { PaymentMethod } from '@/types';
 import {
   AlertCircle,
   CreditCard,
@@ -85,6 +83,14 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
     'idle' | 'processing' | 'success' | 'failed'
   >('idle');
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [transactionId, setTransactionId] = useState<string | null>(null);
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
+  const [qrCode, setQrCode] = useState<string | null>(null);
+
+  // Payment processing state
+  const [paymentTransactionId, setPaymentTransactionId] = useState<
+    string | null
+  >(null);
 
   // Initialize phone number from user profile if available
   useEffect(() => {
@@ -92,6 +98,8 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
       setPhoneNumber(user.phoneNumber);
     }
   }, [user]);
+
+  // Monitor payment status changes - will be handled by NOKASH webhook
 
   const handlePayment = async () => {
     if (!user?.id) {
@@ -119,91 +127,50 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
         deliveryAddressId: orderData.deliveryAddress
           ? 'temp-address'
           : undefined,
-        paymentMethod:
-          selectedPaymentMethod === 'MTN_MOMO'
-            ? 'MOBILE_MONEY'
-            : selectedPaymentMethod === 'ORANGE_MONEY'
-              ? 'MOBILE_MONEY'
-              : 'CREDIT_CARD',
+        paymentMethod: selectedPaymentMethod,
+        customerPhone: phoneNumber,
+        customerEmail: user.email,
       });
 
-      // Initialize payment with NOKASH
-      const paymentService = securePaymentService;
-      const paymentRequest = {
-        orderId: order.id,
-        paymentType: 'ORDER' as const,
-        paymentMethod: selectedPaymentMethod,
-        phoneNumber: phoneNumber.trim(),
-        amount: orderData.total,
-        currency: 'XAF',
-        userId: user.id,
-        quantity: orderData.items.reduce((sum, item) => sum + item.quantity, 0),
-      };
+      // Initiate payment using existing NOKASH system
+      const paymentResponse = await fetch('/api/payment/initiate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          orderId: order.id,
+          paymentType: 'ORDER',
+          paymentMethod: selectedPaymentMethod,
+          phoneNumber: phoneNumber,
+          amount: order.total,
+          currency: 'XAF',
+          userId: user.id,
+        }),
+      });
 
-      const paymentResponse =
-        await paymentService.initiatePayment(paymentRequest);
+      if (!paymentResponse.ok) {
+        const errorData = await paymentResponse.json();
+        throw new Error(errorData.error || 'Payment initiation failed');
+      }
 
-      if (paymentResponse.success && paymentResponse.transactionId) {
-        // Store order ID in session for success page
-        sessionStorage.setItem('pendingOrderId', order.id);
-        // Store order data for success page
-        sessionStorage.setItem(
-          'pendingOrderData',
-          JSON.stringify({
-            id: order.id,
-            orderNumber:
-              order.orderNumber || `ORD-${order.id.slice(-6).toUpperCase()}`,
-            items: orderData.items,
-            shopName: orderData.shopName,
-            total: orderData.total,
-          })
-        );
+      const paymentData = await paymentResponse.json();
 
-        // Set payment status to processing and start polling
-        setPaymentStatus('processing');
+      if (paymentData.success) {
+        setPaymentTransactionId(paymentData.transactionId);
+        setTransactionId(paymentData.transactionId);
 
-        // Start polling for payment status
-        const pollPaymentStatus = async () => {
-          try {
-            const statusResponse = await fetch(
-              `/api/payment/status/${paymentResponse.transactionId}`
-            );
-            const statusData = await statusResponse.json();
+        // Show success message and close modal
+        toast.success(t('payment.initiated'));
+        setPaymentStatus('success');
 
-            if (statusData.status === 'SUCCESS') {
-              setPaymentStatus('success');
-              toast.success(
-                'Payment successful! Your order has been confirmed.'
-              );
-              // Redirect to success page after a short delay
-              setTimeout(() => {
-                onClose();
-                router.push(
-                  `/payment/success?status=success&orderId=${order.id}&transactionId=${paymentResponse.transactionId}`
-                );
-              }, 2000);
-            } else if (
-              statusData.status === 'FAILED' ||
-              statusData.status === 'CANCELLED'
-            ) {
-              setPaymentStatus('failed');
-              setPaymentError('Payment failed or was cancelled');
-              toast.error('Payment failed. Please try again.');
-            } else {
-              // Continue polling
-              setTimeout(pollPaymentStatus, 3000);
-            }
-          } catch (error) {
-            console.error('Error polling payment status:', error);
-            setPaymentStatus('failed');
-            setPaymentError('Failed to check payment status');
-          }
-        };
-
-        // Start polling after a short delay
-        setTimeout(pollPaymentStatus, 2000);
+        // Close modal after a short delay
+        setTimeout(() => {
+          onClose();
+          router.push('/orders');
+        }, 2000);
       } else {
-        throw new Error(paymentResponse.message || 'Payment initiation failed');
+        throw new Error(paymentData.error || 'Payment initiation failed');
       }
     } catch (error) {
       console.error('Payment failed:', error);
@@ -419,6 +386,20 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
             <div className='flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg'>
               <AlertCircle className='w-4 h-4 text-red-600' />
               <span className='text-red-800'>{paymentError}</span>
+            </div>
+          )}
+
+          {/* Payment Status Messages */}
+          {paymentStatus === 'success' && (
+            <div className='text-center space-y-4'>
+              <div className='p-4 bg-green-50 border border-green-200 rounded-lg'>
+                <h3 className='font-semibold text-green-900 mb-2'>
+                  {t('payment.initiated')}
+                </h3>
+                <p className='text-sm text-green-700'>
+                  {t('payment.checkPhone')}
+                </p>
+              </div>
             </div>
           )}
 

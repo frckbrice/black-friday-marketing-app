@@ -1,8 +1,8 @@
 import { useGamification } from '@/lib/hooks/useGamification';
+import type { LotteryGame, PaginatedResponse, Ticket } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { QUERY_KEYS } from './data';
-import type { LotteryGame, PaginatedResponse } from '@/types';
 
 // Join Game Mutation with optimistic updates
 export const useJoinGame = () => {
@@ -138,6 +138,87 @@ export const useShareGame = () => {
     onError: error => {
       console.error('Failed to share game:', error);
       toast.error('Failed to share game. Please try again.');
+    },
+  });
+};
+
+// Send Ticket SMS Mutation
+export const useSendTicketSMS = () => {
+  return useMutation({
+    mutationFn: async ({
+      ticketData,
+      phone,
+    }: {
+      ticketData: Ticket;
+      phone: string;
+    }) => {
+      const response = await fetch('/api/notifications/send-sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: phone,
+          message: `🎫 Your lottery ticket: ${ticketData.ticketNumber} for ${ticketData.gameTitle}. Good luck! Check your email for full details.`,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send SMS');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      toast.success('SMS sent successfully!');
+    },
+    onError: error => {
+      console.error('Failed to send SMS:', error);
+      toast.error('Failed to send SMS. Please try again.');
+    },
+  });
+};
+
+// Send Ticket Email Mutation
+export const useSendTicketEmail = () => {
+  return useMutation({
+    mutationFn: async ({
+      ticketData,
+      userEmail,
+    }: {
+      ticketData: Ticket;
+      userEmail: string;
+    }) => {
+      const response = await fetch('/api/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'ticket',
+          to: userEmail,
+          subject: `Your Lottery Ticket - ${ticketData.gameTitle}`,
+          data: {
+            ticketNumber: ticketData.ticketNumber,
+            gameTitle: ticketData.gameTitle,
+            price: ticketData.price,
+            currency: ticketData.currency,
+            purchaseDate: new Date(
+              ticketData.purchaseDate
+            ).toLocaleDateString(),
+            alternativeNumbers: ticketData.alternativeNumbers,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send email');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      toast.success('Email sent successfully!');
+    },
+    onError: error => {
+      console.error('Failed to send email:', error);
+      toast.error('Failed to send email. Please try again.');
     },
   });
 };

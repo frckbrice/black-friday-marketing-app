@@ -1,19 +1,12 @@
-import { ID, Timestamp } from '@/types';
+import { ID, PaymentStatus, Timestamp } from '@/types';
 
 // Payment Types
-export type PaymentStatus =
-  | 'PENDING'
-  | 'PROCESSING'
-  | 'COMPLETED'
-  | 'FAILED'
-  | 'CANCELLED'
-  | 'REFUNDED';
 export type PaymentProvider =
   | 'CREDIT_CARD'
   | 'DEBIT_CARD'
   | 'BANK_TRANSFER'
   | 'DIGITAL_WALLET'
-  | 'MOBILE_MONEY'
+  | 'MTN_MOMO'
   | 'CRYPTO';
 export type PaymentMethodType =
   | 'CARD'

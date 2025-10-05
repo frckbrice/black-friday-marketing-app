@@ -326,6 +326,24 @@ export interface LotteryTicket {
   updatedAt: Timestamp;
 }
 
+// Payment Ticket Type (simplified for payment flow)
+export interface Ticket {
+  id?: string;
+  gameId: string;
+  gameTitle: string;
+  ticketNumber: string;
+  alternativeNumbers?: {
+    readable: string;
+    simple: string;
+    formatted: string;
+  };
+  price: number;
+  currency: string;
+  purchaseDate: number;
+  qrCode: string;
+  status: 'valid' | 'used' | 'expired' | 'cancelled';
+}
+
 export interface TicketPurchase {
   gameId: ID;
   quantity: number;
@@ -441,33 +459,50 @@ export interface OrderItem {
   id: string;
   productId: string;
   productName: string;
+  name: string;
+  description: string;
   productImage: string;
   quantity: number;
   price: number;
   totalPrice: number;
   size?: string;
+  weight?: number;
 }
+
+export type OrderStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'CONFIRMED'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED'
+  | 'REFUNDED';
 
 export interface Order {
   id: string;
   userId: string;
   shopId: string;
   shopName: string;
-  status: 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+  status: OrderStatus;
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;
+  shippingCost: number;
   tax: number;
+  taxAmount: number;
+  discountAmount: number;
   total: number;
   totalAmount: number;
   currency: string;
   deliveryMethod: DeliveryMethod;
+  shippingMethod: string | DeliveryMethod;
   deliveryAddress?: Address;
   shippingAddress?: Address;
-  paymentMethod: 'MOBILE_MONEY' | 'CREDIT_CARD' | 'PAYPAL';
+  paymentMethod: PaymentMethod;
   paymentStatus: 'PENDING' | 'COMPLETED' | 'FAILED';
   createdAt: number;
   updatedAt: number;
+  deliveredAt?: number;
   estimatedDeliveryDate?: number;
   actualDeliveryDate?: number;
   orderNumber: string;
@@ -710,13 +745,29 @@ export interface Product {
 }
 
 // Payment Types
+export type PaymentStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'REFUNDED'
+  | 'PARTIALLY_REFUNDED';
+export type PaymentMethod =
+  | 'MTN_MOMO'
+  | 'ORANGE_MONEY'
+  | 'CREDIT_CARD'
+  | 'PAYPAL'
+  | 'STRIPE'
+  | 'CASH_ON_DELIVERY';
+
 export interface Payment {
   id: ID;
   userId: ID;
   amount: number;
   currency: string;
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
-  method: string;
+  status: PaymentStatus;
+  method: PaymentMethod;
   transactionId?: string;
   ticketId?: string;
   description?: string;
@@ -802,6 +853,27 @@ export interface ShopBanner {
   order: number;
 }
 
+export interface ShopSpecialOffer {
+  id: string;
+  title: string;
+  description: string;
+  discountPercentage?: number;
+  discountAmount?: number;
+  originalPrice?: number;
+  offerPrice: number;
+  currency: string;
+  startDate: number;
+  endDate: number;
+  isActive: boolean;
+  maxUses?: number;
+  currentUses?: number;
+  conditions?: string;
+  imageUrl?: string;
+  order: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface VendorBanner {
   id: string;
   title: string;
@@ -834,6 +906,9 @@ export interface Shop {
   ordersCount?: number;
   totalRevenue?: number;
   averageResponseTime?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  website?: string;
   contactInfo?: {
     email: string;
     phone: string;
@@ -843,6 +918,7 @@ export interface Shop {
   tags: string[];
   ownerId: string;
   banners?: ShopBanner[]; // Shop banners (used for both shop pages and games page)
+  specialOffers?: ShopSpecialOffer[]; // Shop special offers
   // New fields for top shops functionality
   totalGames?: number;
   activeGamesCount?: number;
@@ -931,7 +1007,43 @@ export interface Review {
   updatedAt: number;
   isVerified: boolean;
   likes: number;
-  productId: ID;
+  dislikes?: number;
+  productId?: ID;
+  shopId?: ID;
+  type: 'PRODUCT' | 'SHOP';
+  replies?: ReviewReply[];
+  images?: string[];
+  isReported?: boolean;
+  moderationStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  helpfulCount?: number;
+  orderVerified?: boolean;
+}
+
+export interface ReviewReply {
+  id: ID;
+  reviewId: ID;
+  userId: ID;
+  userName: string;
+  userAvatar: string;
+  comment: string;
+  createdAt: number;
+  updatedAt: number;
+  isShopOwner?: boolean;
+  isVerified?: boolean;
+}
+
+export interface ReviewStats {
+  totalReviews: number;
+  averageRating: number;
+  ratingDistribution: {
+    1: number;
+    2: number;
+    3: number;
+    4: number;
+    5: number;
+  };
+  recentReviews: Review[];
+  topReviews: Review[];
 }
 
 // Additional Metadata Types

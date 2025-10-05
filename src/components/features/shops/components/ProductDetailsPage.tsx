@@ -2,9 +2,10 @@
 
 import { Button } from '@/components/ui/Button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { mocksReviews } from '@/lib/constants/mockData';
+import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useTheme } from 'next-themes';
+import { toast } from 'sonner';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
 import EnhancedImageZoom from '../../../ui/enhanced-image-zoom';
@@ -53,7 +54,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 // Import API hooks
 import { formatCurrency } from '../../../../lib/utils/currency';
@@ -86,6 +86,7 @@ export function ProductDetailsPage({
 }: ProductDetailsPageProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { addItem } = useCart();
   const { theme } = useTheme();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<
@@ -103,7 +104,7 @@ export function ProductDetailsPage({
   const [paymentType, setPaymentType] = useState<'lottery' | 'purchase'>(
     'lottery'
   );
-  const mockReviews: Review[] = mocksReviews(productId);
+  const mockReviews: Review[] = [];
 
   // API hooks
   const {
@@ -637,7 +638,41 @@ export function ProductDetailsPage({
                 </div>
               )}
 
-              {/* Buy Now Button - Always show */}
+              {/* Add to Cart Button */}
+              <div>
+                <Button
+                  onClick={() => {
+                    if (!product.shop) {
+                      toast.error(t('marketplace.shopInformationUnavailable'));
+                      return;
+                    }
+
+                    addItem({
+                      productId: product.id,
+                      productName: product.name,
+                      productImage:
+                        product.images[0] || '/placeholder-product.jpg',
+                      price: product.price,
+                      quantity: quantity,
+                      size: selectedSize,
+                      shopId: product.shop.id || '',
+                      shopName: product.shop.name || '',
+                    });
+                  }}
+                  disabled={
+                    product.status === 'OUT_OF_STOCK' ||
+                    (sizes.length > 0 && !selectedSize)
+                  }
+                  className='w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-4 text-lg'
+                >
+                  <Plus className='w-5 h-5 mr-2' />
+                  {product.status === 'OUT_OF_STOCK'
+                    ? t('marketplace.outOfStock')
+                    : t('marketplace.addToCart')}
+                </Button>
+              </div>
+
+              {/* Buy Now Button */}
               <div>
                 <Button
                   onClick={() => {
@@ -836,9 +871,8 @@ export function ProductDetailsPage({
                         <OptimizedImage
                           src={review.userAvatar}
                           alt={review.userName}
-                          width={48}
-                          height={48}
-                          className='rounded-full'
+                          fill
+                          className='rounded-full w-full h-full object-cover object-center'
                         />
 
                         <div className='flex-1'>

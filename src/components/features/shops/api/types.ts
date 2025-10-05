@@ -1,38 +1,7 @@
-import { ID, Timestamp } from '../../../../types';
+import { ID, Shop, Timestamp } from '../../../../types';
 
-// Shop Types
-export interface Shop {
-  id: ID;
-  name: string;
-  description: string;
-  logo?: string;
-  banner?: string;
-  category: string;
-  rating: number;
-  reviewCount: number;
-  followerCount: number;
-  productCount: number;
-  isVerified: boolean;
-  isActive: boolean;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  ownerId: ID;
-  contactInfo: {
-    email: string;
-    phone?: string;
-    website?: string;
-    address?: string;
-  };
-  socialMedia?: {
-    facebook?: string;
-    twitter?: string;
-    instagram?: string;
-    linkedin?: string;
-  };
-}
-
-// Product type is now unified in the main types file
-export type { Product } from '../../../../types';
+// Product and Shop types are now unified in the main types file
+export type { Product, Shop } from '../../../../types';
 
 // Buy Now Response Type
 export interface BuyNowResponse {
@@ -157,66 +126,10 @@ export interface ShopAnalytics {
   }>;
 }
 
-// Marketplace Analytics Types (moved from admin feature)
-export interface MarketplaceStats {
-  totalShops: number;
-  totalProducts: number;
-  totalOrders: number;
-  totalMarketplaceRevenue: number;
-  totalLikes: number;
-  totalFollows: number;
-  totalReviews: number;
-  averageShopRating: number;
-  activeShops: number;
-  pendingShopApplications: number;
-}
-
-export interface ShopPerformanceData {
-  shopId: string;
-  shopName: string;
-  revenue: number;
-  orders: number;
-  products: number;
-  likes: number;
-  follows: number;
-  reviews: number;
-  rating: number;
-  conversionRate: number;
-}
-
-export interface ProductPerformanceData {
-  productId: string;
-  productName: string;
-  shopName: string;
-  sales: number;
-  revenue: number;
-  likes: number;
-  views: number;
-  conversionRate: number;
-  rating: number;
-}
-
-export interface MarketplaceTrends {
-  period: string;
-  totalShops: number;
-  totalProducts: number;
-  totalRevenue: number;
-  newShops: number;
-  newProducts: number;
-  growth: number;
-}
-
-// Review Types
-export interface Review {
-  id: ID;
-  userId: ID;
-  userName: string;
-  userAvatar: string;
-  rating: number;
-  comment: string;
-  createdAt: number;
-  updatedAt: number;
-  isVerified: boolean;
-  likes: number;
-  productId: ID;
-}
+// Import duplicated analytics types from main types file
+export type {
+  MarketplaceStats,
+  MarketplaceTrends,
+  ProductPerformanceData,
+  Review,
+} from '@/types';

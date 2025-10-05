@@ -73,34 +73,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import OptimizedImage from '../../../performance/OptimizedImage';
+import { CreateShopData } from '../api/types';
 import { BannerManager } from './BannerManager';
-
-// Use Shop type from main types file for consistency
-type CreateShopData = Omit<
-  Shop,
-  | 'id'
-  | 'rating'
-  | 'reviewsCount'
-  | 'followersCount'
-  | 'createdAt'
-  | 'updatedAt'
-> & {
-  // Override specific fields for creation
-  contactEmail: string; // Required for shop creation
-  contactPhone?: string;
-  website?: string;
-};
-
-interface BannerFormData {
-  id: string;
-  imageUrl: string;
-  title: string;
-  subtitle: string;
-  ctaText: string;
-  ctaLink: string;
-  isActive: boolean;
-  order: number;
-}
+import { SpecialOffersManager } from './SpecialOffersManager';
 
 export function AdminShopsPage({ locale }: { locale: string }) {
   const { t } = useTranslation();
@@ -143,6 +118,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
     status: 'active',
     ownerId: '',
     banners: [],
+    specialOffers: [],
     // Add required Shop fields with default values
     contactInfo: {
       email: '',
@@ -262,6 +238,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
       status: 'active',
       ownerId: '',
       banners: [],
+      specialOffers: [],
     });
   };
 
@@ -322,6 +299,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
         status: formData.status,
         ownerId: formData.ownerId || user?.id, // Use current admin as owner if not specified
         banners: formData.banners,
+        specialOffers: formData.specialOffers,
         updatedAt: Date.now(),
       };
 
@@ -416,6 +394,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
       status: shop.status || 'active',
       ownerId: shop.ownerId || '',
       banners: shop.banners || [],
+      specialOffers: shop.specialOffers || [],
     });
     setShowEditModal(true);
   };
@@ -734,6 +713,15 @@ export function AdminShopsPage({ locale }: { locale: string }) {
                       setFormData(prev => ({ ...prev, banners }))
                     }
                     shopWebsite={formData.website}
+                  />
+
+                  {/* Special Offers Management Section */}
+                  <SpecialOffersManager
+                    specialOffers={formData.specialOffers || []}
+                    onSpecialOffersChange={specialOffers =>
+                      setFormData(prev => ({ ...prev, specialOffers }))
+                    }
+                    shopId={user?.id}
                   />
 
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
@@ -1423,6 +1411,15 @@ export function AdminShopsPage({ locale }: { locale: string }) {
                   setFormData(prev => ({ ...prev, banners }))
                 }
                 shopWebsite={formData.website}
+              />
+
+              {/* Special Offers Management Section */}
+              <SpecialOffersManager
+                specialOffers={formData.specialOffers || []}
+                onSpecialOffersChange={specialOffers =>
+                  setFormData(prev => ({ ...prev, specialOffers }))
+                }
+                shopId={selectedShop?.id}
               />
 
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>

@@ -3,3 +3,4 @@ export * from './data';
 export * from './mutations';
 export * from './queries';
 export * from './types';
+export * from './functions';

@@ -2,8 +2,9 @@
 
 import { LiveNotifications } from '@/components/features/realtime';
 import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
+import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { Gift, LogOut, Menu, X } from 'lucide-react';
+import { Gift, LogOut, Menu, ShoppingCart, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -28,6 +29,8 @@ export function MobileNavigation({
   const router = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { state } = useCart();
+  const { itemCount } = state;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -85,6 +88,27 @@ export function MobileNavigation({
         </div>
 
         <div className='flex items-center space-x-2'>
+          {/* Cart Icon */}
+          <Link
+            href='/cart'
+            className={`relative p-3 rounded-full shadow-lg hover:scale-105 transition-all duration-300 ${
+              isScrolled
+                ? isDark
+                  ? 'bg-gray-800/80 text-orange-400 hover:bg-gray-700/80'
+                  : 'bg-white/80 text-orange-600 hover:bg-gray-50/80'
+                : isDark
+                  ? 'bg-black/20 text-orange-400 hover:bg-black/40'
+                  : 'bg-white/20 text-orange-600 hover:bg-white/40'
+            } border ${isDark ? 'border-gray-700/50' : 'border-gray-200/50'} backdrop-blur-sm`}
+          >
+            <ShoppingCart className='w-5 h-5' />
+            {itemCount > 0 && (
+              <span className='absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center font-bold'>
+                {itemCount > 99 ? '99+' : itemCount}
+              </span>
+            )}
+          </Link>
+
           {/* Language Switcher */}
           <LocaleSwitcherCompact />
 

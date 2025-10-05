@@ -161,6 +161,31 @@ export const useFCM = () => {
     };
   }, []);
 
+  // Test FCM functionality
+  const testFCM = useCallback(async () => {
+    try {
+      setError(null);
+      const result = await notificationServiceClient.testFCM();
+
+      if (result.success && result.token) {
+        setFcmToken(result.token);
+        setIsInitialized(true);
+        console.log('🎉 FCM test successful:', result.message);
+        return result;
+      } else {
+        setError(result.message);
+        console.error('❌ FCM test failed:', result.message);
+        return result;
+      }
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : 'FCM test failed';
+      setError(errorMessage);
+      console.error('❌ FCM test error:', err);
+      return { success: false, message: errorMessage };
+    }
+  }, []);
+
   return {
     fcmToken,
     isInitialized,
@@ -168,5 +193,6 @@ export const useFCM = () => {
     initializeFCM,
     updateFCMToken,
     requestPermission,
+    testFCM,
   };
 };

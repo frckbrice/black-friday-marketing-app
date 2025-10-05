@@ -1,4 +1,4 @@
-import type { GameCategory, LotteryGame, Product, Review, Shop } from '@/types';
+import type { GameCategory, LotteryGame, Product, Shop } from '@/types';
 
 // =============================================================================
 // MOCK CATEGORIES
@@ -452,36 +452,7 @@ export const HOME_STATS = [
   { number: '99.8%', labelKey: 'home.hero.stats.deliveryRate' },
 ];
 
-// reviews
-
-export const mocksReviews = (productId: string): Review[] => [
-  {
-    id: 'review-1',
-    userId: 'user-1',
-    userName: 'John Doe',
-    userAvatar: '/en/images/winner1.png',
-    rating: 5,
-    comment: 'Excellent product! Exactly as described and fast delivery.',
-    createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
-    updatedAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
-    isVerified: true,
-    likes: 15,
-    productId: productId,
-  },
-  {
-    id: 'review-2',
-    userId: 'user-2',
-    userName: 'Marie Dubois',
-    userAvatar: '/en/images/winner2.png',
-    rating: 4,
-    comment: 'Good quality product. Would recommend to others.',
-    createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
-    updatedAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
-    isVerified: true,
-    likes: 8,
-    productId: productId,
-  },
-];
+// Reviews are now handled by real API endpoints - no mock data needed
 
 // =============================================================================
 // MOCK SHOPS

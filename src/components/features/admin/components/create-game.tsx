@@ -38,6 +38,7 @@ import {
   useProducts,
   useShops,
 } from '@/hooks/useApi';
+import { CURRENCY_OPTIONS } from '../api/data';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { realtimeService } from '@/lib/firebase/client-services';
 import {
@@ -134,17 +135,6 @@ const createGameSchema = (t: (key: string) => string) =>
     );
 
 type CreateGameFormData = z.infer<ReturnType<typeof createGameSchema>>;
-
-// Currency options with African currencies included
-const CURRENCY_OPTIONS = [
-  { value: 'XAF', label: 'XAF - CFA Franc (FCFA)' },
-  { value: 'USD', label: 'USD - US Dollar' },
-  { value: 'EUR', label: 'EUR - Euro' },
-  { value: 'GBP', label: 'GBP - British Pound' },
-  { value: 'CAD', label: 'CAD - Canadian Dollar' },
-  { value: 'AUD', label: 'AUD - Australian Dollar' },
-  { value: 'XOF', label: 'XOF - West African Franc' },
-] as const;
 
 // Memoized data status component
 const DataStatusCard = memo<{

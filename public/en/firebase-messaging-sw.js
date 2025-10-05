@@ -118,18 +118,24 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
 
   if (event.action === 'open' || !event.action) {
-    // Open the app
+    // Open the app in the appropriate locale (detect from current context or default to English)
     event.waitUntil(
       clients.matchAll().then(clientList => {
-        // If app is already open, focus it
+        // Check if app is already open in any locale
         for (const client of clientList) {
-          if (client.url === '/' && 'focus' in client) {
+          if (
+            (client.url.includes('/en/') ||
+              client.url.includes('/fr/') ||
+              client.url === '/en' ||
+              client.url === '/fr') &&
+            'focus' in client
+          ) {
             return client.focus();
           }
         }
-        // Otherwise open a new window
+        // Otherwise open a new window (default to English locale)
         if (clients.openWindow) {
-          return clients.openWindow('/');
+          return clients.openWindow('/en/');
         }
       })
     );

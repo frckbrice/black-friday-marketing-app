@@ -1,12 +1,16 @@
 import { db } from '@/lib/firebase/config';
+import { firestoreService } from '@/lib/firebase/client-services';
 import {
   GameCategory,
   LotteryGame,
   LotteryTicket,
   Payment,
+  Product,
+  Shop,
   User,
+  VendorApplication,
 } from '@/types';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 import {
   addDoc,
   collection,

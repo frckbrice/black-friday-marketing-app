@@ -15,6 +15,6 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage({ params }: AboutPageProps) {
-  const { locale } = await params;
+  const { locale: _locale } = await params;
   return <AboutPageComponent />;
 }

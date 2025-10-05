@@ -2,6 +2,7 @@ import { adminAuth } from '@/lib/firebase/admin';
 import { db } from '@/lib/firebase/config';
 import { firestoreService } from '@/lib/firebase/services';
 import { emailService } from '@/lib/services/emailService';
+// Payment integration removed - using existing NOKASH system
 import { generateOrderNumber } from '@/lib/utils/order-utils';
 import { Order, OrderItem } from '@/types';
 import {
@@ -32,12 +33,21 @@ const createOrderSchema = z.object({
         quantity: z.number().min(1),
         price: z.number().min(0),
         size: z.string().optional(),
+        description: z.string().optional(),
       })
     )
     .min(1, 'At least one item is required'),
   deliveryMethodId: z.string().min(1, 'Delivery method is required'),
   deliveryAddressId: z.string().optional(),
-  paymentMethod: z.enum(['MOBILE_MONEY', 'CREDIT_CARD', 'PAYPAL']),
+  paymentMethod: z.enum([
+    'MTN_MOMO',
+    'ORANGE_MONEY',
+    'CREDIT_CARD',
+    'PAYPAL',
+    'STRIPE',
+  ]),
+  customerPhone: z.string().optional(),
+  customerEmail: z.string().email().optional(),
 });
 
 const getOrdersSchema = z.object({
@@ -114,6 +124,8 @@ export async function POST(request: NextRequest) {
       id: `item-${Date.now()}-${index}`,
       productId: item.productId,
       productName: item.productName,
+      name: item.productName, // Use productName as name
+      description: item.description || '', // Add description or empty string
       productImage: item.productImage,
       quantity: item.quantity,
       price: item.price,
@@ -130,11 +142,15 @@ export async function POST(request: NextRequest) {
       items: orderItems,
       subtotal,
       deliveryFee,
+      shippingCost: deliveryFee,
       tax,
+      taxAmount: tax,
+      discountAmount: 0,
       total,
       totalAmount: total,
       currency: 'XAF',
       deliveryMethodId: validatedData.deliveryMethodId,
+      shippingMethod: (deliveryMethod as any)?.name || 'Standard Delivery',
       deliveryAddress: deliveryAddress
         ? {
             id: (deliveryAddress as any)?.id || '',
@@ -182,9 +198,11 @@ export async function POST(request: NextRequest) {
       orderNumber,
     };
 
-    // Save order to Firestore
+    // Save order to Firestore (Firebase will generate the ID)
     const docRef = await addDoc(collection(db, 'orders'), orderData);
     const orderId = docRef.id;
+
+    // Payment will be processed separately via NOKASH system
 
     // Create the complete order object to return
     const newOrder: Order = {
@@ -250,7 +268,12 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: true, order: newOrder },
+      {
+        success: true,
+        order: newOrder,
+        message:
+          'Order created successfully. Payment can be initiated separately.',
+      },
       { status: 201 }
     );
   } catch (error) {

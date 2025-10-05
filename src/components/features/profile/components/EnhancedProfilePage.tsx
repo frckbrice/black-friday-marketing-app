@@ -38,7 +38,6 @@ import {
   useVendorApplication,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { LotteryGame, LotteryTicket } from '@/types';
 import {
   createColumnHelper,
   flexRender,
@@ -75,15 +74,15 @@ import { useTheme } from 'next-themes';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
-// Enhanced ticket type with game info
-interface EnhancedTicket extends LotteryTicket {
-  game?: LotteryGame;
-  formattedPrice?: string;
-  formattedPurchaseDate?: string;
-  statusColor?: string;
-}
+import {
+  calculateTicketStatistics,
+  getBestMonth,
+  getCurrentStreak,
+  getInitials,
+  getMostPlayedCategory,
+  type EnhancedTicket,
+} from '../api/functions';
+import { useDeleteTicket, useDownloadTicket } from '../api/mutations';
 
 /**
  * Enhanced Profile Page - PRODUCTION READY
@@ -136,6 +135,10 @@ export const EnhancedProfilePage = () => {
     error: vendorError,
   } = useVendorApplication(user?.id || '');
 
+  // Ticket mutations
+  const downloadTicketMutation = useDownloadTicket();
+  const deleteTicketMutation = useDeleteTicket();
+
   // Handle mounted state for theme
   useEffect(() => {
     setMounted(true);
@@ -176,19 +179,6 @@ export const EnhancedProfilePage = () => {
     }
   }, [searchParams]);
 
-  // Debug logging (can be removed in production)
-  // // console.log('Profile Debug:', {
-  //   userId: user?.id,
-  //   userTickets,
-  //   userGames,
-  //   ticketsLoading,
-  //   user: user,
-  //   enhancedTickets: userTickets.map(ticket => {
-  //     const game = userGames.find(g => g.id === ticket.gameId);
-  //     return { ...ticket, game };
-  //   })
-  // });
-
   // Move this up, before useMemo
   const winningTickets = userTickets.filter(ticket => ticket.isWinner);
 
@@ -220,41 +210,25 @@ export const EnhancedProfilePage = () => {
 
   // Statistics calculations
   const statistics = useMemo(() => {
-    const totalTickets = enhancedTickets?.length || 0;
-    const totalSpent =
-      enhancedTickets?.reduce((sum, ticket) => sum + (ticket.price || 0), 0) ||
-      0;
-    const winningTicketsCount =
-      enhancedTickets?.filter(ticket => ticket.isWinner).length || 0;
-    const totalWinnings =
-      enhancedTickets
-        ?.filter(ticket => ticket.isWinner)
-        .reduce((sum, ticket) => sum + (ticket.prizeAmount || 0), 0) || 0;
+    const baseStats = calculateTicketStatistics(userTickets);
     const uniqueGames =
       new Set(enhancedTickets?.map(ticket => ticket.gameId)).size || 0;
-    const winRate =
-      totalTickets > 0 ? (winningTicketsCount / totalTickets) * 100 : 0;
-    const avgTicketPrice = totalTickets > 0 ? totalSpent / totalTickets : 0;
     const recentTickets =
       enhancedTickets?.filter(
         ticket => ticket.purchaseDate > Date.now() - 30 * 24 * 60 * 60 * 1000 // Last 30 days
       ).length || 0;
+    const netProfit = baseStats.totalWinnings - baseStats.totalSpent;
 
     return {
-      totalTickets,
-      totalSpent,
-      totalWinnings,
+      ...baseStats,
       uniqueGames,
-      winningTickets: winningTicketsCount,
-      winRate,
-      avgTicketPrice,
       recentTickets,
-      netProfit: totalWinnings - totalSpent,
-      favoriteCategory: getMostPlayedCategory(),
-      currentStreak: getCurrentStreak(),
-      bestMonth: getBestMonth(),
+      netProfit,
+      favoriteCategory: getMostPlayedCategory(enhancedTickets || []),
+      currentStreak: getCurrentStreak(userTickets),
+      bestMonth: getBestMonth(winningTickets),
     };
-  }, [enhancedTickets]); // Use enhancedTickets as dependency
+  }, [enhancedTickets, userTickets, winningTickets]);
 
   // Column helper for TanStack Table
   const columnHelper = createColumnHelper<EnhancedTicket>();
@@ -417,73 +391,7 @@ export const EnhancedProfilePage = () => {
     }
   }
 
-  function getInitials(firstName: string, lastName: string) {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  }
-
-  function getMostPlayedCategory() {
-    const categoryCounts: Record<string, number> = {};
-    enhancedTickets?.forEach(ticket => {
-      if (ticket.game?.category?.name) {
-        categoryCounts[ticket.game.category.name] =
-          (categoryCounts[ticket.game.category.name] || 0) + 1;
-      }
-    });
-
-    const entries = Object.entries(categoryCounts);
-    if (entries.length === 0) return 'N/A';
-
-    const mostPlayed = entries.reduce((a, b) => (a[1] > b[1] ? a : b));
-    return mostPlayed[0] || 'N/A';
-  }
-
-  function getCurrentStreak() {
-    // Calculate current playing streak (consecutive days with ticket purchases)
-    const sortedTickets = [...enhancedTickets]?.sort(
-      (a, b) => b.purchaseDate - a.purchaseDate
-    );
-    let streak = 0;
-    let currentDate = new Date();
-
-    for (const ticket of sortedTickets) {
-      const ticketDate = new Date(ticket.purchaseDate);
-      const daysDiff = Math.floor(
-        (currentDate.getTime() - ticketDate?.getTime()) / (1000 * 60 * 60 * 24)
-      );
-
-      if (daysDiff === streak) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-
-    return streak;
-  }
-
-  function getBestMonth() {
-    const monthlyWinnings: Record<string, number> = {};
-
-    enhancedTickets
-      .filter(ticket => ticket.isWinner)
-      .forEach(ticket => {
-        const month = new Date(ticket.purchaseDate).toLocaleDateString(
-          undefined,
-          {
-            year: 'numeric',
-            month: 'long',
-          }
-        );
-        monthlyWinnings[month] =
-          (monthlyWinnings[month] || 0) + (ticket.prizeAmount || 0);
-      });
-
-    const entries = Object.entries(monthlyWinnings);
-    if (entries.length === 0) return 'N/A';
-
-    const bestMonth = entries.reduce((a, b) => (a[1] > b[1] ? a : b));
-    return bestMonth[0] || 'N/A';
-  }
+  // Analytics functions are now imported from api/functions.ts
 
   // Event handlers
   const handleViewTicket = useCallback((ticket: EnhancedTicket) => {
@@ -493,51 +401,17 @@ export const EnhancedProfilePage = () => {
 
   const handleDownloadTicket = useCallback(
     async (ticket: EnhancedTicket) => {
-      try {
-        // Generate PDF ticket
-        const response = await fetch(`/api/tickets/${ticket.id}/download`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (!response.ok) throw new Error('Download failed');
-
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `ticket-${ticket.ticketNumber}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-
-        toast.success(t('profile.downloadSuccess'));
-      } catch (error) {
-        toast.error(t('profile.downloadError'));
-      }
+      downloadTicketMutation.mutate(ticket.id);
     },
-    [t]
+    [downloadTicketMutation]
   );
 
   const handleDeleteTicket = useCallback(
     async (ticket: EnhancedTicket) => {
       if (!confirm(t('profile.confirmDelete'))) return;
-
-      try {
-        const response = await fetch(`/api/tickets/${ticket.id}`, {
-          method: 'DELETE',
-        });
-
-        if (!response.ok) throw new Error('Delete failed');
-
-        refetchTickets();
-        toast.success(t('profile.deleteSuccess'));
-      } catch (error) {
-        toast.error(t('profile.deleteError'));
-      }
+      deleteTicketMutation.mutate(ticket.id);
     },
-    [t, refetchTickets]
+    [t, deleteTicketMutation]
   );
 
   const handleBecomeVendor = () => {
@@ -716,7 +590,7 @@ export const EnhancedProfilePage = () => {
                 </div>
                 <p className='text-xs text-muted-foreground hidden sm:block'>
                   {t('profile.avgPerTicket')}:{' '}
-                  {formatCurrency(statistics.avgTicketPrice)}
+                  {formatCurrency(statistics.averageTicketPrice)}
                 </p>
               </CardContent>
             </Card>

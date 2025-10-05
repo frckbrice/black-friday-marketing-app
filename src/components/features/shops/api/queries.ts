@@ -13,7 +13,7 @@ import {
   MarketplaceStats,
   MarketplaceTrends,
   ProductPerformanceData,
-  ShopPerformanceData,
+  ShopsPerformanceData,
   VendorBanner,
 } from './types';
 
@@ -174,7 +174,11 @@ export const useShop = (shopId: string) => {
       await simulateDelay();
 
       // if (isDev) {
-      //   return mockShops.find(shop => shop.id === shopId) || null;
+      //   const mockShop = mockShops.find(shop => shop.id === shopId);
+      //   if (mockShop) {
+      //     console.log('🏪 Using mock shop data:', mockShop);
+      //     return mockShop;
+      //   }
       // }
 
       // Production API call
@@ -185,7 +189,49 @@ export const useShop = (shopId: string) => {
         throw new Error('Failed to fetch shop');
       }
 
-      return response.json();
+      const data = await response.json();
+      if (!data.success || !data.data) return null;
+
+      // Normalize the shop data to ensure consistent structure
+      const shop = data.data;
+
+      return {
+        id: shop.id,
+        name: shop.name || '',
+        description: shop.description || '',
+        logoUrl: shop.logoUrl || shop.logo,
+        bannerUrl: shop.bannerUrl || shop.banner,
+        status: shop.status || 'active',
+        isVerified: shop.isVerified || false,
+        rating: shop.rating || 0,
+        reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
+        followersCount: shop.followersCount || shop.followerCount || 0,
+        productsCount: shop.productsCount || shop.productCount || 0,
+        ordersCount: shop.ordersCount || 0,
+        totalRevenue: shop.totalRevenue || 0,
+        contactPhone: shop.contactPhone || '',
+        contactEmail: shop.contactEmail || '',
+        website: shop.website || '',
+        averageResponseTime: shop.averageResponseTime || '24h',
+        contactInfo: {
+          email: shop.contactInfo?.email || shop.email || '',
+          phone: shop.contactInfo?.phone || shop.phone || '',
+          website: shop.contactInfo?.website || shop.website || '',
+        },
+        categories:
+          shop.categories || (shop.category ? [shop.category] : ['General']),
+        tags: shop.tags || [],
+        ownerId: shop.ownerId || '',
+        banners: shop.banners || [],
+        totalGames: shop.totalGames || 0,
+        activeGamesCount: shop.activeGamesCount || 0,
+        totalSales: shop.totalSales || 0,
+        isTopShop: shop.isTopShop || false,
+        lastActiveAt: shop.lastActiveAt || Date.now(),
+        viewCount: shop.viewCount || 0,
+        createdAt: shop.createdAt || Date.now(),
+        updatedAt: shop.updatedAt || Date.now(),
+      };
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -598,7 +644,7 @@ const generateMockMarketplaceStats = (): MarketplaceStats => ({
   pendingShopApplications: 23,
 });
 
-const generateMockShopPerformance = (): ShopPerformanceData[] => [
+const generateMockShopPerformance = (): ShopsPerformanceData[] => [
   {
     shopId: '1',
     shopName: 'TechZone Central Africa',
@@ -688,7 +734,7 @@ export const useMarketplaceStats = () => {
 export const useTopShopsPerformance = (limit: number = 10) => {
   return useQuery({
     queryKey: ['marketplace', 'shops', 'performance', limit],
-    queryFn: async (): Promise<ShopPerformanceData[]> => {
+    queryFn: async (): Promise<ShopsPerformanceData[]> => {
       await simulateDelay();
 
       if (isDev) {
@@ -747,12 +793,11 @@ export const useMarketplaceTrends = (days: number = 30) => {
           date.setDate(date.getDate() - i);
           trends.push({
             period: date.toISOString().split('T')[0],
-            totalShops: 127 + Math.floor(Math.random() * 5),
-            totalProducts: 1834 + Math.floor(Math.random() * 20),
-            totalRevenue: 280000 + Math.floor(Math.random() * 10000),
+            orders: 127 + Math.floor(Math.random() * 5),
+            revenue: 280000 + Math.floor(Math.random() * 10000),
             newShops: Math.floor(Math.random() * 3),
             newProducts: Math.floor(Math.random() * 15),
-            growth: Math.random() * 10 - 2, // -2% to +8%
+            activeUsers: 450 + Math.floor(Math.random() * 50),
           });
         }
         return trends;

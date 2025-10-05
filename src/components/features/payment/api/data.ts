@@ -224,15 +224,15 @@ export const formatPaymentAmount = (
     : `${formattedAmount} ${currencyInfo.symbol}`;
 };
 
-export const calculatePaymentFees = (
+export const calculatePaymentFeesById = (
   amount: number,
   methodId: string
 ): number => {
   const method = getPaymentMethodInfo(methodId);
   if (!method) return 0;
 
-  const percentageFee = (amount * method.fees.percentage) / 100;
-  const fee = Math.max(method.fees.minimum, percentageFee);
+  const percentageFee: number = (amount * method.fees.percentage) / 100;
+  const fee: number = Math.max(method.fees.minimum, percentageFee);
 
   return method.fees.maximum ? Math.min(fee, method.fees.maximum) : fee;
 };

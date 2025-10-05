@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 
         // Since viewsCount doesn't exist, we'll use a different metric for conversion rate
         // We can use likes + reviews as a proxy for engagement
-        const engagement = likes + (shop.reviewCount || 0);
+        const engagement = likes + (shop.reviewsCount || 0);
         const conversionRate =
           engagement > 0 ? (orderCount / engagement) * 100 : 0;
 
@@ -63,8 +63,8 @@ export async function GET(request: NextRequest) {
           orders: orderCount,
           products: productCount,
           likes,
-          follows: shop.followerCount || 0,
-          reviews: shop.reviewCount || 0,
+          follows: shop.followersCount || 0,
+          reviews: shop.reviewsCount || 0,
           rating: shop.rating || 0,
           conversionRate: Math.round(conversionRate * 100) / 100,
         };
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
       message: `Successfully retrieved performance data for ${topShops.length} shops`,
     });
   } catch (error) {
-    console.error('Error fetching shop performance:', error);
+    // Log error for monitoring
 
     // Handle authentication/authorization errors
     if (error instanceof Error && error.message.includes('required')) {

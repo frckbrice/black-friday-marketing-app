@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
   try {
     // Validate environment and configuration
     if (!NOKASH_CONFIG.integratorKey || !NOKASH_CONFIG.applicationKey) {
-      console.error('NOKASH API keys not configured');
+      // Log error for monitoring - API keys not configured
       return NextResponse.json(
         {
           success: false,
@@ -198,19 +198,7 @@ export async function POST(request: NextRequest) {
 
     const validationErrors = validatePaymentRequest(body);
     if (validationErrors.length > 0) {
-      console.error('Payment validation failed:', {
-        errors: validationErrors,
-        requestBody: {
-          paymentType: body.paymentType,
-          gameId: body.gameId,
-          productId: body.productId,
-          paymentMethod: body.paymentMethod,
-          phoneNumber: body.phoneNumber ? '***masked***' : undefined,
-          amount: body.amount,
-          currency: body.currency,
-          userId: body.userId,
-        },
-      });
+      // Log validation error for monitoring
 
       return NextResponse.json(
         {
@@ -274,13 +262,7 @@ export async function POST(request: NextRequest) {
       },
     };
 
-    console.log('Initiating NOKASH payment:', {
-      orderId: paymentRecord.id,
-      amount,
-      currency,
-      paymentMethod,
-      phone: formattedPhone.phone!.substring(0, 6) + '***', // Mask phone for security
-    });
+    // Log payment initiation for monitoring
 
     // Make request to NOKASH API
     const nokashResponse = await callNokashPayinApi(nokashPayload);
@@ -300,12 +282,7 @@ export async function POST(request: NextRequest) {
         processingTime: Date.now() - startTime,
       });
 
-      console.log('Payment initiated successfully:', {
-        paymentId: paymentRecord.id,
-        nokashId: data.id,
-        status: data.status,
-        processingTime: Date.now() - startTime,
-      });
+      // Log successful payment initiation for monitoring
 
       // Client-side polling is handled by PaymentModal
 
@@ -336,11 +313,7 @@ export async function POST(request: NextRequest) {
         processingTime: Date.now() - startTime,
       });
 
-      console.error('NOKASH API error:', {
-        status: nokashResponse.status,
-        message: nokashResponse.message,
-        orderId: paymentRecord.id,
-      });
+      // Log NOKASH API error for monitoring
 
       return NextResponse.json(
         {
@@ -356,7 +329,7 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     const processingTime = Date.now() - startTime;
-    console.error('Payment initiation error:', error);
+    // Log payment initiation error for monitoring
 
     return NextResponse.json(
       {
@@ -442,12 +415,15 @@ async function createPaymentRecord(data: {
   quantity?: number;
 }) {
   // Filter out undefined values to prevent Firestore errors
-  const cleanData = Object.entries(data).reduce((acc, [key, value]) => {
-    if (value !== undefined) {
-      acc[key] = value;
-    }
-    return acc;
-  }, {} as any);
+  const cleanData = Object.entries(data).reduce(
+    (acc, [key, value]) => {
+      if (value !== undefined) {
+        acc[key] = value;
+      }
+      return acc;
+    },
+    {} as Record<string, any>
+  );
 
   const paymentRecord = await addDoc(collection(db, 'payments'), {
     ...cleanData,

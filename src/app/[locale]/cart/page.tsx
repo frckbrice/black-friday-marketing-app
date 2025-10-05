@@ -1,31 +1,23 @@
-import { CartPageClient } from '@/components/features/cart/components/cart-page-client';
-import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
+import { CartPageLayout } from '@/components/features/cart/components/CartPageLayout';
+import CartPage from '@/components/features/orders/components/CartPage';
+import { Metadata } from 'next';
+import { Suspense } from 'react';
 
-export async function generateMetadata({
-  params,
+export const metadata: Metadata = {
+  title: 'Shopping Cart | BlackFriday Marketing App',
+  description: 'Review your cart items and proceed to checkout',
+};
+
+export default function CartPageRoute({
+  params: _params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-
-  return generateSEOMetadata({
-    title: locale === 'fr' ? 'Panier - Vos Articles' : 'Cart - Your Items',
-    description:
-      locale === 'fr'
-        ? 'Consultez et gérez les articles dans votre panier avant de procéder au paiement'
-        : 'Review and manage items in your cart before proceeding to checkout',
-    url: '/cart',
-    locale,
-    section: 'Shopping',
-  });
-}
-
-export default async function Cart({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-
-  return <CartPageClient locale={locale} />;
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <CartPageLayout>
+        <CartPage />
+      </CartPageLayout>
+    </Suspense>
+  );
 }

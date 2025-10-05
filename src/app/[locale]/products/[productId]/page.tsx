@@ -1,6 +1,5 @@
 import { ProductDetailsPage } from '@/components/features/shops/components/ProductDetailsPage';
 import { ServerStructuredData } from '@/components/seo/ServerStructuredData';
-import { getMockProductById } from '@/lib/constants/mockData';
 import { generateProductMetadata } from '@/lib/seo/metadata';
 import { generateProductStructuredData } from '@/lib/seo/structured-data';
 import { Metadata } from 'next';
@@ -25,34 +24,20 @@ async function getProductData(productId: string) {
       }
     }
 
-    // Fallback to API route
-    // const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${productId}`);
-    // if (response.ok) {
-    //   return await response.json();
-    // }
-
-    // Development fallback to mock data
-    if (process.env.NODE_ENV === 'development') {
-      console.warn(`Using mock product data for productId: ${productId}`);
-      return getMockProductById(productId);
-    }
-
     return null;
-  } catch (error) {
-    console.error(`Error fetching product ${productId}:`, error);
+  } catch {
     return null;
   }
 }
 
 // Server-side static params generation
 export async function generateStaticParams() {
-  // In production, this would fetch from your database
-  return [
-    { productId: 'product-1' },
-    { productId: 'product-2' },
-    { productId: 'product-3' },
-    { productId: 'product-4' },
-  ];
+  const { firestoreService } = await import('@/lib/firebase/client-services');
+  if (firestoreService.getProducts) {
+    const products = await firestoreService.getProducts();
+    return products.map(product => ({ productId: product.id }));
+  }
+  return [];
 }
 
 // Server-side metadata generation

@@ -29,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { formatFileSize } from '@/lib/utils/index';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -361,13 +362,6 @@ export function VendorReports() {
     );
   };
 
-  const formatFileSize = (bytes?: number) => {
-    if (!bytes) return 'N/A';
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${sizes[i]}`;
-  };
-
   const formatDate = (timestamp: number) => {
     return new Date(timestamp).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -594,7 +588,11 @@ export function VendorReports() {
                         <Badge variant='outline'>{report.format}</Badge>
                       </TableCell>
                       <TableCell>{getStatusBadge(report.status)}</TableCell>
-                      <TableCell>{formatFileSize(report.fileSize)}</TableCell>
+                      <TableCell>
+                        {report.fileSize
+                          ? formatFileSize(report.fileSize)
+                          : 'N/A'}
+                      </TableCell>
                       <TableCell>{formatDate(report.createdAt)}</TableCell>
                       <TableCell>
                         <div className='flex items-center gap-2'>

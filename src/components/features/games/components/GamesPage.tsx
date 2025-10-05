@@ -29,7 +29,12 @@ import { toast } from 'sonner';
 
 // Import API hooks
 import { useJoinGame, useShareGame } from '../api/mutations';
-import { useCategories, useGames, useGameStats } from '../api/queries';
+import {
+  useCategories,
+  useGames,
+  useGameStats,
+  useCategoryCounts,
+} from '../api/queries';
 import AdBanner from './AdBanner';
 import { CategoryTabs } from './CategoryTabs';
 import { GameCard } from './game-card';
@@ -109,6 +114,30 @@ import {
 } from '@/components/features/shops/api/queries';
 import { GameCategory, LotteryGame } from '../api/types';
 import StatsCard from './stats-cards';
+
+// Skeleton loading component for instant perceived performance
+const GameCardSkeleton = () => (
+  <div className='animate-pulse'>
+    <div className='bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
+      <div className='h-48 bg-gray-200 dark:bg-gray-700'></div>
+      <div className='p-4 space-y-3'>
+        <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4'></div>
+        <div className='h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2'></div>
+        <div className='flex items-center justify-between'>
+          <div className='h-6 bg-gray-200 dark:bg-gray-700 rounded w-20'></div>
+          <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-24'></div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+// Category skeleton for instant loading
+const CategorySkeleton = () => (
+  <div className='animate-pulse flex-shrink-0 min-w-[140px] max-w-[160px] h-[120px]'>
+    <div className='bg-gray-200 dark:bg-gray-700 rounded-2xl h-full'></div>
+  </div>
+);
 
 // Performance optimized components
 const SearchInput = ({
@@ -204,6 +233,8 @@ export function GamesPage({ locale }: { locale: string }) {
   });
 
   const { data: stats, isLoading: statsLoading } = useGameStats();
+  const { data: categoryCountsData = {}, isLoading: countsLoading } =
+    useCategoryCounts();
 
   const { mutate: joinGame } = useJoinGame();
   const { mutate: shareGame } = useShareGame();
@@ -240,10 +271,11 @@ export function GamesPage({ locale }: { locale: string }) {
   const allCategories = useMemo(() => {
     // Ensure we don't have duplicate 'all' categories
     const existingCategories = categoriesData.filter(cat => cat.id !== 'all');
-    return [
+    const categories = [
       { id: 'all', name: t('games.categories.all'), icon: '🎮' },
       ...existingCategories,
     ];
+    return categories;
   }, [categoriesData, t]);
 
   // Accumulate games for infinite scroll
@@ -262,14 +294,12 @@ export function GamesPage({ locale }: { locale: string }) {
   // Use accumulated games for display
   const filteredGames = allGames;
 
-  // Use server-side category counts for better scalability
+  // Use independent category counts for accuracy
   const gamesCounts = useMemo(() => {
-    if (!gamesData?.categoryCounts) return {};
+    return categoryCountsData || {};
+  }, [categoryCountsData]);
 
-    return gamesData.categoryCounts;
-  }, [gamesData?.categoryCounts]);
-
-  const loading = gamesLoading || categoriesLoading;
+  const loading = gamesLoading || categoriesLoading || countsLoading;
 
   // Debug logging
   // console.log('GamesPage VendorBanner data:', {
@@ -366,12 +396,26 @@ export function GamesPage({ locale }: { locale: string }) {
 
         {/* Category Tabs - Moved to hero section position */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-          <CategoryTabs
-            categories={allCategories as GameCategory[]}
-            selectedCategory={selectedCategory}
-            onCategoryChange={handleCategorySelect}
-            gamesCounts={gamesCounts}
-          />
+          {categoriesLoading && allCategories.length === 0 ? (
+            <div className='relative mb-10'>
+              <div className='text-center mb-8'>
+                <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-64 mx-auto mb-2'></div>
+                <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-48 mx-auto'></div>
+              </div>
+              <div className='flex overflow-x-auto scrollbar-hide space-x-4 px-12 py-4'>
+                {[...Array(6)].map((_, i) => (
+                  <CategorySkeleton key={i} />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <CategoryTabs
+              categories={allCategories as GameCategory[]}
+              selectedCategory={selectedCategory}
+              onCategoryChange={handleCategorySelect}
+              gamesCounts={gamesCounts}
+            />
+          )}
         </div>
 
         {/* Vendor Application CTA */}
@@ -405,20 +449,43 @@ export function GamesPage({ locale }: { locale: string }) {
 
         {/* Games Grid Section */}
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12'>
-          {/* Loading State */}
-          {loading && (
-            <div className='flex justify-center items-center py-16 sm:py-20'>
-              <div className='flex flex-col items-center'>
-                <Loader2 className='w-10 h-10 sm:w-12 sm:h-12 text-orange-500 animate-spin mb-4' />
-                <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
-                  {t('common.loading')}
-                </p>
+          {/* Optimistic Loading - Show skeletons only for initial load */}
+          {loading && filteredGames.length === 0 && (
+            <div className='mb-6 sm:mb-8'>
+              <div className='flex flex-col sm:flex-row sm:items-center mb-4 sm:mb-8 space-y-4 sm:space-y-0'>
+                <div className='flex items-center'>
+                  <div className='p-2 sm:p-3 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl text-white mr-3 sm:mr-4'>
+                    <Users className='w-5 h-5 sm:w-6 sm:h-6' />
+                  </div>
+                  <div>
+                    <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-48 mb-2'></div>
+                    <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-64'></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile skeleton */}
+              <div className='block sm:hidden'>
+                <div className='flex overflow-x-auto scrollbar-hide space-x-4 pb-4'>
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className='flex-shrink-0 w-72'>
+                      <GameCardSkeleton />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Desktop skeleton */}
+              <div className='hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-8'>
+                {[...Array(8)].map((_, i) => (
+                  <GameCardSkeleton key={i} />
+                ))}
               </div>
             </div>
           )}
 
-          {/* Games Grid */}
-          {!loading && filteredGames.length > 0 && (
+          {/* Games Grid - Always show if we have data */}
+          {filteredGames.length > 0 && (
             <div className='mb-6 sm:mb-8'>
               <div className='flex flex-col sm:flex-row sm:items-center mb-4 sm:mb-8 space-y-4 sm:space-y-0'>
                 <div className='flex items-center'>

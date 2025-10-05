@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { Product, Shop, ShopBanner } from '@/types';
+import { Product, Review, Shop, ShopBanner } from '@/types';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -35,18 +35,29 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
-import type { Review } from '../api/types';
+import { ReviewList } from '../../reviews';
+import {
+  useCreateReview,
+  useDeleteReview,
+  useMarkReviewHelpful,
+  useReplyToReview,
+  useReportReview,
+  useReviews,
+  useReviewStats,
+  useUpdateReview,
+} from '../../reviews/api';
+import { ShopInfoModal } from './ShopInfoModal';
 
 // Helper function to get proper image URL with Firebase Storage support
 const getImageUrl = (
   imageUrl: string | undefined,
   type: 'banner' | 'logo'
 ): string => {
-  // If no URL provided, use default
+  // If no URL provided, use placeholder
   if (!imageUrl) {
     return type === 'banner'
-      ? '/images/default-shop-banner.png'
-      : '/images/default-shop-logo.jpg';
+      ? 'https://via.placeholder.com/800x400/6366f1/ffffff?text=Shop+Banner'
+      : 'https://via.placeholder.com/200x200/6366f1/ffffff?text=Logo';
   }
 
   // If it's already a full URL (Firebase Storage URL), return as is
@@ -64,13 +75,14 @@ const getImageUrl = (
     return '/' + imageUrl;
   }
 
-  // Fallback to defaults
+  // Fallback to placeholders
   return type === 'banner'
-    ? '/images/default-shop-banner.png'
-    : '/images/default-shop-logo.jpg';
+    ? 'https://via.placeholder.com/800x400/6366f1/ffffff?text=Shop+Banner'
+    : 'https://via.placeholder.com/200x200/6366f1/ffffff?text=Logo';
 };
 
 // Import optimized components
+import Image from 'next/image';
 import { MarketplacePaymentModal } from '../../games/components/MarketplacePaymentModal';
 import { ProductCard } from '../../games/components/ProductCard';
 import {
@@ -108,14 +120,37 @@ const ShopHeader = memo(
       <div className='relative'>
         {/* Hero Banner */}
         <div className='relative h-48 sm:h-64 lg:h-80 overflow-hidden'>
-          <OptimizedImage
-            src={getImageUrl(shop.bannerUrl, 'banner')}
-            alt={shop.name}
-            fill
-            className='object-cover'
-            priority
-            sizes='(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 100vw'
-          />
+          {/* Use shop banners if available, otherwise fall back to bannerUrl */}
+          {shop.banners && shop.banners.length > 0 ? (
+            <div className='relative w-full h-full'>
+              {shop.banners.map((banner, index) => (
+                <div
+                  key={banner.id}
+                  className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
+                    index === 0 ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  <OptimizedImage
+                    src={getImageUrl(banner.imageUrl, 'banner')}
+                    alt={banner.title || shop.name}
+                    fill
+                    className='object-cover'
+                    priority={index === 0}
+                    sizes='(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 100vw'
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <OptimizedImage
+              src={getImageUrl(shop.bannerUrl, 'banner')}
+              alt={shop.name}
+              fill
+              className='object-cover'
+              priority
+              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 100vw'
+            />
+          )}
           <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent' />
 
           {/* Shop Info Overlay */}
@@ -328,13 +363,24 @@ const BannerCarousel = memo(
           >
             {/* Image Layer - z-0 */}
             <div className='absolute inset-0 z-0'>
-              <OptimizedImage
+              {/* Temporary test with regular img tag */}
+              <img
                 src={getImageUrl(banner.imageUrl, 'banner')}
                 alt={banner.title}
-                fill
-                className='object-cover w-full h-full'
-                priority={index === 0}
-                sizes='(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 100vw'
+                className='w-full h-full object-cover'
+                onLoad={() =>
+                  console.log(
+                    '✅ Banner carousel image loaded successfully:',
+                    banner.title
+                  )
+                }
+                onError={error =>
+                  console.error(
+                    '❌ Banner carousel image failed to load:',
+                    banner.title,
+                    error
+                  )
+                }
               />
             </div>
 
@@ -464,6 +510,13 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   >('newest');
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [shopInfoModalOpen, setShopInfoModalOpen] = useState(false);
+
+  // Review filters state
+  const [reviewFilters, setReviewFilters] = useState({
+    sortBy: 'newest' as const,
+    rating: undefined as number | undefined,
+  });
 
   // API hooks
   const {
@@ -471,6 +524,44 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     isLoading: shopLoading,
     error: shopError,
   } = useShop(shopId);
+
+  // Review API hooks
+  const {
+    data: reviewsData,
+    isLoading: reviewsLoading,
+    hasNextPage: hasMoreReviews,
+    fetchNextPage: fetchMoreReviews,
+    isFetchingNextPage: isFetchingMoreReviews,
+  } = useReviews({
+    shopId,
+    ...reviewFilters,
+    limit: 10,
+  });
+
+  const { data: reviewStats, isLoading: reviewStatsLoading } =
+    useReviewStats(shopId);
+
+  // Review mutations
+  const createReviewMutation = useCreateReview();
+  const updateReviewMutation = useUpdateReview();
+  const deleteReviewMutation = useDeleteReview();
+  const markHelpfulMutation = useMarkReviewHelpful();
+  const replyToReviewMutation = useReplyToReview();
+  const reportReviewMutation = useReportReview();
+
+  // Debug shop data
+  // useEffect(() => {
+  //   if (shop) {
+  //     console.log('🏪 Shop data for logo:', {
+  //       id: shop.id,
+  //       name: shop.name,
+  //       logoUrl: shop.logoUrl,
+  //       bannerUrl: shop.bannerUrl,
+  //       banners: shop.banners?.length || 0,
+  //     });
+  //   }
+  // }, [shop]);
+
   const { data: products = [], isLoading: productsLoading } = useShopsProducts({
     shopId,
     search: searchTerm,
@@ -541,8 +632,8 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
 
   const handleChatWithShop = useCallback(() => {
     if (!shop) return;
-    router.push(`/shops/${shop.id}/chat`);
-  }, [shop, router]);
+    setShopInfoModalOpen(true);
+  }, [shop]);
 
   const handleGoBack = useCallback(
     (e: React.MouseEvent) => {
@@ -621,40 +712,81 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     []
   );
 
-  // Mock reviews data
-  const reviews: Review[] = [
-    {
-      id: 'review-1',
-      userId: 'user-1',
-      userName: 'John Doe',
-      userAvatar:
-        'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=32&q=80',
-      rating: 5,
-      comment: 'Excellent products and fast delivery!',
-      createdAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
-      updatedAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
-      isVerified: true,
-      likes: 12,
-      productId: 'product-1',
-    },
-    {
-      id: 'review-2',
-      userId: 'user-2',
-      userName: 'Marie Dubois',
-      userAvatar:
-        'https://images.unsplash.com/photo-1494790108755-2616b612b786?auto=format&fit=crop&w=32&q=80',
-      rating: 4,
-      comment: 'Great customer service and quality products.',
-      createdAt: Date.now() - 5 * 24 * 60 * 60 * 1000,
-      updatedAt: Date.now() - 5 * 24 * 60 * 60 * 1000,
-      isVerified: true,
-      likes: 8,
-      productId: 'product-2',
-    },
-  ];
-
   // Use memoized filtered products
   const displayProducts = filteredAndSortedProducts;
+
+  // Flatten reviews data from infinite query
+  const allReviews = useMemo(() => {
+    return (
+      (reviewsData?.pages as { data: Review[] }[]).flatMap(page => page.data) ||
+      []
+    );
+  }, [reviewsData]);
+
+  // Review handlers
+  const handleCreateReview = useCallback(
+    async (data: { rating: number; comment: string; images: string[] }) => {
+      await createReviewMutation.mutateAsync({
+        shopId,
+        type: 'SHOP',
+        ...data,
+      });
+    },
+    [createReviewMutation, shopId]
+  );
+
+  const handleUpdateReview = useCallback(
+    async (
+      reviewId: string,
+      data: {
+        rating: number;
+        comment: string;
+        images: string[];
+      }
+    ) => {
+      await updateReviewMutation.mutateAsync({ reviewId, data });
+    },
+    [updateReviewMutation]
+  );
+
+  const handleDeleteReview = useCallback(
+    async (reviewId: string) => {
+      await deleteReviewMutation.mutateAsync(reviewId);
+    },
+    [deleteReviewMutation]
+  );
+
+  const handleMarkHelpful = useCallback(
+    async (reviewId: string, helpful: boolean) => {
+      await markHelpfulMutation.mutateAsync({ reviewId, helpful });
+    },
+    [markHelpfulMutation]
+  );
+
+  const handleReplyToReview = useCallback(
+    async (reviewId: string, comment: string) => {
+      await replyToReviewMutation.mutateAsync({ reviewId, comment });
+    },
+    [replyToReviewMutation]
+  );
+
+  const handleReportReview = useCallback(
+    async (reviewId: string) => {
+      await reportReviewMutation.mutateAsync(reviewId);
+    },
+    [reportReviewMutation]
+  );
+
+  const handleLoadMoreReviews = useCallback(() => {
+    if (hasMoreReviews && !isFetchingMoreReviews) {
+      fetchMoreReviews();
+    }
+  }, [hasMoreReviews, isFetchingMoreReviews, fetchMoreReviews]);
+
+  // Check if current user is shop owner
+  const isShopOwner = useMemo(() => {
+    return user?.id === shop?.ownerId;
+  }, [user?.id, shop?.ownerId]);
 
   if (shopError) {
     return (
@@ -727,12 +859,17 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
             <BannerCarousel banners={shop.banners} currentShopId={shopId} />
           ) : (
             <>
-              <OptimizedImage
+              {/* Temporary test with regular img tag */}
+              <img
                 src={getImageUrl(shop?.bannerUrl || shop?.logoUrl, 'banner')}
                 alt={shop?.name || 'Shop banner'}
-                fill
-                className='object-cover'
-                priority
+                className='w-full h-full object-cover'
+                onLoad={() =>
+                  console.log('✅ Banner image loaded successfully')
+                }
+                onError={error =>
+                  console.error('❌ Banner image failed to load:', error)
+                }
               />
               <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent' />
             </>
@@ -748,13 +885,18 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 {/* Enhanced Shop Logo */}
                 <div className='flex-shrink-0'>
                   <div className='relative group'>
-                    <div className='w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-4 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl group-hover:border-orange-300 dark:group-hover:border-orange-500 group-hover:shadow-2xl transition-all duration-500 transform group-hover:scale-105'>
-                      <OptimizedImage
+                    <div className='relative w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-4 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl group-hover:border-orange-300 dark:group-hover:border-orange-500 group-hover:shadow-2xl transition-all duration-500 transform group-hover:scale-105'>
+                      {/* Temporary test with regular img tag */}
+                      <img
                         src={getImageUrl(shop?.logoUrl, 'logo')}
                         alt={shop?.name || 'Shop logo'}
-                        fill
-                        className='object-cover object-center group-hover:scale-110 transition-transform duration-500'
-                        priority
+                        className='absolute inset-0 w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-500'
+                        onLoad={() =>
+                          console.log('✅ Logo image loaded successfully')
+                        }
+                        onError={error =>
+                          console.error('❌ Logo image failed to load:', error)
+                        }
                       />
                     </div>
                     {/* Verified Badge */}
@@ -861,13 +1003,24 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 {/* Enhanced Shop Logo */}
                 <div className='flex-shrink-0'>
                   <div className='relative group'>
-                    <div className='w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-4 border-white/40 backdrop-blur-md bg-white/20 shadow-2xl group-hover:border-white/60 group-hover:shadow-3xl transition-all duration-500 transform group-hover:scale-105'>
-                      <OptimizedImage
+                    <div className='relative w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-4 border-white/40 backdrop-blur-md bg-white/20 shadow-2xl group-hover:border-white/60 group-hover:shadow-3xl transition-all duration-500 transform group-hover:scale-105'>
+                      {/* Temporary test with regular img tag */}
+                      <Image
                         src={getImageUrl(shop?.logoUrl, 'logo')}
-                        alt={shop?.name || 'Shop logo'}
                         fill
-                        className='object-cover object-center group-hover:scale-110 transition-transform duration-500'
-                        priority
+                        alt={shop?.name || 'Shop logo'}
+                        className='absolute inset-0 w-full h-full object-contain object-center  group-hover:scale-110 transition-transform duration-500'
+                        onLoad={() =>
+                          console.log(
+                            '✅ Logo image (no banners) loaded successfully'
+                          )
+                        }
+                        onError={error =>
+                          console.error(
+                            '❌ Logo image (no banners) failed to load:',
+                            error
+                          )
+                        }
                       />
                     </div>
                     {/* Verified Badge */}
@@ -1016,7 +1169,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                   )}
                   {tab.id === 'reviews' && (
                     <span className='bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-1 px-2 rounded-full text-xs'>
-                      {reviews.length}
+                      {reviewStats?.totalReviews || 0}
                     </span>
                   )}
                 </button>
@@ -1208,67 +1361,25 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
         )}
 
         {activeTab === 'reviews' && (
-          <div>
-            <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-6'>
-              {t('marketplace.customerReviews')}
-            </h2>
-
-            <div className='space-y-6'>
-              {reviews.map(review => (
-                <div
-                  key={review.id}
-                  className='bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700'
-                >
-                  <div className='flex items-start gap-4'>
-                    <OptimizedImage
-                      src={review.userAvatar}
-                      alt={review.userName}
-                      width={48}
-                      height={48}
-                      className='rounded-full'
-                    />
-
-                    <div className='flex-1'>
-                      <div className='flex items-center gap-2 mb-2'>
-                        <h4 className='font-semibold text-gray-900 dark:text-white'>
-                          {review.userName}
-                        </h4>
-                        {review.isVerified && (
-                          <Verified className='w-4 h-4 text-blue-500' />
-                        )}
-                        <div className='flex items-center gap-1'>
-                          {[...Array(5)].map((_, i) => (
-                            <Star
-                              key={i}
-                              className={`w-4 h-4 ${
-                                i < review.rating
-                                  ? 'text-yellow-500 fill-current'
-                                  : 'text-gray-300 dark:text-gray-600'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-
-                      <p className='text-gray-700 dark:text-gray-300 mb-3'>
-                        {review.comment}
-                      </p>
-
-                      <div className='flex items-center justify-between text-sm text-gray-500 dark:text-gray-400'>
-                        <div>
-                          {new Date(review.createdAt).toLocaleDateString()}
-                        </div>
-                        <button className='flex items-center gap-1 hover:text-gray-700 dark:hover:text-gray-300'>
-                          <Heart className='w-4 h-4' />
-                          {review.likes}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <ReviewList
+            shopId={shopId}
+            reviews={allReviews}
+            stats={reviewStats}
+            isLoading={reviewsLoading || reviewStatsLoading}
+            hasMore={hasMoreReviews}
+            onLoadMore={handleLoadMoreReviews}
+            onCreateReview={handleCreateReview}
+            onUpdateReview={handleUpdateReview}
+            onDeleteReview={handleDeleteReview}
+            onLikeReview={handleMarkHelpful}
+            onReplyToReview={handleReplyToReview}
+            onReportReview={handleReportReview}
+            onFilterChange={filters =>
+              setReviewFilters(filters as typeof reviewFilters)
+            }
+            canCreateReview={!!user && !isShopOwner}
+            isShopOwner={isShopOwner}
+          />
         )}
       </div>
 
@@ -1288,6 +1399,19 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
           }}
         />
       )}
+
+      {/* Shop Info Modal */}
+      <ShopInfoModal
+        shop={
+          shop as Shop & {
+            contactPhone?: string;
+            contactEmail?: string;
+            website?: string;
+          }
+        }
+        isOpen={shopInfoModalOpen}
+        onClose={() => setShopInfoModalOpen(false)}
+      />
 
       {/* Footer */}
       <Footer isDark={theme === 'dark'} />

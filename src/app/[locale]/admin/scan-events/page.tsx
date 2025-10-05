@@ -1,5 +1,4 @@
 import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { AdminScanEvents } from '@/components/features/admin/components/admin-scan-events';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import dynamic from 'next/dynamic';
 import { Metadata } from 'next';
