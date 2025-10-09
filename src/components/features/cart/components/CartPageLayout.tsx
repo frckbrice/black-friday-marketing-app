@@ -4,7 +4,7 @@ import { Footer } from '@/components/globals/footer';
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { useTheme } from 'next-themes';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 
 interface CartPageLayoutProps {
   children: ReactNode;
@@ -13,19 +13,18 @@ interface CartPageLayoutProps {
 export function CartPageLayout({ children }: CartPageLayoutProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <>
       <div className='min-h-screen bg-white dark:bg-gray-900'>
         {/* Desktop Header */}
-        <DesktopHeader isDark={isDark} onThemeToggle={() => {}} />
+        <DesktopHeader />
 
         {/* Mobile Navigation */}
         <MobileNavigation
-          isDark={isDark}
-          mobileMenuOpen={false}
-          setMobileMenuOpen={() => {}}
-          onThemeToggle={() => {}}
+          mobileMenuOpen={mobileMenuOpen}
+          setMobileMenuOpen={setMobileMenuOpen}
         />
 
         {/* Page Content */}

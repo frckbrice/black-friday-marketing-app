@@ -2,7 +2,6 @@
 
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
-import { useTheme } from 'next-themes';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +9,6 @@ import { PasswordResetForm } from '../../reset-password/components/PasswordReset
 
 export function ForgotPasswd() {
   const { t } = useTranslation();
-  const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -23,20 +21,15 @@ export function ForgotPasswd() {
     return null;
   }
 
-  const isDark = resolvedTheme === 'dark';
-  const handleThemeToggle = () => setTheme(isDark ? 'light' : 'dark');
-
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
       {/* Desktop Header */}
-      <DesktopHeader isDark={isDark} onThemeToggle={handleThemeToggle} />
+      <DesktopHeader />
 
       {/* Mobile Navigation */}
       <MobileNavigation
-        isDark={isDark}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={handleThemeToggle}
       />
 
       <div className='flex items-center justify-center min-h-[calc(100vh-8rem)] p-4'>

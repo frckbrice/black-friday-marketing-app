@@ -7,11 +7,11 @@ $ node scripts/copy-firebase-sw.js
 ✅ Copied to: /Users/macbookpro/Documents/Projects_2025/lottery-app/public/en/firebase-messaging-sw.js
 ✅ Copied to: /Users/macbookpro/Documents/Projects_2025/lottery-app/public/fr/firebase-messaging-sw.js
 🎉 Firebase service worker copied successfully to all locale directories!
-(node:43120) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/macbookpro/Documents/Projects_2025/lottery-app/scripts/copy-firebase-sw.js is not specified and it doesn't parse as CommonJS.
+(node:52743) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/macbookpro/Documents/Projects_2025/lottery-app/scripts/copy-firebase-sw.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /Users/macbookpro/Documents/Projects_2025/lottery-app/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:43121) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/macbookpro/Documents/Projects_2025/lottery-app/next.config.js is not specified and it doesn't parse as CommonJS.
+(node:52756) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/macbookpro/Documents/Projects_2025/lottery-app/next.config.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /Users/macbookpro/Documents/Projects_2025/lottery-app/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
@@ -35,3 +35,22 @@ To eliminate this warning, add "type": "module" to /Users/macbookpro/Documents/P
  ○ (pwa) Service worker: /Users/macbookpro/Documents/Projects_2025/lottery-app/public/sw.js
  ○ (pwa)   URL: /sw.js
  ○ (pwa)   Scope: /
+ ✓ Compiled successfully in 33.4s
+   Skipping linting
+   Checking validity of types ...
+Failed to compile.
+
+./src/components/features/auth/login/components/login.tsx:59:9
+Type error: Type '{ isDark: boolean; onThemeToggle: () => void; }' is not assignable to type 'IntrinsicAttributes'.
+  Property 'isDark' does not exist on type 'IntrinsicAttributes'.
+
+[0m [90m 57 |[39m       {[90m/* Desktop Header */[39m}
+ [90m 58 |[39m       [33m<[39m[33mDesktopHeader[39m
+[31m[1m>[22m[39m[90m 59 |[39m         isDark[33m=[39m{isDark}
+ [90m    |[39m         [31m[1m^[22m[39m
+ [90m 60 |[39m         onThemeToggle[33m=[39m{() [33m=>[39m setTheme(isDark [33m?[39m [32m'light'[39m [33m:[39m [32m'dark'[39m)}
+ [90m 61 |[39m       [33m/[39m[33m>[39m
+ [90m 62 |[39m[0m
+Next.js build worker exited with code: 1 and signal: null
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.

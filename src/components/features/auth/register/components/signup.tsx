@@ -3,7 +3,6 @@
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +10,6 @@ import { EnhancedAuthForm } from '../../EnhancedAuthForm';
 
 export function RegisterPage() {
   const { t } = useTranslation();
-  const { theme, setTheme } = useTheme();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -50,22 +48,15 @@ export function RegisterPage() {
     return null;
   }
 
-  const isDark = theme === 'dark';
-
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
       {/* Desktop Header */}
-      <DesktopHeader
-        isDark={isDark}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-      />
+      <DesktopHeader />
 
       {/* Mobile Navigation */}
       <MobileNavigation
-        isDark={isDark}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
       />
 
       <div className='flex items-center justify-center min-h-[calc(100vh-8rem)] p-4'>

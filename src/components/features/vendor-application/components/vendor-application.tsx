@@ -276,15 +276,10 @@ export function VendorApplicationPage() {
   if (existingApplication) {
     return (
       <div className='min-h-screen bg-white dark:bg-gray-900'>
-        <DesktopHeader
-          isDark={isDark}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-        />
+        <DesktopHeader />
         <MobileNavigation
-          isDark={isDark}
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
         />
 
         <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
@@ -395,15 +390,10 @@ export function VendorApplicationPage() {
 
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
-      <DesktopHeader
-        isDark={isDark}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-      />
+      <DesktopHeader />
       <MobileNavigation
-        isDark={isDark}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
       />
 
       <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>

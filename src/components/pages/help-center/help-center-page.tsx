@@ -31,7 +31,7 @@ interface HelpCenterPageClientProps {
 }
 
 export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
-  const { theme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);

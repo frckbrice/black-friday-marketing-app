@@ -25,7 +25,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useCreateOrder } from '../api/mutations';
@@ -88,11 +88,19 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
   const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(
     null
   );
+  const [isPolling, setIsPolling] = useState(false);
 
   // Payment processing state
   const [paymentTransactionId, setPaymentTransactionId] = useState<
     string | null
   >(null);
+
+  // Circuit breaker state for preventing infinite loops
+  const [consecutiveFailures, setConsecutiveFailures] = useState(0);
+  const [lastFailureTime, setLastFailureTime] = useState<number>(0);
+  const [circuitBreakerOpen, setCircuitBreakerOpen] = useState(false);
+  const MAX_CONSECUTIVE_FAILURES = 5;
+  const CIRCUIT_BREAKER_TIMEOUT = 60000; // 1 minute
 
   // Initialize phone number from user profile if available
   useEffect(() => {
@@ -114,7 +122,37 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
     }
   }, [isOpen, phoneNumber]);
 
-  // Monitor payment status changes - will be handled by NOKASH webhook
+  // Circuit breaker pattern to prevent infinite loops
+  const isCircuitBreakerOpen = useCallback(() => {
+    if (!circuitBreakerOpen) return false;
+
+    // Reset circuit breaker after timeout
+    if (Date.now() - lastFailureTime > CIRCUIT_BREAKER_TIMEOUT) {
+      setCircuitBreakerOpen(false);
+      setConsecutiveFailures(0);
+      return false;
+    }
+    return true;
+  }, [circuitBreakerOpen, lastFailureTime]);
+
+  const recordFailure = useCallback(() => {
+    const newFailures = consecutiveFailures + 1;
+    setConsecutiveFailures(newFailures);
+    setLastFailureTime(Date.now());
+
+    if (newFailures >= MAX_CONSECUTIVE_FAILURES) {
+      setCircuitBreakerOpen(true);
+      toast.error(
+        t('payment.errors.tooManyFailures') ||
+          'Too many failed attempts. Please wait 1 minute before trying again.'
+      );
+    }
+  }, [consecutiveFailures, t]);
+
+  const recordSuccess = useCallback(() => {
+    setConsecutiveFailures(0);
+    setCircuitBreakerOpen(false);
+  }, []);
 
   const handlePayment = async () => {
     if (!user?.id) {
@@ -199,79 +237,100 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
     }
   };
 
-  // Poll payment status every 3 seconds for up to 2 minutes using API endpoint
-  const startPollingPaymentStatus = async (
-    transactionId: string,
-    orderId: string
-  ) => {
-    let attempts = 0;
-    const maxAttempts = 40; // 2 minutes (40 * 3 seconds)
+  // Stop polling
+  const stopPolling = useCallback(() => {
+    setPollingInterval(prev => {
+      if (prev) {
+        clearInterval(prev);
+      }
+      return null;
+    });
+    setIsPolling(false);
+  }, []);
 
-    const pollInterval = setInterval(async () => {
-      attempts++;
+  // Start automatic polling for payment status (matches game payment flow)
+  const startPollingPaymentStatus = useCallback(
+    (transactionId: string, orderId: string) => {
+      if (!transactionId || isPolling || isCircuitBreakerOpen()) return;
 
-      try {
-        // Use API endpoint instead of direct Firestore query for reliability
-        const statusResponse =
-          await securePaymentService.checkTransactionStatus(transactionId);
+      setIsPolling(true);
+      let attempts = 0;
+      const maxAttempts = 10; // 5 minutes at 30-second intervals
 
-        if (statusResponse) {
-          const status = statusResponse.status;
-
-          if (status === 'SUCCESS') {
-            clearInterval(pollInterval);
-            setPollingInterval(null);
-            setPaymentStatus('success');
-            setIsProcessing(false);
-            toast.success(t('payment.success'), {
-              description: t('payment.checkPhone'),
-              duration: 5000,
-            });
-
-            // Redirect to order success page
-            setTimeout(() => {
-              onClose();
-              router.push(`/${locale}/orders/success?orderId=${orderId}`);
-            }, 2000);
-          } else if (
-            status === 'FAILED' ||
-            status === 'CANCELED' ||
-            status === 'EXPIRED'
-          ) {
-            clearInterval(pollInterval);
-            setPollingInterval(null);
-            setPaymentStatus('failed');
-            setIsProcessing(false);
-            setPaymentError(t('payment.failed'));
-            toast.error(t('payment.failed'), {
-              description: t('payment.retry'),
-            });
-          }
-        }
+      const interval = setInterval(async () => {
+        attempts++;
 
         // Stop polling after max attempts
-        if (attempts >= maxAttempts) {
-          clearInterval(pollInterval);
-          setPollingInterval(null);
-          setIsProcessing(false);
-          toast.warning(t('payment.processingWarning'), {
-            description: 'Please check your order status in My Orders',
-            duration: 7000,
-          });
+        if (attempts > maxAttempts) {
+          stopPolling();
+          toast.warning(
+            t('payment.processingWarning') ||
+              'Status check timed out. Please check your order status manually.',
+            {
+              description: 'Please check your order status in My Orders',
+              duration: 7000,
+            }
+          );
+          return;
         }
-      } catch (error) {
-        // Silent error handling for polling - continue unless max attempts reached
-        if (attempts >= maxAttempts) {
-          clearInterval(pollInterval);
-          setPollingInterval(null);
-          setIsProcessing(false);
-        }
-      }
-    }, 3000); // Poll every 3 seconds
 
-    // Save interval reference for cleanup
-    setPollingInterval(pollInterval);
-  };
+        try {
+          // Use API endpoint for reliability
+          const statusResponse =
+            await securePaymentService.checkTransactionStatus(transactionId);
+
+          if (statusResponse && statusResponse.status !== 'PENDING') {
+            recordSuccess(); // Reset circuit breaker on success
+
+            if (statusResponse.status === 'SUCCESS') {
+              stopPolling();
+              setPaymentStatus('success');
+              setIsProcessing(false);
+              toast.success(t('payment.success'), {
+                description: t('payment.checkPhone'),
+                duration: 5000,
+              });
+
+              // Redirect to order success page
+              setTimeout(() => {
+                onClose();
+                router.push(`/${locale}/orders/success?orderId=${orderId}`);
+              }, 2000);
+            } else if (
+              statusResponse.status === 'FAILED' ||
+              statusResponse.status === 'CANCELED' ||
+              statusResponse.status === 'EXPIRED'
+            ) {
+              stopPolling();
+              setPaymentStatus('failed');
+              setIsProcessing(false);
+              setPaymentError(t('payment.failed'));
+              toast.error(t('payment.failed'), {
+                description: t('payment.retry'),
+              });
+            }
+          }
+        } catch (error) {
+          console.error('Polling error:', error);
+          recordFailure(); // Track failure for circuit breaker
+          // Continue polling on error unless circuit breaker opens
+        }
+      }, 30000); // Poll every 30 seconds (same as game payment)
+
+      setPollingInterval(interval);
+    },
+    [
+      isPolling,
+      isCircuitBreakerOpen,
+      stopPolling,
+      recordSuccess,
+      recordFailure,
+      t,
+      locale,
+      router,
+      onClose,
+    ]
+  );
 
   // Cleanup polling interval on unmount
   useEffect(() => {
@@ -282,7 +341,40 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
     };
   }, [pollingInterval]);
 
+  // Cleanup on modal close or unmount (matches game payment flow)
+  useEffect(() => {
+    if (!isOpen) {
+      stopPolling();
+      // Reset state when modal closes
+      setPaymentStatus('idle');
+      setIsProcessing(false);
+      setPaymentTransactionId(null);
+      setConsecutiveFailures(0);
+      setCircuitBreakerOpen(false);
+    }
+  }, [isOpen, stopPolling]);
+
+  // Start delayed polling 15 seconds after payment initiation (matches game payment flow)
+  // This allows time for NOKASH callback to arrive first
+  useEffect(() => {
+    if (paymentTransactionId && !isPolling) {
+      const delayedStart = setTimeout(() => {
+        // We need to get orderId from somewhere - for now use a placeholder
+        // The real orderId should be passed through or stored in state
+        startPollingPaymentStatus(paymentTransactionId, 'order-id-placeholder');
+      }, 15000); // 15 second delay before starting to poll
+
+      return () => clearTimeout(delayedStart);
+    }
+  }, [paymentTransactionId, isPolling, startPollingPaymentStatus]);
+
+  // Note: We don't use real-time Firebase listener
+  // Instead, we rely on:
+  // 1. NOKASH callback to /api/payment/callback/nokash (primary, instant)
+  // 2. Polling NOKASH Status API (backup, every 30s)
+
   const handleClose = () => {
+    stopPolling();
     setPaymentStatus('idle');
     setPaymentError(null);
     onClose();

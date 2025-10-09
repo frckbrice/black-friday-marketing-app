@@ -195,17 +195,12 @@ export const ProfilePage = () => {
     <>
       <div className='min-h-screen bg-white dark:bg-gray-900'>
         {/* Desktop Header */}
-        <DesktopHeader
-          isDark={isDark}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-        />
+        <DesktopHeader />
 
         {/* Mobile Navigation */}
         <MobileNavigation
-          isDark={isDark}
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
         />
 
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
