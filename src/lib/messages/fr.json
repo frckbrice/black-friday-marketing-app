@@ -59,6 +59,9 @@
   "website": "Site web",
   "contactShop": "Contacter la boutique",
   "common": {
+    "menu":"Menu",
+    "lightMode": "Thème Clair",
+    "darkMode": "Thème Sombre",
     "loading": "Chargement...",
     "error": "Une erreur s'est produite",
     "errorMessage": "Quelque chose s'est mal passé. Veuillez réessayer.",
@@ -72,6 +75,9 @@
     "create": "Créer",
     "creating": "Création...",
     "updating": "Mise à jour...",
+    "like": "J'aime",
+    "buy": "Acheter",
+    "cart": "Panier",
     "back": "Retour",
     "backToAdmin": "Retour à l'Admin",
     "next": "Suivant",
@@ -132,7 +138,8 @@
     "unknown": "Inconnu",
     "refresh": "Actualiser",
     "export": "Exporter",
-    "reviews": "Avis"
+    "reviews": "Avis",
+    "swipeToSeeMore": "Glissez pour voir plus"
   },
   "notifications": {
     "title": "Notifications",
@@ -146,13 +153,22 @@
     "setupFailed": "Échec de la Configuration des Notifications",
     "enableNotifications": "Activer les Notifications",
     "enableDescription": "Recevez des notifications pour les mises à jour importantes, résultats de jeux, et plus",
-    "pushNotifications": "🔔 Notifications Push : Recevez des mises à jour instantanées dans votre navigateur",
-    "emailNotifications": "📧 Notifications par Email : Recevez des mises à jour détaillées par email",
-    "personalized": "🎯 Personnalisées : Seulement les notifications pertinentes pour vous",
+    "pushNotifications": "Recevez des mises à jour instantanées dans votre navigateur",
+    "emailNotifications": "Recevez des mises à jour détaillées par email",
+    "personalized": "Seulement les notifications pertinentes pour vous",
     "requestingPermission": "Demande d'Autorisation...",
     "enableNotificationsButton": "Activer les Notifications",
     "changeLater": "Vous pourrez modifier cela plus tard dans les paramètres de votre navigateur",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "notNow": "Pas Maintenant",
+    "requesting": "Activation...",
+    "enable": "Activer",
+    "live": {
+      "title": "Notifications en Direct",
+      "noNotifications": "Aucune notification pour le moment",
+      "markAllRead": "Tout marquer comme lu",
+      "viewAll": "Voir toutes les notifications"
+    }
   },
   "emails": {
     "vendorApproved": {
@@ -280,6 +296,9 @@
     "viewTickets": "Voir les Billets"
   },
   "games": {
+    "vendorBanner": {
+      "loading": "Chargement des bannières vendeurs..."
+    },
     "title": "Jouez et Gagnez des Prix Incroyables",
     "subtitle": "Choisissez parmi des produits exclusifs quotidiens et rejoignez des milliers de gagnants",
     "searchPlaceholder": "Rechercher des produits, marques ou catégories...",
@@ -707,7 +726,7 @@
       "invalidShopId": "ID de boutique invalide",
       "selectValidCurrency": "Veuillez sélectionner une devise valide",
       "ticketPriceMin": "Le prix du billet doit être supérieur à 0",
-      "ticketPriceMax": "Le prix du billet ne peut pas dépasser 10 000 $",
+      "ticketPriceMax": "Le prix du billet ne peut pas dépasser 5 000 000 FCFA",
       "invalidPriceFormat": "Format de prix invalide",
       "mustBeWholeNumber": "Doit être un nombre entier",
       "minParticipants": "Doit avoir au moins 1 participant",
@@ -1012,6 +1031,8 @@
       "manageShops": "Gérer les Boutiques",
       "buyNow": "Acheter Maintenant",
       "addToCart": "Ajouter au Panier",
+      "addedToCart": "Ajouté au panier avec succès",
+      "viewCart": "Voir le Panier",
       "outOfStock": "En Rupture",
       "lowStock": "Plus que {{count}}",
       "playedToday": "{{count}} personnes ont acheté aujourd'hui"
@@ -1110,7 +1131,7 @@
       "performance": "Performance",
       "allShops": "Toutes les Boutiques",
       "filterByShop": "Filtrer par Boutique",
-      "showingResults": "Affichage de {{filtered}} sur {{total}} produits",
+      "showingResults": "Affichage du total des produits ou boutiques",
       "showingProductsFor": "Affichage de produits pour la boutique actuelle"
     }
   },
@@ -1165,69 +1186,7 @@
     "formatNumbers": "Chiffres seulement",
     "validateTicket": "Valider le Ticket"
   },
-  "about": {
-    "heroTitle": "Innovation Marketing Éthique",
-    "heroSubtitle": "L'innovation marketing au service des commerçants et des consommateurs",
-    "notGambling": "Notre plateforme n'est PAS un site de jeux d'argent",
-    "ourVision": "Notre Vision",
-    "visionDesc": "Chez Black Friday Check, nous croyons qu'il est possible de créer un monde où les commerçants gagnent en visibilité, les clients découvrent des produits de qualité à des prix accessibles, et la technologie rend la communication commerciale plus attractive, interactive et équitable.",
-    "merchantsWin": "Commerçants Gagnent",
-    "merchantsWinDesc": "Gagnent en visibilité grâce à notre plateforme",
-    "customersDiscover": "Clients Découvrent",
-    "customersDiscoverDesc": "Trouvent des produits de qualité à prix accessibles",
-    "techMakes": "Technologie Améliore",
-    "techMakesDesc": "Rend la communication plus interactive et équitable",
-    "howItWorks": "Comment Ça Marche",
-    "step1Title": "Lancement de Campagne",
-    "step1Desc": "Lorsqu'une boutique souhaite faire connaître un produit, elle lance une campagne promotionnelle. Par exemple, un smartphone à 10.000 FCFA.",
-    "step2Title": "Vente des Tickets",
-    "step2Desc": "La campagne met à disposition 100 tickets maximum, à 200 FCFA chacun. Une fois les 100 tickets écoulés, un tirage au sort transparent désigne le gagnant du produit.",
-    "step3Title": "Tout le Monde Gagne",
-    "step3Desc": "Les 99 autres participants reçoivent un bon de réduction entre 1.000 et 1.500 FCFA, utilisable pour tout achat supérieur ou égal à 10.000 FCFA dans la boutique concernée.",
-    "noOneEmpty": "Personne ne repart les mains vides",
-    "everyoneWins": "Tout le monde gagne quelque chose",
-    "ourValues": "Nos Valeurs",
-    "transparency": "Transparence",
-    "transparencyDesc": "Toutes les règles des campagnes sont publiques et vérifiables",
-    "equity": "Équité",
-    "equityDesc": "Les tirages sont automatisés, sécurisés et contrôlés",
-    "responsibility": "Responsabilité",
-    "responsibilityDesc": "Nous refusons tout modèle qui pousse les utilisateurs à dépenser sans bénéfice réel",
-    "valueSharing": "Partage de Valeur",
-    "valueSharingDesc": "Le commerçant vend, le client profite, la plateforme se rémunère équitablement",
-    "benefitsForAll": "Bénéfices pour Tous",
-    "forMerchants": "Pour les Commerçants",
-    "increasedVisibility": "Visibilité Accrue",
-    "increasedVisibilityDesc": "Une visibilité accrue grâce à des campagnes interactives",
-    "newCustomers": "Nouveaux Clients",
-    "newCustomersDesc": "Une nouvelle clientèle attirée par la promotion",
-    "customerLoyalty": "Fidélisation Client",
-    "customerLoyaltyDesc": "Une fidélisation via les bons de réduction",
-    "forCustomers": "Pour les Clients",
-    "winChance": "Chance de Gagner",
-    "winChanceDesc": "La chance de gagner un produit à prix mini",
-    "guaranteedDiscount": "Réduction Garantie",
-    "guaranteedDiscountDesc": "Un bon de réduction garanti s'ils ne remportent pas le tirage",
-    "discoverShops": "Découvrir Nouvelles Boutiques",
-    "discoverShopsDesc": "La découverte de nouvelles boutiques et de nouveaux produits",
-    "whatWeDontDo": "Ce Que Nous Ne Faisons Pas",
-    "notLikeGambling": "Contrairement aux jeux d'argent ou aux sites de paris, nous :",
-    "noBetsWithLoss": "Ne proposons aucune mise avec risque de perte totale",
-    "noAddiction": "Ne jouons pas sur l'addiction ou l'illusion d'un gain rapide",
-    "noRevenueFromLoss": "Ne générons pas nos revenus sur la perte des utilisateurs",
-    "everyTicketIsParticipation": "Chez nous, chaque ticket est un achat participatif dans une campagne promotionnelle",
-    "ourCommitment": "Notre Engagement",
-    "commitmentDesc": "Black Friday Check n'est pas un casino, n'est pas un jeu d'argent, et ne le sera jamais.",
-    "missionDesc": "Notre mission est de créer un écosystème marketing sain, où chaque acteur sort gagnant et où la valeur créée profite à tous.",
-    "startShopping": "Commencer les Achats",
-    "becomePartner": "Devenir Partenaire",
-    "campaignExample": "Exemple de Campagne",
-    "participateInCampaign": "Participez à notre campagne promotionnelle !",
-    "campaignText1": "Pour seulement 200 FCFA, rejoignez notre achat participatif et tentez de remporter ce produit d'une valeur de 10.000 FCFA !",
-    "campaignText2": "Places limitées : seulement 100 tickets disponibles.",
-    "campaignText3": "Et bonne nouvelle : si vous ne gagnez pas au tirage, vous repartez quand même avec un bon de réduction de 2.000 FCFA valable sur tout achat ≥ 10.000 FCFA dans notre boutique.",
-    "campaignText4": "Rendez-vous en magasin pour profiter de votre réduction et découvrir nos produits !"
-  },
+ 
   "tickets": {
     "ticketTitle": "Ticket de Loterie",
     "shareTicket": "Partager le Ticket",
@@ -1599,10 +1558,154 @@
         "secondaryButton": "Voir la Galerie des Gagnants",
         "trust": {
           "productsWon": "25,000+ Produits Gagnés",
-          "prizeValue": "10M$+ de Valeur de Prix Livrée",
+          "prizeValue": "5B+ FCFA de Valeur de Prix Livrée",
           "authenticProducts": "100% Produits Authentiques"
         }
       }
+    }
+  },
+  "about": {
+    "hero": {
+      "title": "À Propos de Nous",
+      "subtitle": "Transformer les rêves en réalité grâce à des jeux innovants"
+    },
+    "heroTitle": "Révolutionner les Achats par les Jeux",
+    "heroSubtitle": "Où chaque achat est une chance de gagner des prix incroyables",
+    "notGambling": "Ce n'est pas du jeu d'argent - c'est du shopping avec une chance de gagner !",
+    "ourVision": "Notre Vision",
+    "visionDesc": "Nous croyons que le shopping devrait être excitant et gratifiant pour tous. Notre plateforme crée une situation gagnant-gagnant où les commerçants gagnent en visibilité et les clients ont des chances de gagner des prix incroyables.",
+    "merchantsWin": "Les Commerçants Gagnent",
+    "merchantsWinDesc": "Visibilité accrue, nouveaux clients et fidélité de marque renforcée grâce à notre plateforme innovante.",
+    "customersDiscover": "Les Clients Découvrent",
+    "customersDiscoverDesc": "Nouveaux magasins, offres exclusives et chances excitantes de gagner des prix à chaque achat.",
+    "techMakes": "La Technologie Rend Tout Possible",
+    "techMakesDesc": "Des algorithmes avancés garantissent un jeu équitable et des résultats transparents pour tous les participants.",
+    "howItWorks": "Comment Ça Marche",
+    "step1Title": "Les Commerçants Créent des Jeux",
+    "step1Desc": "Les propriétaires de magasins créent des jeux excitants avec leurs produits comme prix, définissant les règles de participation et les pools de prix.",
+    "step2Title": "Les Clients Participent",
+    "step2Desc": "Les acheteurs effectuent des achats et entrent automatiquement dans les jeux, chaque achat leur donnant une chance de gagner.",
+    "step3Title": "Les Gagnants Sont Sélectionnés",
+    "step3Desc": "Notre système transparent sélectionne aléatoirement les gagnants, garantissant un jeu équitable et des résultats excitants pour tous.",
+    "noOneEmpty": "Personne Ne Repart les Mains Vides",
+    "everyoneWins": "Chaque participant obtient de la valeur, les gagnants obtiennent des prix !",
+    "ourValues": "Nos Valeurs",
+    "transparency": "Transparence",
+    "transparencyDesc": "Tous les jeux sont menés avec une transparence et une équité complètes.",
+    "equity": "Équité",
+    "equityDesc": "Chaque participant a une chance égale de gagner, quel que soit le montant de l'achat.",
+    "responsibility": "Responsabilité",
+    "responsibilityDesc": "Nous promouvons une participation responsable et nous assurons que personne ne perd d'argent.",
+    "valueSharing": "Partage de Valeur",
+    "valueSharingDesc": "Nous créons de la valeur pour les commerçants et les clients grâce à notre plateforme.",
+    "benefitsForAll": "Avantages pour Tous",
+    "forMerchants": "Pour les Commerçants",
+    "forCustomers": "Pour les Clients",
+    "increasedVisibility": "Visibilité Accrue",
+    "increasedVisibilityDesc": "Atteignez de nouveaux clients et augmentez la notoriété de votre marque grâce à des jeux excitants.",
+    "newCustomers": "Nouveaux Clients",
+    "newCustomersDesc": "Attirez des clients qui découvrent votre magasin grâce à notre plateforme.",
+    "customerLoyalty": "Fidélité Client",
+    "customerLoyaltyDesc": "Construisez des relations plus fortes avec les clients grâce à des expériences engageantes.",
+    "winChance": "Gagnez des Prix Incroyables",
+    "winChanceDesc": "Chaque achat vous donne une chance de gagner des produits et expériences précieux.",
+    "guaranteedDiscount": "Remises Garanties",
+    "guaranteedDiscountDesc": "Même si vous ne gagnez pas, vous obtenez toujours de bons produits à des prix compétitifs.",
+    "discoverShops": "Découvrez de Nouveaux Magasins",
+    "discoverShopsDesc": "Trouvez des entreprises locales incroyables et des produits uniques que vous ne connaissiez pas.",
+    "whatWeDontDo": "Ce Que Nous Ne Faisons Pas",
+    "notLikeGambling": "Nous ne sommes PAS une plateforme de jeu d'argent. Voici ce qui nous différencie :",
+    "noBetsWithLoss": "Pas de paris avec de l'argent que vous pouvez perdre",
+    "noAddiction": "Pas de comportements addictifs",
+    "noRevenueFromLoss": "Pas de revenus provenant des pertes des clients",
+    "everyTicketIsParticipation": "Chaque ticket est une participation à une expérience d'achat avec des prix bonus !",
+    "ourCommitment": "Notre Engagement",
+    "commitmentDesc": "Nous nous engageons à créer une plateforme qui profite à tous les participants.",
+    "missionDesc": "Notre mission est de révolutionner l'expérience d'achat en rendant chaque achat excitant et gratifiant.",
+    "startShopping": "Commencer à Acheter",
+    "becomePartner": "Devenir Partenaire",
+    "campaignExample": "Exemple de Campagne",
+    "participateInCampaign": "Participez à notre campagne BlackFriday !",
+    "campaignText1": "Achetez n'importe quel produit chez les commerçants participants et entrez automatiquement dans notre tirage au sort principal.",
+    "campaignText2": "La campagne dure 7 jours, donnant à tous une chance équitable de participer.",
+    "campaignText3": "Les gagnants seront annoncés en direct et les prix livrés directement à votre porte.",
+    "campaignText4": "Visitez les magasins participants ou achetez en ligne pour rejoindre l'excitation !",
+    "stats": {
+      "users": "Utilisateurs Actifs",
+      "winners": "Gagnants",
+      "prizes": "Prix Totaux",
+      "countries": "Pays"
+    },
+    "mission": {
+      "title": "Notre Mission",
+      "description": "Nous nous engageons à fournir une expérience de jeu de loterie sécurisée, transparente et passionnante qui apporte joie et opportunités de changement de vie à notre communauté.",
+      "point1": "Sécurité et chiffrement de niveau bancaire",
+      "point2": "Pratiques de jeu transparentes et équitables",
+      "point3": "Support client et assistance 24h/24 et 7j/7"
+    },
+    "values": {
+      "title": "Nos Valeurs",
+      "subtitle": "Les principes qui guident tout ce que nous faisons",
+      "security": {
+        "title": "Sécurité d'Abord",
+        "description": "Nous donnons la priorité à la sécurité des données et des transactions de nos utilisateurs avant tout."
+      },
+      "transparency": {
+        "title": "Transparence",
+        "description": "Nous croyons en une transparence complète dans nos processus de jeu et nos distributions de prix."
+      },
+      "community": {
+        "title": "Focus Communauté",
+        "description": "Nous construisons et entretenons une communauté forte de joueurs qui se soutiennent et se célèbrent mutuellement."
+      },
+      "innovation": {
+        "title": "Innovation",
+        "description": "Nous innovons continuellement pour offrir la meilleure expérience de jeu possible à nos utilisateurs."
+      }
+    },
+    "team": {
+      "title": "Rencontrez Notre Équipe",
+      "subtitle": "Les personnes passionnées derrière notre succès",
+      "ceo": "Directeur Général",
+      "cto": "Directeur Technique",
+      "cfo": "Directeur Financier",
+      "cmo": "Directeur Marketing",
+      "ceoDescription": "Leader visionnaire avec 15+ ans dans l'industrie du jeu",
+      "ctoDescription": "Expert technique passionné par les plateformes de jeu sécurisées",
+      "cfoDescription": "Stratège financier assurant une croissance durable",
+      "cmoDescription": "Innovateur marketing construisant une présence de marque mondiale"
+    },
+    "timeline": {
+      "title": "Notre Parcours",
+      "subtitle": "Étapes clés de la croissance de notre entreprise"
+    },
+    "milestones": {
+      "founded": {
+        "title": "Fondation de l'Entreprise",
+        "description": "Commencé avec une vision de révolutionner les jeux de loterie en Afrique"
+      },
+      "launch": {
+        "title": "Lancement de la Plateforme",
+        "description": "Lancé notre première plateforme de loterie avec 5 jeux"
+      },
+      "expansion": {
+        "title": "Expansion Régionale",
+        "description": "Étendu à 5 pays à travers l'Afrique de l'Ouest et Centrale"
+      },
+      "innovation": {
+        "title": "Phase d'Innovation",
+        "description": "Introduit PWA mobile-first et fonctionnalités de jeu en temps réel"
+      },
+      "global": {
+        "title": "Portée Mondiale",
+        "description": "Atteint 50,000+ utilisateurs dans 15+ pays"
+      }
+    },
+    "cta": {
+      "title": "Rejoignez Notre Communauté",
+      "subtitle": "Soyez partie de l'avenir des jeux de loterie",
+      "joinNow": "Commencer à Jouer",
+      "learnMore": "En Savoir Plus"
     }
   },
 
@@ -1738,6 +1841,7 @@
     "reapplyAsVendor": "Postuler à Nouveau comme Vendeur",
     "myOrders": "Mes Commandes",
     "orders": "Commandes",
+    "orderConfirmed": "Votre commande a été confirmée !",
     "tickets": "Billets",
     "notifications": "Notifications",
     "messages": "Messages",
@@ -1791,7 +1895,6 @@
     "gamePreview": "Aperçu du Jeu",
     "quickStats": "Statistiques Rapides",
     "selectProduct": "Sélectionner un produit",
-    "shopName": "Nom du magasin",
     "shopDescription": "Description du magasin",
     "productName": "Nom du produit",
     "productDescription": "Description du produit",
@@ -1811,8 +1914,6 @@
     "ticketPrice": "Prix du Billet",
     "maxParticipants": "Participants Maximum",
     "prizeValue": "Valeur du Prix",
-    "gamePreview": "Aperçu du Jeu",
-    "quickStats": "Statistiques Rapides",
     "totalPrizeValue": "Valeur Totale des Prix",
     "estimatedRevenue": "Revenus Estimés",
     "profitMargin": "Marge Bénéficiaire",
@@ -1824,7 +1925,6 @@
       "multiplePrizes": "Ajoutez plusieurs prix pour augmenter l'excitation",
       "gameDuration": "Choisissez une durée de jeu appropriée (3-7 jours fonctionne le mieux)"
     },
-    "becomeAVendor": "Candidater comme Vendeur",
     "bannerDescription": "Rejoignez notre plateforme et commencez à créer des jeux de loterie passionnants pour des milliers de joueurs dans le monde entier !",
     "benefit1": {
       "title": "Configuration Facile",
@@ -1845,12 +1945,9 @@
     "accessVendorDashboard": "Accéder au Tableau de Bord Vendeur",
     "reapplyAsVendor": "Candidater à nouveau comme Vendeur",
     "dashboard": "Tableau de Bord Vendeur",
-    "welcomeMessage": "Bienvenue sur votre tableau de bord vendeur",
     "myGames": "Mes Jeux",
     "myGamesDescription": "Gérer et suivre vos jeux de loterie",
-    "createGame": "Créer un Jeu",
     "applications": "Candidatures",
-    "analytics": "Analyses",
     "earnings": "Revenus",
     "profile": "Profil Vendeur",
     "searchGames": "Rechercher des jeux...",
@@ -1861,7 +1958,6 @@
     "noGamesYet": "Aucun jeu pour le moment",
     "tryAdjustingFilters": "Essayez d'ajuster vos recherches ou filtres",
     "createFirstGame": "Créez votre premier jeu pour commencer à gagner des revenus.",
-    "games": "jeux",
     "status": {
       "active": "Actif",
       "pending": "En Attente",
@@ -1876,14 +1972,10 @@
     "creating": "Création en cours...",
     "submitForReview": "Soumettre pour Révision",
     "createGameDescription": "Concevez votre jeu de loterie et soumettez-le pour approbation administrative",
-    "basicInformation": "Informations de Base",
-    "gameTitle": "Titre du Jeu",
     "gameTitlePlaceholder": "par ex., Concours iPhone 15 Pro Max",
     "description": "Description",
     "descriptionPlaceholder": "Décrivez votre jeu de loterie et ce que les participants peuvent gagner...",
     "category": "Catégorie",
-    "selectCategory": "Sélectionner une catégorie",
-    "followers": "abonnés",
     "offers": "Offres",
     "reviews": "Avis",
     "chat": "Chat",
@@ -1899,6 +1991,8 @@
     "views": "vues",
     "chatWithShop": "Discuter avec la Boutique",
     "price": "Prix",
+    "unknownShop": "Boutique Inconnue",
+    "failedToAddToCart": "Échec de l'ajout au panier. Veuillez réessayer.",
     "sortBy": {
       "newest": "Plus Récents",
       "popular": "Plus Populaires",
@@ -1969,24 +2063,10 @@
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "noImageAvailable": "Aucune image disponible",
-    "lotteryNotEnabled": "La loterie n'est pas activée pour ce produit"
-  },
-  "cart": {
-    "title": "Panier d'achat",
-    "emptyCart": "Votre panier est vide",
-    "emptyCartDescription": "Ajoutez quelques produits à votre panier pour commencer",
-    "startShopping": "Commencer les achats",
-    "clearCart": "Vider le panier",
-    "orderSummary": "Résumé de la commande",
-    "items": "Articles",
-    "delivery": "Livraison",
-    "free": "Gratuit",
-    "tax": "Taxe",
-    "total": "Total",
-    "proceedToCheckout": "Passer à la caisse",
-    "continueShopping": "Continuer les achats",
-    "size": "Taille",
-    "orderPlaced": "Commande passée avec succès !"
+    "lotteryNotEnabled": "La loterie n'est pas activée pour ce produit",
+    "selectQuantity": "Veuillez sélectionner une quantité valide",
+    "insufficientStock": "Seulement {{available}} articles disponibles en stock",
+    "productNotFound": "Produit introuvable"
   },
   "payment": {
     "title": {
@@ -2016,7 +2096,6 @@
     "selectMethodSubtitle": "Sélectionnez votre fournisseur de mobile money préféré",
     "enterPhone": "Entrer le Numéro de Téléphone",
     "enterPhoneSubtitle": "Entrez votre numéro de téléphone mobile money",
-    "processing": "Traitement du Paiement",
     "processingSubtitle": "Veuillez patienter pendant que nous traitons votre paiement",
     "success": "Paiement Réussi !",
     "successSubtitle": "Votre billet de loterie a été généré avec succès",
@@ -2037,6 +2116,20 @@
       "mtnMomo": "MTN Mobile Money",
       "mtnDescription": "Payez avec votre compte MTN Mobile Money"
     },
+    "mtnMomo": "MTN Mobile Money",
+    "mtnMomoDesc": "Payez avec votre compte MTN Mobile Money",
+    "orangeMoney": "Orange Money",
+    "orangeMoneyDesc": "Payez avec votre compte Orange Money",
+    "orderPayment": "Paiement de Commande",
+    "orderSummary": "Résumé de la Commande",
+    "quantity": "Quantité",
+    "free": "Gratuit",
+    "subtotal": "Sous-total",
+    "delivery": "Livraison",
+    "tax": "Taxe",
+    "total": "Total",
+    "selectMethod": "Sélectionner la Méthode de Paiement",
+    "phonePlaceholder": "Entrez le numéro de téléphone (ex: 6XXXXXXXX)",
     "phoneNumber": "Numéro de Téléphone",
     "enterPhonePrompt": "Entrez votre numéro {method}",
     "security": {
@@ -2045,7 +2138,6 @@
     },
     "continue": "Continuer",
     "payNow": "Payer Maintenant",
-    "checkPhone": "Veuillez vérifier votre téléphone pour la demande de paiement...",
     "scanQRCode": "Scanner le Code QR pour Payer",
     "scanQRDescription": "Utilisez votre application mobile money pour scanner ce code QR et compléter le paiement",
     "redirectToPayment": "Compléter le Paiement",
@@ -2053,7 +2145,6 @@
     "openPaymentPage": "Ouvrir la Page de Paiement",
     "loginRequired": "Veuillez vous connecter pour effectuer un paiement",
     "phoneRequired": "Le numéro de téléphone est requis pour les paiements mobile money",
-    "success": "Paiement réussi !",
     "failed": "Le paiement a échoué. Veuillez réessayer.",
     "processingWarning": "Le paiement est en cours de traitement. Veuillez patienter...",
     "initiated": "Paiement initié avec succès !",
@@ -2089,38 +2180,38 @@
       "checkTimeout": "Vérification du statut expirée. Veuillez réessayer.",
       "authError": "Erreur d'authentification. Veuillez actualiser la page et réessayer."
     },
-    "notifications": {
-      "emailSent": "Billet envoyé à votre téléphone et email !",
-      "emailDelayed": "Billet généré. La livraison par email peut être retardée.",
-      "statusUpdated": "Statut du paiement mis à jour avec succès",
-      "stillProcessing": "Le paiement est toujours en cours de traitement. Veuillez réessayer dans quelques instants.",
-      "longProcessing": "Le paiement prend plus de temps que prévu. Veuillez utiliser le bouton 'Vérifier le Statut' pour vérifier.",
-      "pleaseCheck": "Veuillez vérifier manuellement le statut de votre paiement en cliquant sur 'Vérifier le Statut'"
-    },
     "retry": "Réessayer",
     "checkStatus": "Vérifier le Statut",
     "manualCheck": "Vérification Manuelle du Statut",
     "refreshStatus": "Actualiser le Statut du Paiement"
   },
   "cart": {
-    "title": "Panier d'Achat",
+    "title": "Panier",
     "items": "articles",
+    "emptyCart": "Votre panier est vide",
+    "startShopping": "Commencer les Achats",
     "empty": {
       "title": "Votre panier est vide",
-      "description": "Ajoutez des produits pour commencer !",
+      "description": "Ajoutez quelques produits pour commencer!",
       "continueShopping": "Continuer les Achats"
     },
     "continueShopping": "Continuer les Achats",
+    "clearCart": "Vider le Panier",
     "size": "Taille",
     "orderSummary": "Résumé de la Commande",
     "subtotal": "Sous-total",
-    "estimatedTax": "Taxes Estimées",
-    "total": "Total",
-    "proceedToCheckout": "Procéder au Paiement",
+    "delivery": "Livraison",
+    "free": "Gratuit",
+    "estimatedTax": "Taxe Estimée",
+    "tax": "Taxe",
+    "total": "Total", 
+    "proceedToCheckout": "Passer à la Caisse",
     "processing": "Traitement...",
     "secureCheckout": "🔒 Paiement Sécurisé",
-    "deliveryInfo": "Infos Livraison",
-    "deliveryEstimate": "Livraison standard en 3-5 jours ouvrables"
+    "deliveryInfo": "Informations de Livraison",
+    "deliveryEstimate": "Livraison standard dans les 3-5 jours ouvrables",
+   "orderPlaced": "Commande placée avec succès!",
+   "emptyCartDescription": "Ajoutez quelques produits à votre panier pour commencer!"
   },
   "checkout": {
     "title": "Finaliser la Commande",
@@ -2422,150 +2513,7 @@
     "readMore": "Lire plus",
     "vendorResponse": "Réponse du Vendeur"
   },
-  "about": {
-    "hero": {
-      "title": "À Propos de Nous",
-      "subtitle": "Transformer les rêves en réalité grâce à des jeux innovants"
-    },
-    "heroTitle": "Révolutionner les Achats par les Jeux",
-    "heroSubtitle": "Où chaque achat est une chance de gagner des prix incroyables",
-    "notGambling": "Ce n'est pas du jeu d'argent - c'est du shopping avec une chance de gagner !",
-    "ourVision": "Notre Vision",
-    "visionDesc": "Nous croyons que le shopping devrait être excitant et gratifiant pour tous. Notre plateforme crée une situation gagnant-gagnant où les commerçants gagnent en visibilité et les clients ont des chances de gagner des prix incroyables.",
-    "merchantsWin": "Les Commerçants Gagnent",
-    "merchantsWinDesc": "Visibilité accrue, nouveaux clients et fidélité de marque renforcée grâce à notre plateforme innovante.",
-    "customersDiscover": "Les Clients Découvrent",
-    "customersDiscoverDesc": "Nouveaux magasins, offres exclusives et chances excitantes de gagner des prix à chaque achat.",
-    "techMakes": "La Technologie Rend Tout Possible",
-    "techMakesDesc": "Des algorithmes avancés garantissent un jeu équitable et des résultats transparents pour tous les participants.",
-    "howItWorks": "Comment Ça Marche",
-    "step1Title": "Les Commerçants Créent des Jeux",
-    "step1Desc": "Les propriétaires de magasins créent des jeux excitants avec leurs produits comme prix, définissant les règles de participation et les pools de prix.",
-    "step2Title": "Les Clients Participent",
-    "step2Desc": "Les acheteurs effectuent des achats et entrent automatiquement dans les jeux, chaque achat leur donnant une chance de gagner.",
-    "step3Title": "Les Gagnants Sont Sélectionnés",
-    "step3Desc": "Notre système transparent sélectionne aléatoirement les gagnants, garantissant un jeu équitable et des résultats excitants pour tous.",
-    "noOneEmpty": "Personne Ne Repart les Mains Vides",
-    "everyoneWins": "Chaque participant obtient de la valeur, les gagnants obtiennent des prix !",
-    "ourValues": "Nos Valeurs",
-    "transparency": "Transparence",
-    "transparencyDesc": "Tous les jeux sont menés avec une transparence et une équité complètes.",
-    "equity": "Équité",
-    "equityDesc": "Chaque participant a une chance égale de gagner, quel que soit le montant de l'achat.",
-    "responsibility": "Responsabilité",
-    "responsibilityDesc": "Nous promouvons une participation responsable et nous assurons que personne ne perd d'argent.",
-    "valueSharing": "Partage de Valeur",
-    "valueSharingDesc": "Nous créons de la valeur pour les commerçants et les clients grâce à notre plateforme.",
-    "benefitsForAll": "Avantages pour Tous",
-    "forMerchants": "Pour les Commerçants",
-    "forCustomers": "Pour les Clients",
-    "increasedVisibility": "Visibilité Accrue",
-    "increasedVisibilityDesc": "Atteignez de nouveaux clients et augmentez la notoriété de votre marque grâce à des jeux excitants.",
-    "newCustomers": "Nouveaux Clients",
-    "newCustomersDesc": "Attirez des clients qui découvrent votre magasin grâce à notre plateforme.",
-    "customerLoyalty": "Fidélité Client",
-    "customerLoyaltyDesc": "Construisez des relations plus fortes avec les clients grâce à des expériences engageantes.",
-    "winChance": "Gagnez des Prix Incroyables",
-    "winChanceDesc": "Chaque achat vous donne une chance de gagner des produits et expériences précieux.",
-    "guaranteedDiscount": "Remises Garanties",
-    "guaranteedDiscountDesc": "Même si vous ne gagnez pas, vous obtenez toujours de bons produits à des prix compétitifs.",
-    "discoverShops": "Découvrez de Nouveaux Magasins",
-    "discoverShopsDesc": "Trouvez des entreprises locales incroyables et des produits uniques que vous ne connaissiez pas.",
-    "whatWeDontDo": "Ce Que Nous Ne Faisons Pas",
-    "notLikeGambling": "Nous ne sommes PAS une plateforme de jeu d'argent. Voici ce qui nous différencie :",
-    "noBetsWithLoss": "Pas de paris avec de l'argent que vous pouvez perdre",
-    "noAddiction": "Pas de comportements addictifs",
-    "noRevenueFromLoss": "Pas de revenus provenant des pertes des clients",
-    "everyTicketIsParticipation": "Chaque ticket est une participation à une expérience d'achat avec des prix bonus !",
-    "ourCommitment": "Notre Engagement",
-    "commitmentDesc": "Nous nous engageons à créer une plateforme qui profite à tous les participants.",
-    "missionDesc": "Notre mission est de révolutionner l'expérience d'achat en rendant chaque achat excitant et gratifiant.",
-    "startShopping": "Commencer à Acheter",
-    "becomePartner": "Devenir Partenaire",
-    "campaignExample": "Exemple de Campagne",
-    "participateInCampaign": "Participez à notre campagne BlackFriday !",
-    "campaignText1": "Achetez n'importe quel produit chez les commerçants participants et entrez automatiquement dans notre tirage au sort principal.",
-    "campaignText2": "La campagne dure 7 jours, donnant à tous une chance équitable de participer.",
-    "campaignText3": "Les gagnants seront annoncés en direct et les prix livrés directement à votre porte.",
-    "campaignText4": "Visitez les magasins participants ou achetez en ligne pour rejoindre l'excitation !",
-    "stats": {
-      "users": "Utilisateurs Actifs",
-      "winners": "Gagnants",
-      "prizes": "Prix Totaux",
-      "countries": "Pays"
-    },
-    "mission": {
-      "title": "Notre Mission",
-      "description": "Nous nous engageons à fournir une expérience de jeu de loterie sécurisée, transparente et passionnante qui apporte joie et opportunités de changement de vie à notre communauté.",
-      "point1": "Sécurité et chiffrement de niveau bancaire",
-      "point2": "Pratiques de jeu transparentes et équitables",
-      "point3": "Support client et assistance 24h/24 et 7j/7"
-    },
-    "values": {
-      "title": "Nos Valeurs",
-      "subtitle": "Les principes qui guident tout ce que nous faisons",
-      "security": {
-        "title": "Sécurité d'Abord",
-        "description": "Nous donnons la priorité à la sécurité des données et des transactions de nos utilisateurs avant tout."
-      },
-      "transparency": {
-        "title": "Transparence",
-        "description": "Nous croyons en une transparence complète dans nos processus de jeu et nos distributions de prix."
-      },
-      "community": {
-        "title": "Focus Communauté",
-        "description": "Nous construisons et entretenons une communauté forte de joueurs qui se soutiennent et se célèbrent mutuellement."
-      },
-      "innovation": {
-        "title": "Innovation",
-        "description": "Nous innovons continuellement pour offrir la meilleure expérience de jeu possible à nos utilisateurs."
-      }
-    },
-    "team": {
-      "title": "Rencontrez Notre Équipe",
-      "subtitle": "Les personnes passionnées derrière notre succès",
-      "ceo": "Directeur Général",
-      "cto": "Directeur Technique",
-      "cfo": "Directeur Financier",
-      "cmo": "Directeur Marketing",
-      "ceoDescription": "Leader visionnaire avec 15+ ans dans l'industrie du jeu",
-      "ctoDescription": "Expert technique passionné par les plateformes de jeu sécurisées",
-      "cfoDescription": "Stratège financier assurant une croissance durable",
-      "cmoDescription": "Innovateur marketing construisant une présence de marque mondiale"
-    },
-    "timeline": {
-      "title": "Notre Parcours",
-      "subtitle": "Étapes clés de la croissance de notre entreprise"
-    },
-    "milestones": {
-      "founded": {
-        "title": "Fondation de l'Entreprise",
-        "description": "Commencé avec une vision de révolutionner les jeux de loterie en Afrique"
-      },
-      "launch": {
-        "title": "Lancement de la Plateforme",
-        "description": "Lancé notre première plateforme de loterie avec 5 jeux"
-      },
-      "expansion": {
-        "title": "Expansion Régionale",
-        "description": "Étendu à 5 pays à travers l'Afrique de l'Ouest et Centrale"
-      },
-      "innovation": {
-        "title": "Phase d'Innovation",
-        "description": "Introduit PWA mobile-first et fonctionnalités de jeu en temps réel"
-      },
-      "global": {
-        "title": "Portée Mondiale",
-        "description": "Atteint 50,000+ utilisateurs dans 15+ pays"
-      }
-    },
-    "cta": {
-      "title": "Rejoignez Notre Communauté",
-      "subtitle": "Soyez partie de l'avenir des jeux de loterie",
-      "joinNow": "Commencer à Jouer",
-      "learnMore": "En Savoir Plus"
-    }
-  },
+ 
   "help": {
     "hero": {
       "title": "Centre d'Aide",
@@ -2770,7 +2718,7 @@
     },
     "introduction": {
       "title": "Introduction",
-      "paragraph1": "Chez Lottery App, nous nous engageons à protéger votre confidentialité et à assurer la sécurité de vos informations personnelles. Cette Politique de Confidentialité explique comment nous collectons, utilisons, divulguons et protégeons vos informations lorsque vous utilisez notre plateforme de jeux de loterie.",
+      "paragraph1": "Chez BlackFriday Marketing App, nous nous engageons à protéger votre confidentialité et à assurer la sécurité de vos informations personnelles. Cette Politique de Confidentialité explique comment nous collectons, utilisons, divulguons et protégeons vos informations lorsque vous utilisez notre plateforme de jeux de loterie.",
       "paragraph2": "Nous comprenons l'importance de la confidentialité à l'ère numérique, en particulier lorsqu'il s'agit de transactions financières et de données personnelles. Cette politique décrit nos pratiques et vos droits concernant vos informations personnelles.",
       "paragraph3": "En utilisant nos services, vous acceptez la collecte et l'utilisation d'informations conformément à cette politique. Si vous n'êtes pas d'accord avec nos politiques et pratiques, veuillez ne pas utiliser nos services."
     },
@@ -2962,5 +2910,185 @@
     "fiveStarReviews": "Avis 5 Étoiles",
     "recommendationRate": "Taux de Recommandation",
     "mostHelpful": "Avis le Plus Utile"
+  },
+  "licenses": {
+    "hero": {
+      "title": "Licences Logicielles",
+      "subtitle": "Nous croyons en la transparence et donnons crédit à qui de droit. Voici les incroyables projets open source qui alimentent notre application.",
+      "badge": "Licences Open Source"
+    },
+    "attribution": {
+      "title": "Construit avec l'Open Source",
+      "description": "Notre application est construite sur les épaules de géants. Nous sommes reconnaissants envers la communauté open source pour avoir créé ces outils incroyables qui rendent le développement web moderne possible. Ci-dessous, vous trouverez une liste complète de toutes les bibliothèques open source et leurs licences respectives que nous utilisons dans notre projet."
+    },
+    "actions": {
+      "website": "Site Web",
+      "license": "Licence",
+      "viewLicense": "Voir la Licence"
+    },
+    "licenseTypes": {
+      "title": "Informations sur les Licences",
+      "mit": "Une licence permissive courte et simple avec des conditions exigeant uniquement la préservation des avis de copyright et de licence.",
+      "apache": "Une licence permissive dont les principales conditions exigent la préservation des avis de copyright et de licence. Les contributeurs accordent une concession expresse de droits de brevet.",
+      "isc": "Une licence permissive qui permet aux gens de faire ce qu'ils veulent avec votre code avec une attribution appropriée et sans garantie."
+    }
+  },
+  "terms": {
+    "hero": {
+      "title": "Conditions d'Utilisation",
+      "subtitle": "Veuillez lire attentivement ces conditions avant d'utiliser notre plateforme. En utilisant notre service, vous acceptez d'être lié par ces conditions.",
+      "badge": "Accord Légal"
+    },
+    "actions": {
+      "downloadPDF": "Télécharger PDF",
+      "contactUs": "Nous Contacter"
+    },
+    "sections": {
+      "effective": {
+        "title": "Date d'Entrée en Vigueur",
+        "content": "Ces Conditions d'Utilisation sont en vigueur depuis le 1er janvier 2025 et ont été mises à jour pour la dernière fois à cette date. Nous pouvons mettre à jour ces conditions de temps en temps, et tout changement sera publié sur cette page."
+      },
+      "acceptance": {
+        "title": "Acceptation des Conditions",
+        "intro": "En accédant et en utilisant notre plateforme de loterie, vous acceptez et convenez d'être lié par les termes et dispositions de cet accord. Si vous n'acceptez pas de respecter ce qui précède, veuillez ne pas utiliser ce service.",
+        "points": {
+          "eligibility": "Vous devez avoir au moins 18 ans pour utiliser nos services",
+          "compliance": "Vous acceptez de vous conformer à toutes les lois et réglementations applicables",
+          "updates": "Vous reconnaissez que les conditions peuvent être mises à jour et acceptez de les examiner périodiquement"
+        }
+      },
+      "eligibility": {
+        "title": "Éligibilité de l'Utilisateur",
+        "intro": "Pour participer à nos jeux de loterie et utiliser notre plateforme, vous devez répondre aux exigences suivantes :",
+        "requirements": {
+          "age": "Avoir au moins 18 ans ou l'âge légal du jeu dans votre juridiction",
+          "jurisdiction": "Être légalement autorisé à participer aux jeux de loterie dans votre région",
+          "capacity": "Avoir la capacité légale de conclure des accords contraignants",
+          "verification": "Fournir des informations précises et complètes pour la vérification d'identité"
+        }
+      },
+      "rules": {
+        "title": "Règles et Conduite de la Plateforme",
+        "intro": "Tous les utilisateurs doivent respecter nos directives communautaires et règles de plateforme :",
+        "prohibited": {
+          "title": "Activités Interdites",
+          "fraud": "Toute forme de fraude, de tricherie ou de pratiques trompeuses",
+          "multiple": "Créer plusieurs comptes pour obtenir un avantage déloyal",
+          "automation": "Utiliser des outils automatisés, des robots ou des scripts",
+          "manipulation": "Tenter de manipuler les résultats des jeux ou les systèmes",
+          "illegal": "Toute activité illégale ou violation des lois applicables"
+        },
+        "consequences": {
+          "title": "Conséquences des Violations",
+          "description": "Les violations peuvent entraîner la suspension du compte, la résiliation, la confiscation des gains et d'éventuelles poursuites judiciaires."
+        }
+      },
+      "payments": {
+        "title": "Paiements et Remboursements",
+        "intro": "Nos politiques de paiement et de remboursement sont conçues pour garantir des transactions équitables et sécurisées :",
+        "policies": {
+          "processing": "Tous les paiements sont traités de manière sécurisée par nos partenaires de paiement vérifiés",
+          "fees": "Des frais de transaction peuvent s'appliquer et seront clairement divulgués avant le paiement",
+          "refunds": "Les remboursements ne sont disponibles que dans des circonstances spécifiques décrites dans notre politique de remboursement",
+          "disputes": "Les litiges de paiement doivent être signalés dans les 30 jours suivant la transaction"
+        }
+      }
+    },
+    "contact": {
+      "title": "Questions sur ces Conditions ?",
+      "description": "Si vous avez des questions sur ces Conditions d'Utilisation ou avez besoin de clarifications sur certaines dispositions, veuillez nous contacter.",
+      "contactUs": "Nous Contacter"
+    }
+  },
+  "rules": {
+    "hero": {
+      "title": "Règlement du Concours",
+      "subtitle": "Règles et réglementations officielles pour participer à nos jeux de loterie et concours promotionnels. Veuillez lire attentivement avant de participer.",
+      "badge": "Règles Officielles"
+    },
+    "actions": {
+      "downloadPDF": "Télécharger PDF",
+      "contactUs": "Nous Contacter"
+    },
+    "sections": {
+      "general": {
+        "title": "Règles Générales du Concours",
+        "intro": "Voici les règles générales qui s'appliquent à tous les concours et jeux de loterie sur notre plateforme :",
+        "points": {
+          "participation": "La participation à tout concours constitue l'acceptation de ces règles",
+          "oneEntry": "Une seule participation par personne par concours sauf indication contraire",
+          "verification": "Toutes les participations sont soumises à vérification et validation",
+          "compliance": "Les participants doivent se conformer à toutes les lois et réglementations applicables"
+        }
+      },
+      "eligibility": {
+        "title": "Conditions d'Éligibilité",
+        "intro": "Pour participer à nos concours, vous devez répondre à tous les critères suivants :",
+        "requirements": {
+          "age": "Avoir au moins 18 ans ou l'âge légal du jeu dans votre juridiction",
+          "location": "Être un résident légal d'une juridiction où de tels concours sont autorisés",
+          "account": "Maintenir un compte valide et actif sur notre plateforme",
+          "verification": "Compléter la vérification d'identité lorsque demandée"
+        },
+        "excluded": {
+          "title": "Participants Exclus",
+          "employees": "Employés de notre entreprise et des entreprises affiliées",
+          "family": "Membres de la famille immédiate des employés et les membres de leur foyer",
+          "restricted": "Résidents de juridictions où les concours sont interdits par la loi"
+        }
+      },
+      "timing": {
+        "title": "Périodes et Horaires du Concours",
+        "intro": "Tous les concours ont des heures de début et de fin spécifiques qui doivent être respectées :",
+        "points": {
+          "duration": "La durée du concours est clairement indiquée pour chaque concours individuel",
+          "cutoff": "Les participations reçues après l'heure limite ne seront pas acceptées",
+          "timezone": "Toutes les heures sont affichées dans le fuseau horaire local du participant",
+          "extension": "Nous nous réservons le droit de prolonger les concours en cas de problèmes techniques"
+        }
+      },
+      "prizes": {
+        "title": "Prix et Récompenses",
+        "intro": "Informations sur les prix, la distribution et les procédures de réclamation :",
+        "distribution": {
+          "title": "Distribution des Prix",
+          "drawing": "Les gagnants sont sélectionnés par un processus de tirage au sort",
+          "notification": "Les gagnants seront notifiés dans les 48 heures suivant la fin du concours",
+          "claim": "Les prix doivent être réclamés dans les 30 jours suivant la notification",
+          "delivery": "Les prix physiques ne seront expédiés qu'aux adresses vérifiées"
+        },
+        "conditions": {
+          "title": "Conditions des Prix",
+          "taxes": "Les gagnants sont responsables de toutes les taxes applicables",
+          "transfer": "Les prix ne sont pas transférables et n'ont aucune valeur en espèces",
+          "substitution": "Nous nous réservons le droit de substituer des prix de valeur égale"
+        }
+      },
+      "selection": {
+        "title": "Processus de Sélection des Gagnants",
+        "intro": "Notre processus de sélection des gagnants est conçu pour être équitable et transparent :",
+        "process": {
+          "random": "Les gagnants sont sélectionnés à l'aide d'un générateur de nombres aléatoires certifié",
+          "automated": "Le processus de sélection est entièrement automatisé pour garantir l'équité",
+          "transparent": "Les critères et méthodes de sélection sont disponibles sur demande",
+          "final": "Toutes les sélections de gagnants sont finales et contraignantes"
+        }
+      },
+      "disclaimers": {
+        "title": "Avertissements et Limitations",
+        "intro": "Avertissements et limitations importants qui s'appliquent à tous les concours :",
+        "points": {
+          "modification": "Nous nous réservons le droit de modifier les règles du concours avec préavis",
+          "cancellation": "Les concours peuvent être annulés ou suspendus pour toute raison",
+          "liability": "Nous ne sommes pas responsables des pannes ou interruptions techniques",
+          "disputes": "Tous les litiges seront résolus par arbitrage contraignant"
+        }
+      }
+    },
+    "contact": {
+      "title": "Questions sur les Règles du Concours ?",
+      "description": "Si vous avez des questions sur ces règles de concours ou avez besoin de clarifications sur un concours spécifique, veuillez nous contacter.",
+      "contactUs": "Nous Contacter"
+    }
   }
 }

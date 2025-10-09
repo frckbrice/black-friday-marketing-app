@@ -49,6 +49,7 @@ import {
 import { ShopInfoModal } from './ShopInfoModal';
 
 // Helper function to get proper image URL with Firebase Storage support
+
 const getImageUrl = (
   imageUrl: string | undefined,
   type: 'banner' | 'logo'
@@ -83,6 +84,14 @@ const getImageUrl = (
 
 // Import optimized components
 import Image from 'next/image';
+import { Input } from '../../../ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../ui/select';
 import { MarketplacePaymentModal } from '../../games/components/MarketplacePaymentModal';
 import { ProductCard } from '../../games/components/ProductCard';
 import {
@@ -151,7 +160,7 @@ const ShopHeader = memo(
               sizes='(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 100vw'
             />
           )}
-          <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent' />
+          <div className='absolute inset-0 bg-gradient-to-t from-black/30 via-black/10 to-transparent' />
 
           {/* Shop Info Overlay */}
           <div className='absolute bottom-0 left-0 right-0 p-4 sm:p-6 text-white'>
@@ -165,7 +174,7 @@ const ShopHeader = memo(
                   className='w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-white shadow-lg object-cover'
                 />
                 {shop.isVerified && (
-                  <Verified className='absolute -bottom-1 -right-1 w-6 h-6 text-blue-500 bg-white rounded-full p-1' />
+                  <Verified className='absolute -bottom-1 -right-1 w-4 h-4 sm:w-6 sm:h-6 text-blue-500 bg-white rounded-full p-0.5 sm:p-1' />
                 )}
               </div>
 
@@ -177,7 +186,7 @@ const ShopHeader = memo(
                   {shop.description}
                 </p>
 
-                <div className='flex flex-wrap items-center gap-4 mt-3 text-xs sm:text-sm'>
+                <div className='hidden sm:flex flex-wrap items-center gap-4 mt-3 text-xs sm:text-sm'>
                   <div className='flex items-center gap-1'>
                     <Users className='w-4 h-4' />
                     <span>
@@ -385,7 +394,7 @@ const BannerCarousel = memo(
             </div>
 
             {/* Enhanced Overlay - z-10 */}
-            <div className='absolute inset-0 z-10 bg-gradient-to-r from-black/80 via-black/40 to-transparent' />
+            <div className='absolute inset-0 z-10 bg-gradient-to-r from-black/30 via-black/10 to-transparent sm:from-black/80 sm:via-black/40' />
 
             {/* Banner Content - z-20 */}
             <div className='absolute inset-0 z-20 flex items-end pb-6 '>
@@ -532,6 +541,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     hasNextPage: hasMoreReviews,
     fetchNextPage: fetchMoreReviews,
     isFetchingNextPage: isFetchingMoreReviews,
+    refetch: refetchReviews,
   } = useReviews({
     shopId,
     ...reviewFilters,
@@ -635,6 +645,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     setShopInfoModalOpen(true);
   }, [shop]);
 
+  const handleFilterChange = useCallback((filters: { sortBy: string; rating?: number }) => {
+    setReviewFilters(filters as typeof reviewFilters);
+  }, []);
+
   const handleGoBack = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
@@ -718,7 +732,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   // Flatten reviews data from infinite query
   const allReviews = useMemo(() => {
     return (
-      (reviewsData?.pages as { data: Review[] }[]).flatMap(page => page.data) ||
+      (reviewsData?.pages as { data: Review[] }[])?.flatMap(page => page.data) ||
       []
     );
   }, [reviewsData]);
@@ -726,13 +740,25 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   // Review handlers
   const handleCreateReview = useCallback(
     async (data: { rating: number; comment: string; images: string[] }) => {
-      await createReviewMutation.mutateAsync({
-        shopId,
-        type: 'SHOP',
-        ...data,
-      });
+      try {
+        const result = await createReviewMutation.mutateAsync({
+          shopId,
+          type: 'SHOP',
+          ...data,
+        });
+
+        // Force refetch reviews after successful creation
+        if (result) {
+          // Small delay to ensure backend has processed the review
+          setTimeout(() => {
+            refetchReviews();
+          }, 1000);
+        }
+      } catch (error) {
+        console.error('Error creating review:', error);
+      }
     },
-    [createReviewMutation, shopId]
+    [createReviewMutation, shopId, refetchReviews]
   );
 
   const handleUpdateReview = useCallback(
@@ -832,36 +858,54 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
 
   return (
     <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
-      {/* Header Bar */}
-      <div className='sticky top-0 z-40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700'>
-        <div className='max-w-7xl mx-auto px-4 py-3 flex items-center justify-between'>
+      {/* Header Bar - Enhanced Mobile */}
+      <div className='sticky top-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-700'>
+        <div className='max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between'>
           <Button
             variant='ghost'
             size='sm'
             onClick={handleGoBack}
-            className='mr-4 relative z-50 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800'
+            className='relative z-50 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 p-2 sm:p-3'
             type='button'
           >
-            <ArrowLeft className='w-4 h-4 mr-2' />
-            {t('common.back')}
+            <ArrowLeft className='w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2' />
+            <span className='hidden xs:inline'>{t('common.back')}</span>
           </Button>
 
+          {/* Mobile Stats - Only show on mobile */}
+          <div className='flex items-center gap-2 sm:hidden'>
+            <div className='flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-full px-2 py-1'>
+              <Star className='w-3 h-3 text-yellow-500 fill-yellow-500' />
+              <span className='text-xs font-semibold'>{shop?.rating?.toFixed(1) || '0.0'}</span>
+            </div>
+            <div className='flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-full px-2 py-1'>
+              <Users className='w-3 h-3 text-orange-500' />
+              <span className='text-xs font-semibold'>{(shop?.followersCount || 0).toLocaleString()}</span>
+            </div>
+            <div className='flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-full px-2 py-1'>
+              <ShoppingCart className='w-3 h-3 text-green-500' />
+              <span className='text-xs font-semibold'>{shop?.productsCount || 0}</span>
+            </div>
+          </div>
+
           {/* Theme Toggle */}
-          <ThemeToggle />
+          <div className='p-1'>
+            <ThemeToggle />
+          </div>
         </div>
       </div>
 
       {/* Shop Header with Enhanced Banners */}
       <div className='relative'>
-        {/* Enhanced Banner Carousel */}
-        <div className='h-64 sm:h-80 lg:h-96 relative overflow-hidden rounded-b-xl'>
+        {/* Enhanced Banner Carousel - Mobile Optimized */}
+        <div className='h-48 xs:h-56 sm:h-64 md:h-72 lg:h-80 xl:h-96 relative overflow-hidden'>
           {shop?.banners && shop.banners.length > 0 ? (
             <BannerCarousel banners={shop.banners} currentShopId={shopId} />
           ) : (
-            <>
-              {/* Temporary test with regular img tag */}
-              <img
+              <>
+                <Image
                 src={getImageUrl(shop?.bannerUrl || shop?.logoUrl, 'banner')}
+                  fill
                 alt={shop?.name || 'Shop banner'}
                 className='w-full h-full object-cover'
                 onLoad={() =>
@@ -871,54 +915,57 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                   console.error('❌ Banner image failed to load:', error)
                 }
               />
-              <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent' />
+                <div className='absolute inset-0 bg-gradient-to-t from-black/40 via-black/15 to-transparent sm:from-black/70 sm:via-black/30' />
             </>
           )}
         </div>
 
         {/* Conditional Shop Info Layout */}
         {shop?.banners && shop.banners.length > 0 ? (
-          /* Shop Info Below Banners */
+          /* Shop Info Below Banners - Mobile Optimized */
           <div className='bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700'>
-            <div className='max-w-7xl mx-auto p-6'>
-              <div className='flex items-start gap-6'>
-                {/* Enhanced Shop Logo */}
-                <div className='flex-shrink-0'>
+            <div className='max-w-7xl mx-auto p-3 xs:p-4 sm:p-6'>
+              <div className='flex flex-col xs:flex-row items-start gap-3 xs:gap-4 sm:gap-6'>
+                {/* Enhanced Shop Logo - Mobile Responsive */}
+                <div className='flex-shrink-0 mx-auto xs:mx-0'>
                   <div className='relative group'>
-                    <div className='relative w-28 h-28 sm:w-36 sm:h-36 rounded-3xl overflow-hidden border-4 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl group-hover:border-orange-300 dark:group-hover:border-orange-500 group-hover:shadow-2xl transition-all duration-500 transform group-hover:scale-105'>
-                      {/* Temporary test with regular img tag */}
-                      <img
+                    <div className='relative w-20 h-20 xs:w-24 xs:h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 rounded-2xl xs:rounded-3xl overflow-hidden border-3 xs:border-4 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-lg xs:shadow-xl group-hover:border-orange-300 dark:group-hover:border-orange-500 group-hover:shadow-2xl transition-all duration-500 transform group-hover:scale-105'>
+                      <Image
                         src={getImageUrl(shop?.logoUrl, 'logo')}
+                        fill
                         alt={shop?.name || 'Shop logo'}
                         className='absolute inset-0 w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-500'
-                        onLoad={() =>
-                          console.log('✅ Logo image loaded successfully')
-                        }
-                        onError={error =>
+                        onLoad={() => {
+                          if (process.env.NODE_ENV === 'development')
+                            console.log('✅ Logo image loaded successfully')
+                        }}
+                        onError={error => {
+                          if (process.env.NODE_ENV === 'development')
                           console.error('❌ Logo image failed to load:', error)
-                        }
+                        }}
                       />
                     </div>
-                    {/* Verified Badge */}
+                    {/* Verified Badge - Mobile Responsive */}
                     {shop?.isVerified && (
-                      <div className='absolute -bottom-3 -right-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full p-2.5 border-4 border-white dark:border-gray-900 shadow-xl group-hover:scale-110 transition-transform duration-300'>
-                        <Verified className='w-5 h-5 text-white' />
+                      <div className='absolute -bottom-2 -right-2 xs:-bottom-3 xs:-right-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full p-1.5 xs:p-2.5 border-3 xs:border-4 border-white dark:border-gray-900 shadow-lg xs:shadow-xl group-hover:scale-110 transition-transform duration-300'>
+                        <Verified className='w-3 h-3 xs:w-4 xs:h-4 sm:w-5 sm:h-5 text-white' />
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* Shop Details */}
-                <div className='flex-1 min-w-0'>
-                  <div className='flex items-center justify-between gap-4 mb-2'>
-                    <h1 className='text-3xl sm:text-4xl font-bold truncate text-gray-900 dark:text-white'>
+                {/* Shop Details - Mobile Optimized */}
+                <div className='flex-1 min-w-0 w-full xs:w-auto'>
+                  {/* Shop Name and Follow Button - Mobile Stack */}
+                  <div className='flex flex-col xs:flex-row xs:items-center xs:justify-between gap-2 xs:gap-4 mb-2'>
+                    <h1 className='text-xl xs:text-2xl sm:text-3xl md:text-4xl font-bold text-center xs:text-left truncate text-gray-900 dark:text-white'>
                       {shop?.name || ''}
                     </h1>
-                    {/* Follow Button - Top Level */}
+                    {/* Follow Button - Mobile Responsive */}
                     <Button
                       onClick={handleFollowShop}
                       disabled={followShopMutation.isPending}
-                      className={`px-6 py-2 font-semibold rounded-lg transition-all transform hover:scale-105 shadow-md flex-shrink-0 ${
+                      className={`w-full xs:w-auto px-4 xs:px-6 py-2 font-semibold rounded-lg transition-all transform hover:scale-105 shadow-md flex-shrink-0 ${
                         isFollowed
                           ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600 shadow-red-500/30'
                           : 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 shadow-orange-500/30'
@@ -927,77 +974,25 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                       <Heart
                         className={`w-4 h-4 mr-2 ${isFollowed ? 'fill-current' : ''}`}
                       />
-                      {isFollowed
-                        ? t('marketplace.following')
-                        : t('marketplace.follow')}
+                      <span className='text-sm xs:text-base'>
+                        {isFollowed
+                          ? t('marketplace.following')
+                          : t('marketplace.follow')}
+                      </span>
                     </Button>
                   </div>
 
-                  <p className='text-gray-600 dark:text-gray-300 text-lg mb-4 line-clamp-2'>
+                  <p className='text-gray-600 dark:text-gray-300 text-sm xs:text-base sm:text-lg mb-3 xs:mb-4 line-clamp-2 text-center xs:text-left'>
                     {shop?.description || ''}
                   </p>
 
-                  {/* Stats and Action Buttons - Same Level */}
-                  <div className='flex flex-wrap items-center justify-between gap-4'>
-                    {/* Enhanced Stats */}
-                    <div className='flex flex-wrap items-center gap-6 text-sm'>
-                      <div className='flex items-center gap-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-full px-3 py-1 border border-yellow-200 dark:border-yellow-800'>
-                        <Star className='w-4 h-4 text-yellow-500 fill-yellow-500' />
-                        <span className='font-bold text-gray-900 dark:text-white'>
-                          {shop?.rating?.toFixed(1) || '0.0'}
-                        </span>
-                        <span className='text-gray-600 dark:text-gray-300'>
-                          ({(shop?.reviewsCount || 0).toLocaleString()})
-                        </span>
-                      </div>
-                      <div className='flex items-center gap-2 bg-orange-50 dark:bg-orange-900/20 rounded-full px-3 py-1 border border-orange-200 dark:border-orange-800'>
-                        <Users className='w-4 h-4 text-orange-500' />
-                        <span className='font-semibold text-gray-900 dark:text-white'>
-                          {(shop?.followersCount || 0).toLocaleString()}
-                        </span>
-                        <span className='text-gray-600 dark:text-gray-300'>
-                          {t('marketplace.followers')}
-                        </span>
-                      </div>
-                      <div className='flex items-center gap-2 bg-green-50 dark:bg-green-900/20 rounded-full px-3 py-1 border border-green-200 dark:border-green-800'>
-                        <ShoppingCart className='w-4 h-4 text-green-500' />
-                        <span className='font-semibold text-gray-900 dark:text-white'>
-                          {shop?.productsCount || 0}
-                        </span>
-                        <span className='text-gray-600 dark:text-gray-300'>
-                          {t('marketplace.products')}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Chat and Share Buttons - Same Level as Stats */}
-                    <div className='flex items-center gap-3 flex-shrink-0'>
-                      <Button
-                        onClick={handleChatWithShop}
-                        variant='outline'
-                        className='px-4 py-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-all transform hover:scale-105'
-                      >
-                        <MessageCircle className='w-4 h-4 mr-2' />
-                        {t('marketplace.chat')}
-                      </Button>
-
-                      <Button
-                        onClick={handleShareShop}
-                        variant='outline'
-                        className='px-4 py-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-all transform hover:scale-105'
-                      >
-                        <Share2 className='w-4 h-4 mr-2' />
-                        {t('marketplace.share')}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
+                  p th                </div>
               </div>
             </div>
           </div>
         ) : (
           /* Shop Info Overlay for No Banners */
-          <div className='absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 text-white'>
+            <div className='absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/40 via-black/20 to-transparent p-6 text-white'>
             <div className='max-w-7xl mx-auto'>
               <div className='flex items-start gap-6'>
                 {/* Enhanced Shop Logo */}
@@ -1010,23 +1005,21 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                         fill
                         alt={shop?.name || 'Shop logo'}
                         className='absolute inset-0 w-full h-full object-contain object-center  group-hover:scale-110 transition-transform duration-500'
-                        onLoad={() =>
+                          onLoad={() => {
+                            if (process.env.NODE_ENV === 'development')
                           console.log(
-                            '✅ Logo image (no banners) loaded successfully'
-                          )
-                        }
-                        onError={error =>
-                          console.error(
-                            '❌ Logo image (no banners) failed to load:',
-                            error
-                          )
-                        }
+                            '✅ Logo image (no banners) loaded successfully')
+                          }}
+                          onError={error => {
+                            if (process.env.NODE_ENV === 'development')
+                              console.error('❌ Logo image (no banners) failed to load:', error)
+                          }}
                       />
                     </div>
                     {/* Verified Badge */}
                     {shop?.isVerified && (
-                      <div className='absolute -bottom-3 -right-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full p-2.5 border-4 border-white shadow-xl group-hover:scale-110 transition-transform duration-300'>
-                        <Verified className='w-5 h-5 text-white' />
+                        <div className='absolute -bottom-2 -right-2 xs:-bottom-3 xs:-right-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full p-1.5 xs:p-2.5 border-3 xs:border-4 border-white shadow-xl group-hover:scale-110 transition-transform duration-300'>
+                          <Verified className='w-3 h-3 xs:w-5 xs:h-5 text-white' />
                       </div>
                     )}
                     {/* Logo Glow Effect */}
@@ -1063,9 +1056,9 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                     {shop?.description || ''}
                   </p>
 
-                  {/* Stats and Action Buttons - Same Level */}
-                  <div className='flex flex-wrap items-center justify-between gap-4'>
-                    {/* Enhanced Stats */}
+                    {/* Stats and Action Buttons - Desktop only */}
+                    <div className='hidden sm:flex flex-wrap items-center justify-between gap-4'>
+
                     <div className='flex flex-wrap items-center gap-6 text-sm'>
                       <div className='flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-3 py-1'>
                         <Star className='w-4 h-4 text-yellow-400 fill-yellow-400' />
@@ -1096,8 +1089,8 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                       </div>
                     </div>
 
-                    {/* Chat and Share Buttons - Same Level as Stats */}
-                    <div className='flex items-center gap-3 flex-shrink-0'>
+                      {/* Chat and Share Buttons - Desktop only */}
+                      <div className='hidden sm:flex items-center gap-3 flex-shrink-0'>
                       <Button
                         onClick={handleChatWithShop}
                         variant='secondary'
@@ -1126,11 +1119,11 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
         )}
       </div>
 
-      {/* Main Content */}
-      <div className='max-w-7xl mx-auto px-4 py-8'>
-        {/* Tabs Navigation */}
-        <div className='border-b border-gray-200 dark:border-gray-700 mb-8'>
-          <nav className='flex space-x-8' aria-label='Tabs'>
+      {/* Main Content - Mobile Optimized */}
+      <div className='max-w-7xl mx-auto px-3 xs:px-4 py-4 xs:py-6 sm:py-8'>
+        {/* Tabs Navigation - Mobile Responsive */}
+        <div className='border-b border-gray-200 dark:border-gray-700 mb-4 xs:mb-6 sm:mb-8'>
+          <nav className='flex space-x-2 xs:space-x-4 sm:space-x-8 overflow-x-auto scrollbar-hide' aria-label='Tabs'>
             {[
               {
                 id: 'products',
@@ -1149,26 +1142,31 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                  className={`flex items-center gap-1 xs:gap-2 py-3 xs:py-4 px-2 xs:px-3 sm:px-4 border-b-2 font-medium text-xs xs:text-sm whitespace-nowrap transition-colors ${
                     activeTab === tab.id
                       ? 'border-orange-500 text-orange-600 dark:text-orange-400'
                       : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 hover:border-gray-300'
                   }`}
                 >
-                  <Icon className='w-4 h-4' />
-                  {tab.name}
+                  <Icon className='w-3 h-3 xs:w-4 xs:h-4 flex-shrink-0' />
+                  <span className='hidden xs:inline'>{tab.name}</span>
+                  <span className='xs:hidden'>
+                    {tab.id === 'products' && 'Products'}
+                    {tab.id === 'offers' && 'Offers'}
+                    {tab.id === 'reviews' && 'Reviews'}
+                  </span>
                   {tab.id === 'products' && (
-                    <span className='bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-1 px-2 rounded-full text-xs'>
+                    <span className='bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-0.5 xs:py-1 px-1 xs:px-2 rounded-full text-xs flex-shrink-0'>
                       {products.length}
                     </span>
                   )}
                   {tab.id === 'offers' && (
-                    <span className='bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-1 px-2 rounded-full text-xs'>
+                    <span className='bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-0.5 xs:py-1 px-1 xs:px-2 rounded-full text-xs flex-shrink-0'>
                       {offers.length}
                     </span>
                   )}
                   {tab.id === 'reviews' && (
-                    <span className='bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-1 px-2 rounded-full text-xs'>
+                    <span className='bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-0.5 xs:py-1 px-1 xs:px-2 rounded-full text-xs flex-shrink-0'>
                       {reviewStats?.totalReviews || 0}
                     </span>
                   )}
@@ -1181,6 +1179,36 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
         {/* Tab Content */}
         {activeTab === 'products' && (
           <div id='products-section'>
+
+            {/* <div className='bg-white dark:bg-gray-800 rounded-xl p-4 mb-6 border border-gray-200 dark:border-gray-700 shadow-sm'> */}
+            {/* <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4'> */}
+
+            {/* <div className='flex items-center gap-4 text-sm'>
+                  <div className='flex items-center gap-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-full px-3 py-1 border border-yellow-200 dark:border-yellow-800'>
+                    <Star className='w-4 h-4 text-yellow-500 fill-yellow-500' />
+                    <span className='font-bold text-gray-900 dark:text-white'>
+                      {shop?.rating?.toFixed(1) || '0.0'}
+                    </span>
+                    <span className='text-gray-600 dark:text-gray-300'>
+                      ({(shop?.reviewsCount || 0).toLocaleString()})
+                    </span>
+                  </div>
+                </div> */}
+
+            {/* Action Buttons */}
+            <div className='sm:hidden flex items-center gap-3'>
+              <Button onClick={handleChatWithShop} variant='outline' size='sm' className="px-2 py-0">
+                <MessageCircle className='w-4 h-4 mr-2' />
+                {t('marketplace.chat')}
+              </Button>
+              <Button onClick={handleShareShop} variant='outline' size='sm' className="px-2 py-0">
+                <Share2 className='w-4 h-4 mr-2' />
+                {t('marketplace.share')}
+              </Button>
+            </div>
+            {/* </div> */}
+            {/* </div> */}
+
             {/* Products Header */}
             <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6'>
               <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
@@ -1188,44 +1216,48 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
               </h2>
 
               {/* Search and Filters */}
-              <div className='flex items-center gap-4'>
+              <div className='flex flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto'>
                 {/* Search */}
-                <div className='relative'>
+                <div className='relative w-full sm:w-64'>
                   <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
-                  <input
+                  <Input
                     type='text'
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                     placeholder={t('marketplace.searchProducts')}
-                    className='pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 focus:border-transparent'
+                    className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 focus:border-transparent'
                   />
                 </div>
 
-                {/* Sort */}
-                <select
+                {/* Sort (ShadCN Select) */}
+                <Select
                   value={sortBy}
-                  onChange={e => setSortBy(e.target.value as typeof sortBy)}
-                  className='px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500'
+                  onValueChange={value => setSortBy(value as typeof sortBy)}
                 >
-                  <option value='newest'>
-                    {t('marketplace.sortBy.newest')}
-                  </option>
-                  <option value='popular'>
-                    {t('marketplace.sortBy.popular')}
-                  </option>
-                  <option value='price-low'>
-                    {t('marketplace.sortBy.priceLow')}
-                  </option>
-                  <option value='price-high'>
-                    {t('marketplace.sortBy.priceHigh')}
-                  </option>
-                  <option value='rating'>
-                    {t('marketplace.sortBy.rating')}
-                  </option>
-                </select>
+                  <SelectTrigger className='hidden sm:flex w-full sm:w-56 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500'>
+                    <SelectValue placeholder={t('marketplace.sortBy.newest')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='newest'>
+                      {t('marketplace.sortBy.newest')}
+                    </SelectItem>
+                    <SelectItem value='popular'>
+                      {t('marketplace.sortBy.popular')}
+                    </SelectItem>
+                    <SelectItem value='price-low'>
+                      {t('marketplace.sortBy.priceLow')}
+                    </SelectItem>
+                    <SelectItem value='price-high'>
+                      {t('marketplace.sortBy.priceHigh')}
+                    </SelectItem>
+                    <SelectItem value='rating'>
+                      {t('marketplace.sortBy.rating')}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
 
                 {/* View Mode */}
-                <div className='flex rounded-lg border border-gray-300 dark:border-gray-600'>
+                <div className='hidden sm:flex rounded-lg border border-gray-300 dark:border-gray-600 w-full sm:w-auto'>
                   <button
                     onClick={() => setViewMode('grid')}
                     className={`p-2 ${
@@ -1250,7 +1282,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
               </div>
             </div>
 
-            {/* Products Grid */}
+            {/* Products Grid / Horizontal Scroll on Mobile */}
             {productsLoading ? (
               <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
                 {[...Array(8)].map((_, i) => (
@@ -1274,44 +1306,78 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 </p>
               </div>
             ) : (
-              <div
-                className={`grid gap-6 ${
-                  viewMode === 'grid'
-                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                    : 'grid-cols-1'
-                }`}
-              >
-                {(displayProducts.length > 0 && displayProducts
-                  ? displayProducts
-                  : products
-                ).map(product => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    locale={locale}
-                    onLikeProduct={async productId => {
-                      likeProductMutation.mutate({ productId, action: 'like' });
-                    }}
-                    onPlayGame={productId => {
-                      playGameMutation.mutate({ productId });
-                    }}
-                    onBuyNow={productId => {
-                      buyNowMutation.mutate({ productId });
-                    }}
-                    onShare={async productId => {
-                      shareProductMutation.mutate({
-                        productId,
-                        method: 'native',
-                      });
-                    }}
-                    likedProducts={likedProducts}
-                    followedShops={new Set()}
-                    showBuyNow={true} // Show buy now on shop page
-                    className={
-                      viewMode === 'list' ? 'flex flex-row h-48' : 'h-full'
-                    }
-                  />
-                ))}
+                  <div>
+                    {/* Mobile: horizontal scroll */}
+                    <div className='-mx-4 px-4 sm:hidden'>
+                      <div className='flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-hide'>
+                        {(displayProducts.length > 0 ? displayProducts : products).map(
+                          product => (
+                            <div key={product.id} className='min-w-[75%] snap-start'>
+                              <ProductCard
+                                product={product}
+                                locale={locale}
+                                onLikeProduct={async productId => {
+                                  likeProductMutation.mutate({ productId, action: 'like' });
+                                }}
+                                onPlayGame={productId => {
+                                  playGameMutation.mutate({ productId });
+                                }}
+                                onBuyNow={productId => {
+                                  buyNowMutation.mutate({ productId });
+                                }}
+                                onShare={async productId => {
+                                  shareProductMutation.mutate({
+                                    productId,
+                                    method: 'native',
+                                  });
+                                }}
+                                likedProducts={likedProducts}
+                                followedShops={new Set()}
+                                showBuyNow={true}
+                                className='h-full'
+                              />
+                            </div>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Tablet and up: grid */}
+                    <div
+                      className={`hidden sm:grid gap-6 ${viewMode === 'grid'
+                        ? 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                        : 'grid-cols-1'
+                        }`}
+                    >
+                      {(displayProducts.length > 0 ? displayProducts : products).map(
+                        product => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            locale={locale}
+                            onLikeProduct={async productId => {
+                              likeProductMutation.mutate({ productId, action: 'like' });
+                            }}
+                            onPlayGame={productId => {
+                              playGameMutation.mutate({ productId });
+                            }}
+                            onBuyNow={productId => {
+                              buyNowMutation.mutate({ productId });
+                            }}
+                            onShare={async productId => {
+                              shareProductMutation.mutate({
+                                productId,
+                                method: 'native',
+                              });
+                            }}
+                            likedProducts={likedProducts}
+                            followedShops={new Set()}
+                            showBuyNow={true}
+                            className={viewMode === 'list' ? 'flex flex-row h-48' : 'h-full'}
+                          />
+                        )
+                      )}
+                    </div>
               </div>
             )}
           </div>
@@ -1374,9 +1440,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
             onLikeReview={handleMarkHelpful}
             onReplyToReview={handleReplyToReview}
             onReportReview={handleReportReview}
-            onFilterChange={filters =>
-              setReviewFilters(filters as typeof reviewFilters)
-            }
+            onFilterChange={handleFilterChange}
             canCreateReview={!!user && !isShopOwner}
             isShopOwner={isShopOwner}
           />

@@ -1,16 +1,12 @@
 import { db } from '@/lib/firebase/config';
-import { firestoreService } from '@/lib/firebase/client-services';
 import {
   GameCategory,
   LotteryGame,
   LotteryTicket,
   Payment,
-  Product,
-  Shop,
-  User,
-  VendorApplication,
+  User
 } from '@/types';
-import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   addDoc,
   collection,
@@ -25,8 +21,8 @@ import {
   AppSettings,
   Notification,
   Report,
-  ReportTemplate,
   ReportsQueryParams,
+  ReportTemplate,
   RevenueData,
   RevenueMetrics,
   Role,
@@ -350,12 +346,12 @@ export const useAppSettings = () => {
 
         // Return default settings if none exist
         return {
-          appName: 'Lottery App',
+          appName: 'BlackFriday  Marketing App',
           appDescription: 'Interactive lottery marketing platform',
           supportEmail: 'support@lottery.com',
           maintenanceMode: false,
           defaultTicketPrice: 5,
-          defaultCurrency: 'USD',
+          defaultCurrency: 'XAF',
           maxTicketsPerUser: 10,
           drawFrequency: 'daily',
           enableStripe: false,
@@ -1217,7 +1213,7 @@ export const useReportTemplates = () => {
             id: 'game-performance',
             name: 'Game Performance Analysis',
             description:
-              'Performance metrics for lottery games including participation and revenue',
+              'Performance metrics for games including participation and revenue',
             type: 'GAMES',
             defaultFormat: 'XLSX',
             parameters: [

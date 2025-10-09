@@ -190,6 +190,17 @@ export async function createTicketSafely(
       itemType: ticketData.gameId ? 'game' : 'product',
     });
 
+    // Update real-time game counter if this is a game ticket
+    if (ticketData.gameId) {
+      updateGameParticipantsCounter(ticketData.gameId).catch(error => {
+        console.error('Failed to update game participants counter:', {
+          gameId: ticketData.gameId,
+          ticketId: ticketRef.id,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      });
+    }
+
     // Send notifications asynchronously (don't block response)
     sendTicketNotifications(
       userDoc.data() as User,
@@ -361,6 +372,40 @@ async function sendTicketSMS(
     });
   } catch (error) {
     console.error('Error sending ticket SMS:', error);
+    throw error;
+  }
+}
+
+/**
+ * Update the real-time game participants counter
+ */
+async function updateGameParticipantsCounter(gameId: string): Promise<void> {
+  try {
+    // Import real-time service
+    const { realtimeService } = await import('@/lib/services/realtimeService');
+    
+    // Get current counter
+    const currentCounter = await realtimeService.getGameCounter(gameId);
+    
+    // Increment participants count
+    const newParticipants = (currentCounter?.participants || 0) + 1;
+    
+    // Update the counter with new participants count
+    await realtimeService.updateGameCounter(gameId, {
+      participants: newParticipants,
+      lastUpdate: Date.now(),
+    });
+    
+    console.log('Game participants counter updated:', {
+      gameId,
+      newParticipants,
+      previousCount: currentCounter?.participants || 0,
+    });
+  } catch (error) {
+    console.error('Error updating game participants counter:', {
+      gameId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
     throw error;
   }
 }

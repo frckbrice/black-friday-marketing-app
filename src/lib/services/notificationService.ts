@@ -259,7 +259,7 @@ export class NotificationService {
         userId,
         userEmail,
         title: '🎉 Vendor Application Approved!',
-        message: `Congratulations! Your vendor application for ${companyName} has been approved. You can now create and manage lottery games.`,
+        message: `Congratulations! Your vendor application for ${companyName} has been approved. You can now create and manage games.`,
         type: 'success',
         data: { type: 'vendor-application-approved', companyName },
         timestamp,

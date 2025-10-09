@@ -41,7 +41,7 @@ export function AdminSettingsPage() {
   // Local settings state for form handling
   const [localSettings, setLocalSettings] = useState<AppSettings>({
     appName: 'BlackFriday Marketing App',
-    appDescription: 'Win amazing prizes with our lottery games',
+    appDescription: 'Win amazing prizes with our games',
     supportEmail: 'bricefrkc@gmail.com',
     maintenanceMode: false,
     defaultTicketPrice: 500,

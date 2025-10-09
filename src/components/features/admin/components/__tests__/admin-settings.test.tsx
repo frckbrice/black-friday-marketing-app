@@ -75,9 +75,9 @@ describe('AdminSettingsPage', () => {
   };
 
   const defaultSettings = {
-    appName: 'Lottery App',
-    appDescription: 'Win amazing prizes with our lottery games',
-    supportEmail: 'support@lotteryapp.com',
+    appName: 'BlackFriday  Marketing App',
+    appDescription: 'Win amazing prizes with our Marketing games',
+    supportEmail: 'frckbrice@gmail.com',
     maintenanceMode: false,
     defaultTicketPrice: 500,
     defaultCurrency: 'XAF',
@@ -198,7 +198,7 @@ describe('AdminSettingsPage', () => {
       // Wait for the component to load settings with a longer timeout
       await waitFor(
         () => {
-          expect(screen.getByDisplayValue('Lottery App')).toBeInTheDocument();
+          expect(screen.getByDisplayValue('BlackFriday Marketing App')).toBeInTheDocument();
           expect(screen.getByDisplayValue('XAF')).toBeInTheDocument();
           expect(screen.getByDisplayValue('weekly')).toBeInTheDocument();
         },

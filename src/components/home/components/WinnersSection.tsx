@@ -4,6 +4,7 @@ import OptimizedImage from '@/components/performance/OptimizedImage';
 import { Button } from '@/components/ui/Button';
 import { HOME_WINNERS } from '@/lib/constants';
 import { CheckCircle, Clock, Gift, Shield, Trophy } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 
 export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
@@ -229,7 +230,7 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
                         <div className='text-2xl font-black text-green-400 mb-2 group-hover:text-green-300 transition-colors'>
                           {isUsingMockData
                             ? winner.prizeDescription
-                            : `$${winner.prizeValue?.toLocaleString()}`}
+                            : `${winner.prizeValue?.toLocaleString()} FCFA`}
                         </div>
                         <div className='text-gray-500 text-xs'>
                           {t('home.winners.wonIn')}{' '}
@@ -254,11 +255,16 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
 
               {/* View All Winners Button */}
               <div className='text-center'>
-                <Button className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-8 py-3 font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300'>
-                  <span className='flex items-center gap-2'>
-                    {t('home.winners.viewAllWinners')}
-                    <Trophy className='w-4 h-4' />
-                  </span>
+                <Button
+                  asChild
+                  className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-8 py-3 font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300'
+                >
+                  <Link href='/winners' aria-label={t('home.winners.viewAllWinners')}>
+                    <span className='flex items-center gap-2'>
+                      {t('home.winners.viewAllWinners')}
+                      <Trophy className='w-4 h-4' />
+                    </span>
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -279,7 +285,7 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
                       </div>
 
                       {/* Bottom Label */}
-                      <div className='absolute bottom-8 left-1/2 transform -translate-x-1/2 w-24 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-lg'>
+                        <div className='absolute bottom-8 left-1/2 transform -translate-x-1/2 w-24 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-lg p-2'>
                         <span className='text-white font-bold text-sm tracking-wide'>
                           {t('home.winners.jackpotLabel')}
                         </span>
@@ -314,11 +320,11 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
                 </div>
 
                 {/* Trust Badge */}
-                <div className='absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 border border-orange-200/50 shadow-lg'>
+                  <div className='absolute mt-10 bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 border border-orange-200/50 shadow-lg'>
                   <div className='text-orange-600 font-bold text-sm'>
                     {t('home.winners.trustedByPlayers')}
                   </div>
-                  <div className='text-gray-600 text-xs'>Since 2020</div>
+                    <div className='text-gray-600 text-xs'>Since 2024</div>
                 </div>
               </div>
 
@@ -408,7 +414,7 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
                         <div className='text-2xl font-black text-green-600 mb-2 group-hover:text-green-700 transition-colors'>
                           {isUsingMockData
                             ? winner.prizeDescription
-                            : `$${winner.prizeValue?.toLocaleString()}`}
+                            : `${winner.prizeValue?.toLocaleString()} FCFA`}
                         </div>
                         <div className='text-gray-500 text-xs'>
                           {t('home.winners.wonIn')}{' '}
@@ -433,11 +439,16 @@ export const WinnersSection = ({ isDark }: { isDark: boolean }) => {
 
               {/* View All Winners Button */}
               <div className='text-center'>
-                <Button className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-8 py-3 font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300'>
-                  <span className='flex items-center gap-2'>
-                    {t('home.winners.viewAllWinners')}
-                    <Trophy className='w-4 h-4' />
-                  </span>
+                  <Button
+                    asChild
+                    className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-8 py-3 font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300'
+                  >
+                    <Link href='/winners' aria-label={t('home.winners.viewAllWinners')}>
+                      <span className='flex items-center gap-2'>
+                        {t('home.winners.viewAllWinners')}
+                        <Trophy className='w-4 h-4' />
+                      </span>
+                    </Link>
                 </Button>
               </div>
             </div>

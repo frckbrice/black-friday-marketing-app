@@ -263,7 +263,7 @@ export function generateProductMetadata(
     title: product.name,
     description:
       product.description ||
-      `Buy ${product.name} for ${product.currency || 'USD'} ${product.price || 0}. ${product.rating ? `Rated ${product.rating}/5 stars.` : ''}`,
+      `Buy ${product.name} for ${product.price || 0} ${product.currency || 'XAF'}. ${product.rating ? `Rated ${product.rating}/5 stars.` : ''}`,
     keywords: ['product', 'buy', 'shop', product.name, ...(product.tags || [])],
     image: product.images?.[0]?.url,
     url: `/products/${product.id}`,

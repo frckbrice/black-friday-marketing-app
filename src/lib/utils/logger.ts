@@ -1,6 +1,13 @@
 /**
- * Custom logger utility - browser logging disabled for production optimization
- * All console methods have been removed to prevent browser logging
+ * Custom logger utility - development-only logging
+ * All logging is automatically disabled in production (NODE_ENV !== 'development')
+ * Provides formatted, timestamped logs with contextual prefixes
+ * 
+ * Usage:
+ * - logger.log('message') - General logging
+ * - logger.error('error message') - Error logging
+ * - logger.api('API call') - API-specific logs
+ * - logger.child('Module').info('message') - Module-scoped logging
  */
 
 type LogLevel = 'log' | 'info' | 'warn' | 'error' | 'debug';
@@ -35,49 +42,76 @@ class Logger {
     return [formattedMessage, ...args];
   }
 
-  log(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  log(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.log(...this.formatMessage('log', message, ...args));
+    }
   }
 
-  info(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  info(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.info(...this.formatMessage('info', message, ...args));
+    }
   }
 
-  warn(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  warn(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.warn(...this.formatMessage('warn', message, ...args));
+    }
   }
 
-  error(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  error(message: string, ...args: any[]): void {
+    // Always log errors, even in production (for critical debugging)
+    // In production, consider sending to error tracking service
+    if (this.isDevelopment) {
+      console.error(...this.formatMessage('error', message, ...args));
+    } else {
+      // In production, still log errors to console for monitoring
+      console.error(`[ERROR] ${message}`, ...args);
+    }
   }
 
-  debug(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  debug(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.debug(...this.formatMessage('debug', message, ...args));
+    }
   }
 
   // Special methods for common use cases
-  api(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  api(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.log(...this.formatMessage('info', `[API] ${message}`, ...args));
+    }
   }
 
-  auth(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  auth(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.log(...this.formatMessage('info', `[AUTH] ${message}`, ...args));
+    }
   }
 
-  payment(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  payment(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.log(...this.formatMessage('info', `[PAYMENT] ${message}`, ...args));
+    }
   }
 
-  notification(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  notification(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.log(...this.formatMessage('info', `[NOTIFICATION] ${message}`, ...args));
+    }
   }
 
-  performance(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  performance(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.log(...this.formatMessage('info', `[PERFORMANCE] ${message}`, ...args));
+    }
   }
 
-  database(_message: string, ..._args: any[]): void {
-    // No browser logging - removed for production optimization
+  database(message: string, ...args: any[]): void {
+    if (this.isDevelopment) {
+      console.log(...this.formatMessage('info', `[DATABASE] ${message}`, ...args));
+    }
   }
 
   // Create a child logger with a specific prefix

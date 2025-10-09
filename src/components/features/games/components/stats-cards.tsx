@@ -1,40 +1,4 @@
-// import { TrendingUp } from "lucide-react";
 
-// const StatsCard = ({
-//     icon,
-//     number,
-//     label,
-//     trend,
-//   }: {
-//     icon: React.ReactNode;
-//     number: string;
-//     label: string;
-//     trend: string;
-//   }) => (
-//     <div className='bg-white dark:bg-gray-800 p-3 sm:p-6 rounded-lg sm:rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 group hover:shadow-lg transition-all duration-300 h-full'>
-//       <div className='flex flex-col space-y-2 sm:space-y-3'>
-//         <div className='flex items-center justify-between'>
-//           <div className='p-2 sm:p-3 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg sm:rounded-xl text-white group-hover:scale-110 transition-transform duration-300'>
-//             {icon}
-//           </div>
-//           <div className='flex items-center text-green-500 text-xs sm:text-sm font-medium'>
-//             <TrendingUp className='w-3 h-3 sm:w-4 sm:h-4 mr-1' />
-//             {trend}
-//           </div>
-//         </div>
-//         <div className='text-center sm:text-left'>
-//           <p className='text-lg sm:text-2xl font-bold text-gray-900 dark:text-white leading-tight'>
-//             {number}
-//           </p>
-//           <p className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-1'>
-//             {label}
-//           </p>
-//         </div>
-//       </div>
-//     </div>
-//   );
-
-// export default StatsCard;
 
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import React from 'react';

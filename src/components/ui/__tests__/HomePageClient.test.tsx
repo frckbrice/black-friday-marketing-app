@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import React from 'react';
 import { HomePageClient } from '../HomePageClient';
 
 // Mock next/link
 jest.mock('next/link', () => {
-  const MockLink = ({ children, href, ...props }: unknown) => (
+  const MockLink = ({ children, href, ...props }: { children: React.ReactNode; href: string;[key: string]: any }) => (
     <a href={href} {...props}>
       {children}
     </a>

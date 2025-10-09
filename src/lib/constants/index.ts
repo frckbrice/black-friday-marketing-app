@@ -17,12 +17,12 @@ import {
 } from 'lucide-react';
 
 export const APP_CONFIG = {
-  name: 'Lottery App',
+  name: 'BlackFriday Marketing App',
   version: '1.0.0',
   description:
-    'A modern lottery application with internationalization and PWA support',
+    'A modern Game application with internationalization and PWA support',
   author: 'BlackFriday Marketing App Team',
-  repository: 'https://github.com/your-org/lottery-app',
+  // repository: 'https://github.com/your-org/lottery-app',
   license: 'Proprietary',
   environment: 'development' as 'development' | 'production' | 'test',
 } as const;
@@ -603,8 +603,8 @@ export const STEPS = (isDark: boolean): readonly Step[] => [
     icon: Target,
     title: isDark ? 'Pick & Play' : 'Choose Numbers',
     description: isDark
-      ? 'Choose your favorite lottery game and select your lucky numbers'
-      : 'Select your lucky numbers from our lottery games',
+      ? 'Choose your favorite game and select your lucky numbers'
+      : 'Select your lucky numbers from our games',
     color: 'from-red-500 to-orange-500',
   },
   {
@@ -612,7 +612,7 @@ export const STEPS = (isDark: boolean): readonly Step[] => [
     title: isDark ? 'Spin to Win' : 'Buy Tickets',
     description: isDark
       ? 'Watch the draw live and see if fortune favors you today'
-      : 'Purchase your lottery tickets securely online',
+      : 'Purchase your tickets securely online',
     color: 'from-orange-500 to-yellow-500',
   },
   {

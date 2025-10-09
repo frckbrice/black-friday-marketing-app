@@ -104,8 +104,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
               <div className='w-16 h-4 bg-gray-300 dark:bg-gray-600 rounded mb-2 mx-auto' />
               <div className='w-24 h-3 bg-gray-200 dark:bg-gray-700 rounded mx-auto' />
               <p className='text-xs text-gray-500 mt-2'>
-                Debug: mounted={mounted ? 'true' : 'false'}, banners=
-                {banners.length}
+                {t('games.vendorBanner.loading')}
               </p>
             </div>
           </div>

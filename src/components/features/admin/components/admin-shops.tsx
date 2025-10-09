@@ -1301,14 +1301,14 @@ export function AdminShopsPage({ locale }: { locale: string }) {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className='flex items-center justify-between px-6 py-4 border-t'>
-              <div className='text-sm text-gray-500'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 sm:px-6 py-4 border-t'>
+              <div className='text-sm text-gray-500 order-2 sm:order-1 text-center sm:text-left'>
                 {t('admin.showing')} {(currentPage - 1) * itemsPerPage + 1}{' '}
                 {t('admin.to')}{' '}
                 {Math.min(currentPage * itemsPerPage, filteredShops.length)}{' '}
                 {t('admin.of')} {filteredShops.length} {t('admin.shops.shops')}
               </div>
-              <div className='flex items-center gap-2'>
+              <div className='flex items-center gap-2 overflow-x-auto order-1 sm:order-2 justify-center sm:justify-end'>
                 <Button
                   variant='outline'
                   size='sm'

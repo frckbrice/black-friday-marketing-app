@@ -58,19 +58,19 @@ export const AdBanner = ({
     // console.log('Ad clicked:', { company: company.name, title, ctaUrl });
   }, [ctaUrl, company.name, title]);
 
-  // Memoize layout classes - more flexible heights (restored)
+  // Memoize layout classes - reduced heights for better layout
   const layoutClasses = useMemo(() => {
     switch (type) {
       case 'horizontal':
-        return 'min-h-40 sm:min-h-48';
+        return 'min-h-32 sm:min-h-40';
       case 'vertical':
-        return 'min-h-64 sm:min-h-80';
-      case 'square':
-        return 'aspect-square min-h-48';
-      case 'wide':
         return 'min-h-48 sm:min-h-64';
+      case 'square':
+        return 'aspect-square min-h-40';
+      case 'wide':
+        return 'min-h-40 sm:min-h-52';
       default:
-        return 'min-h-40 sm:min-h-48';
+        return 'min-h-32 sm:min-h-40';
     }
   }, [type]);
 

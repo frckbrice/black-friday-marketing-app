@@ -61,8 +61,8 @@ export const ShopInfoModal = React.memo<ShopInfoModalProps>(
 
     return (
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className='max-w-2xl max-h-[90vh] overflow-y-auto'>
-          <DialogHeader className='relative'>
+        <DialogContent className='sm:max-w-2xl w-[calc(100vw-2rem)] max-h-[90dvh] p-0'>
+          <DialogHeader className='relative px-4 py-4 md:px-6 md:py-5 border-b'>
             <button
               onClick={onClose}
               className='absolute -top-2 -right-2 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
@@ -71,8 +71,8 @@ export const ShopInfoModal = React.memo<ShopInfoModalProps>(
               <X className='w-4 h-4' />
             </button>
 
-            <div className='flex items-start gap-4 mb-4'>
-              <div className='relative'>
+            <div className='flex items-start gap-4 mb-1'>
+              <div className='relative w-16 h-16 sm:w-20 sm:h-20'>
                 <OptimizedImage
                   src={getShopLogo(shop.logoUrl)}
                   alt={`${shop.name} logo`}
@@ -110,7 +110,8 @@ export const ShopInfoModal = React.memo<ShopInfoModalProps>(
             </div>
           </DialogHeader>
 
-          <div className='space-y-6'>
+          <div className='flex flex-col max-h-[90dvh]'>
+            <div className='flex-1 overflow-y-auto px-4 py-4 md:p-6 space-y-6'>
             {/* Contact Information */}
             <div className='bg-gray-50 dark:bg-gray-800 rounded-lg p-4'>
               <h3 className='font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2'>
@@ -176,8 +177,8 @@ export const ShopInfoModal = React.memo<ShopInfoModalProps>(
               </div>
             </div>
 
-            {/* Shop Statistics */}
-            <div className='grid grid-cols-2 sm:grid-cols-4 gap-4'>
+              {/* Shop Statistics - Hidden on mobile */}
+              <div className='hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-4'>
               <div className='text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg'>
                 <Store className='w-6 h-6 mx-auto mb-1 text-blue-600 dark:text-blue-400' />
                 <div className='text-lg font-bold text-gray-900 dark:text-white'>
@@ -257,6 +258,7 @@ export const ShopInfoModal = React.memo<ShopInfoModalProps>(
                   {t('shops.since')}
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </DialogContent>

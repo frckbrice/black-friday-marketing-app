@@ -1,5 +1,7 @@
 import { Product, Shop } from '@/types';
 import { formatCurrency } from '../../../../lib/utils/currency';
+import { db } from '@/lib/firebase/config';
+import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 
 /**
  * Calculate discount percentage
@@ -413,4 +415,166 @@ export const generateInitials = (
   lastName: string
 ): string => {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+};
+
+/**
+ * Update shop products count in Firestore
+ * This function calculates and updates the actual product count for a shop
+ */
+export const updateShopProductsCount = async (shopId: string): Promise<void> => {
+  try {
+    // Query products collection to get actual count for this shop
+    const productsQuery = query(
+      collection(db, 'products'),
+      where('shopId', '==', shopId),
+      where('status', '==', 'ACTIVE')
+    );
+    
+    const productsSnapshot = await getDocs(productsQuery);
+    const actualProductsCount = productsSnapshot.size;
+
+    // Update the shop document with the correct count
+    const shopRef = doc(db, 'shops', shopId);
+    await updateDoc(shopRef, {
+      productsCount: actualProductsCount,
+      updatedAt: Date.now(),
+    });
+  } catch (error) {
+    console.error('Error updating shop products count:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get actual products count for a shop
+ * This function returns the current number of active products for a shop
+ */
+export const getShopProductsCount = async (shopId: string): Promise<number> => {
+  try {
+    const productsQuery = query(
+      collection(db, 'products'),
+      where('shopId', '==', shopId),
+      where('status', '==', 'ACTIVE')
+    );
+    
+    const productsSnapshot = await getDocs(productsQuery);
+    return productsSnapshot.size;
+  } catch (error) {
+    console.error('Error getting shop products count:', error);
+    return 0;
+  }
+};
+
+/**
+ * Enhanced shop data with real-time counts
+ * Uses the same efficient approach as shop details page
+ */
+export interface EnhancedShopData {
+  productsCount: number;
+  rating: number;
+  reviewsCount: number;
+  followersCount: number;
+}
+
+/**
+ * Enhance a single shop with real-time data (products, ratings, followers)
+ * This uses the same approach as the shop details page for consistency
+ */
+export const enhanceShopData = async (shopId: string): Promise<EnhancedShopData> => {
+  try {
+    // Simple approach: Query products by shopId and count them
+    const productsQuery = query(
+      collection(db, 'products'),
+      where('shopId', '==', shopId),
+      where('status', '==', 'ACTIVE')
+    );
+    const productsSnapshot = await getDocs(productsQuery);
+    const productsCount = productsSnapshot.size;
+
+    // Get reviews for rating
+    const reviewsQuery = query(
+      collection(db, 'reviews'),
+      where('shopId', '==', shopId),
+      where('type', '==', 'SHOP'),
+      where('moderationStatus', '==', 'APPROVED')
+    );
+    const reviewsSnapshot = await getDocs(reviewsQuery);
+    const reviews = reviewsSnapshot.docs.map(doc => doc.data());
+    
+    let rating = 0;
+    const reviewsCount = reviews.length;
+    
+    if (reviewsCount > 0) {
+      const totalRating = reviews.reduce((sum: number, review: any) => sum + (review.rating || 0), 0);
+      rating = totalRating / reviewsCount;
+    }
+
+    // Get followers count
+    let followersCount = 0;
+    try {
+      const followsQuery = query(
+        collection(db, 'follows'),
+        where('shopId', '==', shopId)
+      );
+      const followsSnapshot = await getDocs(followsQuery);
+      followersCount = followsSnapshot.size;
+    } catch {
+      followersCount = 0;
+    }
+
+    return {
+      productsCount,
+      rating,
+      reviewsCount,
+      followersCount,
+    };
+  } catch (error) {
+    return {
+      productsCount: 0,
+      rating: 0,
+      reviewsCount: 0,
+      followersCount: 0,
+    };
+  }
+};
+
+/**
+ * Enhance multiple shops with real-time data in parallel for better performance
+ * This function processes multiple shops efficiently
+ */
+export const enhanceMultipleShopsData = async (shopIds: string[]): Promise<Record<string, EnhancedShopData>> => {
+  try {
+    // Process all shops in parallel for better performance
+    const enhancedDataPromises = shopIds.map(async (shopId) => {
+      const enhancedData = await enhanceShopData(shopId);
+      return { shopId, enhancedData };
+    });
+
+    const results = await Promise.all(enhancedDataPromises);
+    
+    // Convert to record for easy lookup
+    const enhancedShopsData: Record<string, EnhancedShopData> = {};
+    results.forEach(({ shopId, enhancedData }) => {
+      enhancedShopsData[shopId] = enhancedData;
+    });
+
+    return enhancedShopsData;
+  } catch (error) {
+    console.error('Error enhancing multiple shops data:', error);
+    return {};
+  }
+};
+
+/**
+ * Apply enhanced data to a shop object
+ * This merges the enhanced data with the original shop data
+ */
+export const applyEnhancedDataToShop = (shop: Shop, enhancedData: EnhancedShopData): Shop => {
+  return {
+    ...shop,
+    productsCount: enhancedData.productsCount,
+    rating: enhancedData.rating,
+    reviewsCount: enhancedData.reviewsCount,
+    followersCount: enhancedData.followersCount,
+  };
 };

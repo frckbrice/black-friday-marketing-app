@@ -6,6 +6,7 @@
  */
 
 import type { Address, Order } from '@/types';
+import { APP_URL } from '../../../lib/constants';
 import { mockAddresses, mockDeliveryMethods, mockOrders } from './api/data';
 import { CreateOrderData } from './api/types';
 
@@ -187,7 +188,7 @@ async function sendOrderNotifications(order: Order, user: typeof mockUser) {
     if (user.phoneNumber) {
       await mockNotificationService.sendSMS(
         user.phoneNumber,
-        `Lottery App: Your order #${order.orderNumber} is confirmed! Track: lottery-app.com/orders/${order.id}`
+        `BlackFriday Marketing App: Your order #${order.orderNumber} is confirmed! Track: ${APP_URL}/orders/${order.id}`
       );
     }
 
@@ -476,5 +477,6 @@ export {
   mockNotificationService,
   mockUser,
   simulateOrderCreation,
-  simulateOrderStatusUpdate,
+  simulateOrderStatusUpdate
 };
+

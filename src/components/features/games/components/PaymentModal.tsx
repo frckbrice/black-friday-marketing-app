@@ -900,16 +900,14 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     };
 
     const handleClose = () => {
-      if (!processing) {
-        // Clean up polling
-        stopPolling();
+      // Clean up polling
+      stopPolling();
 
-        setStep('method');
-        setPhoneNumber('');
-        setTicket(null);
-        setCurrentTransactionId(null);
-        onClose();
-      }
+      setStep('method');
+      setPhoneNumber('');
+      setTicket(null);
+      setCurrentTransactionId(null);
+      onClose();
     };
 
     const handlePlayAgain = () => {
@@ -953,15 +951,16 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
     return (
       <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className='sm:max-w-md w-full mx-4'>
-          <DialogHeader>
+        <DialogContent className='sm:max-w-md w-[calc(100vw-2rem)] max-h-[90dvh] p-0'>
+          <DialogHeader className='px-4 py-4 md:px-6 md:py-5 border-b'>
             <DialogTitle className='text-center'>{getModalTitle()}</DialogTitle>
             <DialogDescription className='text-center'>
               {getModalSubtitle()}
             </DialogDescription>
           </DialogHeader>
 
-          <div className='space-y-6'>
+          <div className='flex flex-col max-h-[90dvh]'>
+            <div className='flex-1 overflow-y-auto px-4 py-4 md:p-6 space-y-6'>
             {step === 'method' && (
               <>
                 {/* Item Info */}
@@ -1373,6 +1372,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                 </div>
               </>
             )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>

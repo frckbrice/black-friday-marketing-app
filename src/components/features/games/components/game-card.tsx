@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameCounter } from '@/components/features/realtime/api/queries';
 import { formatCurrency } from '@/lib/utils/currency';
 import { LotteryGame } from '@/types';
 import {
@@ -39,6 +40,9 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState<string>('');
   const [mounted, setMounted] = useState(false);
+
+  // Use real-time game counter
+  const { data: realtimeCounter } = useGameCounter(game.id);
 
   // Memoized handlers to prevent unnecessary re-renders
   const handleOpenPaymentModal = useCallback(
@@ -93,23 +97,29 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
   }, [game.endDate, mounted, t]);
 
   const gameStats = useMemo(() => {
+    // Use real-time participants count if available, fallback to static game data
+    const currentParticipants = realtimeCounter?.participants ?? game.currentParticipants;
+    const maxParticipants = realtimeCounter?.maxParticipants ?? game.maxParticipants;
+    
     const progress =
-      game.maxParticipants > 0
+      maxParticipants > 0
         ? Math.min(
             100,
-            Math.max(0, (game.currentParticipants / game.maxParticipants) * 100)
+            Math.max(0, (currentParticipants / maxParticipants) * 100)
           )
         : 0;
 
     return {
       progress,
+      currentParticipants,
+      maxParticipants,
       isHotGame: progress > 75,
       isAlmostFull: progress > 90,
       isNew: Date.now() - game.createdAt < 24 * 60 * 60 * 1000,
     };
-  }, [game.currentParticipants, game.maxParticipants, game.createdAt]);
+  }, [realtimeCounter?.participants, realtimeCounter?.maxParticipants, game.currentParticipants, game.maxParticipants, game.createdAt]);
 
-  const { progress, isHotGame, isAlmostFull, isNew } = gameStats;
+  const { progress, currentParticipants, maxParticipants, isHotGame, isAlmostFull, isNew } = gameStats;
 
   // Memoize safe category to prevent recreation on every render
   const safeCategory = useMemo(
@@ -311,7 +321,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
               </span>
               <div className='flex items-center gap-2'>
                 <span className='font-semibold text-gray-900 dark:text-white'>
-                  {game.currentParticipants}/{game.maxParticipants}
+                  {currentParticipants}/{maxParticipants}
                 </span>
                 <span className='text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full'>
                   {Math.round(progress)}%

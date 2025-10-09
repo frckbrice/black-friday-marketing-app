@@ -249,7 +249,7 @@ const createFallbackTicket = (
   ticketNumber: `TKT-${winner.id.slice(-8)}`,
   purchaseDate: winner.createdAt,
   price: game?.ticketPrice || 0,
-  currency: game?.currency || 'USD',
+  currency: game?.currency || 'XAF',
   status: 'valid' as const,
   isWinner: true,
   createdAt: winner.createdAt,

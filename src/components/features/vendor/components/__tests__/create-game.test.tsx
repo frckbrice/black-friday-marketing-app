@@ -51,11 +51,13 @@ jest.mock('@/lib/api/vendorService', () => ({
 }));
 
 // Mock sonner toast
+const mockToast = {
+  error: jest.fn(),
+  success: jest.fn(),
+};
+
 jest.mock('sonner', () => ({
-  toast: {
-    error: jest.fn(),
-    success: jest.fn(),
-  },
+  toast: mockToast,
 }));
 
 describe('CreateGame', () => {

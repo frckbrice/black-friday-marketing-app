@@ -2,13 +2,15 @@ import { db } from '@/lib/firebase/config';
 import { useQuery } from '@tanstack/react-query';
 import {
   collection,
-  limit as firestoreLimit,
+  doc,
+  getDoc,
   getDocs,
+  limit as firestoreLimit,
   query,
   where,
 } from 'firebase/firestore';
 import { Product, Shop } from '../../../../types';
-import { mockProducts, mockShops } from './data';
+import { mockProducts } from './data';
 import {
   MarketplaceStats,
   MarketplaceTrends,
@@ -52,11 +54,59 @@ export const useShops = (params?: {
           };
         }) as any[];
 
-        // console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
-        // console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
+        // Calculate actual product counts and ratings for each shop
+        const shopsWithEnhancedData = await Promise.all(
+          firebaseShops.map(async (shop: any) => {
+            try {
+              // Simple approach: Query products by shop.id and count them
+              const productsQuery = query(
+                collection(db, 'products'),
+                where('shop.id', '==', shop.id),
+                where('status', '==', 'ACTIVE')
+              );
+              const productsSnapshot = await getDocs(productsQuery);
+              const actualProductsCount = productsSnapshot.size;
+
+              // Query reviews collection to get actual rating data
+              const reviewsQuery = query(
+                collection(db, 'reviews'),
+                where('shopId', '==', shop.id),
+                where('type', '==', 'SHOP'),
+                where('moderationStatus', '==', 'APPROVED')
+              );
+              
+              const reviewsSnapshot = await getDocs(reviewsQuery);
+              const reviews = reviewsSnapshot.docs.map(doc => doc.data());
+              
+              // Calculate actual rating and review count
+              let actualRating = 0;
+              let actualReviewsCount = reviews.length;
+              
+              if (actualReviewsCount > 0) {
+                const totalRating = reviews.reduce((sum: number, review: any) => sum + (review.rating || 0), 0);
+                actualRating = totalRating / actualReviewsCount;
+              }
+
+              return {
+                ...shop,
+                productsCount: actualProductsCount,
+                rating: actualRating,
+                reviewsCount: actualReviewsCount,
+              };
+            } catch (error) {
+              // If queries fail, use stored values as fallback
+              return {
+                ...shop,
+                productsCount: shop.productsCount || shop.productCount || 0,
+                rating: shop.rating || 0,
+                reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
+              };
+            }
+          })
+        );
 
         // Normalize Firebase shop data to match expected Shop structure
-        const normalizedShops = firebaseShops.map(
+        const normalizedShops = shopsWithEnhancedData.map(
           (shop: any): Shop => ({
             id: shop.id,
             name: shop.name || '',
@@ -68,7 +118,7 @@ export const useShops = (params?: {
             rating: shop.rating || 0,
             reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
             followersCount: shop.followersCount || shop.followerCount || 0,
-            productsCount: shop.productsCount || shop.productCount || 0,
+            productsCount: shop.productsCount || 0,
             ordersCount: shop.ordersCount || 0,
             totalRevenue: shop.totalRevenue || 0,
             averageResponseTime: shop.averageResponseTime || '24h',
@@ -94,13 +144,8 @@ export const useShops = (params?: {
           })
         );
 
-        // Use only Firebase data for production, combine with mock data for development
-        const allShops = isDev
-          ? [...normalizedShops, ...mockShops].filter(
-              (shop, index, self) =>
-                index === self.findIndex(s => s.id === shop.id)
-            )
-          : normalizedShops;
+        // Use only Firebase data (no mock data)
+        const allShops = normalizedShops;
 
         // Apply filters
         let filteredShops = allShops;
@@ -132,34 +177,8 @@ export const useShops = (params?: {
         return filteredShops;
       } catch (error) {
         console.error('❌ Shops query error:', error);
-
-        // Fallback to mock data
-        let filteredShops = [...mockShops];
-
-        if (params?.category && params.category !== 'all') {
-          filteredShops = filteredShops.filter(shop =>
-            shop.categories?.includes(params.category!)
-          );
-        }
-
-        if (params?.search) {
-          const searchTerm = params.search.toLowerCase();
-          filteredShops = filteredShops.filter(
-            shop =>
-              shop.name.toLowerCase().includes(searchTerm) ||
-              shop.description.toLowerCase().includes(searchTerm) ||
-              (shop.tags &&
-                shop.tags.some((tag: string) =>
-                  tag.toLowerCase().includes(searchTerm)
-                ))
-          );
-        }
-
-        if (params?.limit) {
-          filteredShops = filteredShops.slice(0, params.limit);
-        }
-
-        return filteredShops;
+        // No mock fallback on shops page
+        return [];
       }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -206,7 +225,7 @@ export const useShop = (shopId: string) => {
         rating: shop.rating || 0,
         reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
         followersCount: shop.followersCount || shop.followerCount || 0,
-        productsCount: shop.productsCount || shop.productCount || 0,
+        productsCount: shop.productsCount || shop.productCount || (shop.productIds?.length || 0),
         ordersCount: shop.ordersCount || 0,
         totalRevenue: shop.totalRevenue || 0,
         contactPhone: shop.contactPhone || '',
@@ -257,11 +276,59 @@ export const useTopShops = (limit: number = 6) => {
           ...doc.data(),
         })) as Shop[];
 
-        // console.log('📥 Fetched shops from Firebase:', firebaseShops.length);
-        // console.log('🔍 Firebase shops data:', firebaseShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
+        // Calculate actual product counts and ratings for each shop
+        const shopsWithEnhancedData = await Promise.all(
+          firebaseShops.map(async (shop: any) => {
+            try {
+              // Simple approach: Query products by shop.id and count them
+              const productsQuery = query(
+                collection(db, 'products'),
+                where('shop.id', '==', shop.id),
+                where('status', '==', 'ACTIVE')
+              );
+              const productsSnapshot = await getDocs(productsQuery);
+              const actualProductsCount = productsSnapshot.size;
+
+              // Query reviews collection to get actual rating data
+              const reviewsQuery = query(
+                collection(db, 'reviews'),
+                where('shopId', '==', shop.id),
+                where('type', '==', 'SHOP'),
+                where('moderationStatus', '==', 'APPROVED')
+              );
+              
+              const reviewsSnapshot = await getDocs(reviewsQuery);
+              const reviews = reviewsSnapshot.docs.map(doc => doc.data());
+              
+              // Calculate actual rating and review count
+              let actualRating = 0;
+              let actualReviewsCount = reviews.length;
+              
+              if (actualReviewsCount > 0) {
+                const totalRating = reviews.reduce((sum: number, review: any) => sum + (review.rating || 0), 0);
+                actualRating = totalRating / actualReviewsCount;
+              }
+
+              return {
+                ...shop,
+                productsCount: actualProductsCount,
+                rating: actualRating,
+                reviewsCount: actualReviewsCount,
+              };
+            } catch (error) {
+              // If queries fail, use stored values as fallback
+              return {
+                ...shop,
+                productsCount: shop.productsCount || shop.productCount || 0,
+                rating: shop.rating || 0,
+                reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
+              };
+            }
+          })
+        );
 
         // Normalize Firebase shop data to match expected Shop structure
-        const normalizedShops = firebaseShops.map(
+        const normalizedShops = shopsWithEnhancedData.map(
           (shop: any): Shop => ({
             id: shop.id,
             name: shop.name || '',
@@ -273,7 +340,7 @@ export const useTopShops = (limit: number = 6) => {
             rating: shop.rating || 0,
             reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
             followersCount: shop.followersCount || shop.followerCount || 0,
-            productsCount: shop.productsCount || shop.productCount || 0,
+            productsCount: shop.productsCount || 0,
             ordersCount: shop.ordersCount || 0,
             totalRevenue: shop.totalRevenue || 0,
             averageResponseTime: shop.averageResponseTime || '24h',
@@ -308,24 +375,20 @@ export const useTopShops = (limit: number = 6) => {
             const scoreA =
               (a.followersCount || 0) +
               (a.rating || 0) * 10 +
-              (a.isVerified ? 100 : 0);
+              (a.isVerified ? 100 : 0) +
+              (a.productsCount || 0) * 2; // Add product count to scoring
             const scoreB =
               (b.followersCount || 0) +
               (b.rating || 0) * 10 +
-              (b.isVerified ? 100 : 0);
+              (b.isVerified ? 100 : 0) +
+              (b.productsCount || 0) * 2; // Add product count to scoring
             return scoreB - scoreA;
           })
           .slice(0, limit);
 
-        // console.log('🎯 Final top shops:', allShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl })));
         return allShops;
       } catch (error) {
-        console.error('❌ Top shops query error:', error);
-
         // Simple fallback
-        // return mockShops
-        //   .sort((a, b) => (b.followersCount || 0) - (a.followersCount || 0))
-        //   .slice(0, limit);
         return [];
       }
     },
@@ -456,17 +519,44 @@ export const useProduct = (productId: string) => {
     queryFn: async (): Promise<Product | null> => {
       await simulateDelay();
 
-      // Always use Firebase in production
+      try {
+        // Direct Firebase document lookup (more efficient)
+        const productRef = doc(db, 'products', productId);
+        const productDoc = await getDoc(productRef);
 
-      // Production API call
-      const response = await fetch(`/api/products/${productId}`);
+        if (productDoc.exists()) {
+          const productData = {
+            id: productDoc.id,
+            ...productDoc.data(),
+          } as Product;
+          return productData;
+        }
 
-      if (!response.ok) {
-        if (response.status === 404) return null;
-        throw new Error('Failed to fetch product');
+        // Fallback to API call if document doesn't exist in Firebase
+        const response = await fetch(`/api/products/${productId}`);
+
+        if (!response.ok) {
+          if (response.status === 404) return null;
+          throw new Error('Failed to fetch product');
+        }
+
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching product:', error);
+        
+        // Final fallback to API call
+        try {
+          const response = await fetch(`/api/products/${productId}`);
+          if (!response.ok) {
+            if (response.status === 404) return null;
+            throw new Error('Failed to fetch product');
+          }
+          return response.json();
+        } catch (apiError) {
+          console.error('API fallback also failed:', apiError);
+          return null;
+        }
       }
-
-      return response.json();
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -737,9 +827,9 @@ export const useTopShopsPerformance = (limit: number = 10) => {
     queryFn: async (): Promise<ShopsPerformanceData[]> => {
       await simulateDelay();
 
-      if (isDev) {
-        return generateMockShopPerformance().slice(0, limit);
-      }
+      // if (isDev) {
+      //   return generateMockShopPerformance().slice(0, limit);
+      // }
 
       // Production API call
       const response = await fetch(
@@ -761,9 +851,9 @@ export const useTopProductsPerformance = (limit: number = 10) => {
     queryFn: async (): Promise<ProductPerformanceData[]> => {
       await simulateDelay();
 
-      if (isDev) {
-        return generateMockProductPerformance().slice(0, limit);
-      }
+      // if (isDev) {
+      //   return generateMockProductPerformance().slice(0, limit);
+      // }
 
       // Production API call
       const response = await fetch(
@@ -881,3 +971,4 @@ export const useChatMessages = (shopId: string, userId: string) => {
     retry: 2,
   });
 };
+

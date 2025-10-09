@@ -19,6 +19,8 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentSnapshot,
+  endBefore,
   getDoc,
   getDocs,
   limit,
@@ -26,12 +28,9 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  updateDoc,
-  where,
   startAfter,
-  endBefore,
-  limitToLast,
-  DocumentSnapshot,
+  updateDoc,
+  where
 } from 'firebase/firestore';
 import type {
   GameCategory,
@@ -55,7 +54,7 @@ const DEFAULT_USER_PREFERENCES = {
   emailUpdates: true,
   smsUpdates: false,
   timezone: 'UTC',
-  currency: 'USD',
+  currency: 'XAF',
 } as const;
 
 const DEFAULT_NOTIFICATION_SETTINGS = {
@@ -554,7 +553,20 @@ export const firestoreService = {
   },
 
   async createGame(game: Omit<LotteryGame, 'id'>): Promise<string> {
-    return createDocumentWithTimestamps('games', game);
+    const gameId = await createDocumentWithTimestamps('games', game);
+    
+    // Initialize real-time counter for the new game
+    try {
+      await realtimeService.initializeGameCounter(gameId, game.maxParticipants || 1000);
+    } catch (error) {
+      console.error('Failed to initialize game counter:', {
+        gameId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      // Don't fail game creation if counter initialization fails
+    }
+    
+    return gameId;
   },
 
   async updateGame(gameId: string, data: Partial<LotteryGame>): Promise<void> {
@@ -955,8 +967,8 @@ export const firestoreService = {
         // Return default settings if none exist
         const defaultSettings = {
           general: {
-            siteName: 'Lottery App',
-            siteDescription: 'Win big with our exciting lottery games',
+            siteName: 'Marketing App',
+            siteDescription: 'Win big with our exciting games',
             contactEmail: 'admin@lotteryapp.com',
             supportPhone: '+1234567890',
             maintenanceMode: false,
@@ -1366,6 +1378,24 @@ export const realtimeService = {
     const counterRef = ref(database, `gameCounters/${gameId}`);
     await set(counterRef, {
       ...(typeof data === 'object' && data !== null ? data : {}),
+      lastUpdate: createDateTimestamp(),
+    });
+  },
+
+  async initializeGameCounter(gameId: string, maxParticipants: number) {
+    if (!database) {
+      console.warn('Realtime Database not available');
+      return;
+    }
+    const counterRef = ref(database, `gameCounters/${gameId}`);
+    await set(counterRef, {
+      gameId,
+      participants: 0,
+      maxParticipants,
+      status: 'active',
+      winners: [],
+      prizesClaimed: 0,
+      totalPrizeValue: 0,
       lastUpdate: createDateTimestamp(),
     });
   },

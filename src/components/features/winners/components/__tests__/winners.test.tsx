@@ -166,7 +166,7 @@ describe('WinnersPage', () => {
   const mockSetTheme = jest.fn();
   const mockGetWinners = jest.fn();
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
 
     (useTheme as jest.Mock).mockReturnValue({
@@ -265,7 +265,7 @@ describe('WinnersPage', () => {
     });
   });
 
-  it('shows loading state initially', () => {
+  it('shows loading state initially', async () => {
     // Mock useWinners to return loading state
     const { useWinners } = await import('../../api/queries');
     useWinners.mockReturnValue({

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
 
 import { Footer } from '@/components/globals';
 import { DesktopHeader } from './DesktopHeader';
@@ -13,20 +14,21 @@ import { WinnersSection } from './WinnersSection';
 const HomePageComponent = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [isDark, setIsDark] = useState(true); // Default to dark theme for casino look
-  // const [loading, setLoading] = useState(false); // TODO: Use for loading states
+  const { theme } = useTheme();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const isDark = mounted && theme === 'dark';
+
   if (!mounted) {
     return (
       <div
-        className={`min-h-screen ${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-gray-50 via-white to-gray-100'} flex items-center justify-center`}
+        className='min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 flex items-center justify-center'
       >
         <div
-          className={`animate-spin rounded-full h-16 w-16 border-b-2 ${isDark ? 'border-orange-500' : 'border-orange-600'}`}
+          className='animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500'
         ></div>
       </div>
     );
@@ -37,14 +39,12 @@ const HomePageComponent = () => {
       className={`${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-gray-50 via-white to-gray-100'} ${isDark ? 'text-white' : 'text-gray-800'}`}
     >
       {/* Desktop Header */}
-      <DesktopHeader isDark={isDark} onThemeToggle={() => setIsDark(!isDark)} />
+      <DesktopHeader />
 
       {/* Mobile Navigation */}
       <MobileNavigation
-        isDark={isDark}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={() => setIsDark(!isDark)}
       />
 
       <HeroSection isDark={isDark} />

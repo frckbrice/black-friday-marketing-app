@@ -357,7 +357,7 @@ export const CreateGamePage = memo(() => {
 
     const currentFormData = watch();
     const selectedShop = shops.find(shop => shop.id === currentFormData.shopId);
-    const selectedCurrency = currentFormData.currency || 'USD';
+    const selectedCurrency = currentFormData.currency || 'XAF';
 
     if (!selectedShop) {
       toast.error(t('validation.selectShopFirst'));

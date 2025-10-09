@@ -15,8 +15,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { firestoreService } from '@/lib/firebase/client-services';
 import {
-  useCompanyLogoUpload,
   useBusinessDocumentUpload,
+  useCompanyLogoUpload,
 } from '@/lib/hooks/useFirebaseStorage';
 import {
   AlertCircle,
@@ -416,7 +416,7 @@ export function VendorApplicationPage() {
             🏢 Become a Vendor
           </h1>
           <p className='text-gray-600 dark:text-gray-300'>
-            Create and manage your own lottery games to promote your products
+            Create and manage your own games to promote your products
             and engage customers
           </p>
         </div>
@@ -569,7 +569,7 @@ export function VendorApplicationPage() {
                   onChange={e =>
                     handleInputChange('description', e.target.value)
                   }
-                  placeholder='Describe your business, products, and why you want to create lottery games...'
+                  placeholder='Describe your business, products, and why you want to create games...'
                   className='w-full min-h-[120px]'
                   required
                 />

@@ -1,4 +1,4 @@
-import { PrivacyPolicyPageClient } from '@/components/pages/privacy-policy-page';
+import { PrivacyPolicyPageClient } from '@/components/pages/privacy-policy/privacy-policy-page';
 import { Metadata } from 'next';
 
 interface PrivacyPolicyPageProps {

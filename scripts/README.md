@@ -1,6 +1,6 @@
 # 📜 Build Scripts
 
-This directory contains build automation scripts for the lottery app.
+This directory contains build automation scripts for the Marketing app.
 
 ## 🔄 Service Worker Sync Script
 

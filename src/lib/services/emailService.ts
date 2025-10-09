@@ -650,7 +650,7 @@ export class EmailService {
               <ul style="color: #2e7d32; margin: 0; padding-left: 20px; line-height: 1.8;">
                 <li><strong>Jackpot Updates:</strong> Latest winning amounts and game results</li>
                 <li><strong>Exclusive Offers:</strong> Special discounts and promotional campaigns</li>
-                <li><strong>New Game Notifications:</strong> Be the first to know about new lottery games</li>
+                <li><strong>New Game Notifications:</strong> Be the first to know about new games</li>
                 <li><strong>Winner Stories:</strong> Inspiring stories from our community winners</li>
               </ul>
             </div>

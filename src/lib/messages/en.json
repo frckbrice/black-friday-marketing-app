@@ -34,7 +34,7 @@
     "viewShop": "View Shop",
     "followed": "Shop followed successfully!",
     "unfollowed": "Shop unfollowed",
-    "showingResults": "Showing {count} of {total} shops",
+    "showingResults": "Showing total shops",
     "clearFilters": "Clear Filters",
     "noDescription": "No description available",
     "contactInfo": "Contact Information",
@@ -72,6 +72,9 @@
   "website": "Website",
   "contactShop": "Contact Shop",
   "common": {
+    "menu":"Menu",
+    "lightMode": "Light Mode",
+    "darkMode": "Dark Mode",
     "loading": "Loading...",
     "error": "An error occurred",
     "errorMessage": "Something went wrong. Please try again.",
@@ -85,6 +88,9 @@
     "create": "Create",
     "creating": "Creating...",
     "updating": "Updating...",
+    "like": "Like",
+    "buy": "Buy",
+    "cart": "Cart",
     "back": "Back",
     "backToAdmin": "Back to Admin",
     "backToDashboard": "Back to Dashboard",
@@ -147,7 +153,8 @@
     "unknown": "Unknown",
     "refresh": "Refresh",
     "export": "Export",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "swipeToSeeMore": "Swipe to see more"
   },
   "notifications": {
     "title": "Notifications",
@@ -161,13 +168,22 @@
     "setupFailed": "Notification Setup Failed",
     "enableNotifications": "Enable Notifications",
     "enableDescription": "Get notified about important updates, game results, and more",
-    "pushNotifications": "🔔 Push Notifications: Receive instant updates in your browser",
-    "emailNotifications": "📧 Email Notifications: Get detailed updates via email",
-    "personalized": "🎯 Personalized: Only relevant notifications for you",
+    "pushNotifications": "Receive instant updates in your browser",
+    "emailNotifications": "Get detailed updates via email",
+    "personalized": "Only relevant notifications for you",
     "requestingPermission": "Requesting Permission...",
     "enableNotificationsButton": "Enable Notifications",
     "changeLater": "You can change this later in your browser settings",
-    "tryAgain": "Try Again"
+    "tryAgain": "Try Again",
+    "notNow": "Not Now",
+    "requesting": "Enabling...",
+    "enable": "Enable",
+    "live": {
+      "title": "Live Notifications",
+      "noNotifications": "No notifications yet",
+      "markAllRead": "Mark all as read",
+      "viewAll": "View all notifications"
+    }
   },
   "emails": {
     "vendorApproved": {
@@ -356,17 +372,17 @@
         "prizes": {
           "techBundle": {
             "name": "Tech Bundle",
-            "amount": "$1,500",
+            "amount": "750,000 FCFA",
             "products": ["iPhone 15 Pro Max", "MacBook Pro", "AirPods Pro"]
           },
           "fashionPack": {
             "name": "Fashion Pack",
-            "amount": "$800",
+            "amount": "400,000 FCFA",
             "products": ["Nike Air Max", "Designer Bag", "Premium Watch"]
           },
           "homeSetup": {
             "name": "Home Setup",
-            "amount": "$1,200",
+            "amount": "600,000 FCFA",
             "products": ["Smart Refrigerator", "4K TV", "Coffee Maker"]
           }
         }
@@ -407,9 +423,9 @@
       "primaryButton": "Browse Products & Enter",
       "secondaryButton": "View Winners Gallery",
       "trust": {
-        "productsWon": "25,000+ Products Won",
-        "prizeValue": "$10M+ Prize Value Delivered",
-        "authenticProducts": "100% Authentic Products"
+        "productsWon": "700+ Products Won",
+        "prizeValue": "2.5M+ FCFA Prize Value Delivered",
+        "authenticProducts": "99.8% Authentic Products"
       }
     }
   },
@@ -518,6 +534,7 @@
     "reapplyAsVendor": "Reapply as Vendor",
     "myOrders": "My Orders",
     "orders": "Orders",
+    "orderConfirmed": "Your order has been confirmed!",
     "tickets": "Tickets",
     "notifications": "Notifications",
     "messages": "Messages",
@@ -554,6 +571,9 @@
       "happyPlayers": "Happy Players",
       "prizeValue": "Prize Value",
       "liveNow": "Live Now"
+    },
+    "vendorBanner": {
+      "loading": "Loading vendor banners..."
     },
     "empty": {
       "noGamesMatch": "No games match your search",
@@ -761,7 +781,9 @@
       "totalShops": "Total Shops",
       "totalProducts": "Total Products",
       "totalOrders": "Total Orders",
-      "totalRevenue": "Total Revenue"
+      "totalRevenue": "Total Revenue",
+      "addedToCart": "Added to Cart",
+      "viewCart": "View Cart"
     },
     "games": {
       "title": "Game Management",
@@ -1030,7 +1052,7 @@
       "invalidShopId": "Invalid shop ID",
       "selectValidCurrency": "Please select a valid currency",
       "ticketPriceMin": "Ticket price must be greater than 0",
-      "ticketPriceMax": "Ticket price cannot exceed $10,000",
+      "ticketPriceMax": "Ticket price cannot exceed 5,000,000 FCFA",
       "invalidPriceFormat": "Invalid price format",
       "mustBeWholeNumber": "Must be a whole number",
       "minParticipants": "Must have at least 1 participant",
@@ -1294,6 +1316,8 @@
       "buyNow": "Buy Now",
       "manageShops": "Manage Shops",
       "addToCart": "Add to Cart",
+      "addedToCart": "Added to cart successfully",
+      "viewCart": "View Cart",
       "outOfStock": "Out of Stock",
       "lowStock": "Only {{count}} left",
       "playedToday": "{{count}} people bought today"
@@ -1730,7 +1754,9 @@
     },
     "visitShop": "Visit Shop",
     "chatWithShop": "Chat with Shop",
-    "price": "Price"
+    "price": "Price",
+    "unknownShop": "Unknown Shop",
+    "failedToAddToCart": "Failed to add item to cart. Please try again."
   },
   "chat": {
     "online": "Online",
@@ -1914,25 +1940,12 @@
     "zoomIn": "Zoom In",
     "zoomOut": "Zoom Out",
     "noImageAvailable": "No image available",
-    "lotteryNotEnabled": "Game is not enabled for this product"
+    "lotteryNotEnabled": "Game is not enabled for this product",
+    "selectQuantity": "Please select a valid quantity",
+    "insufficientStock": "Only {{available}} items available in stock",
+    "productNotFound": "Product not found"
   },
-  "cart": {
-    "title": "Shopping Cart",
-    "emptyCart": "Your cart is empty",
-    "emptyCartDescription": "Add some products to your cart to get started",
-    "startShopping": "Start Shopping",
-    "clearCart": "Clear Cart",
-    "orderSummary": "Order Summary",
-    "items": "Items",
-    "delivery": "Delivery",
-    "free": "Free",
-    "tax": "Tax",
-    "total": "Total",
-    "proceedToCheckout": "Proceed to Checkout",
-    "continueShopping": "Continue Shopping",
-    "size": "Size",
-    "orderPlaced": "Order placed successfully!"
-  },
+
   "payment": {
     "title": {
       "purchase": "Purchase Product",
@@ -1974,6 +1987,20 @@
       "mtnMomo": "MTN Mobile Money",
       "mtnDescription": "Pay with your MTN Mobile Money account"
     },
+    "mtnMomo": "MTN Mobile Money",
+    "mtnMomoDesc": "Pay with your MTN Mobile Money account",
+    "orangeMoney": "Orange Money",
+    "orangeMoneyDesc": "Pay with your Orange Money account",
+    "orderPayment": "Order Payment",
+    "orderSummary": "Order Summary",
+    "quantity": "Quantity",
+    "free": "Free",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "tax": "Tax",
+    "total": "Total",
+    "selectMethod": "Select Payment Method",
+    "phonePlaceholder": "Enter phone number (e.g., 6XXXXXXXX)",
     "phoneNumber": "Phone Number",
     "enterPhonePrompt": "Enter your {method} number",
     "security": {
@@ -1990,11 +2017,8 @@
     "openPaymentPage": "Open Payment Page",
     "loginRequired": "Please log in to make a payment",
     "phoneRequired": "Phone number is required for mobile money payments",
-    "success": "Payment successful!",
-    "failed": "Payment failed. Please try again.",
     "processingWarning": "Payment is being processed. Please wait...",
     "initiated": "Payment initiated successfully!",
-    "checkPhone": "Please check your phone for payment confirmation.",
     "ticket": {
       "yourTicket": "Your Ticket",
       "ticketNumber": "Ticket Number",
@@ -2058,23 +2082,32 @@
   "cart": {
     "title": "Shopping Cart",
     "items": "items",
+    "emptyCart": "Your cart is empty",
+    "startShopping": "Start Shopping",
     "empty": {
       "title": "Your cart is empty",
       "description": "Add some products to get started!",
       "continueShopping": "Continue Shopping"
     },
     "continueShopping": "Continue Shopping",
+    "clearCart": "Clear Cart",
     "size": "Size",
     "orderSummary": "Order Summary",
     "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "free": "Free",
     "estimatedTax": "Estimated Tax",
+    "tax": "Tax",
     "total": "Total",
     "proceedToCheckout": "Proceed to Checkout",
     "processing": "Processing...",
     "secureCheckout": "🔒 Secure Checkout",
     "deliveryInfo": "Delivery Info",
-    "deliveryEstimate": "Standard delivery within 3-5 business days"
+    "deliveryEstimate": "Standard delivery within 3-5 business days",
+   "orderPlaced": "Order placed successfully!",
+   "emptyCartDescription": "Add some products to your cart to get started"
   },
+ 
   "checkout": {
     "title": "Checkout",
     "deliveryAddress": "Delivery Address",
@@ -2579,8 +2612,8 @@
       "title": "Frequently Asked Questions",
       "subtitle": "Quick answers to common questions",
       "howToPlay": {
-        "question": "How do I play lottery games?",
-        "answer": "To play lottery games, first create an account, then browse available games, select your numbers or tickets, make a payment, and wait for the draw results. Winners are notified automatically."
+        "question": "How do I play games?",
+        "answer": "To play games, first create an account, then browse available games, select your numbers or tickets, make a payment, and wait for the draw results. Winners are notified automatically."
       },
       "paymentMethods": {
         "question": "What payment methods do you accept?",
@@ -2837,6 +2870,186 @@
       "description": "If you have any questions about this Privacy Policy or our data practices, please contact us.",
       "contactUs": "Contact Us",
       "download": "Download PDF"
+    }
+  },
+  "licenses": {
+    "hero": {
+      "title": "Software Licenses",
+      "subtitle": "We believe in transparency and giving credit where it's due. Here are the amazing open source projects that power our application.",
+      "badge": "Open Source Licenses"
+    },
+    "attribution": {
+      "title": "Built with Open Source",
+      "description": "Our application is built on the shoulders of giants. We're grateful to the open source community for creating these incredible tools that make modern web development possible. Below you'll find a comprehensive list of all the open source libraries and their respective licenses that we use in our project."
+    },
+    "actions": {
+      "website": "Website",
+      "license": "License",
+      "viewLicense": "View License"
+    },
+    "licenseTypes": {
+      "title": "License Information",
+      "mit": "A short and simple permissive license with conditions only requiring preservation of copyright and license notices.",
+      "apache": "A permissive license whose main conditions require preservation of copyright and license notices. Contributors provide an express grant of patent rights.",
+      "isc": "A permissive license lets people do what they want with your code with proper attribution and without warranty."
+    }
+  },
+  "terms": {
+    "hero": {
+      "title": "Terms of Service",
+      "subtitle": "Please read these terms carefully before using our platform. By using our service, you agree to be bound by these terms.",
+      "badge": "Legal Agreement"
+    },
+    "actions": {
+      "downloadPDF": "Download PDF",
+      "contactUs": "Contact Us"
+    },
+    "sections": {
+      "effective": {
+        "title": "Effective Date",
+        "content": "These Terms of Service are effective as of January 1, 2025, and were last updated on this date. We may update these terms from time to time, and any changes will be posted on this page."
+      },
+      "acceptance": {
+        "title": "Acceptance of Terms",
+        "intro": "By accessing and using our Marketing platform, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by the above, please do not use this service.",
+        "points": {
+          "eligibility": "You must be at least 18 years old to use our services",
+          "compliance": "You agree to comply with all applicable laws and regulations",
+          "updates": "You acknowledge that terms may be updated and agree to review them periodically"
+        }
+      },
+      "eligibility": {
+        "title": "User Eligibility",
+        "intro": "To participate in our games and use our platform, you must meet the following requirements:",
+        "requirements": {
+          "age": "Be at least 18 years of age or the legal gambling age in your jurisdiction",
+          "jurisdiction": "Be legally allowed to participate in games in your location",
+          "capacity": "Have the legal capacity to enter into binding agreements",
+          "verification": "Provide accurate and complete information for identity verification"
+        }
+      },
+      "rules": {
+        "title": "Platform Rules and Conduct",
+        "intro": "All users must adhere to our community guidelines and platform rules:",
+        "prohibited": {
+          "title": "Prohibited Activities",
+          "fraud": "Any form of fraud, cheating, or deceptive practices",
+          "multiple": "Creating multiple accounts to gain unfair advantage",
+          "automation": "Using automated tools, bots, or scripts",
+          "manipulation": "Attempting to manipulate game outcomes or systems",
+          "illegal": "Any illegal activities or violation of applicable laws"
+        },
+        "consequences": {
+          "title": "Consequences of Violations",
+          "description": "Violations may result in account suspension, termination, forfeiture of winnings, and potential legal action."
+        }
+      },
+      "payments": {
+        "title": "Payments and Refunds",
+        "intro": "Our payment and refund policies are designed to ensure fair and secure transactions:",
+        "policies": {
+          "processing": "All payments are processed securely through our verified payment partners",
+          "fees": "Transaction fees may apply and will be clearly disclosed before payment",
+          "refunds": "Refunds are only available in specific circumstances as outlined in our refund policy",
+          "disputes": "Payment disputes must be reported within 30 days of the transaction"
+        }
+      }
+    },
+    "contact": {
+      "title": "Questions About These Terms?",
+      "description": "If you have any questions about these Terms of Service or need clarification on any provisions, please contact us.",
+      "contactUs": "Contact Us"
+    }
+  },
+  "rules": {
+    "hero": {
+      "title": "Contest Rules",
+      "subtitle": "Official rules and regulations for participating in our games and promotional contests. Please read carefully before participating.",
+      "badge": "Official Rules"
+    },
+    "actions": {
+      "downloadPDF": "Download PDF",
+      "contactUs": "Contact Us"
+    },
+    "sections": {
+      "general": {
+        "title": "General Contest Rules",
+        "intro": "These are the general rules that apply to all contests and games on our platform:",
+        "points": {
+          "participation": "Participation in any contest constitutes acceptance of these rules",
+          "oneEntry": "Only one entry per person per contest unless otherwise specified",
+          "verification": "All entries are subject to verification and validation",
+          "compliance": "Participants must comply with all applicable laws and regulations"
+        }
+      },
+      "eligibility": {
+        "title": "Eligibility Requirements",
+        "intro": "To participate in our contests, you must meet all of the following criteria:",
+        "requirements": {
+          "age": "Be at least 18 years of age or the legal gambling age in your jurisdiction",
+          "location": "Be a legal resident of a jurisdiction where such contests are permitted",
+          "account": "Maintain a valid and active account on our platform",
+          "verification": "Complete identity verification when requested"
+        },
+        "excluded": {
+          "title": "Excluded Participants",
+          "employees": "Employees of our company and affiliated businesses",
+          "family": "Immediate family members of employees and their household members",
+          "restricted": "Residents of jurisdictions where contests are prohibited by law"
+        }
+      },
+      "timing": {
+        "title": "Contest Periods and Timing",
+        "intro": "All contests have specific start and end times that must be observed:",
+        "points": {
+          "duration": "Contest duration is clearly stated for each individual contest",
+          "cutoff": "Entries received after the cutoff time will not be accepted",
+          "timezone": "All times are displayed in the participant's local timezone",
+          "extension": "We reserve the right to extend contests in case of technical issues"
+        }
+      },
+      "prizes": {
+        "title": "Prizes and Awards",
+        "intro": "Prize information, distribution, and claiming procedures:",
+        "distribution": {
+          "title": "Prize Distribution",
+          "drawing": "Winners are selected through a random drawing process",
+          "notification": "Winners will be notified within 48 hours of contest end",
+          "claim": "Prizes must be claimed within 30 days of notification",
+          "delivery": "Physical prizes will be shipped to verified addresses only"
+        },
+        "conditions": {
+          "title": "Prize Conditions",
+          "taxes": "Winners are responsible for all applicable taxes",
+          "transfer": "Prizes are non-transferable and have no cash value",
+          "substitution": "We reserve the right to substitute prizes of equal value"
+        }
+      },
+      "selection": {
+        "title": "Winner Selection Process",
+        "intro": "Our winner selection process is designed to be fair and transparent:",
+        "process": {
+          "random": "Winners are selected using a certified random number generator",
+          "automated": "The selection process is fully automated to ensure fairness",
+          "transparent": "Selection criteria and methods are available upon request",
+          "final": "All winner selections are final and binding"
+        }
+      },
+      "disclaimers": {
+        "title": "Disclaimers and Limitations",
+        "intro": "Important disclaimers and limitations that apply to all contests:",
+        "points": {
+          "modification": "We reserve the right to modify contest rules with notice",
+          "cancellation": "Contests may be cancelled or suspended for any reason",
+          "liability": "We are not liable for technical failures or interruptions",
+          "disputes": "All disputes will be resolved through binding arbitration"
+        }
+      }
+    },
+    "contact": {
+      "title": "Questions About Contest Rules?",
+      "description": "If you have any questions about these contest rules or need clarification on any specific contest, please contact us.",
+      "contactUs": "Contact Us"
     }
   }
 }

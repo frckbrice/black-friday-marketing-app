@@ -13,7 +13,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 // Remove unused payment hooks - we'll use the existing NOKASH system
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { db } from '@/lib/firebase/config';
 import { PaymentMethod } from '@/types';
+import { doc, getDoc } from 'firebase/firestore';
 import {
   AlertCircle,
   CreditCard,
@@ -70,10 +72,11 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
   onClose,
   orderData,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const router = useRouter();
   const createOrderMutation = useCreateOrder();
+  const locale = i18n.language || 'en';
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<PaymentMethod>('MTN_MOMO');
@@ -86,6 +89,7 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
   const [transactionId, setTransactionId] = useState<string | null>(null);
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   const [qrCode, setQrCode] = useState<string | null>(null);
+  const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(null);
 
   // Payment processing state
   const [paymentTransactionId, setPaymentTransactionId] = useState<
@@ -98,6 +102,19 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
       setPhoneNumber(user.phoneNumber);
     }
   }, [user]);
+
+  // Auto-focus phone input when modal opens
+  useEffect(() => {
+    if (isOpen && !phoneNumber.trim()) {
+      // Small delay to ensure DOM is ready
+      setTimeout(() => {
+        const phoneInput = document.getElementById('phone');
+        if (phoneInput) {
+          phoneInput.focus();
+        }
+      }, 100);
+    }
+  }, [isOpen, phoneNumber]);
 
   // Monitor payment status changes - will be handled by NOKASH webhook
 
@@ -160,15 +177,18 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
         setPaymentTransactionId(paymentData.transactionId);
         setTransactionId(paymentData.transactionId);
 
-        // Show success message and close modal
-        toast.success(t('payment.initiated'));
+        // Show success message with phone check instruction
+        toast.success(t('payment.initiated'), {
+          description: t('payment.checkPhone'),
+          duration: 5000,
+        });
         setPaymentStatus('success');
 
-        // Close modal after a short delay
-        setTimeout(() => {
-          onClose();
-          router.push('/orders');
-        }, 2000);
+        // Keep modal open to show payment instructions
+        // User can manually close or wait for callback
+
+        // Start polling for payment status
+        startPollingPaymentStatus(paymentData.transactionId, order.id);
       } else {
         throw new Error(paymentData.error || 'Payment initiation failed');
       }
@@ -179,16 +199,82 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
         error instanceof Error ? error.message : 'Payment failed'
       );
       toast.error(t('payment.failed'));
-    } finally {
       setIsProcessing(false);
     }
   };
 
+  // Poll payment status every 3 seconds for up to 2 minutes
+  const startPollingPaymentStatus = async (transactionId: string, orderId: string) => {
+    let attempts = 0;
+    const maxAttempts = 40; // 2 minutes (40 * 3 seconds)
+
+    const pollInterval = setInterval(async () => {
+      attempts++;
+
+      try {
+        // Fetch payment status from database
+        const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
+
+        if (paymentDoc.exists()) {
+          const paymentData = paymentDoc.data();
+          const status = paymentData.status;
+
+          if (status === 'SUCCESS') {
+            clearInterval(pollInterval);
+            setPollingInterval(null);
+            setPaymentStatus('success');
+            setIsProcessing(false);
+            toast.success(t('payment.success'), {
+              description: t('payment.checkPhone'),
+              duration: 5000,
+            });
+
+            // Redirect to order success page
+            setTimeout(() => {
+              onClose();
+              router.push(`/${locale}/orders/success?orderId=${orderId}`);
+            }, 2000);
+          } else if (status === 'FAILED' || status === 'CANCELLED' || status === 'EXPIRED') {
+            clearInterval(pollInterval);
+            setPollingInterval(null);
+            setPaymentStatus('failed');
+            setIsProcessing(false);
+            setPaymentError(t('payment.failed'));
+            toast.error(t('payment.failed'), {
+              description: t('payment.retry'),
+            });
+          }
+        }
+
+        // Stop polling after max attempts
+        if (attempts >= maxAttempts) {
+          clearInterval(pollInterval);
+          setPollingInterval(null);
+          setIsProcessing(false);
+          toast.warning(t('payment.processingWarning'), {
+            description: 'Please check your order status in My Orders',
+            duration: 7000,
+          });
+        }
+      } catch (error) {
+        console.error('Error polling payment status:', error);
+      }
+    }, 3000); // Poll every 3 seconds
+
+    // Save interval reference for cleanup
+    setPollingInterval(pollInterval);
+  };
+
+  // Cleanup polling interval on unmount
+  useEffect(() => {
+    return () => {
+      if (pollingInterval) {
+        clearInterval(pollingInterval);
+      }
+    };
+  }, [pollingInterval]);
+
   const handleClose = () => {
-    if (paymentStatus === 'processing') {
-      toast.warning(t('payment.processingWarning'));
-      return;
-    }
     setPaymentStatus('idle');
     setPaymentError(null);
     onClose();
@@ -211,15 +297,16 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className='max-w-2xl max-h-[90vh] overflow-y-auto'>
-        <DialogHeader>
+      <DialogContent className='sm:max-w-2xl w-[calc(100vw-2rem)] max-h-[90dvh] p-0'>
+        <DialogHeader className='px-4 py-4 md:px-6 md:py-5 border-b'>
           <DialogTitle className='flex items-center gap-2'>
             <CreditCard className='w-5 h-5' />
             {t('payment.orderPayment')}
           </DialogTitle>
         </DialogHeader>
 
-        <div className='space-y-6'>
+        <div className='flex flex-col max-h-[90dvh]'>
+          <div className='flex-1 overflow-y-auto px-4 py-4 md:p-6 space-y-6'>
           {/* Order Summary */}
           <Card>
             <CardHeader>
@@ -363,68 +450,132 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
 
           {/* Phone Number Input */}
           <div className='space-y-2'>
-            <Label htmlFor='phone'>{t('payment.phoneNumber')}</Label>
-            <Input
-              id='phone'
-              type='tel'
-              value={phoneNumber}
-              onChange={e => setPhoneNumber(e.target.value)}
-              placeholder={t('payment.phonePlaceholder')}
-              className='w-full'
-            />
+              <Label htmlFor='phone' className='flex items-center gap-2 font-semibold'>
+                {t('payment.phoneNumber')}
+                <span className='text-red-500 text-base'>*</span>
+                <span className='text-xs font-normal text-gray-500 dark:text-gray-400'>(Required to proceed)</span>
+              </Label>
+              <div className='relative'>
+                <Input
+                  id='phone'
+                  type='tel'
+                  value={phoneNumber}
+                  onChange={e => setPhoneNumber(e.target.value)}
+                  placeholder={t('payment.phonePlaceholder')}
+                  className={`w-full text-base py-6 transition-all ${!phoneNumber.trim() ? 'border-2 border-amber-500 dark:border-amber-500 focus:border-orange-500 focus:ring-orange-500 animate-pulse' : 'border-green-500 dark:border-green-600'}`}
+                  required
+                  autoComplete='tel'
+                />
+              </div>
+              {!phoneNumber.trim() ? (
+                <p className='text-xs text-amber-600 dark:text-amber-500 flex items-center gap-1 animate-pulse'>
+                  <AlertCircle className='w-3 h-3 animate-pulse' />
+                  <span className='font-medium'>{t('payment.phoneRequired')}</span>
+                </p>
+              ) : (
+                <p className='text-xs text-green-600 dark:text-green-500 flex items-center gap-1'>
+                  <span>✓</span>
+                  <span>Phone number entered</span>
+                </p>
+              )}
           </div>
 
-          {/* Payment Status */}
-          {paymentStatus === 'processing' && (
-            <div className='flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg'>
-              <Loader2 className='w-4 h-4 animate-spin text-blue-600' />
-              <span className='text-blue-800'>{t('payment.processing')}</span>
-            </div>
-          )}
-
-          {paymentStatus === 'failed' && paymentError && (
-            <div className='flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg'>
-              <AlertCircle className='w-4 h-4 text-red-600' />
-              <span className='text-red-800'>{paymentError}</span>
-            </div>
-          )}
-
-          {/* Payment Status Messages */}
-          {paymentStatus === 'success' && (
-            <div className='text-center space-y-4'>
-              <div className='p-4 bg-green-50 border border-green-200 rounded-lg'>
-                <h3 className='font-semibold text-green-900 mb-2'>
-                  {t('payment.initiated')}
-                </h3>
-                <p className='text-sm text-green-700'>
-                  {t('payment.checkPhone')}
-                </p>
+            {/* Payment Status */}
+            {paymentStatus === 'processing' && (
+              <div className='flex items-center gap-3 p-4 bg-blue-50 dark:bg-blue-950/20 border-2 border-blue-200 dark:border-blue-800 rounded-xl animate-pulse'>
+                <Loader2 className='w-5 h-5 animate-spin text-blue-600' />
+                <div className='flex-1'>
+                  <p className='font-semibold text-blue-900 dark:text-blue-100'>{t('payment.processing')}</p>
+                  <p className='text-xs text-blue-700 dark:text-blue-300'>{t('payment.checkPhone')}</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Action Buttons */}
-          <div className='flex gap-3'>
+            {paymentStatus === 'failed' && paymentError && (
+              <div className='flex items-center gap-3 p-4 bg-red-50 dark:bg-red-950/20 border-2 border-red-200 dark:border-red-800 rounded-xl'>
+                <AlertCircle className='w-5 h-5 text-red-600' />
+                <div className='flex-1'>
+                  <p className='font-semibold text-red-900 dark:text-red-100'>Payment Failed</p>
+                  <p className='text-sm text-red-700 dark:text-red-300'>{paymentError}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Payment Success - Waiting for Confirmation */}
+            {paymentStatus === 'success' && isProcessing && (
+              <div className='text-center space-y-4 p-6 bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-950/20 dark:to-blue-950/20 border-2 border-green-200 dark:border-green-800 rounded-xl'>
+                <div className='flex justify-center'>
+                  <div className='relative'>
+                    <Loader2 className='w-12 h-12 animate-spin text-green-600' />
+                    <Smartphone className='w-6 h-6 absolute top-3 left-3 text-green-700 animate-pulse' />
+                  </div>
+                </div>
+                <div>
+                  <h3 className='font-bold text-green-900 dark:text-green-100 mb-2 text-lg'>
+                    {t('payment.initiated')}
+                  </h3>
+                  <p className='text-sm text-green-700 dark:text-green-300 mb-3'>
+                    {t('payment.checkPhone')}
+                  </p>
+                  <div className='bg-white/50 dark:bg-gray-900/50 rounded-lg p-3 text-xs text-gray-700 dark:text-gray-300'>
+                    <p className='font-medium mb-1'>📱 Next Steps:</p>
+                    <ol className='list-decimal list-inside space-y-1 text-left'>
+                      <li>Check your phone for payment prompt</li>
+                      <li>Enter your mobile money PIN</li>
+                      <li>Confirm the payment</li>
+                      <li>Wait for confirmation (auto-updates)</li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Sticky Action Buttons */}
+          <div className='sticky bottom-0 left-0 right-0 p-4 md:p-6 bg-white dark:bg-gray-900 border-t flex gap-3'>
             <Button
               variant='outline'
               onClick={handleClose}
-              disabled={isProcessing}
+              disabled={isProcessing && paymentStatus !== 'success'}
               className='flex-1'
             >
-              {t('common.cancel')}
+              {paymentStatus === 'success' && !isProcessing ? t('common.close') : t('common.cancel')}
             </Button>
             <Button
               onClick={handlePayment}
-              disabled={isProcessing || !phoneNumber.trim()}
-              className='flex-1 bg-orange-600 hover:bg-orange-700'
+              disabled={
+                isProcessing ||
+                !phoneNumber.trim() ||
+                paymentStatus === 'success'
+              }
+              className={`flex-1 ${paymentStatus === 'success'
+                ? 'bg-green-600 hover:bg-green-700'
+                : 'bg-orange-600 hover:bg-orange-700'
+                } disabled:opacity-50 disabled:cursor-not-allowed ${!phoneNumber.trim() && !isProcessing ? 'animate-pulse' : ''}`}
+              title={!phoneNumber.trim() ? t('payment.phoneRequired') : ''}
             >
-              {isProcessing ? (
+              {paymentStatus === 'success' && isProcessing ? (
+                <div className='flex items-center gap-2'>
+                  <Loader2 className='w-4 h-4 animate-spin' />
+                  <span>Waiting for confirmation...</span>
+                </div>
+              ) : paymentStatus === 'processing' ? (
                 <div className='flex items-center gap-2'>
                   <Loader2 className='w-4 h-4 animate-spin' />
                   {t('payment.processing')}
                 </div>
+                ) : paymentStatus === 'success' ? (
+                  <div className='flex items-center gap-2'>
+                    <span>✓</span>
+                    <span>Payment Initiated</span>
+                  </div>
               ) : (
-                t('payment.payNow')
+                      <div className='flex items-center gap-2'>
+                        {!phoneNumber.trim() && <AlertCircle className='w-4 h-4 animate-pulse' />}
+                        <span className={!phoneNumber.trim() ? 'font-semibold' : ''}>
+                          {!phoneNumber.trim() ? t('payment.phoneRequired') : t('payment.payNow')}
+                        </span>
+                      </div>
               )}
             </Button>
           </div>

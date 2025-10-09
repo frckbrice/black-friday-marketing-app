@@ -147,55 +147,93 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
   return (
     <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
       {/* Main Content */}
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6'>
+      <div className='max-w-7xl mx-auto py-6'>
         {/* Page Header */}
-        <div className='mb-8'>
-          <h1 className='text-3xl font-bold text-gray-900 dark:text-white mb-2'>
+        <div className='px-4 sm:px-6 lg:px-8 mb-8'>
+          <h1 className='text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 leading-tight'>
             {t('shops.title')}
           </h1>
-          <p className='text-gray-600 dark:text-gray-400'>
+          <p className='text-lg text-gray-600 dark:text-gray-400'>
             {t('shops.subtitle')}
           </p>
         </div>
+
         {/* Filters */}
-        <ShopFilters
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onCategoryChange={setSelectedCategory}
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-        />
+        <div className='px-4 sm:px-6 lg:px-8'>
+          <ShopFilters
+            categories={categories}
+            selectedCategory={selectedCategory}
+            onCategoryChange={setSelectedCategory}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
+        </div>
 
         {/* Results */}
         {isLoading ? (
-          <ShopCardSkeleton viewMode={viewMode} />
-        ) : filteredShops.length === 0 ? (
-          <EmptyState onClearFilters={handleClearFilters} />
-        ) : (
-          <div
-            className={`grid gap-6 ${
-              viewMode === 'grid'
-                ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-                : 'grid-cols-1'
-            }`}
-          >
-            {filteredShops.map((shop: Shop) => (
-              <ShopCard
-                key={shop.id}
-                shop={shop}
-                isFollowed={followedShops.has(shop.id)}
-                onFollow={handleFollowShop}
-                onShare={handleShareShop}
-                onView={handleViewShop}
-              />
-            ))}
+          <div className='px-4 sm:px-6 lg:px-8'>
+            <ShopCardSkeleton viewMode={viewMode} />
           </div>
+        ) : filteredShops.length === 0 ? (
+            <div className='px-4 sm:px-6 lg:px-8'>
+              <EmptyState onClearFilters={handleClearFilters} />
+            </div>
+        ) : (
+              <>
+                {/* Mobile: Horizontal Scroll */}
+                <div className='block md:hidden'>
+                  <div className='overflow-x-auto scrollbar-hide px-4 pb-4'>
+                    <div className='flex gap-4 min-w-max'>
+                      {filteredShops.map((shop: Shop) => (
+                        <div key={shop.id} className='w-[280px] flex-shrink-0'>
+                          <ShopCard
+                            shop={shop}
+                            isFollowed={followedShops.has(shop.id)}
+                            onFollow={handleFollowShop}
+                            onShare={handleShareShop}
+                            onView={handleViewShop}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  {/* Swipe Hint */}
+                  <div className='text-center py-2'>
+                    <p className='text-xs text-gray-400 dark:text-gray-600 font-medium'>
+                      ← Swipe to see more shops →
+                    </p>
+                  </div>
+                </div>
+
+                {/* Desktop: Grid View */}
+                <div className='hidden md:block px-4 sm:px-6 lg:px-8'>
+                  <div
+                    className={`grid gap-6 ${viewMode === 'grid'
+                        ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+                        : 'grid-cols-1'
+                      }`}
+                  >
+                    {filteredShops.map((shop: Shop) => (
+                      <ShopCard
+                        key={shop.id}
+                        shop={shop}
+                        isFollowed={followedShops.has(shop.id)}
+                        onFollow={handleFollowShop}
+                        onShare={handleShareShop}
+                        onView={handleViewShop}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </>
         )}
 
         {/* Stats */}
-        <ShopsStats showing={filteredShops.length} total={shops.length} />
+        <div className='px-4 sm:px-6 lg:px-8'>
+          <ShopsStats showing={filteredShops.length} total={shops.length} />
+        </div>
       </div>
     </div>
   );

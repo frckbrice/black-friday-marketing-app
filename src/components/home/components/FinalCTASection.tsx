@@ -1,6 +1,7 @@
 // FinalCTASection.jsx
 import { Button } from '@/components/ui/Button';
 import { ArrowRight, Shield, TrendingUp, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 
 export const FinalCTASection = ({ isDark }: { isDark: boolean }) => {
@@ -43,19 +44,23 @@ export const FinalCTASection = ({ isDark }: { isDark: boolean }) => {
 
         <div className='flex flex-col sm:flex-row gap-4 justify-center items-center mb-12'>
           <Button
+            asChild
             className={`px-12 py-4 text-xl font-bold rounded-xl shadow-2xl transform hover:scale-105 transition-all duration-300 ${
               isDark
                 ? 'bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600'
                 : 'bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600'
             } text-white`}
           >
-            <span className='flex items-center gap-2'>
-              {t('home.cta.primaryButton')}
-              <ArrowRight className='w-6 h-6' />
-            </span>
+            <Link href='/games' aria-label={t('home.cta.primaryButton')}>
+              <span className='flex items-center gap-2'>
+                {t('home.cta.primaryButton')}
+                <ArrowRight className='w-6 h-6' />
+              </span>
+            </Link>
           </Button>
 
           <Button
+            asChild
             variant='outline'
             className={`px-8 py-4 text-lg font-semibold rounded-xl border-2 transition-all duration-300 ${
               isDark
@@ -63,7 +68,9 @@ export const FinalCTASection = ({ isDark }: { isDark: boolean }) => {
                 : 'border-orange-500 text-orange-600 hover:bg-orange-500 hover:text-white'
             }`}
           >
-            {t('home.cta.secondaryButton')}
+            <Link href='/about' aria-label={t('home.cta.secondaryButton')}>
+              {t('home.cta.secondaryButton')}
+            </Link>
           </Button>
         </div>
 

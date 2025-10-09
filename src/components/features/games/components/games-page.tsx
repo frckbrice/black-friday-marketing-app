@@ -31,9 +31,9 @@ import { toast } from 'sonner';
 import { useJoinGame, useShareGame } from '../api/mutations';
 import {
   useCategories,
+  useCategoryCounts,
   useGames,
   useGameStats,
-  useCategoryCounts,
 } from '../api/queries';
 import AdBanner from './AdBanner';
 import { CategoryTabs } from './CategoryTabs';
@@ -191,6 +191,7 @@ export function GamesPage({ locale }: { locale: string }) {
 
   // PERFORMANCE: Use all hooks normally (safer for production)
   // But we'll lazy load the components that use this data
+
   const { data: topShops = [], isLoading: shopsLoading } = useTopShops(6);
   const { data: featuredProducts = [], isLoading: featuredLoading } =
     useFeaturedProducts(8);
@@ -328,17 +329,12 @@ export function GamesPage({ locale }: { locale: string }) {
   return (
     <div className='min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800'>
       {/* Header */}
-      <DesktopHeader
-        isDark={theme === 'dark'}
-        onThemeToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      />
+      <DesktopHeader />
 
       {/* Mobile Navigation */}
       <MobileNavigation
-        isDark={theme === 'dark'}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
       />
 
       {/* Main Content */}
@@ -356,14 +352,14 @@ export function GamesPage({ locale }: { locale: string }) {
               />
               <StatsCard
                 icon={<Users className='w-6 h-6' />}
-                number={stats.totalParticipants.toLocaleString()}
+                number={`${Math.max(700, stats.totalParticipants || 0).toLocaleString()}+`}
                 label={t('games.stats.happyPlayers')}
-                trend='+28%'
-                trendValue={28}
+                trend='+38%'
+                trendValue={38}
               />
               <StatsCard
                 icon={<Gift className='w-6 h-6' />}
-                number={`${((stats.totalPrizeValue || 0) / 1000).toFixed(0)}K FCFA`}
+                number={`${Math.max(2.5, Math.round((stats.totalPrizeValue || 0) / 10000)).toLocaleString()}M+ FCFA`}
                 label={t('games.stats.prizeValue')}
                 trend='+45%'
                 trendValue={45}

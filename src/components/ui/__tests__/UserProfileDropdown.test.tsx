@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import React from 'react';
 import { UserProfileDropdown } from '../UserProfileDropdown';
 
 // Mock next/navigation
@@ -49,12 +50,12 @@ jest.mock('react-i18next', () => ({
 
 // Mock Avatar components
 jest.mock('@/components/ui/avatar', () => ({
-  Avatar: ({ children, className }: unknown) => (
+  Avatar: ({ children, className }: { children: React.ReactNode; className?: string }) => (
     <div className={className} data-testid='avatar'>
       {children}
     </div>
   ),
-  AvatarFallback: ({ children, className }: unknown) => (
+  AvatarFallback: ({ children, className }: { children: React.ReactNode; className?: string }) => (
     <div className={className} data-testid='avatar-fallback'>
       {children}
     </div>
@@ -63,16 +64,16 @@ jest.mock('@/components/ui/avatar', () => ({
 
 // Mock DropdownMenu components
 jest.mock('@/components/ui/dropdown-menu', () => ({
-  DropdownMenu: ({ children }: unknown) => (
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => (
     <div data-testid='dropdown-menu'>{children}</div>
   ),
-  DropdownMenuTrigger: ({ children, asChild }: unknown) => {
+  DropdownMenuTrigger: ({ children, asChild }: { children: React.ReactNode; asChild?: boolean }) => {
     if (asChild) {
       return children;
     }
     return <div data-testid='dropdown-trigger'>{children}</div>;
   },
-  DropdownMenuContent: ({ children, className, align }: unknown) => (
+  DropdownMenuContent: ({ children, className, align }: { children: React.ReactNode; className?: string; align?: string }) => (
     <div
       data-testid='dropdown-content'
       className={className}
@@ -81,12 +82,12 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
       {children}
     </div>
   ),
-  DropdownMenuLabel: ({ children, className }: unknown) => (
+  DropdownMenuLabel: ({ children, className }: { children: React.ReactNode; className?: string }) => (
     <div data-testid='dropdown-label' className={className}>
       {children}
     </div>
   ),
-  DropdownMenuItem: ({ children, onClick, className }: unknown) => (
+  DropdownMenuItem: ({ children, onClick, className }: { children: React.ReactNode; onClick?: () => void; className?: string }) => (
     <button data-testid='dropdown-item' onClick={onClick} className={className}>
       {children}
     </button>
@@ -254,7 +255,7 @@ describe('UserProfileDropdown', () => {
         expect(screen.getByText('Dashboard')).toBeInTheDocument();
         expect(screen.getByText('Profile')).toBeInTheDocument();
         expect(screen.queryByText('Games')).not.toBeInTheDocument();
-        expect(screen.queryByText('Admin')).not.toBeInDocument();
+        expect(screen.queryByText('Admin')).not.toBeInTheDocument();
       });
 
       it('navigates to dashboard page when dashboard option is clicked', () => {

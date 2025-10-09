@@ -1284,27 +1284,65 @@ export const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
 
   return (
     <div className='space-y-6'>
-      {/* Tab Navigation */}
-      <div className='border-b border-gray-200 dark:border-gray-700'>
-        <nav className='-mb-px flex space-x-8 overflow-x-auto'>
-          {tabs.map(tab => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-orange-500 text-orange-600 dark:text-orange-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
-                }`}
-              >
-                <Icon className='h-5 w-5' />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+      {/* Tab Navigation - Mobile Responsive */}
+      <div className='relative'>
+        {/* Desktop Tabs - Hidden on mobile */}
+        <div className='hidden md:block border-b border-gray-200 dark:border-gray-700'>
+          <nav className='-mb-px flex space-x-8'>
+            {tabs.map(tab => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${activeTab === tab.id
+                      ? 'border-orange-500 text-orange-600 dark:text-orange-400'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                    }`}
+                >
+                  <Icon className='h-5 w-5' />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Mobile Tabs - Horizontal Scroll Pills */}
+        <div className='md:hidden'>
+          {/* Scroll gradients for visual hint */}
+          <div className='absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-gray-50 dark:from-gray-900 to-transparent z-10 pointer-events-none'></div>
+          <div className='absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-gray-50 dark:from-gray-900 to-transparent z-10 pointer-events-none'></div>
+
+          <div className='overflow-x-auto overflow-y-hidden scrollbar-hide px-4 py-3 -mx-4 bg-gray-50 dark:bg-gray-900/50'>
+            <div className='flex gap-2 min-w-max'>
+              {tabs.map(tab => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2 py-2.5 px-4 rounded-full font-semibold text-sm whitespace-nowrap transition-all duration-200 ${isActive
+                        ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/30 scale-105'
+                        : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-600 hover:text-orange-600 dark:hover:text-orange-400'
+                      }`}
+                  >
+                    <Icon className='h-4 w-4' />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Scroll hint */}
+          <div className='text-center py-1.5 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700'>
+            <p className='text-[10px] text-gray-400 dark:text-gray-600 font-medium'>
+              ← Swipe to see all tabs →
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Tab Content */}

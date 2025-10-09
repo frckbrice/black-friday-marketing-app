@@ -7,16 +7,16 @@
  */
 export function formatCurrency(
   amount: number,
-  currency: string,
-  locale: string = 'en-US'
+  currency: string = 'XAF',
+  locale: string = 'fr-FR'
 ): string {
   // Handle invalid inputs
   if (typeof amount !== 'number' || isNaN(amount)) {
-    return '0';
+    return '0 FCFA';
   }
 
-  // Special handling for XAF (Central African Franc)
-  if (currency === 'XAF') {
+  // Special handling for XAF (Central African Franc) - DEFAULT CURRENCY
+  if (currency === 'XAF' || !currency) {
     return `${amount.toLocaleString('fr-FR', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
@@ -92,6 +92,6 @@ export function getCurrencySymbol(currency: string): string {
 /**
  * Format price with currency symbol
  */
-export function formatPrice(amount: number, currency: string): string {
+export function formatPrice(amount: number, currency: string = 'XAF'): string {
   return formatCurrency(amount, currency);
 }

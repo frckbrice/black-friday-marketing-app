@@ -1,1 +1,1 @@
-export { GamesPage } from './GamesPage';
+export { GamesPage } from './games-page';

@@ -33,14 +33,14 @@ const SearchInput = memo(
     );
 
     return (
-      <div className='flex-1 relative max-w-md'>
-        <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5' />
+      <div className='flex-1 relative'>
+        <Search className='absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 transition-colors' />
         <input
           type='text'
           value={searchTerm}
           onChange={handleInputChange}
           placeholder={t('shops.searchPlaceholder')}
-          className='w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent'
+          className='w-full pl-12 pr-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all duration-200 text-sm'
         />
       </div>
     );
@@ -159,22 +159,19 @@ export const ShopFilters = memo<ShopFiltersProps>(
     );
 
     return (
-      <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 mb-8'>
-        <div className='flex flex-col lg:flex-row gap-4 items-center'>
+      <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-200 dark:border-gray-700 p-4 sm:p-6 mb-8'>
+        {/* Search and View Mode */}
+        <div className='flex gap-3 items-center mb-4'>
           {/* Search */}
-          <SearchInput
-            searchTerm={searchTerm}
-            onSearchChange={onSearchChange}
-          />
-
-          {/* Category Filter */}
-          <div className='flex gap-2 flex-wrap'>
-            {allCategoriesButton}
-            {categoryButtons}
+          <div className='flex-1'>
+            <SearchInput
+              searchTerm={searchTerm}
+              onSearchChange={onSearchChange}
+            />
           </div>
 
-          {/* View Mode Toggle */}
-          <div className='flex bg-gray-100 dark:bg-gray-700 rounded-xl p-1'>
+          {/* View Mode Toggle - Hidden on mobile */}
+          <div className='hidden md:flex bg-gray-100 dark:bg-gray-700 rounded-xl p-1'>
             <ViewModeButton
               mode='grid'
               isActive={viewMode === 'grid'}
@@ -187,6 +184,16 @@ export const ShopFilters = memo<ShopFiltersProps>(
               onClick={() => handleViewModeChange('list')}
               icon={List}
             />
+          </div>
+        </div>
+
+        {/* Category Filter - Horizontal Scroll on Mobile */}
+        <div className='relative'>
+          <div className='overflow-x-auto scrollbar-hide -mx-2 px-2'>
+            <div className='flex gap-2 min-w-max pb-1'>
+              {allCategoriesButton}
+              {categoryButtons}
+            </div>
           </div>
         </div>
       </div>

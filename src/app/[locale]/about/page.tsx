@@ -8,10 +8,10 @@ interface AboutPageProps {
 }
 
 export const metadata: Metadata = {
-  title: 'About Us - BlackFriday App',
+  title: 'About Us - BlackFriday Marketing App',
   description:
     'Learn about our mission, team, and commitment to providing the best game experience.',
-  keywords: 'about us, BlackFriday app, team, mission, company',
+  keywords: 'about us, BlackFriday Marketing app, team, mission, company',
 };
 
 export default async function AboutPage({ params }: AboutPageProps) {

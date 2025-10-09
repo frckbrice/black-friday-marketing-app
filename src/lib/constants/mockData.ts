@@ -69,7 +69,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'tech',
     category: MOCK_CATEGORIES[0],
     ticketPrice: 25,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 400,
     currentParticipants: 287,
     totalTickets: 400,
@@ -114,7 +114,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'fashion',
     category: MOCK_CATEGORIES[1],
     ticketPrice: 50,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 300,
     currentParticipants: 189,
     totalTickets: 300,
@@ -155,7 +155,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'home',
     category: MOCK_CATEGORIES[2],
     ticketPrice: 50,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 250,
     totalTickets: 300,
     totalTicketsSold: 189,
@@ -186,7 +186,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'computers',
     category: MOCK_CATEGORIES[3],
     ticketPrice: 45,
-    currency: 'USD',
+    currency: 'XAF',
     totalTickets: 300,
     totalTicketsSold: 189,
     maxParticipants: 200,
@@ -217,7 +217,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'tech',
     category: MOCK_CATEGORIES[0],
     ticketPrice: 35,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 180,
     currentParticipants: 98,
     totalPrizePool: 6300,
@@ -249,7 +249,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'home',
     category: MOCK_CATEGORIES[4],
     ticketPrice: 30,
-    currency: 'USD',
+    currency: 'XAF',
     totalTickets: 300,
     totalTicketsSold: 189,
     maxParticipants: 150,
@@ -282,7 +282,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'computers',
     category: MOCK_CATEGORIES[3],
     ticketPrice: 35,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 200,
     currentParticipants: 45,
     totalTickets: 200,
@@ -319,7 +319,7 @@ export const generateMockGamesForAdmin = (
   return Array.from({ length: count }, (_, i) => ({
     id: `game-${i}`,
     title: `Amazing Product ${i}`,
-    description: `Win this incredible product worth $${(Math.random() * 1000 + 100).toFixed(2)}`,
+    description: `Win this incredible product worth ${(Math.random() * 500000 + 50000).toFixed(0)} FCFA`,
     type: 'daily',
     categoryId: `cat-${i % 4}`,
     category: {
@@ -339,7 +339,7 @@ export const generateMockGamesForAdmin = (
       updatedAt: Date.now(),
     },
     ticketPrice: Math.floor(Math.random() * 50) + 5,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: Math.floor(Math.random() * 500) + 100,
     currentParticipants: Math.floor(Math.random() * 300),
     totalTickets: 0,
@@ -447,8 +447,8 @@ export const HOME_WINNERS: HomeWinner[] = [
 ];
 
 export const HOME_STATS = [
-  { number: '25K+', labelKey: 'home.hero.stats.productsWon' },
-  { number: '$10M+', labelKey: 'home.hero.stats.prizeValue' },
+  { number: '700+', labelKey: 'home.hero.stats.productsWon' },
+  { number: '2.5M+ XAF', labelKey: 'home.hero.stats.prizeValue' },
   { number: '99.8%', labelKey: 'home.hero.stats.deliveryRate' },
 ];
 
@@ -461,7 +461,7 @@ export const HOME_STATS = [
 export const MOCK_SHOPS: Shop[] = [
   {
     id: 'tech-store',
-    name: 'Le Mougou',
+    name: 'Tech Store',
     description:
       'Your one-stop shop for the latest technology and gadgets. From smartphones to laptops, we bring you cutting-edge technology at unbeatable prices.',
     logoUrl: '/fr/icons/lottery_logo.jpeg',
@@ -848,7 +848,7 @@ export const MOCK_PRODUCTS: Product[] = [
     description:
       'Industry-leading noise cancellation, 30-hour battery life, and touch controls. A favorite among audiophiles.',
     price: 49.99,
-    currency: 'USD',
+    currency: 'XAF',
     originalPrice: 69.99,
     discountPercentage: 29,
     images: ['/en/images/headset.jpg'],
@@ -880,7 +880,7 @@ export const MOCK_PRODUCTS: Product[] = [
     description:
       'Ultra-thin laptop with M3 chip for incredible performance and battery life',
     price: 49.99,
-    currency: 'USD',
+    currency: 'XAF',
     originalPrice: 69.99,
     discountPercentage: 29,
     images: ['/en/images/macbookpro.jpg', '/en/images/iphone15promax.webp'],

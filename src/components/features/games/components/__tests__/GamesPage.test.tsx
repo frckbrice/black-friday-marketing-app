@@ -2,7 +2,7 @@ import * as useApiHooks from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { GamesPage } from '../GamesPage';
+import { GamesPage } from '../games-page';
 
 // Mock the hooks
 jest.mock('@/lib/contexts/AuthContext');

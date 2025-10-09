@@ -68,3 +68,6 @@ auth error*.jpeg
 src/scripts/**
 src/features/**
 CREATE_BUCKET_MANUAL.md
+certificates
+docs/
+scripts/

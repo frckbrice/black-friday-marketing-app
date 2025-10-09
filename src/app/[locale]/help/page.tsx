@@ -1,5 +1,5 @@
+import { HelpCenterPageClient } from '@/components/pages/help-center/help-center-page';
 import { Metadata } from 'next';
-import { HelpCenterPageClient } from '@/components/pages/help-center-page';
 
 interface HelpCenterPageProps {
   params: Promise<{
@@ -8,10 +8,10 @@ interface HelpCenterPageProps {
 }
 
 export const metadata: Metadata = {
-  title: 'Help Center - Lottery App',
+  title: 'Help Center - Marketing App',
   description:
-    'Get help with your lottery gaming experience. Find answers to common questions and contact our support team.',
-  keywords: 'help center, support, FAQ, contact, lottery help',
+    'Get help with your Marketing gaming experience. Find answers to common questions and contact our support team.',
+  keywords: 'help center, support, FAQ, contact, Marketing help',
 };
 
 export default async function HelpCenterPage({ params }: HelpCenterPageProps) {

@@ -4,7 +4,7 @@ import PaymentSuccessClient from '@/components/features/payment/components/Payme
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: 'Payment Success | Lottery App',
+    title: 'Payment Success | BlackFriday Marketing App',
     description: 'Your payment has been processed successfully',
   };
 }

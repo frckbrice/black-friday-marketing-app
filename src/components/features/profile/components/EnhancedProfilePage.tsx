@@ -457,17 +457,12 @@ export const EnhancedProfilePage = () => {
     <>
       <div className='min-h-screen bg-gradient-to-br from-gray-50 via-white to-orange-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800'>
         {/* Desktop Header */}
-        <DesktopHeader
-          isDark={isDark}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-        />
+        <DesktopHeader />
 
         {/* Mobile Navigation */}
         <MobileNavigation
-          isDark={isDark}
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
         />
 
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 pt-16 sm:pt-24'>
@@ -674,48 +669,34 @@ export const EnhancedProfilePage = () => {
             onValueChange={setActiveTab}
             className='space-y-6'
           >
-            <TabsList className='grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1'>
-              <TabsTrigger value='tickets' className='text-xs sm:text-sm'>
-                <Gamepad2 className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>
-                  {t('profile.myTickets')}
-                </span>
-                <span className='sm:hidden'>{t('profile.tickets')}</span>
-              </TabsTrigger>
-              <TabsTrigger value='orders' className='text-xs sm:text-sm'>
-                <Package className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>
-                  {t('profile.myOrders')}
-                </span>
-                <span className='sm:hidden'>{t('profile.orders')}</span>
-              </TabsTrigger>
-              <TabsTrigger value='notifications' className='text-xs sm:text-sm'>
-                <Bell className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>
-                  {t('profile.notifications')}
-                </span>
-                <span className='sm:hidden'>{t('profile.notifications')}</span>
-              </TabsTrigger>
-              <TabsTrigger value='messages' className='text-xs sm:text-sm'>
-                <MessageSquare className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>
-                  {t('profile.messages')}
-                </span>
-                <span className='sm:hidden'>{t('profile.messages')}</span>
-              </TabsTrigger>
-              <TabsTrigger value='awards' className='text-xs sm:text-sm'>
-                <Award className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>{t('profile.awards')}</span>
-                <span className='sm:hidden'>{t('profile.awards')}</span>
-              </TabsTrigger>
-              <TabsTrigger value='analytics' className='text-xs sm:text-sm'>
-                <TrendingUp className='mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4' />
-                <span className='hidden sm:inline'>
-                  {t('profile.analytics')}
-                </span>
-                <span className='sm:hidden'>{t('profile.analytics')}</span>
-              </TabsTrigger>
-            </TabsList>
+            <div className='-mx-4 sm:-mx-6 lg:-mx-8 mb-6'>
+              <TabsList className='w-full overflow-x-auto flex lg:grid lg:grid-cols-6 gap-2 scrollbar-hide px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 dark:bg-gray-800/50'>
+                <TabsTrigger value='tickets' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                  <Gamepad2 className='mr-2 h-4 w-4' />
+                  <span>{t('profile.myTickets')}</span>
+                </TabsTrigger>
+                <TabsTrigger value='orders' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                  <Package className='mr-2 h-4 w-4' />
+                  <span>{t('profile.myOrders')}</span>
+                </TabsTrigger>
+                <TabsTrigger value='notifications' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                  <Bell className='mr-2 h-4 w-4' />
+                  <span>{t('profile.notifications')}</span>
+                </TabsTrigger>
+                <TabsTrigger value='messages' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                  <MessageSquare className='mr-2 h-4 w-4' />
+                  <span>{t('profile.messages')}</span>
+                </TabsTrigger>
+                <TabsTrigger value='awards' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                  <Award className='mr-2 h-4 w-4' />
+                  <span>{t('profile.awards')}</span>
+                </TabsTrigger>
+                <TabsTrigger value='analytics' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                  <TrendingUp className='mr-2 h-4 w-4' />
+                  <span>{t('profile.analytics')}</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
             {/* Tickets Tab */}
             <TabsContent value='tickets' className='space-y-6'>

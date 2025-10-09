@@ -51,7 +51,7 @@ const DEFAULT_USER_PREFERENCES = {
   emailUpdates: true,
   smsUpdates: false,
   timezone: 'UTC',
-  currency: 'USD',
+  currency: 'XAF',
 } as const;
 
 const DEFAULT_NOTIFICATION_SETTINGS = {
@@ -915,8 +915,8 @@ export const firestoreService = {
         // Return default settings if none exist
         const defaultSettings = {
           general: {
-            siteName: 'Lottery App',
-            siteDescription: 'Win big with our exciting lottery games',
+            siteName: 'Marketing App',
+            siteDescription: 'Win big with our exciting games',
             contactEmail: 'admin@lotteryapp.com',
             supportPhone: '+1234567890',
             maintenanceMode: false,

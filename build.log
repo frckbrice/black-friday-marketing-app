@@ -1,0 +1,37 @@
+yarn run v1.22.22
+warning ../../../package.json: No license field
+$ yarn copy-sw && next build
+warning ../../../package.json: No license field
+$ node scripts/copy-firebase-sw.js
+📋 Copying Firebase service worker to locale directories...
+✅ Copied to: /Users/macbookpro/Documents/Projects_2025/lottery-app/public/en/firebase-messaging-sw.js
+✅ Copied to: /Users/macbookpro/Documents/Projects_2025/lottery-app/public/fr/firebase-messaging-sw.js
+🎉 Firebase service worker copied successfully to all locale directories!
+(node:43120) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/macbookpro/Documents/Projects_2025/lottery-app/scripts/copy-firebase-sw.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/macbookpro/Documents/Projects_2025/lottery-app/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:43121) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/macbookpro/Documents/Projects_2025/lottery-app/next.config.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/macbookpro/Documents/Projects_2025/lottery-app/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of /Users/macbookpro/pnpm-lock.yaml as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * /Users/macbookpro/Documents/Projects_2025/lottery-app/yarn.lock
+
+   ▲ Next.js 15.5.2
+   - Environments: .env
+   - Experiments (use with caution):
+     ✓ optimizeCss
+     · optimizePackageImports
+
+   Creating an optimized production build ...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for server...
+ ✓ (pwa) Compiling for client (static)...
+ ○ (pwa) Service worker: /Users/macbookpro/Documents/Projects_2025/lottery-app/public/sw.js
+ ○ (pwa)   URL: /sw.js
+ ○ (pwa)   Scope: /

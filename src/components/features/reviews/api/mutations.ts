@@ -1,6 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Review } from '@/types';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 interface CreateReviewData {
@@ -46,20 +45,16 @@ export function useCreateReview() {
       return response.json();
     },
     onSuccess: (result, variables) => {
-      // Invalidate and refetch reviews
+      // Invalidate all review queries - broader invalidation to catch all variants
       queryClient.invalidateQueries({
-        queryKey: [
-          'reviews',
-          {
-            shopId: variables.shopId,
-            productId: variables.productId,
-          },
-        ],
+        queryKey: ['reviews'],
+        refetchType: 'active',
       });
 
       // Invalidate review stats
       queryClient.invalidateQueries({
-        queryKey: ['reviewStats', variables.shopId, variables.productId],
+        queryKey: ['reviewStats'],
+        refetchType: 'active',
       });
 
       // Update user review cache

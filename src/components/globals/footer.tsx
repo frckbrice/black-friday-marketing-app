@@ -17,6 +17,7 @@ import {
   Twitter,
   Youtube,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -74,25 +75,23 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
 
   const footerLinks = {
     categories: [
-      { name: t('footer.techPhones'), href: '#tech' },
-      { name: t('footer.fashionSneakers'), href: '#fashion' },
-      { name: t('footer.homeAppliances'), href: '#home' },
-      { name: t('footer.computers'), href: '#computers' },
-      { name: t('footer.premiumBrands'), href: '#brands' },
+      { name: t('footer.techPhones'), href: '#tech', disabled: true },
+      { name: t('footer.fashionSneakers'), href: '#fashion', disabled: true },
+      { name: t('footer.homeAppliances'), href: '#home', disabled: true },
+      { name: t('footer.computers'), href: '#computers', disabled: true },
+      { name: t('footer.premiumBrands'), href: '#brands', disabled: true },
     ],
     support: [
       { name: t('footer.helpCenter'), href: '/help' },
-      { name: t('footer.howToPlay'), href: '/help#how-to-play' },
       { name: t('footer.contactUs'), href: '/contact' },
       { name: t('footer.faq'), href: '/help#faq' },
-      { name: t('footer.liveChat'), href: '/help#chat' },
     ],
     company: [
       { name: t('footer.aboutUs'), href: '/about' },
       { name: t('footer.winnersGallery'), href: '/winners' },
       // { name: t('footer.careers'), href: '/careers' },
       // { name: t('footer.press'), href: '/press' },
-      { name: t('footer.partnerships'), href: '/partnerships' },
+      // { name: t('footer.partnerships'), href: '/partnerships' },
     ],
     legal: [
       { name: t('footer.termsOfService'), href: '/terms' },
@@ -109,24 +108,28 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
       icon: Facebook,
       href: '#facebook',
       color: 'hover:text-blue-500',
+      disabled: true,
     },
     {
       name: 'Twitter',
       icon: Twitter,
       href: '#twitter',
       color: 'hover:text-blue-400',
+      disabled: true,
     },
     {
       name: 'Instagram',
       icon: Instagram,
       href: '#instagram',
       color: 'hover:text-pink-500',
+      disabled: true,
     },
     {
       name: 'YouTube',
       icon: Youtube,
       href: '#youtube',
       color: 'hover:text-red-500',
+      disabled: true,
     },
   ];
 
@@ -193,7 +196,9 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 }`}
               >
                 <Phone className='w-4 h-4' />
-                <span>+237 6 58 52 79 73</span>
+                <a href="tel:+237658527973" className="hover:text-orange-400 transition-colors">
+                  +237 658 527 973
+                </a>
               </div>
               <div
                 className={`flex items-center space-x-3 text-sm ${
@@ -201,7 +206,9 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 }`}
               >
                 <Mail className='w-4 h-4' />
-                <span>info@blackfridaycheck.com</span>
+                <a href="mailto:frckbrice@gmail.com" className="hover:text-orange-400 transition-colors">
+                  frckbrice@gmail.com
+                </a>
               </div>
               <div
                 className={`flex items-center space-x-3 text-sm ${
@@ -216,18 +223,28 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             {/* Social Links */}
             <div className='flex space-x-4'>
               {socialLinks.map(social => (
-                <a
-                  key={social.name}
-                  href={social.href}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 ${
-                    isDark
-                      ? 'bg-gray-800 text-gray-400 hover:bg-gray-700'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  } ${social.color}`}
-                  aria-label={social.name}
-                >
-                  <social.icon className='w-4 h-4' />
-                </a>
+                social.disabled ? (
+                  <div
+                    key={social.name}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center opacity-50 cursor-default ${isDark ? 'bg-gray-800 text-gray-500' : 'bg-gray-100 text-gray-500'
+                      }`}
+                    aria-label={`${social.name} (Coming Soon)`}
+                  >
+                    <social.icon className='w-4 h-4' />
+                  </div>
+                ) : (
+                    <a
+                      key={social.name}
+                      href={social.href}
+                      className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 ${isDark
+                        ? 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        } ${social.color}`}
+                      aria-label={social.name}
+                    >
+                      <social.icon className='w-4 h-4' />
+                    </a>
+                  )
               ))}
             </div>
           </div>
@@ -244,16 +261,24 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             <ul className='space-y-3'>
               {footerLinks.categories.map(link => (
                 <li key={link.name}>
-                  <a
-                    href={link.href}
-                    className={`text-sm transition-colors duration-200 ${
-                      isDark
-                        ? 'text-gray-400 hover:text-orange-400'
-                        : 'text-gray-600 hover:text-orange-600'
-                    }`}
-                  >
-                    {link.name}
-                  </a>
+                  {link.disabled ? (
+                    <span
+                      className={`text-sm  cursor-default ${isDark ? 'text-gray-500' : 'text-gray-500'
+                        }`}
+                    >
+                      {link.name}
+                    </span>
+                  ) : (
+                    <Link
+                      href={link.href}
+                        className={`text-sm transition-colors duration-200 ${isDark
+                          ? 'text-gray-400 hover:text-orange-400'
+                          : 'text-gray-600 hover:text-orange-600'
+                          }`}
+                      >
+                        {link.name}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -271,19 +296,16 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             <ul className='space-y-3'>
               {footerLinks.support.map(link => (
                 <li key={link.name}>
-                  <a
+                  <Link
                     href={link.href}
-                    className={`text-sm transition-colors duration-200 flex items-center gap-1 ${
+                    className={`text-sm transition-colors duration-200 ${
                       isDark
                         ? 'text-gray-400 hover:text-orange-400'
                         : 'text-gray-600 hover:text-orange-600'
                     }`}
                   >
                     {link.name}
-                    {link.name === 'Live Chat' && (
-                      <div className='w-2 h-2 bg-green-400 rounded-full animate-pulse'></div>
-                    )}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -301,7 +323,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             <ul className='space-y-3'>
               {footerLinks.company.map(link => (
                 <li key={link.name}>
-                  <a
+                  <Link
                     href={link.href}
                     className={`text-sm transition-colors duration-200 ${
                       isDark
@@ -310,7 +332,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                     }`}
                   >
                     {link.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -328,7 +350,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             <ul className='space-y-3'>
               {footerLinks.legal.map(link => (
                 <li key={link.name}>
-                  <a
+                  <Link
                     href={link.href}
                     className={`text-sm transition-colors duration-200 flex items-center gap-1 ${
                       isDark
@@ -341,40 +363,40 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                       link.name === 'Privacy Policy') && (
                       <ExternalLink className='w-3 h-3' />
                     )}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
         </div>
 
-        {/* Trust Badges */}
+        {/* Trust Badges - Mobile Optimized to prevent overflow */}
         <div
-          className={`mt-12 pt-8 border-t ${
+          className={`mt-8 sm:mt-12 pt-6 sm:pt-8 border-t ${
             isDark ? 'border-gray-800' : 'border-gray-200'
           }`}
         >
-          <div className='grid grid-cols-2 md:grid-cols-4 gap-6'>
+          <div className='grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4 lg:gap-6'>
             {trustBadges.map((badge, index) => (
-              <div key={index} className='text-center group'>
+              <div key={index} className='text-center group px-1 sm:px-2'>
                 <div
-                  className={`w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center transition-all duration-200 ${
+                  className={`w-9 h-9 sm:w-10 sm:h-10 md:w-12 md:h-12 mx-auto mb-1.5 sm:mb-2 md:mb-3 rounded-full flex items-center justify-center transition-all duration-200 ${
                     isDark
                       ? 'bg-gray-800 text-orange-400 group-hover:bg-gray-700'
                       : 'bg-gray-100 text-orange-600 group-hover:bg-gray-50'
                   }`}
                 >
-                  <badge.icon className='w-6 h-6' />
+                  <badge.icon className='w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6' />
                 </div>
                 <h4
-                  className={`font-semibold text-sm mb-1 ${
+                  className={`font-semibold text-[10px] sm:text-xs md:text-sm mb-0.5 sm:mb-1 leading-tight break-words ${
                     isDark ? 'text-white' : 'text-gray-900'
                   }`}
                 >
                   {badge.text}
                 </h4>
                 <p
-                  className={`text-xs ${
+                  className={`text-[9px] sm:text-[10px] md:text-xs leading-tight break-words ${
                     isDark ? 'text-gray-400' : 'text-gray-600'
                   }`}
                 >
@@ -483,23 +505,24 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
         </div>
       </div>
 
-      {/* Bottom Bar */}
+      {/* Bottom Bar - Mobile Optimized */}
       <div
-        className={`border-t px-4 lg:px-8 py-6 ${
+        className={`border-t px-3 sm:px-4 lg:px-8 py-4 sm:py-6 ${
           isDark
             ? 'border-gray-800 bg-black/50'
             : 'border-gray-200 bg-gray-50/50'
         }`}
       >
-        <div className='max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0'>
+        <div className='max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3 sm:gap-4 md:gap-0'>
           <div
-            className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}
+            className={`text-xs sm:text-sm text-center md:text-left ${isDark ? 'text-gray-400' : 'text-gray-600'}`}
           >
             © {currentYear} {t('common.appName')}.{' '}
-            {t('footer.allRightsReserved')} | {t('footer.licensedPlatform')}
+            <span className='hidden sm:inline'>{t('footer.allRightsReserved')} | {t('footer.licensedPlatform')}</span>
+            <span className='sm:hidden block mt-1'>{t('footer.allRightsReserved')}</span>
           </div>
 
-          <div className='flex items-center space-x-6'>
+          <div className='flex flex-col sm:flex-row items-center gap-3 sm:gap-6'>
             <div
               className={`text-xs ${
                 isDark ? 'text-gray-500' : 'text-gray-500'
@@ -507,29 +530,29 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             >
               {t('footer.playResponsibly')}
             </div>
-            <div className='flex items-center space-x-4'>
+            <div className='flex items-center gap-2 sm:gap-3 md:gap-4'>
               <img
                 src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iMzAiIHZpZXdCb3g9IjAgMCA2MCAzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNjAiIGhlaWdodD0iMzAiIHJ4PSI0IiBmaWxsPSIjMTEyNTM3Ii8+CiAgPHRleHQgeD0iMzAiIHk9IjIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRkZGIiBmb250LXNpemU9IjEwIiBmb250LWZhbWlseT0iQXJpYWwiPkxJQ0VOU0VEPC90ZXh0Pgo8L3N2Zz4='
                 alt={t('footer.gamingLicense')}
-                className='h-6 opacity-60 hover:opacity-80 transition-opacity'
+                className='h-5 sm:h-6 opacity-60 hover:opacity-80 transition-opacity'
               />
               <img
                 src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iMzAiIHZpZXdCb3g9IjAgMCA2MCAzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNjAiIGhlaWdodD0iMzAiIHJ4PSI0IiBmaWxsPSIjMTU5NzU3Ii8+CiAgPHRleHQgeD0iMzAiIHk9IjIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRkZGIiBmb250LXNpemU9IjEwIiBmb250LWZhbWlseT0iQXJpYWwiPlNTTDwvdGV4dD4KPC9zdmc+'
                 alt={t('footer.sslCertificate')}
-                className='h-6 opacity-60 hover:opacity-80 transition-opacity'
+                className='h-5 sm:h-6 opacity-60 hover:opacity-80 transition-opacity'
               />
               <img
                 src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iMzAiIHZpZXdCb3g9IjAgMCA2MCAzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNjAiIGhlaWdodD0iMzAiIHJ4PSI0IiBmaWxsPSIjMjU2M0VCIi8+CiAgPHRleHQgeD0iMzAiIHk9IjIwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjRkZGIiBmb250LXNpemU9IjEwIiBmb250LWZhbWlseT0iQXJpYWwiPlBDSTwvdGV4dD4KPC9zdmc+'
                 alt={t('footer.pciCompliance')}
-                className='h-6 opacity-60 hover:opacity-80 transition-opacity'
+                className='h-5 sm:h-6 opacity-60 hover:opacity-80 transition-opacity'
               />
             </div>
           </div>
         </div>
-      </div>
+      </div>    
 
       {/* Responsible Gaming Banner */}
-      <div
+      {/* <div
         className={`text-center py-3 text-xs border-t ${
           isDark
             ? 'text-gray-500 bg-black/30 border-gray-900'
@@ -561,7 +584,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             </a>
           </div>
         </div>
-      </div>
+      </div> */}
     </footer>
   );
 };

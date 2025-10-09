@@ -1,38 +1,65 @@
 'use client';
 
+import { Footer } from '@/components/globals';
+import { DesktopHeader } from '@/components/home/components/DesktopHeader';
+import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import {
   AlertCircle,
   CheckCircle,
   Clock,
   FileText,
-  Headphones,
   Mail,
   Mail as MailIcon,
   MapPin,
   MessageCircle,
   Phone,
   Send,
-  User,
+  User
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface ContactPageClientProps {
   locale: string;
 }
 
+interface SupportCategory {
+  id: string;
+  value: string;
+  label: {
+    en: string;
+    fr: string;
+  };
+  description: {
+    en: string;
+    fr: string;
+  };
+  isActive: boolean;
+  sortOrder: number;
+}
+
 export function ContactPageClient({ locale }: ContactPageClientProps) {
-  const { theme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDark = theme === 'dark';
 
+  // Ensure component is mounted
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Ensure the correct locale is set
-  React.useEffect(() => {
+  useEffect(() => {
     if (i18n.language !== locale) {
       i18n.changeLanguage(locale);
     }
   }, [locale, i18n]);
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -45,21 +72,137 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
     'idle' | 'success' | 'error'
   >('idle');
   const [submitMessage, setSubmitMessage] = useState('');
+  const [supportCategories, setSupportCategories] = useState<SupportCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
+  // Fetch support categories from database using existing Firestore pattern
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setCategoriesLoading(true);
+
+        // Import dynamically to avoid SSR issues
+        const { collection, query, where, orderBy, getDocs } = await import('firebase/firestore');
+        const { db } = await import('@/lib/firebase/config');
+
+        const categoriesRef = collection(db, 'supportCategories');
+        const q = query(categoriesRef, where('isActive', '==', true), orderBy('sortOrder'));
+        const snapshot = await getDocs(q);
+
+        if (!snapshot.empty) {
+          const categories = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+          })) as SupportCategory[];
+          setSupportCategories(categories);
+        } else {
+          // Use default fallback categories if none exist in DB
+          setSupportCategories([
+            {
+              id: '1',
+              value: 'general',
+              label: { en: 'General Inquiry', fr: 'Demande générale' },
+              description: { en: 'General questions', fr: 'Questions générales' },
+              isActive: true,
+              sortOrder: 1,
+            },
+            {
+              id: '2',
+              value: 'technical',
+              label: { en: 'Technical Support', fr: 'Support technique' },
+              description: { en: 'Technical issues', fr: 'Problèmes techniques' },
+              isActive: true,
+              sortOrder: 2,
+            },
+            {
+              id: '3',
+              value: 'billing',
+              label: { en: 'Billing & Payments', fr: 'Facturation et paiements' },
+              description: { en: 'Payment questions', fr: 'Questions sur les paiements' },
+              isActive: true,
+              sortOrder: 3,
+            },
+            {
+              id: '4',
+              value: 'account',
+              label: { en: 'Account Issues', fr: 'Problèmes de compte' },
+              description: { en: 'Account access', fr: 'Accès au compte' },
+              isActive: true,
+              sortOrder: 4,
+            },
+            {
+              id: '5',
+              value: 'prizes',
+              label: { en: 'Prizes & Rewards', fr: 'Prix et récompenses' },
+              description: { en: 'Prize questions', fr: 'Questions sur les prix' },
+              isActive: true,
+              sortOrder: 5,
+            },
+            {
+              id: '6',
+              value: 'other',
+              label: { en: 'Other', fr: 'Autre' },
+              description: { en: 'Other questions', fr: 'Autres questions' },
+              isActive: true,
+              sortOrder: 6,
+            },
+          ]);
+        }
+      } catch (error) {
+        console.error('Error fetching support categories:', error);
+        // Set default fallback categories if fetch fails
+        setSupportCategories([
+          {
+            id: '1',
+            value: 'general',
+            label: { en: 'General Inquiry', fr: 'Demande générale' },
+            description: { en: 'General questions', fr: 'Questions générales' },
+            isActive: true,
+            sortOrder: 1,
+          },
+          {
+            id: '2',
+            value: 'technical',
+            label: { en: 'Technical Support', fr: 'Support technique' },
+            description: { en: 'Technical issues', fr: 'Problèmes techniques' },
+            isActive: true,
+            sortOrder: 2,
+          },
+          {
+            id: '3',
+            value: 'other',
+            label: { en: 'Other', fr: 'Autre' },
+            description: { en: 'Other questions', fr: 'Autres questions' },
+            isActive: true,
+            sortOrder: 3,
+          },
+        ]);
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
+    if (mounted) {
+      fetchCategories();
+    }
+  }, [mounted]);
 
   const contactInfo = [
     {
       icon: Phone,
       title: t('contact.info.phone.title'),
-      details: t('contact.info.phone.details'),
+      details: '+237 658 527 973',
       description: t('contact.info.phone.description'),
       color: 'text-blue-500',
+      link: 'tel:+237658527973',
     },
     {
       icon: Mail,
       title: t('contact.info.email.title'),
-      details: t('contact.info.email.details'),
+      details: 'frckbrice@gmail.com',
       description: t('contact.info.email.description'),
       color: 'text-green-500',
+      link: 'mailto:frckbrice@gmail.com',
     },
     {
       icon: MapPin,
@@ -75,15 +218,6 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
       description: t('contact.info.hours.description'),
       color: 'text-purple-500',
     },
-  ];
-
-  const supportCategories = [
-    { value: 'general', label: t('contact.form.categories.general') },
-    { value: 'technical', label: t('contact.form.categories.technical') },
-    { value: 'billing', label: t('contact.form.categories.billing') },
-    { value: 'account', label: t('contact.form.categories.account') },
-    { value: 'prizes', label: t('contact.form.categories.prizes') },
-    { value: 'other', label: t('contact.form.categories.other') },
   ];
 
   const handleInputChange = (
@@ -137,11 +271,25 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
     }
   };
 
+  if (!mounted) {
+    return null;
+  }
+
   return (
     <div className={`min-h-screen ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
+      {/* Header */}
+      <DesktopHeader />
+
+      {/* Mobile Navigation */}
+      <MobileNavigation
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
+      />
+
+      <div className='pt-16 sm:pt-20'>
       {/* Hero Section */}
       <section
-        className={`py-20 ${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'}`}
+          className={`py-12 sm:py-16 lg:py-20 ${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'}`}
       >
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
           <div className='text-center'>
@@ -179,7 +327,7 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
             {contactInfo.map((info, index) => (
               <div
                 key={index}
-                className={`p-6 rounded-xl text-center ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
+                className={`p-6 rounded-xl text-center ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'} ${info.link ? 'hover:shadow-lg transition-shadow duration-200' : ''}`}
               >
                 <div
                   className={`w-16 h-16 mx-auto mb-4 rounded-full ${isDark ? 'bg-gray-700' : 'bg-gray-100'} flex items-center justify-center`}
@@ -191,11 +339,20 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
                 >
                   {info.title}
                 </h3>
-                <p
-                  className={`text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-                >
-                  {info.details}
-                </p>
+                {info.link ? (
+                  <a
+                    href={info.link}
+                    className={`text-sm font-medium mb-2 block hover:text-orange-500 transition-colors ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                  >
+                    {info.details}
+                  </a>
+                ) : (
+                    <p
+                      className={`text-sm font-medium mb-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                    >
+                      {info.details}
+                    </p>
+                )}
                 <p
                   className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
                 >
@@ -290,13 +447,18 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
                     name='category'
                     value={formData.category}
                     onChange={handleInputChange}
-                    className={`w-full px-4 py-3 rounded-lg border ${isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'} focus:outline-none focus:ring-2 focus:ring-orange-500`}
+                      disabled={categoriesLoading}
+                      className={`w-full px-4 py-3 rounded-lg border ${isDark ? 'bg-gray-800 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'} focus:outline-none focus:ring-2 focus:ring-orange-500 ${categoriesLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
-                    {supportCategories.map(category => (
-                      <option key={category.value} value={category.value}>
-                        {category.label}
-                      </option>
-                    ))}
+                      {categoriesLoading ? (
+                        <option value=''>Loading categories...</option>
+                      ) : (
+                        supportCategories.map(category => (
+                          <option key={category.value} value={category.value}>
+                            {locale === 'fr' ? category.label.fr : category.label.en}
+                          </option>
+                        ))
+                      )}
                   </select>
                 </div>
 
@@ -413,32 +575,7 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
             </p>
           </div>
 
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
-            <div
-              className={`p-6 rounded-xl text-center ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
-            >
-              <div
-                className={`w-16 h-16 mx-auto mb-4 rounded-full ${isDark ? 'bg-green-500/20' : 'bg-green-100'} flex items-center justify-center`}
-              >
-                <MessageCircle className='w-8 h-8 text-green-500' />
-              </div>
-              <h3
-                className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
-              >
-                {t('contact.alternative.liveChat.title')}
-              </h3>
-              <p
-                className={`text-sm mb-4 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-              >
-                {t('contact.alternative.liveChat.description')}
-              </p>
-              <button
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${isDark ? 'bg-green-500 text-white hover:bg-green-600' : 'bg-green-600 text-white hover:bg-green-700'}`}
-              >
-                {t('contact.alternative.liveChat.action')}
-              </button>
-            </div>
-
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto'>
             <div
               className={`p-6 rounded-xl text-center ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
             >
@@ -453,15 +590,19 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
                 {t('contact.alternative.phone.title')}
               </h3>
               <p
-                className={`text-sm mb-4 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                  className={`text-sm mb-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
               >
                 {t('contact.alternative.phone.description')}
               </p>
-              <button
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${isDark ? 'bg-blue-500 text-white hover:bg-blue-600' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
+                <p className={`text-base font-semibold mb-3 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  +237 658 527 973
+                </p>
+                <a
+                  href="tel:+237658527973"
+                  className={`inline-block px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${isDark ? 'bg-blue-500 text-white hover:bg-blue-600' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
               >
                 {t('contact.alternative.phone.action')}
-              </button>
+                </a>
             </div>
 
             <div
@@ -470,7 +611,7 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
               <div
                 className={`w-16 h-16 mx-auto mb-4 rounded-full ${isDark ? 'bg-purple-500/20' : 'bg-purple-100'} flex items-center justify-center`}
               >
-                <Headphones className='w-8 h-8 text-purple-500' />
+                  <Mail className='w-8 h-8 text-purple-500' />
               </div>
               <h3
                 className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
@@ -478,15 +619,19 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
                 {t('contact.alternative.support.title')}
               </h3>
               <p
-                className={`text-sm mb-4 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                  className={`text-sm mb-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
               >
                 {t('contact.alternative.support.description')}
               </p>
-              <button
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${isDark ? 'bg-purple-500 text-white hover:bg-purple-600' : 'bg-purple-600 text-white hover:bg-purple-700'}`}
+                <p className={`text-base font-semibold mb-3 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  frckbrice@gmail.com
+                </p>
+                <a
+                  href="mailto:frckbrice@gmail.com"
+                  className={`inline-block px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${isDark ? 'bg-purple-500 text-white hover:bg-purple-600' : 'bg-purple-600 text-white hover:bg-purple-700'}`}
               >
                 {t('contact.alternative.support.action')}
-              </button>
+                </a>
             </div>
           </div>
         </div>
@@ -494,7 +639,7 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
 
       {/* CTA Section */}
       <section
-        className={`py-20 ${isDark ? 'bg-gradient-to-r from-gray-900 to-black' : 'bg-gradient-to-r from-orange-600 to-red-600'}`}
+          className={`py-12 sm:py-16 lg:py-20 ${isDark ? 'bg-gradient-to-r from-gray-900 to-black' : 'bg-gradient-to-r from-orange-600 to-red-600'}`}
       >
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center'>
           <h2
@@ -510,6 +655,9 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
           <div className='flex flex-col sm:flex-row gap-4 justify-center'>
             <button
               className={`px-8 py-3 rounded-lg font-semibold transition-all duration-200 ${isDark ? 'bg-white text-gray-900 hover:bg-gray-100' : 'bg-white text-orange-600 hover:bg-orange-50'}`}
+                onClick={() => {
+                  router.push('/games');
+                }}
             >
               {t('contact.cta.startPlaying')}
             </button>
@@ -521,6 +669,10 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
           </div>
         </div>
       </section>
+      </div>
+
+      {/* Footer */}
+      <Footer isDark={isDark} />
     </div>
   );
 }

@@ -155,7 +155,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       if (savedCart) {
         try {
           const cartItems = JSON.parse(savedCart);
-          dispatch({ type: 'LOAD_CART', payload: cartItems });
+          if (Array.isArray(cartItems) && cartItems.length > 0) {
+            dispatch({ type: 'LOAD_CART', payload: cartItems });
+          }
         } catch (error) {
           console.error('Error loading cart from localStorage:', error);
           localStorage.removeItem('cart');
@@ -163,6 +165,22 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     }
   }, []);
+
+  // Save cart before page unload/navigation
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const handleBeforeUnload = () => {
+        localStorage.setItem('cart', JSON.stringify(state.items));
+      };
+
+      window.addEventListener('beforeunload', handleBeforeUnload);
+      return () => {
+        window.removeEventListener('beforeunload', handleBeforeUnload);
+        // Save one last time on cleanup
+        localStorage.setItem('cart', JSON.stringify(state.items));
+      };
+    }
+  }, [state.items]);
 
   // Save cart to localStorage whenever it changes (backup storage)
   useEffect(() => {

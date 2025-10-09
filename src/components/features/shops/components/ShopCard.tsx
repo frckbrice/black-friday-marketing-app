@@ -2,19 +2,11 @@
 
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Eye,
-  Globe,
-  Heart,
-  Mail,
-  Phone,
-  Share2,
-  Star,
-  Users,
-} from 'lucide-react';
-import { memo, useCallback, useMemo } from 'react';
+import { Eye, Globe, Heart, Mail, MessageCircle, Phone, Share2, Star, Users } from 'lucide-react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import OptimizedImage from '../../../performance/OptimizedImage';
+import { ShopInfoModal } from './ShopInfoModal';
 
 interface ShopCardShop {
   id: string;
@@ -147,6 +139,7 @@ export const ShopCard = memo<ShopCardProps>(
     // onChat // Commented out - functionality will be added later
   }) => {
     const { t } = useTranslation();
+    const [showInfo, setShowInfo] = useState(false);
 
     // Debug logging
     // console.log('ShopCard received shop data:', {
@@ -223,10 +216,14 @@ export const ShopCard = memo<ShopCardProps>(
 
     return (
       <div
-        className={`group relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-600`}
+        className={`group relative bg-white dark:bg-gray-800 rounded-2xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-gray-200 dark:border-gray-700 hover:border-orange-400 dark:hover:border-orange-500 cursor-pointer transform hover:-translate-y-1`}
+        onClick={handleView}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => e.key === 'Enter' && handleView()}
       >
         {/* Banner Image */}
-        <div className='relative h-48 overflow-hidden bg-gray-200 dark:bg-gray-700'>
+        <div className='relative h-40 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600'>
           <OptimizedImage
             src={
               shop.banners && shop.banners.length > 0
@@ -242,7 +239,9 @@ export const ShopCard = memo<ShopCardProps>(
               // console.log('Banner image loaded successfully:', shop.bannerUrl || '/en/images/lemougoubannerimage.jpeg');
             }}
             onError={(e: any) => {
-              console.warn('Banner image failed to load:', shop.bannerUrl);
+              if (process.env.NODE_ENV === 'development') {
+                console.warn('Banner image failed to load:', shop.bannerUrl);
+              }
               const target = e.currentTarget as HTMLImageElement;
               if (target) {
                 target.style.display = 'none';
@@ -261,23 +260,25 @@ export const ShopCard = memo<ShopCardProps>(
           >
             {shop.name.charAt(0).toUpperCase()}
           </div>
-          <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent' />
+          <div className='absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent' />
 
-          {/* Logo */}
-          <div className='absolute bottom-4 left-4 w-16 h-16 border-4 border-white dark:border-gray-800 rounded-xl overflow-hidden bg-white dark:bg-gray-800 shadow-lg'>
+          {/* Logo - Well visible at bottom left corner */}
+          <div className='absolute -bottom-2 left-2 w-20 h-20 border-4 border-white dark:border-gray-900  overflow-visible bg-white dark:bg-gray-900 shadow-2xl '>
             {shop.logoUrl ? (
               <OptimizedImage
                 src={shop.logoUrl}
                 alt={`${shop.name} logo`}
                 fill
-                className='object-cover w-full h-full'
+                className='object-cover w-full h-full rounded-2xl'
                 sizes='64px'
                 priority={true}
                 onLoad={() => {
                   // console.log('Logo image loaded successfully:', shop.logoUrl);
                 }}
                 onError={(e: any) => {
-                  console.warn('Logo image failed to load:', shop.logoUrl);
+                  if (process.env.NODE_ENV === 'development') {
+                    console.warn('Logo image failed to load:', shop.logoUrl);
+                  }
                   const target = e.currentTarget as HTMLImageElement;
                   if (target) {
                     target.style.display = 'none';
@@ -291,31 +292,21 @@ export const ShopCard = memo<ShopCardProps>(
               />
             ) : null}
             <div
-              className='logo-fallback w-full h-full flex items-center justify-center text-2xl bg-gradient-to-br from-orange-500 to-red-500 text-white font-bold'
+              className='logo-fallback w-full h-full flex items-center justify-center text-3xl bg-gradient-to-br from-orange-500 to-red-500 text-white font-bold shadow-inner'
               style={{ display: shop.logoUrl ? 'none' : 'flex' }}
             >
               {shop.name.charAt(0).toUpperCase()}
             </div>
           </div>
 
-          {/* Verified Badge */}
-          {shop.isVerified && (
-            <div className='absolute top-4 right-4'>
-              <Badge className='bg-blue-500 text-white px-2 py-1 text-xs font-medium'>
-                <Star className='w-3 h-3 mr-1' />
-                {t('shops.verified')}
-              </Badge>
-            </div>
-          )}
-
           {/* Action Buttons */}
-          <div className='absolute top-4 left-4 flex gap-2'>
+          <div className='absolute top-1 left-4 flex gap-2 z-10'>
             <ActionButton
               onClick={handleFollow}
-              className={`p-2 rounded-full backdrop-blur-sm transition-all duration-200 ${
+              className={`p-2 rounded-full shadow-md transition-all duration-200 dark:bg-white ${
                 isFollowed
                   ? 'bg-red-500 text-white'
-                  : 'bg-white/20 text-white hover:bg-white/30'
+                : 'bg-white text-gray-900 hover:bg-gray-100'
               }`}
             >
               <Heart
@@ -324,63 +315,107 @@ export const ShopCard = memo<ShopCardProps>(
             </ActionButton>
             <ActionButton
               onClick={handleShare}
-              className='p-2 rounded-full bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm transition-all duration-200'
+              className='p-2 rounded-full bg-white text-gray-900 hover:bg-gray-100 shadow-md transition-all duration-200 dark:bg-white'
             >
               <Share2 className='w-4 h-4' />
+            </ActionButton>
+            <ActionButton
+              onClick={e => {
+                e.stopPropagation();
+                setShowInfo(true);
+              }}
+              className='p-2 rounded-full bg-white text-gray-900 hover:bg-gray-100 shadow-md transition-all duration-200 dark:bg-white'
+            >
+              <MessageCircle className='w-4 h-4' />
             </ActionButton>
           </div>
         </div>
 
         {/* Content */}
-        <div className='p-6'>
-          {/* Shop Name and Category */}
+        <div className='p-5 pt-8'>
+          {/* Shop Name and Category - With spacing for logo */}
           <div className='mb-4'>
-            <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-2 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors'>
+            <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-2 line-clamp-1 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-tight'>
               {shop.name}
             </h3>
-            <Badge variant='secondary' className='text-xs'>
-              {shop.categories?.[0] || 'General'}
-            </Badge>
+            <div className='flex items-center gap-2 flex-wrap'>
+              <Badge variant='secondary' className='text-xs font-medium px-2.5 py-0.5'>
+                {shop.categories?.[0] || 'General'}
+              </Badge>
+              {shop.isVerified && (
+                <Badge className='bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 text-xs px-2.5 py-0.5'>
+                  <Star className='w-3 h-3 mr-1 fill-current' />
+                  Verified
+                </Badge>
+              )}
+            </div>
           </div>
 
           {/* Description */}
-          <p className='text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-2'>
+          <p className='text-gray-600 dark:text-gray-400 text-sm mb-4 line-clamp-2 leading-relaxed'>
             {shop.description}
           </p>
 
-          {/* Stats */}
-          <div className='grid grid-cols-3 gap-4 mb-4'>
-            <StatsItem
-              value={shop.productsCount || 0}
-              label={t('shops.products')}
-            />
-            <StatsItem
-              value={shop.rating.toFixed(1)}
-              label={t('shops.rating')}
-              icon={Star}
-            />
-            <StatsItem
-              value={shop.followersCount || 0}
-              label={t('shops.followers')}
-              icon={Users}
-            />
+          {/* Stats - Compact */}
+          <div className='flex items-center gap-4 mb-4 pb-4 border-b border-gray-200 dark:border-gray-700'>
+            <div className='flex items-center gap-1'>
+              <Star className='w-4 h-4 text-yellow-500 fill-current' />
+              <span className='text-sm font-bold text-gray-900 dark:text-white'>
+                {shop.rating.toFixed(1)}
+              </span>
+              <span className='text-xs text-gray-500'>
+                ({shop.reviewsCount || 0})
+              </span>
+            </div>
+            <div className='flex items-center gap-1'>
+              <Users className='w-4 h-4 text-gray-500' />
+              <span className='text-sm font-semibold text-gray-700 dark:text-gray-300'>
+                {shop.followersCount || 0}
+              </span>
+            </div>
+            <div className='flex items-center gap-1 ml-auto'>
+              <span className='text-xs font-medium text-gray-600 dark:text-gray-400'>
+                {shop.productsCount || 0} products
+              </span>
+            </div>
           </div>
 
-          {/* Contact Info */}
-          <div className='space-y-2 mb-4'>{contactItems}</div>
-
-          {/* Action Buttons */}
+          {/* Action Button - Single CTA */}
           <div className='flex gap-2'>
-            <ActionButton
-              onClick={handleView}
-              className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white'
+            <Button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleView();
+              }}
+              className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-200'
+              size='sm'
             >
               <Eye className='w-4 h-4 mr-2' />
               {t('shops.viewShop')}
-            </ActionButton>
-            {/* Chat button functionality will be added later */}
+            </Button>
           </div>
         </div>
+        {/* Shop Info Modal */}
+        {showInfo && (
+          <ShopInfoModal
+            isOpen={showInfo}
+            onClose={() => setShowInfo(false)}
+            shop={{
+              id: shop.id,
+              name: shop.name,
+              description: shop.description,
+              logoUrl: shop.logoUrl,
+              bannerUrl: shop.bannerUrl,
+              categories: shop.categories || [],
+              status: shop.status,
+              rating: shop.rating,
+              reviewsCount: shop.reviewsCount,
+              followersCount: shop.followersCount,
+              productsCount: shop.productsCount,
+              contactInfo: shop.contactInfo,
+            } as any}
+          />
+        )}
       </div>
     );
   }

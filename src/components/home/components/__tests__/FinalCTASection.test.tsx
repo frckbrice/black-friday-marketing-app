@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import React from 'react';
 import { FinalCTASection } from '../FinalCTASection';
 
 // Mock react-i18next
@@ -22,7 +23,7 @@ jest.mock('react-i18next', () => ({
 
 // Mock the Button component
 jest.mock('@/components/ui/Button', () => ({
-  Button: ({ children, className, variant, onClick }: unknown) => (
+  Button: ({ children, className, variant, onClick }: { children: React.ReactNode; className?: string; variant?: string; onClick?: () => void }) => (
     <button className={className} data-variant={variant} onClick={onClick}>
       {children}
     </button>

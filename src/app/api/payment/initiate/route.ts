@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 import {
   addDoc,
   collection,
@@ -263,9 +264,35 @@ export async function POST(request: NextRequest) {
     };
 
     // Log payment initiation for monitoring
+    logger.payment('NOKASH Payment Request', {
+      paymentType: body.paymentType,
+      orderId: body.orderId,
+      gameId: body.gameId,
+      productId: body.productId,
+      amount: amount,
+      currency: currency,
+      paymentMethod: paymentMethod,
+      phone: formattedPhone.phone?.substring(0, 6) + '***',
+      country: getCountryFromPhone(formattedPhone.phone!),
+      payment_type: getPaymentType(paymentMethod, getCountryFromPhone(formattedPhone.phone!)),
+      environment: NOKASH_CONFIG.environment,
+      hasIntegratorKey: !!NOKASH_CONFIG.integratorKey,
+      hasApplicationKey: !!NOKASH_CONFIG.applicationKey,
+      callbackUrl: nokashPayload.callback_url,
+    });
 
     // Make request to NOKASH API
     const nokashResponse = await callNokashPayinApi(nokashPayload);
+    
+    logger.payment('NOKASH API Response', {
+      status: nokashResponse.status,
+      message: nokashResponse.message,
+      hasData: !!nokashResponse.data,
+      dataStatus: nokashResponse.data?.status,
+      nokashTransactionId: nokashResponse.data?.id,
+      orderId: nokashResponse.data?.orderId,
+      phone: nokashResponse.data?.phone?.substring(0, 6) + '***',
+    });
 
     // Process NOKASH response
     if (nokashResponse.status === 'REQUEST_OK' && nokashResponse.data) {

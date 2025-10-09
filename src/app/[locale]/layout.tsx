@@ -60,7 +60,7 @@ export async function generateMetadata({
     description:
       locale === 'fr'
         ? 'Participez à des jeux de loterie passionnants et gagnez des prix incroyables. Rejoignez des milliers de joueurs sur notre plateforme de loterie sécurisée et équitable.'
-        : 'Participate in exciting lottery games and win incredible prizes. Join thousands of players in our secure and fair lottery platform.',
+        : 'Participate in exciting games and win incredible prizes. Join thousands of players in our secure and fair lottery platform.',
   });
 }
 
@@ -117,7 +117,7 @@ export default async function RootLayout({
           name='apple-mobile-web-app-status-bar-style'
           content='black-translucent'
         />
-        <meta name='apple-mobile-web-app-title' content='Lottery App' />
+        <meta name='apple-mobile-web-app-title' content='<Marketing> App' />
         <meta name='mobile-web-app-capable' content='yes' />
         <meta name='msapplication-TileColor' content='#FF5722' />
         <meta name='msapplication-tap-highlight' content='no' />

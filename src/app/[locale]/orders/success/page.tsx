@@ -1,10 +1,9 @@
-import React from 'react';
-import { Metadata } from 'next';
 import OrderSuccessClient from '@/components/features/orders/components/OrderSuccessClient';
+import { Metadata } from 'next';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: 'Order Success | Lottery App',
+    title: 'Order Success | BlackFriday  Marketing App',
     description: 'Your order has been processed successfully',
   };
 }

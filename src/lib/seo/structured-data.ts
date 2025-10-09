@@ -88,7 +88,7 @@ export function generateWebSiteStructuredData() {
     name: 'BlackFriday',
     url: 'https://blackfriday-app.vercel.app',
     description:
-      'Participate in exciting lottery games and win incredible prizes',
+      'Participate in exciting games and win incredible prizes',
     potentialAction: {
       '@type': 'SearchAction',
       target: {
@@ -147,7 +147,7 @@ export function generateProductStructuredData(product: ProductData) {
     offers: {
       '@type': 'Offer',
       price: product.price,
-      priceCurrency: product.currency || 'USD',
+      priceCurrency: product.currency || 'XAF',
       availability:
         product.stock > 0
           ? 'https://schema.org/InStock'
@@ -185,7 +185,7 @@ export function generateGameStructuredData(game: GameData) {
     offers: {
       '@type': 'Offer',
       price: game.ticketPrice || 0,
-      priceCurrency: game.currency || 'USD',
+      priceCurrency: game.currency || 'XAF',
       availability:
         game.status === 'ACTIVE'
           ? 'https://schema.org/InStock'

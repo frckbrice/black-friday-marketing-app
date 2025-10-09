@@ -3,14 +3,14 @@
 import { Footer } from '@/components/globals/footer';
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
+import { HOME_WINNERS } from '@/lib/constants';
 import {
   Calendar,
   Crown,
-  Gift,
   MapPin,
   Medal,
   Star,
-  Trophy,
+  Trophy
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
@@ -37,9 +37,49 @@ export function WinnersPage() {
     refetch,
   } = useWinners(selectedPeriod, currentPage);
 
-  const winners = winnersResponse?.data || [];
-  const totalWinners = winnersResponse?.total || 0;
-  const hasMore = winnersResponse?.hasMore || false;
+  // In development, use mock data if no real winners available
+  const isDev = process.env.NODE_ENV === 'development';
+
+  // Always prepare mock data
+  const mockWinnersData: WinnerWithDetails[] = HOME_WINNERS.map((winner, index) => ({
+    id: `mock-${index}`,
+    userId: `user-${index}`,
+    gameId: `game-${index}`,
+    ticketId: `ticket-${index}`,
+    prizeId: `prize-${index}`,
+    prizeType: 'PRODUCT' as const,
+    prizeName: winner.prize,
+    prizeValue: 1000000 + index * 500000,
+    prizeDescription: winner.amount,
+    currency: 'XAF',
+    status: 'DELIVERED' as const,
+    isClaimed: true,
+    claimMethod: 'AUTOMATIC' as const,
+    createdAt: Date.now() - index * 86400000,
+    updatedAt: Date.now() - index * 86400000,
+    user: {
+      firstName: winner.name.split(' ')[0],
+      lastName: winner.name.split(' ').slice(1).join(' '),
+      email: `${winner.name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
+      avatar: `/en/images/${winner.image}`,
+      location: winner.country,
+    },
+    game: {
+      title: winner.prize,
+      category: 'Premium',
+      endDate: Date.now() - index * 86400000,
+    },
+    ticket: {
+      ticketNumber: `TKT-${String(index + 1).padStart(6, '0')}`,
+      purchaseDate: Date.now() - index * 86400000,
+    },
+  }));
+
+  // Use real data if available and has winners, otherwise use mock data in development
+  const hasRealWinners = winnersResponse?.data && winnersResponse.data.length > 0;
+  const winners = hasRealWinners ? winnersResponse.data : (isDev ? mockWinnersData : []);
+  const totalWinners = hasRealWinners ? winnersResponse.total : (isDev ? mockWinnersData.length : 0);
+  const hasMore = hasRealWinners ? winnersResponse.hasMore : false;
 
   // Ensure component is mounted before accessing theme
   useEffect(() => {
@@ -78,21 +118,120 @@ export function WinnersPage() {
     { id: 'daily', name: t('winners.periods.today'), icon: Medal },
   ];
 
+  // Winner Card Component (DRY approach)
+  const WinnerCard = ({ winner }: { winner: WinnerWithDetails }) => (
+    <div className='bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 border border-gray-200 dark:border-gray-700'>
+      {/* Winner Image */}
+      <div className='relative mb-4'>
+        <div className='w-full h-48 bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/20 dark:to-red-900/20 rounded-xl flex items-center justify-center'>
+          <img
+            src={
+              winner.user.avatar ||
+              winner.prizeImage ||
+              '/en/images/winner1.png'
+            }
+            alt={`${winner.user.firstName} ${winner.user.lastName}`}
+            className='w-32 h-32 rounded-full object-cover border-4 border-white dark:border-gray-700 shadow-lg'
+          />
+        </div>
+        <div className='absolute top-2 right-2 bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1'>
+          <Crown className='w-3 h-3' />
+          <span>{t('winners.winner')}</span>
+        </div>
+      </div>
+
+      {/* Winner Info */}
+      <div className='text-center mb-4'>
+        <h3 className='text-lg font-bold text-gray-900 dark:text-white mb-1'>
+          {`${winner.user.firstName} ${winner.user.lastName}`}
+        </h3>
+        <p className='text-gray-600 dark:text-gray-400 text-sm flex items-center justify-center space-x-1'>
+          <MapPin className='w-3 h-3' />
+          <span>{(winner.user as any)?.location || winner.user.email}</span>
+        </p>
+      </div>
+
+      {/* Prize Details */}
+      <div className='space-y-3 mb-4'>
+        <div className='bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-2 rounded-lg text-center'>
+          <div className='text-sm font-medium'>
+            {winner.prizeName}
+          </div>
+          <div className='text-lg font-bold'>
+            {winner.prizeValue.toLocaleString()} {winner.currency}
+          </div>
+        </div>
+
+        <div className='bg-gray-50 dark:bg-gray-700 rounded-lg p-3 space-y-2'>
+          <div className='flex justify-between text-sm'>
+            <span className='text-gray-600 dark:text-gray-400'>
+              {t('winners.game')}:
+            </span>
+            <span className='font-medium text-gray-900 dark:text-white'>
+              {winner.game.title}
+            </span>
+          </div>
+          <div className='flex justify-between text-sm'>
+            <span className='text-gray-600 dark:text-gray-400'>
+              {t('winners.category')}:
+            </span>
+            <span className='font-medium text-gray-900 dark:text-white'>
+              {winner.game.category}
+            </span>
+          </div>
+          <div className='flex justify-between text-sm'>
+            <span className='text-gray-600 dark:text-gray-400'>
+              {t('winners.ticket')}:
+            </span>
+            <span className='font-mono text-xs font-medium text-gray-900 dark:text-white'>
+              {winner.ticket.ticketNumber}
+            </span>
+          </div>
+          <div className='flex justify-between text-sm'>
+            <span className='text-gray-600 dark:text-gray-400'>
+              {t('winners.won')}:
+            </span>
+            <span className='font-medium text-gray-900 dark:text-white'>
+              {new Date(winner.createdAt).toLocaleDateString()}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Action Button */}
+      <button
+        onClick={() => {
+          setSelectedWinner(winner);
+          setShowDetailsModal(true);
+        }}
+        className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 transform hover:scale-105'
+        aria-label={`View details for ${winner.user.firstName} ${winner.user.lastName}`}
+      >
+        {t('winners.viewDetails')}
+      </button>
+    </div>
+  );
+
   return (
     <>
+      <style suppressHydrationWarning global>{`
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+      `}</style>
+
       <div className='min-h-screen bg-white dark:bg-gray-900'>
         {/* Desktop Header */}
-        <DesktopHeader
-          isDark={isDark}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-        />
+        <DesktopHeader />
 
         {/* Mobile Navigation */}
         <MobileNavigation
-          isDark={isDark}
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
         />
 
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
@@ -109,57 +248,28 @@ export function WinnersPage() {
             </p>
           </div>
 
-          {/* Stats Cards */}
-          <div className='grid grid-cols-1 md:grid-cols-4 gap-6 mb-8'>
-            <div className='bg-gradient-to-br from-orange-500 to-red-500 rounded-xl p-4 text-white text-center'>
-              <Trophy className='w-10 h-6 mx-auto mb-2' />
-              <div className='text-xl font-bold'>{totalWinners}</div>
-              <div className='text-[14px] opacity-90'>
-                {t('winners.totalWinners')}
-              </div>
+          {/* Period Filters - Horizontal scroll on mobile */}
+          <div className='mb-8 overflow-x-auto scrollbar-hide'>
+            <div className='flex justify-start md:justify-center gap-3 min-w-max md:min-w-0 px-4 md:px-0'>
+              {periods.map(period => {
+                const IconComponent = period.icon;
+                return (
+                  <button
+                    key={period.id}
+                    onClick={() => handlePeriodChange(period.id)}
+                    className={`flex items-center space-x-2 px-4 py-3 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap ${
+                      selectedPeriod === period.id
+                        ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg scale-105'
+                        : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                    }`}
+                    aria-label={`Filter by ${period.name}`}
+                  >
+                    <IconComponent className='w-4 h-4' />
+                    <span>{period.name}</span>
+                  </button>
+                );
+              })}
             </div>
-            <div className='bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl p-4 text-white text-center'>
-              <Gift className='w-6 h-6 mx-auto mb-2' />
-              <div className='text-xl font-bold'>$50K+</div>
-              <div className='text-[14px] opacity-90'>
-                {t('winners.totalPrizes')}
-              </div>
-            </div>
-            <div className='bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl p-4 text-white text-center'>
-              <Star className='w-6 h-6 mx-auto mb-2' />
-              <div className='text-xl font-bold'>15+</div>
-              <div className='text-[14px] opacity-90'>
-                {t('winners.gamesWon')}
-              </div>
-            </div>
-            <div className='bg-gradient-to-br from-pink-500 to-rose-600 rounded-xl p-4 text-white text-center'>
-              <MapPin className='w-6 h-6 mx-auto mb-2' />
-              <div className='text-xl font-bold'>8</div>
-              <div className='text-[14px] opacity-90'>
-                {t('winners.cities')}
-              </div>
-            </div>
-          </div>
-
-          {/* Period Filters */}
-          <div className='flex flex-wrap justify-center gap-3 mb-8'>
-            {periods.map(period => {
-              const IconComponent = period.icon;
-              return (
-                <button
-                  key={period.id}
-                  onClick={() => handlePeriodChange(period.id)}
-                  className={`flex items-center space-x-2 p-4 rounded-full text-sm font-medium transition-all duration-300 ${
-                    selectedPeriod === period.id
-                      ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-lg'
-                      : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-                  }`}
-                >
-                  <IconComponent className='w-4 h-4' />
-                  <span>{period.name}</span>
-                </button>
-              );
-            })}
           </div>
 
           {/* Loading State */}
@@ -198,103 +308,24 @@ export function WinnersPage() {
             </div>
           )}
 
-          {/* Winners Grid */}
+          {/* Winners Display */}
           {!loading && !error && (
             <>
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8'>
+              {/* Mobile: Horizontal Scroll */}
+              <div className='md:hidden mb-8 overflow-x-auto scrollbar-hide'>
+                <div className='flex gap-4 px-4 pb-4'>
+                  {winners.map((winner: WinnerWithDetails) => (
+                    <div key={winner.id} className='flex-shrink-0 w-[300px]'>
+                      <WinnerCard winner={winner} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Desktop: Grid Layout */}
+              <div className='hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6 mb-8'>
                 {winners.map((winner: WinnerWithDetails) => (
-                  <div
-                    key={winner.id}
-                    className='bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 border border-gray-200 dark:border-gray-700'
-                  >
-                    {/* Winner Image */}
-                    <div className='relative mb-4'>
-                      <div className='w-full h-48 bg-gradient-to-br from-orange-100 to-red-100 dark:from-orange-900/20 dark:to-red-900/20 rounded-xl flex items-center justify-center'>
-                        <img
-                          src={
-                            winner.user.avatar ||
-                            winner.prizeImage ||
-                            '/en/images/winner1.png'
-                          }
-                          alt={`${winner.user.firstName} ${winner.user.lastName}`}
-                          className='w-32 h-32 rounded-full object-cover border-4 border-white dark:border-gray-700 shadow-lg'
-                        />
-                      </div>
-                      <div className='absolute top-2 right-2 bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1'>
-                        <Crown className='w-3 h-3' />
-                        <span>{t('winners.winner')}</span>
-                      </div>
-                    </div>
-
-                    {/* Winner Info */}
-                    <div className='text-center mb-4'>
-                      <h3 className='text-lg font-bold text-gray-900 dark:text-white mb-1'>
-                        {`${winner.user.firstName} ${winner.user.lastName}`}
-                      </h3>
-                      <p className='text-gray-600 dark:text-gray-400 text-sm flex items-center justify-center space-x-1'>
-                        <MapPin className='w-3 h-3' />
-                        <span>{winner.user.email}</span>
-                      </p>
-                    </div>
-
-                    {/* Prize Details */}
-                    <div className='space-y-3 mb-4'>
-                      <div className='bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-2 rounded-lg text-center'>
-                        <div className='text-sm font-medium'>
-                          {winner.prizeName}
-                        </div>
-                        <div className='text-lg font-bold'>
-                          {winner.prizeValue.toLocaleString()} {winner.currency}
-                        </div>
-                      </div>
-
-                      <div className='bg-gray-50 dark:bg-gray-700 rounded-lg p-3 space-y-2'>
-                        <div className='flex justify-between text-sm'>
-                          <span className='text-gray-600 dark:text-gray-400'>
-                            {t('winners.game')}:
-                          </span>
-                          <span className='font-medium text-gray-900 dark:text-white'>
-                            {winner.game.title}
-                          </span>
-                        </div>
-                        <div className='flex justify-between text-sm'>
-                          <span className='text-gray-600 dark:text-gray-400'>
-                            {t('winners.category')}:
-                          </span>
-                          <span className='font-medium text-gray-900 dark:text-white'>
-                            {winner.game.category}
-                          </span>
-                        </div>
-                        <div className='flex justify-between text-sm'>
-                          <span className='text-gray-600 dark:text-gray-400'>
-                            {t('winners.ticket')}:
-                          </span>
-                          <span className='font-mono text-xs font-medium text-gray-900 dark:text-white'>
-                            {winner.ticket.ticketNumber}
-                          </span>
-                        </div>
-                        <div className='flex justify-between text-sm'>
-                          <span className='text-gray-600 dark:text-gray-400'>
-                            {t('winners.won')}:
-                          </span>
-                          <span className='font-medium text-gray-900 dark:text-white'>
-                            {new Date(winner.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Action Button */}
-                    <button
-                      onClick={() => {
-                        setSelectedWinner(winner);
-                        setShowDetailsModal(true);
-                      }}
-                      className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-2 px-4 rounded-lg font-medium transition-all duration-200 transform hover:scale-105'
-                    >
-                      {t('winners.viewDetails')}
-                    </button>
-                  </div>
+                  <WinnerCard key={winner.id} winner={winner} />
                 ))}
               </div>
 
@@ -356,7 +387,7 @@ export function WinnersPage() {
             <div className='fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4'>
               <div className='bg-white dark:bg-gray-800 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl'>
                 {/* Modal Header */}
-                <div className='sticky top-0 bg-gradient-to-r from-orange-500 to-red-500 text-white p-6 rounded-t-3xl'>
+                <div className='sticky top-0 bg-gradient-to-r from-orange-500 to-red-500 text-white p-6 rounded-t-3xl z-10'>
                   <div className='flex items-center justify-between'>
                     <h2 className='text-2xl font-bold'>
                       {t('winners.productDetails')}
@@ -364,6 +395,7 @@ export function WinnersPage() {
                     <button
                       onClick={() => setShowDetailsModal(false)}
                       className='w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors'
+                      aria-label='Close modal'
                     >
                       <span className='text-white text-xl'>×</span>
                     </button>
@@ -397,7 +429,7 @@ export function WinnersPage() {
                           </h4>
                           <p className='text-gray-600 dark:text-gray-400 flex items-center'>
                             <MapPin className='w-4 h-4 mr-1' />
-                            {selectedWinner.user.email}
+                            {(selectedWinner.user as any)?.location || selectedWinner.user.email}
                           </p>
                         </div>
                       </div>
@@ -433,165 +465,55 @@ export function WinnersPage() {
                   </div>
 
                   {/* Prize Details */}
-                  {selectedWinner.prizeType && (
-                    <div className='bg-white dark:bg-gray-700 rounded-2xl p-6 border border-gray-200 dark:border-gray-600'>
-                      <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-4'>
-                        🎁 {selectedWinner.prizeName}
-                      </h3>
-                      <div className='space-y-4'>
-                        <div>
-                          <h4 className='font-semibold text-gray-900 dark:text-white mb-2'>
-                            Description
-                          </h4>
-                          <p className='text-gray-600 dark:text-gray-400'>
-                            {selectedWinner.prizeDescription}
-                          </p>
-                        </div>
-                        <div>
-                          <h4 className='font-semibold text-gray-900 dark:text-white mb-2'>
-                            Key Features
-                          </h4>
-                          <ul className='grid grid-cols-1 md:grid-cols-2 gap-2'>
-                            <li className='flex items-center text-gray-600 dark:text-gray-400'>
-                              <span className='w-2 h-2 bg-orange-500 rounded-full mr-2'></span>
-                              Prize Type: {selectedWinner.prizeType}
-                            </li>
-                            <li className='flex items-center text-gray-600 dark:text-gray-400'>
-                              <span className='w-2 h-2 bg-orange-500 rounded-full mr-2'></span>
-                              Status: {selectedWinner.status}
-                            </li>
-                          </ul>
-                        </div>
-                        <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-                          <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
-                            <div className='text-2xl font-bold text-orange-500'>
-                              {selectedWinner.prizeValue.toLocaleString()}
-                            </div>
-                            <div className='text-sm text-gray-600 dark:text-gray-400'>
-                              Value
-                            </div>
+                  <div className='bg-white dark:bg-gray-700 rounded-2xl p-6 border border-gray-200 dark:border-gray-600'>
+                    <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-4'>
+                      🎁 {selectedWinner.prizeName}
+                    </h3>
+                    <div className='space-y-4'>
+                      <div>
+                        <h4 className='font-semibold text-gray-900 dark:text-white mb-2'>
+                          Description
+                        </h4>
+                        <p className='text-gray-600 dark:text-gray-400'>
+                          {selectedWinner.prizeDescription}
+                        </p>
+                      </div>
+                      <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+                        <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
+                          <div className='text-2xl font-bold text-orange-500'>
+                            {selectedWinner.prizeValue.toLocaleString()}
                           </div>
-                          <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
-                            <div className='text-lg font-semibold text-gray-900 dark:text-white'>
-                              {selectedWinner.currency}
-                            </div>
-                            <div className='text-sm text-gray-600 dark:text-gray-400'>
-                              Currency
-                            </div>
+                          <div className='text-sm text-gray-600 dark:text-gray-400'>
+                            Value ({selectedWinner.currency})
                           </div>
-                          <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
-                            <div className='text-lg font-semibold text-gray-900 dark:text-white'>
-                              {selectedWinner.isClaimed
-                                ? 'Claimed'
-                                : 'Not Claimed'}
-                            </div>
-                            <div className='text-sm text-gray-600 dark:text-gray-400'>
-                              Claim Status
-                            </div>
+                        </div>
+                        <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
+                          <div className='text-lg font-semibold text-gray-900 dark:text-white'>
+                            {selectedWinner.prizeType}
+                          </div>
+                          <div className='text-sm text-gray-600 dark:text-gray-400'>
+                            Prize Type
+                          </div>
+                        </div>
+                        <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
+                          <div className='text-lg font-semibold text-gray-900 dark:text-white'>
+                            {selectedWinner.isClaimed ? 'Claimed' : 'Not Claimed'}
+                          </div>
+                          <div className='text-sm text-gray-600 dark:text-gray-400'>
+                            Status
                           </div>
                         </div>
                       </div>
                     </div>
-                  )}
-
-                  {/* Game Information */}
-                  {selectedWinner.game && (
-                    <div className='bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-2xl p-6 border border-blue-200 dark:border-blue-800'>
-                      <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center'>
-                        <Star className='w-6 h-6 text-blue-500 mr-2' />
-                        {t('winners.gameInfo')} - {selectedWinner.game.title}
-                      </h3>
-                      <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-                        <div className='space-y-4'>
-                          <div>
-                            <h4 className='font-semibold text-gray-900 dark:text-white mb-2'>
-                              Game Details
-                            </h4>
-                            <p className='text-gray-600 dark:text-gray-400'>
-                              Category: {selectedWinner.game.category}
-                            </p>
-                            <p className='text-gray-600 dark:text-gray-400'>
-                              End Date:{' '}
-                              {new Date(
-                                selectedWinner.game.endDate
-                              ).toLocaleDateString()}
-                            </p>
-                          </div>
-                          <div>
-                            <h4 className='font-semibold text-gray-900 dark:text-white mb-2'>
-                              Prize Information
-                            </h4>
-                            <div className='space-y-2'>
-                              <div className='flex justify-between'>
-                                <span className='text-gray-600 dark:text-gray-400'>
-                                  Prize Type:
-                                </span>
-                                <span className='font-medium text-gray-900 dark:text-white'>
-                                  {selectedWinner.prizeType}
-                                </span>
-                              </div>
-                              <div className='flex justify-between'>
-                                <span className='text-gray-600 dark:text-gray-400'>
-                                  Prize Value:
-                                </span>
-                                <span className='font-medium text-gray-900 dark:text-white'>
-                                  {selectedWinner.prizeValue.toLocaleString()}{' '}
-                                  {selectedWinner.currency}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div className='space-y-4'>
-                          <div>
-                            <h4 className='font-semibold text-gray-900 dark:text-white mb-2'>
-                              Winner Details
-                            </h4>
-                            <div className='space-y-2 text-sm text-gray-600 dark:text-gray-400'>
-                              <div className='flex justify-between'>
-                                <span>Ticket Number:</span>
-                                <span className='font-mono font-medium'>
-                                  {selectedWinner.ticket.ticketNumber}
-                                </span>
-                              </div>
-                              <div className='flex justify-between'>
-                                <span>Purchase Date:</span>
-                                <span className='font-medium'>
-                                  {new Date(
-                                    selectedWinner.ticket.purchaseDate
-                                  ).toLocaleDateString()}
-                                </span>
-                              </div>
-                              <div className='flex justify-between'>
-                                <span>Status:</span>
-                                <span className='font-medium'>
-                                  {selectedWinner.status}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                          <div className='pt-4'>
-                            <button
-                              onClick={() => setShowDetailsModal(false)}
-                              className='inline-flex items-center justify-center w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-xl font-medium transition-colors'
-                            >
-                              {t('winners.close')}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  </div>
 
                   {/* Call to Action */}
                   <div className='text-center bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20 rounded-2xl p-6 border border-orange-200 dark:border-orange-800'>
                     <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-2'>
-                      🎯 Want to Win Like {selectedWinner.user.firstName}{' '}
-                      {selectedWinner.user.lastName}?
+                      🎯 Want to Win Like {selectedWinner.user.firstName}?
                     </h3>
                     <p className='text-gray-600 dark:text-gray-400 mb-4'>
-                      Join our lottery games and start your journey to winning
-                      amazing prizes!
+                      Join our games and start your journey to winning amazing prizes!
                     </p>
                     <button
                       onClick={() => setShowDetailsModal(false)}
@@ -606,6 +528,7 @@ export function WinnersPage() {
           )}
         </div>
       </div>
+
       {/* Footer - Full Width */}
       <Footer isDark={isDark} />
     </>

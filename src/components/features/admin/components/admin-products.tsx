@@ -92,7 +92,7 @@ export function AdminProductsPage() {
     name: '',
     description: '',
     price: 0,
-    currency: 'USD',
+    currency: 'XAF',
     images: [],
     category: '',
     tags: [],
@@ -189,7 +189,7 @@ export function AdminProductsPage() {
         name: '',
         description: '',
         price: 0,
-        currency: 'USD',
+        currency: 'XAF',
         images: [],
         category: '',
         tags: [],
@@ -767,15 +767,15 @@ export function AdminProductsPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className='flex items-center justify-between px-6 py-4 border-t'>
-              <div className='text-sm text-gray-500'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-4 sm:px-6 py-4 border-t'>
+              <div className='text-sm text-gray-500 order-2 sm:order-1 text-center sm:text-left'>
                 {t('admin.showing')} {(currentPage - 1) * itemsPerPage + 1}{' '}
                 {t('admin.to')}{' '}
                 {Math.min(currentPage * itemsPerPage, filteredProducts.length)}{' '}
                 {t('admin.of')} {filteredProducts.length}{' '}
                 {t('admin.products.products')}
               </div>
-              <div className='flex items-center gap-2'>
+              <div className='flex items-center gap-2 overflow-x-auto order-1 sm:order-2 justify-center sm:justify-end'>
                 <Button
                   variant='outline'
                   size='sm'
