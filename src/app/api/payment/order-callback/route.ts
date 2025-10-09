@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     const amount = searchParams.get('amount');
     const phone = searchParams.get('phone');
 
-    console.log('Order payment callback received:', {
+    logger.payment('Order payment callback received (GET)', {
       orderId,
       status,
       transactionId,
@@ -37,7 +38,10 @@ export async function GET(request: NextRequest) {
     });
 
     if (!orderId || !status) {
-      console.error('Missing required parameters for order callback');
+      logger.error('Missing required parameters for order callback', {
+        orderId,
+        status,
+      });
       return NextResponse.redirect(
         '/payment/success?status=failed&error=missing_parameters'
       );
@@ -47,7 +51,7 @@ export async function GET(request: NextRequest) {
     const orderDoc = await getDoc(doc(db, 'orders', orderId));
 
     if (!orderDoc.exists()) {
-      console.error('Order not found:', orderId);
+      logger.error('Order not found in callback', { orderId });
       return NextResponse.redirect(
         '/payment/success?status=failed&error=order_not_found'
       );
@@ -58,6 +62,7 @@ export async function GET(request: NextRequest) {
     // Update order status based on payment result
     if (status === 'SUCCESS' || status === 'success') {
       try {
+        // Update both order and payment records
         await updateDoc(doc(db, 'orders', orderId), {
           status: 'CONFIRMED',
           paymentStatus: 'PAID',
@@ -66,7 +71,19 @@ export async function GET(request: NextRequest) {
           updatedAt: serverTimestamp(),
         });
 
-        console.log('Order payment confirmed:', {
+        // Update payment record if transactionId exists
+        if (transactionId) {
+          const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
+          if (paymentDoc.exists()) {
+            await updateDoc(doc(db, 'payments', transactionId), {
+              status: 'SUCCESS',
+              completedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+
+        logger.payment('Order payment confirmed via callback', {
           orderId,
           transactionId,
           amount,
@@ -77,10 +94,10 @@ export async function GET(request: NextRequest) {
           process.env.APP_URL ||
           process.env.NEXT_PUBLIC_APP_URL ||
           'http://localhost:3000';
-        const successUrl = `${baseUrl}/payment/success?status=success&orderId=${orderId}&transactionId=${transactionId}&amount=${amount}`;
+        const successUrl = `${baseUrl}/en/orders/success?status=success&orderId=${orderId}&transactionId=${transactionId}&amount=${amount}`;
         return NextResponse.redirect(successUrl);
       } catch (error) {
-        console.error('Failed to update order status:', error);
+        logger.error('Failed to update order status', { orderId, error });
         return NextResponse.redirect(
           '/payment/success?status=failed&error=update_failed'
         );
@@ -94,7 +111,19 @@ export async function GET(request: NextRequest) {
           updatedAt: serverTimestamp(),
         });
 
-        console.log('Order payment failed:', {
+        // Update payment record if transactionId exists
+        if (transactionId) {
+          const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
+          if (paymentDoc.exists()) {
+            await updateDoc(doc(db, 'payments', transactionId), {
+              status: 'FAILED',
+              failedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+
+        logger.payment('Order payment failed via callback', {
           orderId,
           status,
           transactionId,
@@ -105,17 +134,20 @@ export async function GET(request: NextRequest) {
           process.env.APP_URL ||
           process.env.NEXT_PUBLIC_APP_URL ||
           'http://localhost:3000';
-        const failureUrl = `${baseUrl}/payment/success?status=failed&orderId=${orderId}&transactionId=${transactionId}`;
+        const failureUrl = `${baseUrl}/en/payment/success?status=failed&orderId=${orderId}&transactionId=${transactionId}`;
         return NextResponse.redirect(failureUrl);
       } catch (error) {
-        console.error('Failed to update order status for failure:', error);
+        logger.error('Failed to update order status for failure', {
+          orderId,
+          error,
+        });
         return NextResponse.redirect(
           '/payment/success?status=failed&error=update_failed'
         );
       }
     }
   } catch (error) {
-    console.error('Order payment callback error:', error);
+    logger.error('Order payment callback error', { error });
     return NextResponse.redirect(
       '/payment/success?status=failed&error=callback_error'
     );
@@ -127,7 +159,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { orderId, status, transactionId, amount, phone } = body;
 
-    console.log('Order payment webhook received:', {
+    logger.payment('Order payment webhook received (POST)', {
       orderId,
       status,
       transactionId,
@@ -136,6 +168,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (!orderId || !status) {
+      logger.error('Missing required parameters in webhook', {
+        orderId,
+        status,
+      });
       return NextResponse.json(
         {
           success: false,
@@ -149,6 +185,7 @@ export async function POST(request: NextRequest) {
     const orderDoc = await getDoc(doc(db, 'orders', orderId));
 
     if (!orderDoc.exists()) {
+      logger.error('Order not found in webhook', { orderId });
       return NextResponse.json(
         {
           success: false,
@@ -168,7 +205,19 @@ export async function POST(request: NextRequest) {
         updatedAt: serverTimestamp(),
       });
 
-      console.log('Order payment confirmed via webhook:', {
+      // Update payment record if transactionId exists
+      if (transactionId) {
+        const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
+        if (paymentDoc.exists()) {
+          await updateDoc(doc(db, 'payments', transactionId), {
+            status: 'SUCCESS',
+            completedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+
+      logger.payment('Order payment confirmed via webhook', {
         orderId,
         transactionId,
         amount,
@@ -180,7 +229,19 @@ export async function POST(request: NextRequest) {
         updatedAt: serverTimestamp(),
       });
 
-      console.log('Order payment failed via webhook:', {
+      // Update payment record if transactionId exists
+      if (transactionId) {
+        const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
+        if (paymentDoc.exists()) {
+          await updateDoc(doc(db, 'payments', transactionId), {
+            status: 'FAILED',
+            failedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+
+      logger.payment('Order payment failed via webhook', {
         orderId,
         status,
         transactionId,
@@ -194,7 +255,7 @@ export async function POST(request: NextRequest) {
       status,
     });
   } catch (error) {
-    console.error('Order payment webhook error:', error);
+    logger.error('Order payment webhook error', { error });
     return NextResponse.json(
       {
         success: false,

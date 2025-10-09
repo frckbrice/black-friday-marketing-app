@@ -9,10 +9,18 @@ interface I18nProviderProps {
   locale: string;
 }
 
+const LOCALE_STORAGE_KEY = 'preferred-locale';
+
 export function I18nProvider({ children, locale }: I18nProviderProps) {
   useEffect(() => {
+    // Change language if different from current
     if (i18n.language !== locale) {
       i18n.changeLanguage(locale);
+    }
+
+    // Save locale preference to localStorage for persistence
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     }
   }, [locale]);
 

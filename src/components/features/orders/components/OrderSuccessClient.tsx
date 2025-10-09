@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useOrder } from '../api/queries';
 import OrderConfirmationPage from './OrderConfirmationPage';
@@ -20,6 +21,8 @@ export interface OrderSuccessClientProps {
 export default function OrderSuccessClient({
   searchParams: initialSearchParams,
 }: OrderSuccessClientProps) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'en';
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -50,13 +53,13 @@ export default function OrderSuccessClient({
 
     if (status === 'success') {
       setPaymentStatus('success');
-      toast.success('Payment successful! Your order has been confirmed.');
+      toast.success(t('orders.paymentSuccessful'));
     } else if (status === 'failed') {
       setPaymentStatus('failed');
-      toast.error('Payment failed. Please try again.');
+      toast.error(t('orders.paymentFailed'));
     } else if (status === 'cancelled') {
       setPaymentStatus('failed');
-      toast.warning('Payment was cancelled.');
+      toast.warning(t('orders.paymentCancelled'));
     } else {
       // If no status in URL, assume pending
       setPaymentStatus('pending');
@@ -69,15 +72,15 @@ export default function OrderSuccessClient({
   }, [searchParams, initialSearchParams]);
 
   const handleContinueShopping = () => {
-    router.push('/shops');
+    router.push(`/${locale}/shops`);
   };
 
   const handleViewOrders = () => {
-    router.push('/profile/orders');
+    router.push(`/${locale}/profile`);
   };
 
   const handleRetryPayment = () => {
-    router.push('/checkout');
+    router.push(`/${locale}/cart`);
   };
 
   if (paymentStatus === 'checking' || (orderId && orderLoading)) {
@@ -87,8 +90,8 @@ export default function OrderSuccessClient({
           <Loader2 className='w-8 h-8 animate-spin mx-auto mb-4 text-orange-600' />
           <p className='text-gray-600 dark:text-gray-300'>
             {paymentStatus === 'checking'
-              ? 'Checking payment status...'
-              : 'Loading order details...'}
+              ? t('orders.checkingPaymentStatus')
+              : t('orders.loadingOrderDetails')}
           </p>
         </div>
       </div>
@@ -101,12 +104,14 @@ export default function OrderSuccessClient({
         <div className='max-w-md mx-auto text-center p-6'>
           <AlertCircle className='w-16 h-16 text-red-500 mx-auto mb-4' />
           <h1 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
-            {paymentStatus === 'failed' ? 'Payment Failed' : 'Order Not Found'}
+            {paymentStatus === 'failed'
+              ? t('orders.paymentFailedTitle')
+              : t('orders.orderNotFound')}
           </h1>
           <p className='text-gray-600 dark:text-gray-300 mb-6'>
             {paymentStatus === 'failed'
-              ? 'Your payment could not be processed. Please try again or contact support.'
-              : 'We could not find the order details. Please check your order ID or contact support.'}
+              ? t('orders.paymentFailedMessage')
+              : t('orders.orderNotFoundMessage')}
           </p>
           <div className='space-y-3'>
             {paymentStatus === 'failed' && (
@@ -114,7 +119,7 @@ export default function OrderSuccessClient({
                 onClick={handleRetryPayment}
                 className='w-full bg-orange-600 hover:bg-orange-700'
               >
-                Try Again
+                {t('orders.tryAgain')}
               </Button>
             )}
             <Button
@@ -122,7 +127,7 @@ export default function OrderSuccessClient({
               onClick={handleContinueShopping}
               className='w-full'
             >
-              Continue Shopping
+              {t('orders.continueShopping')}
             </Button>
           </div>
         </div>
@@ -139,10 +144,10 @@ export default function OrderSuccessClient({
               <CheckCircle className='w-6 h-6 text-green-600' />
               <div>
                 <h2 className='text-lg font-semibold text-green-800 dark:text-green-400'>
-                  Payment Successful!
+                  {t('orders.paymentSuccessfulTitle')}
                 </h2>
                 <p className='text-green-700 dark:text-green-300'>
-                  Your order has been confirmed and payment processed.
+                  {t('orders.orderConfirmedMessage')}
                 </p>
               </div>
             </div>
@@ -159,10 +164,10 @@ export default function OrderSuccessClient({
               onClick={handleViewOrders}
               className='bg-orange-600 hover:bg-orange-700'
             >
-              View My Orders
+              {t('orders.viewMyOrders')}
             </Button>
             <Button variant='outline' onClick={handleContinueShopping}>
-              Continue Shopping
+              {t('orders.continueShopping')}
             </Button>
           </div>
         </div>

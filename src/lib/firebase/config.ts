@@ -626,8 +626,8 @@ if (typeof window !== 'undefined') {
       })
       .catch(console.error);
   } else {
-    console.warn(
-      '⚠️ Firebase is using demo credentials. Please set up env vars for production.'
+    logger.database(
+      'Firebase is using demo credentials. Please set up env vars for production.'
     );
   }
 
