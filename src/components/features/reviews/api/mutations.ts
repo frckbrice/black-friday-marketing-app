@@ -19,7 +19,7 @@ interface UpdateReviewData {
 
 // Create a new review
 export function useCreateReview() {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, user } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -43,6 +43,49 @@ export function useCreateReview() {
       }
 
       return response.json();
+    },
+    onMutate: async newReview => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['reviews'] });
+
+      // Snapshot the previous reviews
+      const queryKey = [
+        'reviews',
+        { shopId: newReview.shopId, productId: newReview.productId },
+      ];
+      const previousReviews = queryClient.getQueryData(queryKey);
+
+      // Optimistically update to the new value
+      queryClient.setQueryData(queryKey, (old: any) => {
+        if (!old) return old;
+
+        // Create optimistic review
+        const optimisticReview = {
+          id: `temp-${Date.now()}`,
+          userId: firebaseUser?.uid,
+          userName: user?.firstName || 'You',
+          userAvatar: user?.avatar || '',
+          rating: newReview.rating,
+          comment: newReview.comment,
+          images: newReview.images || [],
+          shopId: newReview.shopId,
+          productId: newReview.productId,
+          status: 'PENDING',
+          helpful: 0,
+          notHelpful: 0,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          isOptimistic: true, // Flag for UI
+        };
+
+        // Add to the beginning of the list
+        return {
+          ...old,
+          reviews: [optimisticReview, ...(old.reviews || [])],
+        };
+      });
+
+      return { previousReviews, queryKey };
     },
     onSuccess: (result, variables) => {
       // Invalidate all review queries - broader invalidation to catch all variants
@@ -68,9 +111,15 @@ export function useCreateReview() {
         result.review
       );
 
-      toast.success('Review submitted successfully!');
+      toast.success(
+        'Review submitted successfully! It will be visible after admin approval.'
+      );
     },
-    onError: (error: Error) => {
+    onError: (error: Error, variables, context: any) => {
+      // Rollback on error
+      if (context?.previousReviews && context?.queryKey) {
+        queryClient.setQueryData(context.queryKey, context.previousReviews);
+      }
       toast.error(error.message || 'Failed to create review');
     },
   });

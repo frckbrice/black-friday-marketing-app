@@ -2,6 +2,7 @@ import {
   adminAuth as auth,
   adminFirestore as firestore,
 } from '@/lib/firebase/admin';
+import { logger } from '@/lib/utils/logger';
 import { Review, ReviewStats } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -16,6 +17,19 @@ export async function GET(request: NextRequest) {
     const sortBy = searchParams.get('sortBy') || 'newest'; // newest, oldest, rating-high, rating-low, helpful
     const rating = searchParams.get('rating'); // Filter by specific rating
 
+    // Get userId from auth header if present (to show user's pending reviews)
+    let currentUserId: string | null = null;
+    try {
+      const authHeader = request.headers.get('authorization');
+      if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.split('Bearer ')[1];
+        const decodedToken = await auth.verifyIdToken(token);
+        currentUserId = decodedToken.uid;
+      }
+    } catch {
+      // No auth or invalid token - will only show approved reviews
+    }
+
     if (!shopId && !productId) {
       return NextResponse.json(
         { error: 'Shop ID or Product ID is required' },
@@ -23,7 +37,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Build query
+    // Build query for approved reviews
     let query: FirebaseFirestore.Query = firestore.collection('reviews');
 
     if (shopId) {
@@ -39,7 +53,7 @@ export async function GET(request: NextRequest) {
       query = query.where('rating', '==', parseInt(rating));
     }
 
-    // Only show approved reviews
+    // Show approved reviews (pending reviews will be fetched separately)
     query = query.where('moderationStatus', '==', 'APPROVED');
 
     // Apply sorting
@@ -104,6 +118,58 @@ export async function GET(request: NextRequest) {
       } as Review);
     }
 
+    // If user is authenticated and on first page, fetch their pending reviews
+    let userPendingReviews: Review[] = [];
+    if (currentUserId && page === 1) {
+      let pendingQuery: FirebaseFirestore.Query =
+        firestore.collection('reviews');
+
+      if (shopId) {
+        pendingQuery = pendingQuery
+          .where('shopId', '==', shopId)
+          .where('type', '==', 'SHOP');
+      } else if (productId) {
+        pendingQuery = pendingQuery
+          .where('productId', '==', productId)
+          .where('type', '==', 'PRODUCT');
+      }
+
+      pendingQuery = pendingQuery
+        .where('userId', '==', currentUserId)
+        .where('moderationStatus', '==', 'PENDING')
+        .orderBy('createdAt', 'desc');
+
+      const pendingSnapshot = await pendingQuery.get();
+
+      for (const doc of pendingSnapshot.docs) {
+        const data = doc.data();
+
+        // Get replies
+        const repliesSnapshot = await firestore
+          .collection('reviewReplies')
+          .where('reviewId', '==', doc.id)
+          .orderBy('createdAt', 'asc')
+          .get();
+
+        const replies = repliesSnapshot.docs.map(
+          (replyDoc: FirebaseFirestore.QueryDocumentSnapshot) => ({
+            id: replyDoc.id,
+            ...replyDoc.data(),
+          })
+        );
+
+        userPendingReviews.push({
+          id: doc.id,
+          ...data,
+          replies,
+          isPending: true, // Flag for UI to show pending badge
+        } as Review);
+      }
+    }
+
+    // Merge user's pending reviews at the beginning
+    const allReviews = [...userPendingReviews, ...reviews];
+
     // Get total count for pagination
     const totalSnapshot = await firestore
       .collection('reviews')
@@ -116,17 +182,18 @@ export async function GET(request: NextRequest) {
     const hasMore = page * limit < total;
 
     return NextResponse.json({
-      data: reviews,
+      data: allReviews,
       pagination: {
         page,
         limit,
         total,
         hasMore,
         totalPages: Math.ceil(total / limit),
+        userPendingCount: userPendingReviews.length,
       },
     });
   } catch (error) {
-    console.error('Error fetching reviews:', error);
+    logger.error('Error fetching reviews', { error, shopId, productId });
     return NextResponse.json(
       { error: 'Failed to fetch reviews' },
       { status: 500 }

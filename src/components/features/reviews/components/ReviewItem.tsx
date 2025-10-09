@@ -10,6 +10,7 @@ import { Review, ReviewReply } from '@/types';
 import {
   ChevronDown,
   ChevronUp,
+  Clock,
   Edit,
   Flag,
   MessageCircle,
@@ -174,7 +175,7 @@ export const ReviewItem = memo(function ReviewItem({
           />
 
           <div className='flex-1 min-w-0'>
-            <div className='flex items-center gap-2 mb-1'>
+            <div className='flex items-center gap-2 mb-1 flex-wrap'>
               <h4 className='font-semibold text-gray-900 dark:text-white truncate'>
                 {review.userName}
               </h4>
@@ -185,6 +186,12 @@ export const ReviewItem = memo(function ReviewItem({
                 <div className='flex items-center gap-1 bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400 px-2 py-0.5 rounded text-xs font-medium'>
                   <Shield className='w-3 h-3' />
                   {t('reviews.verifiedPurchase')}
+                </div>
+              )}
+              {isPending && isOwner && (
+                <div className='flex items-center gap-1 bg-amber-100 dark:bg-amber-900/20 text-amber-800 dark:text-amber-400 px-2 py-0.5 rounded text-xs font-medium animate-pulse'>
+                  <Clock className='w-3 h-3' />
+                  {t('reviews.pendingApproval')}
                 </div>
               )}
             </div>

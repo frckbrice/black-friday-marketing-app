@@ -1,6 +1,6 @@
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import { Review, ReviewStats } from '@/types';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { Review, ReviewStats } from '@/types';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 interface ReviewsResponse {
   data: Review[];
@@ -24,10 +24,10 @@ interface ReviewsParams {
 
 // Fetch reviews with pagination
 export function useReviews(params: ReviewsParams) {
-  const { user } = useAuth();
+  const { user, firebaseUser } = useAuth();
 
   return useInfiniteQuery({
-    queryKey: ['reviews', params],
+    queryKey: ['reviews', params, user?.id], // Include user ID in key
     initialPageParam: 1,
     queryFn: async ({ pageParam = 1 }) => {
       const searchParams = new URLSearchParams({
@@ -39,7 +39,18 @@ export function useReviews(params: ReviewsParams) {
         ...(params.productId && { productId: params.productId }),
       });
 
-      const response = await fetch(`/api/reviews?${searchParams}`);
+      // Add auth token to fetch user's pending reviews
+      const headers: HeadersInit = {};
+      if (firebaseUser) {
+        try {
+          const token = await firebaseUser.getIdToken();
+          headers['Authorization'] = `Bearer ${token}`;
+        } catch {
+          // Continue without auth
+        }
+      }
+
+      const response = await fetch(`/api/reviews?${searchParams}`, { headers });
 
       if (!response.ok) {
         throw new Error('Failed to fetch reviews');
@@ -53,7 +64,6 @@ export function useReviews(params: ReviewsParams) {
         : undefined;
     },
     enabled: !!(params.shopId || params.productId),
-    staleTime: 1000 * 60 * 5, // 5 minutes
     gcTime: 1000 * 60 * 30, // 30 minutes
   });
 }
