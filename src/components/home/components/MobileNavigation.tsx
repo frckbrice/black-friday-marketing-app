@@ -129,7 +129,7 @@ export function MobileNavigation({
                 : isDark
                   ? 'bg-black/20 text-yellow-400 hover:bg-black/40'
                   : 'bg-white/20 text-gray-800 hover:bg-white/40'
-              } border ${isDark ? 'border-gray-700/50' : 'border-gray-200/50'} backdrop-blur-sm w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center`}
+            } border ${isDark ? 'border-gray-700/50' : 'border-gray-200/50'} backdrop-blur-sm w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center`}
             aria-label={
               isDark
                 ? t('common.switchToLightTheme')
@@ -146,18 +146,18 @@ export function MobileNavigation({
             className={`p-2 sm:p-2.5 rounded-full shadow-lg hover:scale-105 transition-all duration-300 ${
               isScrolled
                 ? isDark
-                ? 'bg-gray-800/80 text-slate-300 hover:bg-gray-700/80 hover:text-white'
-                : 'bg-white/80 text-slate-600 hover:bg-gray-50/80 hover:text-slate-900'
+                  ? 'bg-gray-800/80 text-slate-300 hover:bg-gray-700/80 hover:text-white'
+                  : 'bg-white/80 text-slate-600 hover:bg-gray-50/80 hover:text-slate-900'
                 : isDark
                   ? 'bg-black/20 text-white hover:bg-black/40 hover:text-orange-300'
                   : 'bg-white/20 text-slate-900 hover:bg-white/40 hover:text-orange-600'
-              } border ${isDark ? 'border-gray-700/50' : 'border-gray-200/50'} backdrop-blur-sm`}
+            } border ${isDark ? 'border-gray-700/50' : 'border-gray-200/50'} backdrop-blur-sm`}
             aria-label={mobileMenuOpen ? t('common.close') : t('common.menu')}
           >
             {mobileMenuOpen ? (
               <X className='w-5 h-5' />
             ) : (
-                <Menu className='w-5 h-5' />
+              <Menu className='w-5 h-5' />
             )}
           </button>
         </div>

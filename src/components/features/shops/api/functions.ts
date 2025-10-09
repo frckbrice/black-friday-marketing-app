@@ -1,7 +1,14 @@
 import { Product, Shop } from '@/types';
 import { formatCurrency } from '../../../../lib/utils/currency';
 import { db } from '@/lib/firebase/config';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  updateDoc,
+} from 'firebase/firestore';
 
 /**
  * Calculate discount percentage
@@ -421,7 +428,9 @@ export const generateInitials = (
  * Update shop products count in Firestore
  * This function calculates and updates the actual product count for a shop
  */
-export const updateShopProductsCount = async (shopId: string): Promise<void> => {
+export const updateShopProductsCount = async (
+  shopId: string
+): Promise<void> => {
   try {
     // Query products collection to get actual count for this shop
     const productsQuery = query(
@@ -429,7 +438,7 @@ export const updateShopProductsCount = async (shopId: string): Promise<void> => 
       where('shopId', '==', shopId),
       where('status', '==', 'ACTIVE')
     );
-    
+
     const productsSnapshot = await getDocs(productsQuery);
     const actualProductsCount = productsSnapshot.size;
 
@@ -456,7 +465,7 @@ export const getShopProductsCount = async (shopId: string): Promise<number> => {
       where('shopId', '==', shopId),
       where('status', '==', 'ACTIVE')
     );
-    
+
     const productsSnapshot = await getDocs(productsQuery);
     return productsSnapshot.size;
   } catch (error) {
@@ -480,7 +489,9 @@ export interface EnhancedShopData {
  * Enhance a single shop with real-time data (products, ratings, followers)
  * This uses the same approach as the shop details page for consistency
  */
-export const enhanceShopData = async (shopId: string): Promise<EnhancedShopData> => {
+export const enhanceShopData = async (
+  shopId: string
+): Promise<EnhancedShopData> => {
   try {
     // Simple approach: Query products by shopId and count them
     const productsQuery = query(
@@ -500,12 +511,15 @@ export const enhanceShopData = async (shopId: string): Promise<EnhancedShopData>
     );
     const reviewsSnapshot = await getDocs(reviewsQuery);
     const reviews = reviewsSnapshot.docs.map(doc => doc.data());
-    
+
     let rating = 0;
     const reviewsCount = reviews.length;
-    
+
     if (reviewsCount > 0) {
-      const totalRating = reviews.reduce((sum: number, review: any) => sum + (review.rating || 0), 0);
+      const totalRating = reviews.reduce(
+        (sum: number, review: any) => sum + (review.rating || 0),
+        0
+      );
       rating = totalRating / reviewsCount;
     }
 
@@ -542,16 +556,18 @@ export const enhanceShopData = async (shopId: string): Promise<EnhancedShopData>
  * Enhance multiple shops with real-time data in parallel for better performance
  * This function processes multiple shops efficiently
  */
-export const enhanceMultipleShopsData = async (shopIds: string[]): Promise<Record<string, EnhancedShopData>> => {
+export const enhanceMultipleShopsData = async (
+  shopIds: string[]
+): Promise<Record<string, EnhancedShopData>> => {
   try {
     // Process all shops in parallel for better performance
-    const enhancedDataPromises = shopIds.map(async (shopId) => {
+    const enhancedDataPromises = shopIds.map(async shopId => {
       const enhancedData = await enhanceShopData(shopId);
       return { shopId, enhancedData };
     });
 
     const results = await Promise.all(enhancedDataPromises);
-    
+
     // Convert to record for easy lookup
     const enhancedShopsData: Record<string, EnhancedShopData> = {};
     results.forEach(({ shopId, enhancedData }) => {
@@ -569,7 +585,10 @@ export const enhanceMultipleShopsData = async (shopIds: string[]): Promise<Recor
  * Apply enhanced data to a shop object
  * This merges the enhanced data with the original shop data
  */
-export const applyEnhancedDataToShop = (shop: Shop, enhancedData: EnhancedShopData): Shop => {
+export const applyEnhancedDataToShop = (
+  shop: Shop,
+  enhancedData: EnhancedShopData
+): Shop => {
   return {
     ...shop,
     productsCount: enhancedData.productsCount,

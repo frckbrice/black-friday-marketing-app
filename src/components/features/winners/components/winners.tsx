@@ -4,14 +4,7 @@ import { Footer } from '@/components/globals/footer';
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { HOME_WINNERS } from '@/lib/constants';
-import {
-  Calendar,
-  Crown,
-  MapPin,
-  Medal,
-  Star,
-  Trophy
-} from 'lucide-react';
+import { Calendar, Crown, MapPin, Medal, Star, Trophy } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +13,7 @@ import type { WinnerWithDetails } from '../api/types';
 
 export function WinnersPage() {
   const { t } = useTranslation();
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState('all');
@@ -41,44 +34,55 @@ export function WinnersPage() {
   const isDev = process.env.NODE_ENV === 'development';
 
   // Always prepare mock data
-  const mockWinnersData: WinnerWithDetails[] = HOME_WINNERS.map((winner, index) => ({
-    id: `mock-${index}`,
-    userId: `user-${index}`,
-    gameId: `game-${index}`,
-    ticketId: `ticket-${index}`,
-    prizeId: `prize-${index}`,
-    prizeType: 'PRODUCT' as const,
-    prizeName: winner.prize,
-    prizeValue: 1000000 + index * 500000,
-    prizeDescription: winner.amount,
-    currency: 'XAF',
-    status: 'DELIVERED' as const,
-    isClaimed: true,
-    claimMethod: 'AUTOMATIC' as const,
-    createdAt: Date.now() - index * 86400000,
-    updatedAt: Date.now() - index * 86400000,
-    user: {
-      firstName: winner.name.split(' ')[0],
-      lastName: winner.name.split(' ').slice(1).join(' '),
-      email: `${winner.name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
-      avatar: `/en/images/${winner.image}`,
-      location: winner.country,
-    },
-    game: {
-      title: winner.prize,
-      category: 'Premium',
-      endDate: Date.now() - index * 86400000,
-    },
-    ticket: {
-      ticketNumber: `TKT-${String(index + 1).padStart(6, '0')}`,
-      purchaseDate: Date.now() - index * 86400000,
-    },
-  }));
+  const mockWinnersData: WinnerWithDetails[] = HOME_WINNERS.map(
+    (winner, index) => ({
+      id: `mock-${index}`,
+      userId: `user-${index}`,
+      gameId: `game-${index}`,
+      ticketId: `ticket-${index}`,
+      prizeId: `prize-${index}`,
+      prizeType: 'PRODUCT' as const,
+      prizeName: winner.prize,
+      prizeValue: 1000000 + index * 500000,
+      prizeDescription: winner.amount,
+      currency: 'XAF',
+      status: 'DELIVERED' as const,
+      isClaimed: true,
+      claimMethod: 'AUTOMATIC' as const,
+      createdAt: Date.now() - index * 86400000,
+      updatedAt: Date.now() - index * 86400000,
+      user: {
+        firstName: winner.name.split(' ')[0],
+        lastName: winner.name.split(' ').slice(1).join(' '),
+        email: `${winner.name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
+        avatar: `/en/images/${winner.image}`,
+        location: winner.country,
+      },
+      game: {
+        title: winner.prize,
+        category: 'Premium',
+        endDate: Date.now() - index * 86400000,
+      },
+      ticket: {
+        ticketNumber: `TKT-${String(index + 1).padStart(6, '0')}`,
+        purchaseDate: Date.now() - index * 86400000,
+      },
+    })
+  );
 
   // Use real data if available and has winners, otherwise use mock data in development
-  const hasRealWinners = winnersResponse?.data && winnersResponse.data.length > 0;
-  const winners = hasRealWinners ? winnersResponse.data : (isDev ? mockWinnersData : []);
-  const totalWinners = hasRealWinners ? winnersResponse.total : (isDev ? mockWinnersData.length : 0);
+  const hasRealWinners =
+    winnersResponse?.data && winnersResponse.data.length > 0;
+  const winners = hasRealWinners
+    ? winnersResponse.data
+    : isDev
+      ? mockWinnersData
+      : [];
+  const totalWinners = hasRealWinners
+    ? winnersResponse.total
+    : isDev
+      ? mockWinnersData.length
+      : 0;
   const hasMore = hasRealWinners ? winnersResponse.hasMore : false;
 
   // Ensure component is mounted before accessing theme
@@ -147,16 +151,17 @@ export function WinnersPage() {
         </h3>
         <p className='text-gray-600 dark:text-gray-400 text-sm flex items-center justify-center space-x-1'>
           <MapPin className='w-3 h-3' />
-          <span>{(winner.user as any)?.location || winner.user.email}</span>
+          <span>
+            {(winner.user as { location?: string })?.location ||
+              winner.user.email}
+          </span>
         </p>
       </div>
 
       {/* Prize Details */}
       <div className='space-y-3 mb-4'>
         <div className='bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-2 rounded-lg text-center'>
-          <div className='text-sm font-medium'>
-            {winner.prizeName}
-          </div>
+          <div className='text-sm font-medium'>{winner.prizeName}</div>
           <div className='text-lg font-bold'>
             {winner.prizeValue.toLocaleString()} {winner.currency}
           </div>
@@ -214,16 +219,6 @@ export function WinnersPage() {
 
   return (
     <>
-      <style suppressHydrationWarning global>{`
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-      `}</style>
-
       <div className='min-h-screen bg-white dark:bg-gray-900'>
         {/* Desktop Header */}
         <DesktopHeader />
@@ -429,7 +424,8 @@ export function WinnersPage() {
                           </h4>
                           <p className='text-gray-600 dark:text-gray-400 flex items-center'>
                             <MapPin className='w-4 h-4 mr-1' />
-                            {(selectedWinner.user as any)?.location || selectedWinner.user.email}
+                            {(selectedWinner.user as any)?.location ||
+                              selectedWinner.user.email}
                           </p>
                         </div>
                       </div>
@@ -497,7 +493,9 @@ export function WinnersPage() {
                         </div>
                         <div className='text-center p-3 bg-gray-50 dark:bg-gray-600 rounded-xl'>
                           <div className='text-lg font-semibold text-gray-900 dark:text-white'>
-                            {selectedWinner.isClaimed ? 'Claimed' : 'Not Claimed'}
+                            {selectedWinner.isClaimed
+                              ? 'Claimed'
+                              : 'Not Claimed'}
                           </div>
                           <div className='text-sm text-gray-600 dark:text-gray-400'>
                             Status
@@ -513,7 +511,8 @@ export function WinnersPage() {
                       🎯 Want to Win Like {selectedWinner.user.firstName}?
                     </h3>
                     <p className='text-gray-600 dark:text-gray-400 mb-4'>
-                      Join our games and start your journey to winning amazing prizes!
+                      Join our games and start your journey to winning amazing
+                      prizes!
                     </p>
                     <button
                       onClick={() => setShowDetailsModal(false)}

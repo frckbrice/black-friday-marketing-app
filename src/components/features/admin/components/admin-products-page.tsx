@@ -1417,9 +1417,8 @@ function AdminProductsPageInternal({ shopId }: { shopId: string }) {
             </div>
             <div className='flex items-center justify-center sm:justify-end gap-3 sm:gap-6 order-1 sm:order-2'>
               <div className='text-sm font-medium whitespace-nowrap'>
-                {t('admin.showing')}{' '}
-                {table.getState().pagination.pageIndex + 1} {t('admin.of')}{' '}
-                {table.getPageCount()}
+                {t('admin.showing')} {table.getState().pagination.pageIndex + 1}{' '}
+                {t('admin.of')} {table.getPageCount()}
               </div>
               <div className='flex items-center gap-2 overflow-x-auto'>
                 <Button

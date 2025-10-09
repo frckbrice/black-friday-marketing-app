@@ -2,7 +2,7 @@
  * Custom logger utility - development-only logging
  * All logging is automatically disabled in production (NODE_ENV !== 'development')
  * Provides formatted, timestamped logs with contextual prefixes
- * 
+ *
  * Usage:
  * - logger.log('message') - General logging
  * - logger.error('error message') - Error logging
@@ -92,25 +92,33 @@ class Logger {
 
   payment(message: string, ...args: any[]): void {
     if (this.isDevelopment) {
-      console.log(...this.formatMessage('info', `[PAYMENT] ${message}`, ...args));
+      console.log(
+        ...this.formatMessage('info', `[PAYMENT] ${message}`, ...args)
+      );
     }
   }
 
   notification(message: string, ...args: any[]): void {
     if (this.isDevelopment) {
-      console.log(...this.formatMessage('info', `[NOTIFICATION] ${message}`, ...args));
+      console.log(
+        ...this.formatMessage('info', `[NOTIFICATION] ${message}`, ...args)
+      );
     }
   }
 
   performance(message: string, ...args: any[]): void {
     if (this.isDevelopment) {
-      console.log(...this.formatMessage('info', `[PERFORMANCE] ${message}`, ...args));
+      console.log(
+        ...this.formatMessage('info', `[PERFORMANCE] ${message}`, ...args)
+      );
     }
   }
 
   database(message: string, ...args: any[]): void {
     if (this.isDevelopment) {
-      console.log(...this.formatMessage('info', `[DATABASE] ${message}`, ...args));
+      console.log(
+        ...this.formatMessage('info', `[DATABASE] ${message}`, ...args)
+      );
     }
   }
 

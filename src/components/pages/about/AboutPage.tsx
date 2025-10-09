@@ -267,9 +267,7 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* How It Works */}
-      <section
-        className={`py-20 ${isDark ? 'bg-gray-800' : 'bg-white'}`}
-      >
+      <section className={`py-20 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection>
@@ -435,9 +433,7 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* Benefits Section */}
-      <section
-        className={`py-20 ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}
-      >
+      <section className={`py-20 ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
         <div className='container mx-auto px-4'>
           <div className='max-w-6xl mx-auto'>
             <AnimatedSection>
@@ -542,9 +538,7 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* What We Don't Do */}
-      <section
-        className={`py-20 ${isDark ? 'bg-gray-800' : 'bg-white'}`}
-      >
+      <section className={`py-20 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection>
@@ -646,8 +640,8 @@ const AboutPage: React.FC = () => {
                   onClick={handleStartShopping}
                   className={`font-semibold px-8 py-4 text-lg rounded-xl transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl ${
                     isDark
-                    ? 'bg-white text-gray-900 hover:bg-gray-100'
-                    : 'bg-white text-orange-600 hover:bg-orange-50'
+                      ? 'bg-white text-gray-900 hover:bg-gray-100'
+                      : 'bg-white text-orange-600 hover:bg-orange-50'
                   }`}
                 >
                   {t('about.startShopping')}
@@ -658,8 +652,8 @@ const AboutPage: React.FC = () => {
                   onClick={handleBecomePartner}
                   className={`font-semibold px-8 py-4 text-lg rounded-xl transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl border-2 ${
                     isDark
-                    ? 'border-white text-white hover:bg-white hover:text-gray-900'
-                    : 'border-white text-white hover:bg-orange-700'
+                      ? 'border-white text-white hover:bg-white hover:text-gray-900'
+                      : 'border-white text-white hover:bg-orange-700'
                   }`}
                 >
                   {t('about.becomePartner')}
@@ -671,9 +665,7 @@ const AboutPage: React.FC = () => {
       </section>
 
       {/* Campaign Text */}
-      <section
-        className={`py-16 ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}
-      >
+      <section className={`py-16 ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
         <div className='container mx-auto px-4'>
           <div className='max-w-4xl mx-auto'>
             <AnimatedSection animation='fadeIn'>

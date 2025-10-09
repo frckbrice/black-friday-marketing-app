@@ -166,7 +166,6 @@ export function GameDetailModal({
             <div className='relative'>
               {/* Image Container */}
               <div className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden group flex items-center justify-center'>
-
                 {mainImage ? (
                   <>
                     <EnhancedImageZoom

@@ -167,9 +167,9 @@ const CartPage: React.FC = () => {
             </Button>
           </div>
         ) : (
-            <div className='grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6'>
+          <div className='grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6'>
             {/* Cart Items */}
-              <div className='lg:col-span-2 space-y-3 sm:space-y-4'>
+            <div className='lg:col-span-2 space-y-3 sm:space-y-4'>
               {Object.entries(itemsByShop).map(([shopId, shopData]) => (
                 <Card key={shopId} className='overflow-hidden'>
                   <CardHeader className='bg-gray-50 dark:bg-gray-800 py-3 px-4'>
@@ -223,7 +223,10 @@ const CartPage: React.FC = () => {
                                     variant='outline'
                                     size='sm'
                                     onClick={() =>
-                                      handleQuantityChange(item.id, item.quantity - 1)
+                                      handleQuantityChange(
+                                        item.id,
+                                        item.quantity - 1
+                                      )
                                     }
                                     className='w-7 h-7 sm:w-8 sm:h-8 p-0'
                                   >
@@ -236,7 +239,10 @@ const CartPage: React.FC = () => {
                                     variant='outline'
                                     size='sm'
                                     onClick={() =>
-                                      handleQuantityChange(item.id, item.quantity + 1)
+                                      handleQuantityChange(
+                                        item.id,
+                                        item.quantity + 1
+                                      )
                                     }
                                     className='w-7 h-7 sm:w-8 sm:h-8 p-0'
                                   >
@@ -266,37 +272,45 @@ const CartPage: React.FC = () => {
 
             {/* Order Summary */}
             <div className='lg:col-span-1'>
-                <Card className='sticky top-20 sm:top-24'>
-                  <CardHeader className='py-3 sm:py-4 px-4 sm:px-6'>
-                    <CardTitle className='text-base sm:text-lg'>{t('cart.orderSummary')}</CardTitle>
+              <Card className='sticky top-20 sm:top-24'>
+                <CardHeader className='py-3 sm:py-4 px-4 sm:px-6'>
+                  <CardTitle className='text-base sm:text-lg'>
+                    {t('cart.orderSummary')}
+                  </CardTitle>
                 </CardHeader>
-                  <CardContent className='space-y-3 sm:space-y-4 p-4 sm:p-6'>
-                    <div className='flex justify-between text-sm text-gray-700 dark:text-gray-300'>
+                <CardContent className='space-y-3 sm:space-y-4 p-4 sm:p-6'>
+                  <div className='flex justify-between text-sm text-gray-700 dark:text-gray-300'>
                     <span>
                       {t('cart.items')} ({itemCount})
                     </span>
-                      <span className='font-medium'>{formatCurrency(totalAmount)}</span>
+                    <span className='font-medium'>
+                      {formatCurrency(totalAmount)}
+                    </span>
                   </div>
-                    <div className='flex justify-between text-sm text-gray-700 dark:text-gray-300'>
+                  <div className='flex justify-between text-sm text-gray-700 dark:text-gray-300'>
                     <span>{t('cart.delivery')}</span>
-                      <span className='text-green-600 dark:text-green-500 font-medium'>{t('cart.free')}</span>
+                    <span className='text-green-600 dark:text-green-500 font-medium'>
+                      {t('cart.free')}
+                    </span>
                   </div>
-                    <div className='flex justify-between text-sm text-gray-700 dark:text-gray-300'>
+                  <div className='flex justify-between text-sm text-gray-700 dark:text-gray-300'>
                     <span>{t('cart.tax')}</span>
-                      <span className='font-medium'>{formatCurrency(totalAmount * 0.1)}</span>
+                    <span className='font-medium'>
+                      {formatCurrency(totalAmount * 0.1)}
+                    </span>
                   </div>
                   <hr className='border-gray-200 dark:border-gray-700' />
-                    <div className='flex justify-between text-base sm:text-lg font-bold text-gray-900 dark:text-white'>
+                  <div className='flex justify-between text-base sm:text-lg font-bold text-gray-900 dark:text-white'>
                     <span>{t('cart.total')}</span>
                     <span>{formatCurrency(totalAmount * 1.1)}</span>
                   </div>
                   <Button
                     onClick={handleProceedToCheckout}
-                      className='w-full bg-orange-600 hover:bg-orange-700 py-3'
+                    className='w-full bg-orange-600 hover:bg-orange-700 py-3'
                   >
                     {t('cart.proceedToCheckout')}
                   </Button>
-                    <Link href={`/${locale}/shops`}>
+                  <Link href={`/${locale}/shops`}>
                     <Button variant='outline' className='w-full'>
                       {t('cart.continueShopping')}
                     </Button>

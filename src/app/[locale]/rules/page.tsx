@@ -11,7 +11,8 @@ export const metadata: Metadata = {
   title: 'Contest Rules - BlackFriday Marketing App',
   description:
     'Read the official contest rules and regulations for participating in our games and promotional contests.',
-  keywords: 'contest rules, lottery rules, game regulations, participation guidelines',
+  keywords:
+    'contest rules, lottery rules, game regulations, participation guidelines',
 };
 
 export default async function RulesPage({ params }: RulesPageProps) {

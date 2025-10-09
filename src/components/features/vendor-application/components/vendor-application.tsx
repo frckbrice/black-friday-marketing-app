@@ -416,8 +416,8 @@ export function VendorApplicationPage() {
             🏢 Become a Vendor
           </h1>
           <p className='text-gray-600 dark:text-gray-300'>
-            Create and manage your own games to promote your products
-            and engage customers
+            Create and manage your own games to promote your products and engage
+            customers
           </p>
         </div>
 

@@ -196,7 +196,10 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 }`}
               >
                 <Phone className='w-4 h-4' />
-                <a href="tel:+237658527973" className="hover:text-orange-400 transition-colors">
+                <a
+                  href='tel:+237658527973'
+                  className='hover:text-orange-400 transition-colors'
+                >
                   +237 658 527 973
                 </a>
               </div>
@@ -206,7 +209,10 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 }`}
               >
                 <Mail className='w-4 h-4' />
-                <a href="mailto:frckbrice@gmail.com" className="hover:text-orange-400 transition-colors">
+                <a
+                  href='mailto:frckbrice@gmail.com'
+                  className='hover:text-orange-400 transition-colors'
+                >
                   frckbrice@gmail.com
                 </a>
               </div>
@@ -222,30 +228,34 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
 
             {/* Social Links */}
             <div className='flex space-x-4'>
-              {socialLinks.map(social => (
+              {socialLinks.map(social =>
                 social.disabled ? (
                   <div
                     key={social.name}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center opacity-50 cursor-default ${isDark ? 'bg-gray-800 text-gray-500' : 'bg-gray-100 text-gray-500'
-                      }`}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center opacity-50 cursor-default ${
+                      isDark
+                        ? 'bg-gray-800 text-gray-500'
+                        : 'bg-gray-100 text-gray-500'
+                    }`}
                     aria-label={`${social.name} (Coming Soon)`}
                   >
                     <social.icon className='w-4 h-4' />
                   </div>
                 ) : (
-                    <a
-                      key={social.name}
-                      href={social.href}
-                      className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 ${isDark
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 ${
+                      isDark
                         ? 'bg-gray-800 text-gray-400 hover:bg-gray-700'
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        } ${social.color}`}
-                      aria-label={social.name}
-                    >
-                      <social.icon className='w-4 h-4' />
-                    </a>
-                  )
-              ))}
+                    } ${social.color}`}
+                    aria-label={social.name}
+                  >
+                    <social.icon className='w-4 h-4' />
+                  </a>
+                )
+              )}
             </div>
           </div>
 
@@ -263,20 +273,22 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
                 <li key={link.name}>
                   {link.disabled ? (
                     <span
-                      className={`text-sm  cursor-default ${isDark ? 'text-gray-500' : 'text-gray-500'
-                        }`}
+                      className={`text-sm  cursor-default ${
+                        isDark ? 'text-gray-500' : 'text-gray-500'
+                      }`}
                     >
                       {link.name}
                     </span>
                   ) : (
                     <Link
                       href={link.href}
-                        className={`text-sm transition-colors duration-200 ${isDark
+                      className={`text-sm transition-colors duration-200 ${
+                        isDark
                           ? 'text-gray-400 hover:text-orange-400'
                           : 'text-gray-600 hover:text-orange-600'
-                          }`}
-                      >
-                        {link.name}
+                      }`}
+                    >
+                      {link.name}
                     </Link>
                   )}
                 </li>
@@ -518,8 +530,12 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             className={`text-xs sm:text-sm text-center md:text-left ${isDark ? 'text-gray-400' : 'text-gray-600'}`}
           >
             © {currentYear} {t('common.appName')}.{' '}
-            <span className='hidden sm:inline'>{t('footer.allRightsReserved')} | {t('footer.licensedPlatform')}</span>
-            <span className='sm:hidden block mt-1'>{t('footer.allRightsReserved')}</span>
+            <span className='hidden sm:inline'>
+              {t('footer.allRightsReserved')} | {t('footer.licensedPlatform')}
+            </span>
+            <span className='sm:hidden block mt-1'>
+              {t('footer.allRightsReserved')}
+            </span>
           </div>
 
           <div className='flex flex-col sm:flex-row items-center gap-3 sm:gap-6'>
@@ -549,7 +565,7 @@ export const Footer = ({ isDark }: { isDark: boolean }) => {
             </div>
           </div>
         </div>
-      </div>    
+      </div>
 
       {/* Responsible Gaming Banner */}
       {/* <div

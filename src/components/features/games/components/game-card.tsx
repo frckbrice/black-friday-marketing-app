@@ -98,9 +98,11 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
 
   const gameStats = useMemo(() => {
     // Use real-time participants count if available, fallback to static game data
-    const currentParticipants = realtimeCounter?.participants ?? game.currentParticipants;
-    const maxParticipants = realtimeCounter?.maxParticipants ?? game.maxParticipants;
-    
+    const currentParticipants =
+      realtimeCounter?.participants ?? game.currentParticipants;
+    const maxParticipants =
+      realtimeCounter?.maxParticipants ?? game.maxParticipants;
+
     const progress =
       maxParticipants > 0
         ? Math.min(
@@ -117,9 +119,22 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
       isAlmostFull: progress > 90,
       isNew: Date.now() - game.createdAt < 24 * 60 * 60 * 1000,
     };
-  }, [realtimeCounter?.participants, realtimeCounter?.maxParticipants, game.currentParticipants, game.maxParticipants, game.createdAt]);
+  }, [
+    realtimeCounter?.participants,
+    realtimeCounter?.maxParticipants,
+    game.currentParticipants,
+    game.maxParticipants,
+    game.createdAt,
+  ]);
 
-  const { progress, currentParticipants, maxParticipants, isHotGame, isAlmostFull, isNew } = gameStats;
+  const {
+    progress,
+    currentParticipants,
+    maxParticipants,
+    isHotGame,
+    isAlmostFull,
+    isNew,
+  } = gameStats;
 
   // Memoize safe category to prevent recreation on every render
   const safeCategory = useMemo(

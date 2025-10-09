@@ -55,7 +55,9 @@ export function PrivacyPolicyPageClient({
   // Download privacy policy as PDF
   const handleDownloadPDF = () => {
     // Get only the main content, excluding header, footer, and buttons
-    const sections = document.querySelectorAll('.privacy-content > div > section');
+    const sections = document.querySelectorAll(
+      '.privacy-content > div > section'
+    );
     let contentHTML = '';
 
     sections.forEach((section, index) => {
@@ -220,361 +222,365 @@ export function PrivacyPolicyPageClient({
 
       <div className='privacy-content pt-16 sm:pt-20'>
         {/* Hero Section - Mobile Optimized */}
-      <section
+        <section
           className={`py-12 sm:py-16 lg:py-20 ${isDark ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900' : 'bg-gradient-to-br from-orange-50 via-white to-red-50'}`}
-      >
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-          <div className='text-center'>
-            <div
+        >
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+            <div className='text-center'>
+              <div
                 className={`w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 sm:mb-6 rounded-full flex items-center justify-center ${isDark ? 'bg-orange-500/20' : 'bg-orange-100'}`}
-            >
-              <Shield
+              >
+                <Shield
                   className={`w-8 h-8 sm:w-10 sm:h-10 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
-              />
-            </div>
-            <h1
+                />
+              </div>
+              <h1
                 className={`text-2xl sm:text-3xl md:text-4xl lg:text-6xl font-bold mb-4 sm:mb-6 leading-tight ${isDark ? 'text-white' : 'text-gray-900'}`}
-            >
-              {t('privacy.hero.title')}
-            </h1>
-            <p
+              >
+                {t('privacy.hero.title')}
+              </h1>
+              <p
                 className={`text-base sm:text-lg md:text-xl lg:text-2xl mb-6 sm:mb-8 max-w-3xl mx-auto leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-            >
-              {t('privacy.hero.subtitle')}
-            </p>
-            <div
+              >
+                {t('privacy.hero.subtitle')}
+              </p>
+              <div
                 className={`inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium ${isDark ? 'bg-orange-500/20 text-orange-300' : 'bg-orange-100 text-orange-700'}`}
-            >
+              >
                 <Clock className='w-3 h-3 sm:w-4 sm:h-4 mr-1.5 sm:mr-2' />
-              {t('privacy.hero.lastUpdated')}
+                {t('privacy.hero.lastUpdated')}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
         {/* Introduction Section - Mobile Optimized */}
         <section className='py-8 sm:py-12 lg:py-16'>
-        <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
-          <div
-              className={`p-4 sm:p-6 lg:p-8 rounded-xl sm:rounded-2xl ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
-          >
-            <h2
-                className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
-            >
-              {t('privacy.introduction.title')}
-            </h2>
+          <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
             <div
-                className={`space-y-3 sm:space-y-4 text-sm sm:text-base lg:text-lg ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+              className={`p-4 sm:p-6 lg:p-8 rounded-xl sm:rounded-2xl ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
             >
-              <p>{t('privacy.introduction.paragraph1')}</p>
-              <p>{t('privacy.introduction.paragraph2')}</p>
-              <p>{t('privacy.introduction.paragraph3')}</p>
+              <h2
+                className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+              >
+                {t('privacy.introduction.title')}
+              </h2>
+              <div
+                className={`space-y-3 sm:space-y-4 text-sm sm:text-base lg:text-lg ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+              >
+                <p>{t('privacy.introduction.paragraph1')}</p>
+                <p>{t('privacy.introduction.paragraph2')}</p>
+                <p>{t('privacy.introduction.paragraph3')}</p>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
         {/* Data Collection Section - Mobile Optimized */}
-        <section className={`py-8 sm:py-12 lg:py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+        <section
+          className={`py-8 sm:py-12 lg:py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}
+        >
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
             <div className='text-center mb-8 sm:mb-10 lg:mb-12'>
-            <h2
+              <h2
                 className={`text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
-            >
-              {t('privacy.dataCollection.title')}
-            </h2>
-            <p
+              >
+                {t('privacy.dataCollection.title')}
+              </h2>
+              <p
                 className={`text-sm sm:text-base lg:text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-            >
-              {t('privacy.dataCollection.subtitle')}
-            </p>
-          </div>
+              >
+                {t('privacy.dataCollection.subtitle')}
+              </p>
+            </div>
 
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8'>
-            {dataTypes.map((type, index) => (
-              <div
-                key={index}
-                className={`p-4 sm:p-5 lg:p-6 rounded-lg sm:rounded-xl ${isDark ? 'bg-gray-700' : 'bg-gray-50'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
-              >
-                <div className='flex items-start space-x-3 sm:space-x-4'>
-                  <div
-                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-orange-500/20' : 'bg-orange-100'}`}
-                  >
-                    <type.icon
-                      className={`w-5 h-5 sm:w-6 sm:h-6 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
-                    />
-                  </div>
-                  <div className='flex-1 min-w-0'>
-                    <h3
-                      className={`text-base sm:text-lg lg:text-xl font-semibold mb-2 sm:mb-3 ${isDark ? 'text-white' : 'text-gray-900'}`}
+              {dataTypes.map((type, index) => (
+                <div
+                  key={index}
+                  className={`p-4 sm:p-5 lg:p-6 rounded-lg sm:rounded-xl ${isDark ? 'bg-gray-700' : 'bg-gray-50'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
+                >
+                  <div className='flex items-start space-x-3 sm:space-x-4'>
+                    <div
+                      className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-orange-500/20' : 'bg-orange-100'}`}
                     >
-                      {type.title}
-                    </h3>
-                    <p
-                      className={`text-xs sm:text-sm mb-3 sm:mb-4 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-                    >
-                      {type.description}
-                    </p>
-                    <div className='space-y-1'>
-                      {type.examples.map((example, exampleIndex) => (
-                        <div
-                          key={exampleIndex}
-                          className='flex items-center space-x-2'
-                        >
-                          <CheckCircle
-                            className={`w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
-                          />
-                          <span
-                            className={`text-xs sm:text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                      <type.icon
+                        className={`w-5 h-5 sm:w-6 sm:h-6 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
+                      />
+                    </div>
+                    <div className='flex-1 min-w-0'>
+                      <h3
+                        className={`text-base sm:text-lg lg:text-xl font-semibold mb-2 sm:mb-3 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                      >
+                        {type.title}
+                      </h3>
+                      <p
+                        className={`text-xs sm:text-sm mb-3 sm:mb-4 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                      >
+                        {type.description}
+                      </p>
+                      <div className='space-y-1'>
+                        {type.examples.map((example, exampleIndex) => (
+                          <div
+                            key={exampleIndex}
+                            className='flex items-center space-x-2'
                           >
-                            {example}
-                          </span>
-                        </div>
-                      ))}
+                            <CheckCircle
+                              className={`w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
+                            />
+                            <span
+                              className={`text-xs sm:text-sm ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
+                            >
+                              {example}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
         {/* How We Use Data Section - Mobile Optimized */}
         <section className='py-8 sm:py-12 lg:py-16'>
-        <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
-          <div
+          <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
+            <div
               className={`p-4 sm:p-6 lg:p-8 rounded-xl sm:rounded-2xl ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
-          >
-            <h2
-                className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
             >
-              {t('privacy.dataUsage.title')}
-            </h2>
+              <h2
+                className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+              >
+                {t('privacy.dataUsage.title')}
+              </h2>
               <div className='space-y-4 sm:space-y-6'>
                 <div className='flex items-start space-x-3 sm:space-x-4'>
-                <div
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-green-500/20' : 'bg-green-100'}`}
-                >
-                  <CheckCircle
-                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-green-400' : 'text-green-600'}`}
-                  />
-                </div>
-                  <div className='flex-1 min-w-0'>
-                  <h3
-                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
-                  >
-                    {t('privacy.dataUsage.service.title')}
-                  </h3>
-                  <p
-                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-                  >
-                    {t('privacy.dataUsage.service.description')}
-                  </p>
-                </div>
-              </div>
-
-                <div className='flex items-start space-x-3 sm:space-x-4'>
-                <div
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-blue-500/20' : 'bg-blue-100'}`}
-                >
-                  <CheckCircle
-                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-blue-400' : 'text-blue-600'}`}
-                  />
-                </div>
-                  <div className='flex-1 min-w-0'>
-                  <h3
-                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
-                  >
-                    {t('privacy.dataUsage.communication.title')}
-                  </h3>
-                  <p
-                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-                  >
-                    {t('privacy.dataUsage.communication.description')}
-                  </p>
-                </div>
-              </div>
-
-                <div className='flex items-start space-x-3 sm:space-x-4'>
-                <div
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-purple-500/20' : 'bg-purple-100'}`}
-                >
-                  <CheckCircle
-                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-purple-400' : 'text-purple-600'}`}
-                  />
-                </div>
-                  <div className='flex-1 min-w-0'>
-                  <h3
-                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
-                  >
-                    {t('privacy.dataUsage.improvement.title')}
-                  </h3>
-                  <p
-                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-                  >
-                    {t('privacy.dataUsage.improvement.description')}
-                  </p>
-                </div>
-              </div>
-
-                <div className='flex items-start space-x-3 sm:space-x-4'>
-                <div
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-yellow-500/20' : 'bg-yellow-100'}`}
-                >
-                  <CheckCircle
-                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-yellow-400' : 'text-yellow-600'}`}
-                  />
-                </div>
-                  <div className='flex-1 min-w-0'>
-                  <h3
-                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
-                  >
-                    {t('privacy.dataUsage.legal.title')}
-                  </h3>
-                  <p
-                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-                  >
-                    {t('privacy.dataUsage.legal.description')}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-        {/* Your Rights Section - Mobile Optimized */}
-        <section className={`py-8 sm:py-12 lg:py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-            <div className='text-center mb-8 sm:mb-10 lg:mb-12'>
-            <h2
-                className={`text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
-            >
-              {t('privacy.rights.title')}
-            </h2>
-            <p
-                className={`text-sm sm:text-base lg:text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-            >
-              {t('privacy.rights.subtitle')}
-            </p>
-          </div>
-
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6'>
-            {rights.map((right, index) => (
-              <div
-                key={index}
-                className={`p-4 sm:p-5 lg:p-6 rounded-lg sm:rounded-xl ${isDark ? 'bg-gray-700' : 'bg-gray-50'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
-              >
-                <div className='flex items-start space-x-3 sm:space-x-4'>
                   <div
-                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-orange-500/20' : 'bg-orange-100'}`}
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-green-500/20' : 'bg-green-100'}`}
                   >
-                    <right.icon
-                      className={`w-5 h-5 sm:w-6 sm:h-6 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
+                    <CheckCircle
+                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-green-400' : 'text-green-600'}`}
                     />
                   </div>
                   <div className='flex-1 min-w-0'>
                     <h3
                       className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
                     >
-                      {right.title}
+                      {t('privacy.dataUsage.service.title')}
                     </h3>
                     <p
-                      className={`text-xs sm:text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
                     >
-                      {right.description}
+                      {t('privacy.dataUsage.service.description')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className='flex items-start space-x-3 sm:space-x-4'>
+                  <div
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-blue-500/20' : 'bg-blue-100'}`}
+                  >
+                    <CheckCircle
+                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-blue-400' : 'text-blue-600'}`}
+                    />
+                  </div>
+                  <div className='flex-1 min-w-0'>
+                    <h3
+                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                    >
+                      {t('privacy.dataUsage.communication.title')}
+                    </h3>
+                    <p
+                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                    >
+                      {t('privacy.dataUsage.communication.description')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className='flex items-start space-x-3 sm:space-x-4'>
+                  <div
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-purple-500/20' : 'bg-purple-100'}`}
+                  >
+                    <CheckCircle
+                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-purple-400' : 'text-purple-600'}`}
+                    />
+                  </div>
+                  <div className='flex-1 min-w-0'>
+                    <h3
+                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                    >
+                      {t('privacy.dataUsage.improvement.title')}
+                    </h3>
+                    <p
+                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                    >
+                      {t('privacy.dataUsage.improvement.description')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className='flex items-start space-x-3 sm:space-x-4'>
+                  <div
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-yellow-500/20' : 'bg-yellow-100'}`}
+                  >
+                    <CheckCircle
+                      className={`w-4 h-4 sm:w-5 sm:h-5 ${isDark ? 'text-yellow-400' : 'text-yellow-600'}`}
+                    />
+                  </div>
+                  <div className='flex-1 min-w-0'>
+                    <h3
+                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                    >
+                      {t('privacy.dataUsage.legal.title')}
+                    </h3>
+                    <p
+                      className={`text-sm sm:text-base ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                    >
+                      {t('privacy.dataUsage.legal.description')}
                     </p>
                   </div>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* Your Rights Section - Mobile Optimized */}
+        <section
+          className={`py-8 sm:py-12 lg:py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}
+        >
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+            <div className='text-center mb-8 sm:mb-10 lg:mb-12'>
+              <h2
+                className={`text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+              >
+                {t('privacy.rights.title')}
+              </h2>
+              <p
+                className={`text-sm sm:text-base lg:text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+              >
+                {t('privacy.rights.subtitle')}
+              </p>
+            </div>
+
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6'>
+              {rights.map((right, index) => (
+                <div
+                  key={index}
+                  className={`p-4 sm:p-5 lg:p-6 rounded-lg sm:rounded-xl ${isDark ? 'bg-gray-700' : 'bg-gray-50'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
+                >
+                  <div className='flex items-start space-x-3 sm:space-x-4'>
+                    <div
+                      className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-orange-500/20' : 'bg-orange-100'}`}
+                    >
+                      <right.icon
+                        className={`w-5 h-5 sm:w-6 sm:h-6 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}
+                      />
+                    </div>
+                    <div className='flex-1 min-w-0'>
+                      <h3
+                        className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                      >
+                        {right.title}
+                      </h3>
+                      <p
+                        className={`text-xs sm:text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                      >
+                        {right.description}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* Security Measures Section - Mobile Optimized */}
         <section className='py-8 sm:py-12 lg:py-16'>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
             <div className='text-center mb-8 sm:mb-10 lg:mb-12'>
-            <h2
+              <h2
                 className={`text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold mb-4 sm:mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
-            >
-              {t('privacy.security.title')}
-            </h2>
-            <p
+              >
+                {t('privacy.security.title')}
+              </h2>
+              <p
                 className={`text-sm sm:text-base lg:text-lg max-w-3xl mx-auto ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-            >
-              {t('privacy.security.subtitle')}
-            </p>
-          </div>
+              >
+                {t('privacy.security.subtitle')}
+              </p>
+            </div>
 
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6'>
-            {securityMeasures.map((measure, index) => (
-              <div
-                key={index}
-                className={`p-4 sm:p-5 lg:p-6 rounded-lg sm:rounded-xl ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
-              >
-                <div className='flex items-start space-x-3 sm:space-x-4'>
-                  <div
-                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-green-500/20' : 'bg-green-100'}`}
-                  >
-                    <measure.icon
-                      className={`w-5 h-5 sm:w-6 sm:h-6 ${isDark ? 'text-green-400' : 'text-green-600'}`}
-                    />
-                  </div>
-                  <div className='flex-1 min-w-0'>
-                    <h3
-                      className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+              {securityMeasures.map((measure, index) => (
+                <div
+                  key={index}
+                  className={`p-4 sm:p-5 lg:p-6 rounded-lg sm:rounded-xl ${isDark ? 'bg-gray-800' : 'bg-white'} border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
+                >
+                  <div className='flex items-start space-x-3 sm:space-x-4'>
+                    <div
+                      className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${isDark ? 'bg-green-500/20' : 'bg-green-100'}`}
                     >
-                      {measure.title}
-                    </h3>
-                    <p
-                      className={`text-xs sm:text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-                    >
-                      {measure.description}
-                    </p>
+                      <measure.icon
+                        className={`w-5 h-5 sm:w-6 sm:h-6 ${isDark ? 'text-green-400' : 'text-green-600'}`}
+                      />
+                    </div>
+                    <div className='flex-1 min-w-0'>
+                      <h3
+                        className={`text-base sm:text-lg font-semibold mb-1.5 sm:mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}
+                      >
+                        {measure.title}
+                      </h3>
+                      <p
+                        className={`text-xs sm:text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+                      >
+                        {measure.description}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Contact Section */}
-      <section className={`py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
-        <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
-          <div
-            className={`p-8 rounded-2xl text-center ${isDark ? 'bg-gray-700' : 'bg-gray-50'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
-          >
-            <h2
-              className={`text-2xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
-            >
-              {t('privacy.contact.title')}
-            </h2>
-            <p
-              className={`text-lg mb-8 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
-            >
-              {t('privacy.contact.description')}
-            </p>
-            <div className='flex flex-col sm:flex-row gap-4 justify-center'>
-              <button
-                  onClick={() => router.push('/contact')}
-                className={`px-6 py-3 rounded-lg font-semibold transition-all duration-200 ${isDark ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-orange-600 text-white hover:bg-orange-700'}`}
-              >
-                {t('privacy.contact.contactUs')}
-              </button>
-              <button
-                  onClick={handleDownloadPDF}
-                className={`px-6 py-3 rounded-lg font-semibold border-2 transition-all duration-200 ${isDark ? 'border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-white' : 'border-orange-600 text-orange-600 hover:bg-orange-600 hover:text-white'}`}
-              >
-                {t('privacy.contact.download')}
-              </button>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* Contact Section */}
+        <section className={`py-16 ${isDark ? 'bg-gray-800' : 'bg-white'}`}>
+          <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8'>
+            <div
+              className={`p-8 rounded-2xl text-center ${isDark ? 'bg-gray-700' : 'bg-gray-50'} border ${isDark ? 'border-gray-600' : 'border-gray-200'}`}
+            >
+              <h2
+                className={`text-2xl font-bold mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}
+              >
+                {t('privacy.contact.title')}
+              </h2>
+              <p
+                className={`text-lg mb-8 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}
+              >
+                {t('privacy.contact.description')}
+              </p>
+              <div className='flex flex-col sm:flex-row gap-4 justify-center'>
+                <button
+                  onClick={() => router.push('/contact')}
+                  className={`px-6 py-3 rounded-lg font-semibold transition-all duration-200 ${isDark ? 'bg-orange-500 text-white hover:bg-orange-600' : 'bg-orange-600 text-white hover:bg-orange-700'}`}
+                >
+                  {t('privacy.contact.contactUs')}
+                </button>
+                <button
+                  onClick={handleDownloadPDF}
+                  className={`px-6 py-3 rounded-lg font-semibold border-2 transition-all duration-200 ${isDark ? 'border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-white' : 'border-orange-600 text-orange-600 hover:bg-orange-600 hover:text-white'}`}
+                >
+                  {t('privacy.contact.download')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
       {/* Footer */}

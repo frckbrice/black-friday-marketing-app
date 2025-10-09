@@ -19,7 +19,14 @@ jest.mock('../Button', () => ({
     size,
     className,
     'aria-label': ariaLabel,
-  }: { children: React.ReactNode; onClick?: () => void; variant?: string; size?: string; className?: string; 'aria-label'?: string }) => (
+  }: {
+    children: React.ReactNode;
+    onClick?: () => void;
+    variant?: string;
+    size?: string;
+    className?: string;
+    'aria-label'?: string;
+  }) => (
     <button
       onClick={onClick}
       className={className}

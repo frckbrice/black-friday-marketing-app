@@ -59,7 +59,7 @@
   "website": "Site web",
   "contactShop": "Contacter la boutique",
   "common": {
-    "menu":"Menu",
+    "menu": "Menu",
     "lightMode": "Thème Clair",
     "darkMode": "Thème Sombre",
     "loading": "Chargement...",
@@ -1186,7 +1186,7 @@
     "formatNumbers": "Chiffres seulement",
     "validateTicket": "Valider le Ticket"
   },
- 
+
   "tickets": {
     "ticketTitle": "Ticket de Loterie",
     "shareTicket": "Partager le Ticket",
@@ -2204,14 +2204,14 @@
     "free": "Gratuit",
     "estimatedTax": "Taxe Estimée",
     "tax": "Taxe",
-    "total": "Total", 
+    "total": "Total",
     "proceedToCheckout": "Passer à la Caisse",
     "processing": "Traitement...",
     "secureCheckout": "🔒 Paiement Sécurisé",
     "deliveryInfo": "Informations de Livraison",
     "deliveryEstimate": "Livraison standard dans les 3-5 jours ouvrables",
-   "orderPlaced": "Commande placée avec succès!",
-   "emptyCartDescription": "Ajoutez quelques produits à votre panier pour commencer!"
+    "orderPlaced": "Commande placée avec succès!",
+    "emptyCartDescription": "Ajoutez quelques produits à votre panier pour commencer!"
   },
   "checkout": {
     "title": "Finaliser la Commande",
@@ -2513,7 +2513,7 @@
     "readMore": "Lire plus",
     "vendorResponse": "Réponse du Vendeur"
   },
- 
+
   "help": {
     "hero": {
       "title": "Centre d'Aide",

@@ -11,11 +11,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-// Remove unused payment hooks - we'll use the existing NOKASH system
+// Use the same payment service as games/products for consistency
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { db } from '@/lib/firebase/config';
+import { securePaymentService } from '@/lib/services/securePaymentService';
 import { PaymentMethod } from '@/types';
-import { doc, getDoc } from 'firebase/firestore';
 import {
   AlertCircle,
   CreditCard,
@@ -86,10 +85,9 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
     'idle' | 'processing' | 'success' | 'failed'
   >('idle');
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [transactionId, setTransactionId] = useState<string | null>(null);
-  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
-  const [qrCode, setQrCode] = useState<string | null>(null);
-  const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(null);
+  const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(
+    null
+  );
 
   // Payment processing state
   const [paymentTransactionId, setPaymentTransactionId] = useState<
@@ -175,7 +173,6 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
 
       if (paymentData.success) {
         setPaymentTransactionId(paymentData.transactionId);
-        setTransactionId(paymentData.transactionId);
 
         // Show success message with phone check instruction
         toast.success(t('payment.initiated'), {
@@ -193,7 +190,6 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
         throw new Error(paymentData.error || 'Payment initiation failed');
       }
     } catch (error) {
-      console.error('Payment failed:', error);
       setPaymentStatus('failed');
       setPaymentError(
         error instanceof Error ? error.message : 'Payment failed'
@@ -203,8 +199,11 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
     }
   };
 
-  // Poll payment status every 3 seconds for up to 2 minutes
-  const startPollingPaymentStatus = async (transactionId: string, orderId: string) => {
+  // Poll payment status every 3 seconds for up to 2 minutes using API endpoint
+  const startPollingPaymentStatus = async (
+    transactionId: string,
+    orderId: string
+  ) => {
     let attempts = 0;
     const maxAttempts = 40; // 2 minutes (40 * 3 seconds)
 
@@ -212,12 +211,12 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
       attempts++;
 
       try {
-        // Fetch payment status from database
-        const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
+        // Use API endpoint instead of direct Firestore query for reliability
+        const statusResponse =
+          await securePaymentService.checkTransactionStatus(transactionId);
 
-        if (paymentDoc.exists()) {
-          const paymentData = paymentDoc.data();
-          const status = paymentData.status;
+        if (statusResponse) {
+          const status = statusResponse.status;
 
           if (status === 'SUCCESS') {
             clearInterval(pollInterval);
@@ -234,7 +233,11 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
               onClose();
               router.push(`/${locale}/orders/success?orderId=${orderId}`);
             }, 2000);
-          } else if (status === 'FAILED' || status === 'CANCELLED' || status === 'EXPIRED') {
+          } else if (
+            status === 'FAILED' ||
+            status === 'CANCELED' ||
+            status === 'EXPIRED'
+          ) {
             clearInterval(pollInterval);
             setPollingInterval(null);
             setPaymentStatus('failed');
@@ -257,7 +260,12 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
           });
         }
       } catch (error) {
-        console.error('Error polling payment status:', error);
+        // Silent error handling for polling - continue unless max attempts reached
+        if (attempts >= maxAttempts) {
+          clearInterval(pollInterval);
+          setPollingInterval(null);
+          setIsProcessing(false);
+        }
       }
     }, 3000); // Poll every 3 seconds
 
@@ -307,153 +315,162 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
 
         <div className='flex flex-col max-h-[90dvh]'>
           <div className='flex-1 overflow-y-auto px-4 py-4 md:p-6 space-y-6'>
-          {/* Order Summary */}
-          <Card>
-            <CardHeader>
-              <CardTitle className='flex items-center gap-2'>
-                <Package className='w-5 h-5' />
-                {t('payment.orderSummary')}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-4'>
-              {/* Shop Info */}
-              <div className='flex items-center gap-2'>
-                <Badge variant='outline'>{orderData.shopName}</Badge>
-              </div>
+            {/* Order Summary */}
+            <Card>
+              <CardHeader>
+                <CardTitle className='flex items-center gap-2'>
+                  <Package className='w-5 h-5' />
+                  {t('payment.orderSummary')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-4'>
+                {/* Shop Info */}
+                <div className='flex items-center gap-2'>
+                  <Badge variant='outline'>{orderData.shopName}</Badge>
+                </div>
 
-              {/* Items */}
-              <div className='space-y-2'>
-                {orderData.items.map((item, index) => (
-                  <div
-                    key={index}
-                    className='flex items-center gap-3 p-2 bg-gray-50 rounded-lg'
-                  >
-                    <img
-                      src={item.productImage}
-                      alt={item.productName}
-                      className='w-12 h-12 object-cover rounded'
-                    />
-                    <div className='flex-1'>
-                      <p className='font-medium text-sm'>{item.productName}</p>
-                      <p className='text-gray-500 text-xs'>
-                        {t('payment.quantity')}: {item.quantity}
-                        {item.size && ` • ${t('payment.size')}: ${item.size}`}
+                {/* Items */}
+                <div className='space-y-2'>
+                  {orderData.items.map((item, index) => (
+                    <div
+                      key={index}
+                      className='flex items-center gap-3 p-2 bg-gray-50 rounded-lg'
+                    >
+                      <img
+                        src={item.productImage}
+                        alt={item.productName}
+                        className='w-12 h-12 object-cover rounded'
+                      />
+                      <div className='flex-1'>
+                        <p className='font-medium text-sm'>
+                          {item.productName}
+                        </p>
+                        <p className='text-gray-500 text-xs'>
+                          {t('payment.quantity')}: {item.quantity}
+                          {item.size && ` • ${t('payment.size')}: ${item.size}`}
+                        </p>
+                      </div>
+                      <p className='font-semibold text-sm'>
+                        {(item.price * item.quantity).toLocaleString()} XAF
                       </p>
                     </div>
-                    <p className='font-semibold text-sm'>
-                      {(item.price * item.quantity).toLocaleString()} XAF
-                    </p>
+                  ))}
+                </div>
+
+                <hr className='border-gray-200' />
+
+                {/* Delivery Info */}
+                <div className='space-y-2'>
+                  <div className='flex items-center gap-2'>
+                    <Truck className='w-4 h-4 text-gray-500' />
+                    <span className='text-sm font-medium'>
+                      {orderData.deliveryMethod.name}
+                    </span>
+                    <span className='text-sm text-gray-500'>
+                      {orderData.deliveryMethod.price === 0
+                        ? t('payment.free')
+                        : `${orderData.deliveryMethod.price.toLocaleString()} XAF`}
+                    </span>
+                  </div>
+
+                  {orderData.deliveryAddress && (
+                    <div className='flex items-start gap-2'>
+                      <MapPin className='w-4 h-4 text-gray-500 mt-0.5' />
+                      <div className='text-sm'>
+                        <p className='font-medium'>
+                          {orderData.deliveryAddress.fullName}
+                        </p>
+                        <p className='text-gray-500'>
+                          {orderData.deliveryAddress.street},{' '}
+                          {orderData.deliveryAddress.city}
+                        </p>
+                        <p className='text-gray-500'>
+                          {orderData.deliveryAddress.state}{' '}
+                          {orderData.deliveryAddress.postalCode}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <hr className='border-gray-200' />
+
+                {/* Price Breakdown */}
+                <div className='space-y-2'>
+                  <div className='flex justify-between text-sm'>
+                    <span>{t('payment.subtotal')}</span>
+                    <span>{orderData.subtotal.toLocaleString()} XAF</span>
+                  </div>
+                  <div className='flex justify-between text-sm'>
+                    <span>{t('payment.delivery')}</span>
+                    <span>
+                      {orderData.deliveryFee === 0
+                        ? t('payment.free')
+                        : `${orderData.deliveryFee.toLocaleString()} XAF`}
+                    </span>
+                  </div>
+                  <div className='flex justify-between text-sm'>
+                    <span>{t('payment.tax')}</span>
+                    <span>{orderData.tax.toLocaleString()} XAF</span>
+                  </div>
+                  <hr className='border-gray-200' />
+                  <div className='flex justify-between font-semibold'>
+                    <span>{t('payment.total')}</span>
+                    <span>{orderData.total.toLocaleString()} XAF</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Payment Method Selection */}
+            <div className='space-y-4'>
+              <Label className='text-base font-semibold'>
+                {t('payment.selectMethod')}
+              </Label>
+              <div className='space-y-3'>
+                {paymentMethods.map(method => (
+                  <div key={method.id} className='flex items-center space-x-3'>
+                    <input
+                      type='radio'
+                      id={method.id}
+                      name='paymentMethod'
+                      value={method.id}
+                      checked={selectedPaymentMethod === method.id}
+                      onChange={e =>
+                        setSelectedPaymentMethod(
+                          e.target.value as PaymentMethod
+                        )
+                      }
+                      className='w-4 h-4 text-orange-600'
+                    />
+                    <Label
+                      htmlFor={method.id}
+                      className='flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 flex-1'
+                    >
+                      {method.icon}
+                      <div className='flex-1'>
+                        <p className='font-medium'>{method.name}</p>
+                        <p className='text-sm text-gray-500'>
+                          {method.description}
+                        </p>
+                      </div>
+                    </Label>
                   </div>
                 ))}
               </div>
-
-              <hr className='border-gray-200' />
-
-              {/* Delivery Info */}
-              <div className='space-y-2'>
-                <div className='flex items-center gap-2'>
-                  <Truck className='w-4 h-4 text-gray-500' />
-                  <span className='text-sm font-medium'>
-                    {orderData.deliveryMethod.name}
-                  </span>
-                  <span className='text-sm text-gray-500'>
-                    {orderData.deliveryMethod.price === 0
-                      ? t('payment.free')
-                      : `${orderData.deliveryMethod.price.toLocaleString()} XAF`}
-                  </span>
-                </div>
-
-                {orderData.deliveryAddress && (
-                  <div className='flex items-start gap-2'>
-                    <MapPin className='w-4 h-4 text-gray-500 mt-0.5' />
-                    <div className='text-sm'>
-                      <p className='font-medium'>
-                        {orderData.deliveryAddress.fullName}
-                      </p>
-                      <p className='text-gray-500'>
-                        {orderData.deliveryAddress.street},{' '}
-                        {orderData.deliveryAddress.city}
-                      </p>
-                      <p className='text-gray-500'>
-                        {orderData.deliveryAddress.state}{' '}
-                        {orderData.deliveryAddress.postalCode}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <hr className='border-gray-200' />
-
-              {/* Price Breakdown */}
-              <div className='space-y-2'>
-                <div className='flex justify-between text-sm'>
-                  <span>{t('payment.subtotal')}</span>
-                  <span>{orderData.subtotal.toLocaleString()} XAF</span>
-                </div>
-                <div className='flex justify-between text-sm'>
-                  <span>{t('payment.delivery')}</span>
-                  <span>
-                    {orderData.deliveryFee === 0
-                      ? t('payment.free')
-                      : `${orderData.deliveryFee.toLocaleString()} XAF`}
-                  </span>
-                </div>
-                <div className='flex justify-between text-sm'>
-                  <span>{t('payment.tax')}</span>
-                  <span>{orderData.tax.toLocaleString()} XAF</span>
-                </div>
-                <hr className='border-gray-200' />
-                <div className='flex justify-between font-semibold'>
-                  <span>{t('payment.total')}</span>
-                  <span>{orderData.total.toLocaleString()} XAF</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Payment Method Selection */}
-          <div className='space-y-4'>
-            <Label className='text-base font-semibold'>
-              {t('payment.selectMethod')}
-            </Label>
-            <div className='space-y-3'>
-              {paymentMethods.map(method => (
-                <div key={method.id} className='flex items-center space-x-3'>
-                  <input
-                    type='radio'
-                    id={method.id}
-                    name='paymentMethod'
-                    value={method.id}
-                    checked={selectedPaymentMethod === method.id}
-                    onChange={e =>
-                      setSelectedPaymentMethod(e.target.value as PaymentMethod)
-                    }
-                    className='w-4 h-4 text-orange-600'
-                  />
-                  <Label
-                    htmlFor={method.id}
-                    className='flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 flex-1'
-                  >
-                    {method.icon}
-                    <div className='flex-1'>
-                      <p className='font-medium'>{method.name}</p>
-                      <p className='text-sm text-gray-500'>
-                        {method.description}
-                      </p>
-                    </div>
-                  </Label>
-                </div>
-              ))}
             </div>
-          </div>
 
-          {/* Phone Number Input */}
-          <div className='space-y-2'>
-              <Label htmlFor='phone' className='flex items-center gap-2 font-semibold'>
+            {/* Phone Number Input */}
+            <div className='space-y-2'>
+              <Label
+                htmlFor='phone'
+                className='flex items-center gap-2 font-semibold'
+              >
                 {t('payment.phoneNumber')}
                 <span className='text-red-500 text-base'>*</span>
-                <span className='text-xs font-normal text-gray-500 dark:text-gray-400'>(Required to proceed)</span>
+                <span className='text-xs font-normal text-gray-500 dark:text-gray-400'>
+                  (Required to proceed)
+                </span>
               </Label>
               <div className='relative'>
                 <Input
@@ -470,7 +487,9 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
               {!phoneNumber.trim() ? (
                 <p className='text-xs text-amber-600 dark:text-amber-500 flex items-center gap-1 animate-pulse'>
                   <AlertCircle className='w-3 h-3 animate-pulse' />
-                  <span className='font-medium'>{t('payment.phoneRequired')}</span>
+                  <span className='font-medium'>
+                    {t('payment.phoneRequired')}
+                  </span>
                 </p>
               ) : (
                 <p className='text-xs text-green-600 dark:text-green-500 flex items-center gap-1'>
@@ -478,15 +497,19 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
                   <span>Phone number entered</span>
                 </p>
               )}
-          </div>
+            </div>
 
             {/* Payment Status */}
             {paymentStatus === 'processing' && (
               <div className='flex items-center gap-3 p-4 bg-blue-50 dark:bg-blue-950/20 border-2 border-blue-200 dark:border-blue-800 rounded-xl animate-pulse'>
                 <Loader2 className='w-5 h-5 animate-spin text-blue-600' />
                 <div className='flex-1'>
-                  <p className='font-semibold text-blue-900 dark:text-blue-100'>{t('payment.processing')}</p>
-                  <p className='text-xs text-blue-700 dark:text-blue-300'>{t('payment.checkPhone')}</p>
+                  <p className='font-semibold text-blue-900 dark:text-blue-100'>
+                    {t('payment.processing')}
+                  </p>
+                  <p className='text-xs text-blue-700 dark:text-blue-300'>
+                    {t('payment.checkPhone')}
+                  </p>
                 </div>
               </div>
             )}
@@ -495,8 +518,12 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
               <div className='flex items-center gap-3 p-4 bg-red-50 dark:bg-red-950/20 border-2 border-red-200 dark:border-red-800 rounded-xl'>
                 <AlertCircle className='w-5 h-5 text-red-600' />
                 <div className='flex-1'>
-                  <p className='font-semibold text-red-900 dark:text-red-100'>Payment Failed</p>
-                  <p className='text-sm text-red-700 dark:text-red-300'>{paymentError}</p>
+                  <p className='font-semibold text-red-900 dark:text-red-100'>
+                    Payment Failed
+                  </p>
+                  <p className='text-sm text-red-700 dark:text-red-300'>
+                    {paymentError}
+                  </p>
                 </div>
               </div>
             )}
@@ -539,7 +566,9 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
               disabled={isProcessing && paymentStatus !== 'success'}
               className='flex-1'
             >
-              {paymentStatus === 'success' && !isProcessing ? t('common.close') : t('common.cancel')}
+              {paymentStatus === 'success' && !isProcessing
+                ? t('common.close')
+                : t('common.cancel')}
             </Button>
             <Button
               onClick={handlePayment}
@@ -548,10 +577,11 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
                 !phoneNumber.trim() ||
                 paymentStatus === 'success'
               }
-              className={`flex-1 ${paymentStatus === 'success'
-                ? 'bg-green-600 hover:bg-green-700'
-                : 'bg-orange-600 hover:bg-orange-700'
-                } disabled:opacity-50 disabled:cursor-not-allowed ${!phoneNumber.trim() && !isProcessing ? 'animate-pulse' : ''}`}
+              className={`flex-1 ${
+                paymentStatus === 'success'
+                  ? 'bg-green-600 hover:bg-green-700'
+                  : 'bg-orange-600 hover:bg-orange-700'
+              } disabled:opacity-50 disabled:cursor-not-allowed ${!phoneNumber.trim() && !isProcessing ? 'animate-pulse' : ''}`}
               title={!phoneNumber.trim() ? t('payment.phoneRequired') : ''}
             >
               {paymentStatus === 'success' && isProcessing ? (
@@ -564,18 +594,22 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
                   <Loader2 className='w-4 h-4 animate-spin' />
                   {t('payment.processing')}
                 </div>
-                ) : paymentStatus === 'success' ? (
-                  <div className='flex items-center gap-2'>
-                    <span>✓</span>
-                    <span>Payment Initiated</span>
-                  </div>
+              ) : paymentStatus === 'success' ? (
+                <div className='flex items-center gap-2'>
+                  <span>✓</span>
+                  <span>Payment Initiated</span>
+                </div>
               ) : (
-                      <div className='flex items-center gap-2'>
-                        {!phoneNumber.trim() && <AlertCircle className='w-4 h-4 animate-pulse' />}
-                        <span className={!phoneNumber.trim() ? 'font-semibold' : ''}>
-                          {!phoneNumber.trim() ? t('payment.phoneRequired') : t('payment.payNow')}
-                        </span>
-                      </div>
+                <div className='flex items-center gap-2'>
+                  {!phoneNumber.trim() && (
+                    <AlertCircle className='w-4 h-4 animate-pulse' />
+                  )}
+                  <span className={!phoneNumber.trim() ? 'font-semibold' : ''}>
+                    {!phoneNumber.trim()
+                      ? t('payment.phoneRequired')
+                      : t('payment.payNow')}
+                  </span>
+                </div>
               )}
             </Button>
           </div>

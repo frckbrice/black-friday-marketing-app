@@ -20,16 +20,9 @@ export async function generateMetadata({
         : 'Discover our exciting Marketing games with incredible prizes. Play now and try your luck to win!',
     keywords:
       locale === 'fr'
-        ? [
-          'jeux',
-          'Marketing',
-            'prix',
-            'gagner',
-            'jeu',
-            'divertissement',
-          ]
+        ? ['jeux', 'Marketing', 'prix', 'gagner', 'jeu', 'divertissement']
         : [
-          'Marketing games',
+            'Marketing games',
             'lottery',
             'prizes',
             'win',

@@ -105,7 +105,8 @@ export function ProductDetailsPage({
   const [paymentType, setPaymentType] = useState<'lottery' | 'purchase'>(
     'lottery'
   );
-  const [selectedRelatedProduct, setSelectedRelatedProduct] = useState<any>(null);
+  const [selectedRelatedProduct, setSelectedRelatedProduct] =
+    useState<any>(null);
   const mockReviews: Review[] = [];
 
   // API hooks
@@ -131,9 +132,16 @@ export function ProductDetailsPage({
 
   // Check if product is in fashion/clothing category
   const isFashionCategory = product?.category
-    ? ['fashion', 'clothing', 'apparel', 'shoes', 'sneakers', 'mode', 'vêtements', 'chaussures'].some(
-      cat => product.category.toLowerCase().includes(cat)
-    )
+    ? [
+        'fashion',
+        'clothing',
+        'apparel',
+        'shoes',
+        'sneakers',
+        'mode',
+        'vêtements',
+        'chaussures',
+      ].some(cat => product.category.toLowerCase().includes(cat))
     : false;
 
   const handlePreviousImage = useCallback(() => {
@@ -273,7 +281,9 @@ export function ProductDetailsPage({
     }
 
     if (product.stockQuantity && quantity > product.stockQuantity) {
-      toast.error(t('product.insufficientStock', { available: product.stockQuantity }));
+      toast.error(
+        t('product.insufficientStock', { available: product.stockQuantity })
+      );
       return;
     }
 
@@ -281,30 +291,45 @@ export function ProductDetailsPage({
     setSelectedRelatedProduct(null);
     setPaymentType('purchase');
     setShowPaymentModal(true);
-  }, [product, selectedSize, sizes.length, quantity, user, t, router, isFashionCategory]);
+  }, [
+    product,
+    selectedSize,
+    sizes.length,
+    quantity,
+    user,
+    t,
+    router,
+    isFashionCategory,
+  ]);
 
-  const handleRelatedProductClick = useCallback((relatedProduct: any) => {
-    // Navigate to the related product's details page
-    router.push(`/${locale}/products/${relatedProduct.id}`);
-  }, [router, locale]);
+  const handleRelatedProductClick = useCallback(
+    (relatedProduct: any) => {
+      // Navigate to the related product's details page
+      router.push(`/${locale}/products/${relatedProduct.id}`);
+    },
+    [router, locale]
+  );
 
-  const handleRelatedProductBuyNow = useCallback((relatedProduct: any, e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent card click navigation
+  const handleRelatedProductBuyNow = useCallback(
+    (relatedProduct: any, e: React.MouseEvent) => {
+      e.stopPropagation(); // Prevent card click navigation
 
-    if (!user) {
-      toast.error(t('auth.loginRequired'));
-      router.push(`/${locale}/auth/login`);
-      return;
-    }
-    if (relatedProduct.status === 'OUT_OF_STOCK') {
-      toast.error(t('product.outOfStock'));
-      return;
-    }
+      if (!user) {
+        toast.error(t('auth.loginRequired'));
+        router.push(`/${locale}/auth/login`);
+        return;
+      }
+      if (relatedProduct.status === 'OUT_OF_STOCK') {
+        toast.error(t('product.outOfStock'));
+        return;
+      }
 
-    setSelectedRelatedProduct(relatedProduct);
-    setPaymentType('purchase');
-    setShowPaymentModal(true);
-  }, [user, t, router, locale]);
+      setSelectedRelatedProduct(relatedProduct);
+      setPaymentType('purchase');
+      setShowPaymentModal(true);
+    },
+    [user, t, router, locale]
+  );
 
   if (productError) {
     return (
@@ -357,9 +382,9 @@ export function ProductDetailsPage({
   const averageRating =
     mockReviews.length > 0
       ? mockReviews.reduce(
-        (acc: number, review: Review) => acc + review.rating,
-        0
-      ) / mockReviews.length
+          (acc: number, review: Review) => acc + review.rating,
+          0
+        ) / mockReviews.length
       : 0;
 
   return (
@@ -400,7 +425,9 @@ export function ProductDetailsPage({
               className={`p-2 ${isLiked ? 'text-red-500' : ''}`}
               aria-label={t('common.like')}
             >
-              <Heart className={`w-4 h-4 sm:w-5 sm:h-5 ${isLiked ? 'fill-current' : ''}`} />
+              <Heart
+                className={`w-4 h-4 sm:w-5 sm:h-5 ${isLiked ? 'fill-current' : ''}`}
+              />
             </Button>
             <Button
               variant='ghost'
@@ -422,7 +449,6 @@ export function ProductDetailsPage({
           <div className='space-y-4 sm:space-y-6'>
             {/* Main Image */}
             <div className='relative aspect-square bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl overflow-hidden w-full max-w-lg mx-auto lg:max-w-none lg:mx-0 shadow-xl ring-1 ring-gray-200 dark:ring-gray-700'>
-
               {/* Zoom Controls */}
               <div className='absolute top-2 right-2 md:top-4 md:right-4 z-10 flex space-x-1 md:space-x-2'>
                 <button
@@ -555,7 +581,7 @@ export function ProductDetailsPage({
                   {t('marketplace.visitShop')} - {product.shop.name}
                 </Link>
               ) : (
-                  <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-2'>
+                <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-2'>
                   {t('marketplace.shopInformationUnavailable')}
                 </div>
               )}
@@ -570,7 +596,7 @@ export function ProductDetailsPage({
                         key={i}
                         className={`w-4 h-4 ${
                           i < Math.floor(averageRating)
-                          ? 'text-amber-500 fill-current'
+                            ? 'text-amber-500 fill-current'
                             : 'text-gray-300 dark:text-gray-600'
                         }`}
                       />
@@ -626,7 +652,7 @@ export function ProductDetailsPage({
                       onClick={() => setSelectedSize(size)}
                       className={`w-12 h-12 rounded-lg border-2 font-semibold transition-all ${
                         selectedSize === size
-                        ? 'border-orange-600 bg-orange-600 text-white'
+                          ? 'border-orange-600 bg-orange-600 text-white'
                           : 'border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white hover:border-gray-400 dark:hover:border-gray-500'
                       }`}
                     >
@@ -670,17 +696,17 @@ export function ProductDetailsPage({
               {product.stockQuantity && product.stockQuantity > 10 ? (
                 <CheckCircle className='w-5 h-5 text-green-600' />
               ) : product.stockQuantity && product.stockQuantity > 0 ? (
-                  <CheckCircle className='w-5 h-5 text-amber-600' />
+                <CheckCircle className='w-5 h-5 text-amber-600' />
               ) : (
-                    <CheckCircle className='w-5 h-5 text-red-600' />
+                <CheckCircle className='w-5 h-5 text-red-600' />
               )}
               <span
                 className={`text-sm font-medium ${
                   product.stockQuantity && product.stockQuantity > 10
-                  ? 'text-green-700 dark:text-green-500'
+                    ? 'text-green-700 dark:text-green-500'
                     : product.stockQuantity && product.stockQuantity > 0
-                    ? 'text-amber-700 dark:text-amber-500'
-                    : 'text-red-700 dark:text-red-500'
+                      ? 'text-amber-700 dark:text-amber-500'
+                      : 'text-red-700 dark:text-red-500'
                 }`}
               >
                 {product.stockQuantity && product.stockQuantity > 10
@@ -720,7 +746,11 @@ export function ProductDetailsPage({
                       return;
                     }
 
-                    if (isFashionCategory && sizes.length > 0 && !selectedSize) {
+                    if (
+                      isFashionCategory &&
+                      sizes.length > 0 &&
+                      !selectedSize
+                    ) {
                       toast.error(t('product.selectSize'));
                       return;
                     }
@@ -746,7 +776,8 @@ export function ProductDetailsPage({
                         quantity: quantity,
                         size: selectedSize || '',
                         shopId: product.shop?.id || product.id, // Fallback to product id
-                        shopName: product.shop?.name || t('marketplace.unknownShop'),
+                        shopName:
+                          product.shop?.name || t('marketplace.unknownShop'),
                       });
 
                       // Show success toast with view cart action
@@ -761,9 +792,7 @@ export function ProductDetailsPage({
                       toast.error(t('marketplace.failedToAddToCart'));
                     }
                   }}
-                  disabled={
-                    product.status === 'OUT_OF_STOCK'
-                  }
+                  disabled={product.status === 'OUT_OF_STOCK'}
                   className='w-full bg-slate-700 hover:bg-slate-800 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 sm:py-3 text-sm sm:text-base min-h-[44px] transition-all rounded-lg shadow-md hover:shadow-lg'
                   aria-label={t('marketplace.addToCart')}
                 >
@@ -771,15 +800,13 @@ export function ProductDetailsPage({
                   {!user
                     ? t('auth.loginRequired')
                     : product.status === 'OUT_OF_STOCK'
-                    ? t('marketplace.outOfStock')
-                    : t('marketplace.addToCart')}
+                      ? t('marketplace.outOfStock')
+                      : t('marketplace.addToCart')}
                 </Button>
 
                 <Button
                   onClick={handleBuyNow}
-                  disabled={
-                    product.status === 'OUT_OF_STOCK'
-                  }
+                  disabled={product.status === 'OUT_OF_STOCK'}
                   className='w-full bg-indigo-700 hover:bg-indigo-800 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 sm:py-3 text-sm sm:text-base min-h-[44px] transition-all rounded-lg shadow-md hover:shadow-lg'
                   aria-label={t('marketplace.buyNow')}
                 >
@@ -787,8 +814,8 @@ export function ProductDetailsPage({
                   {!user
                     ? t('auth.loginRequired')
                     : product.status === 'OUT_OF_STOCK'
-                    ? t('marketplace.outOfStock')
-                    : t('marketplace.buyNow')}
+                      ? t('marketplace.outOfStock')
+                      : t('marketplace.buyNow')}
                 </Button>
               </div>
 
@@ -838,7 +865,10 @@ export function ProductDetailsPage({
         {/* Tabs - Modern Design */}
         <div className='mb-8 sm:mb-10 lg:mb-12'>
           <div className='bg-white dark:bg-gray-800 rounded-2xl p-1 mb-6 sm:mb-8 shadow-sm border border-gray-200 dark:border-gray-700'>
-            <nav className='flex space-x-2 overflow-x-auto scrollbar-hide' aria-label='Tabs'>
+            <nav
+              className='flex space-x-2 overflow-x-auto scrollbar-hide'
+              aria-label='Tabs'
+            >
               {[
                 { id: 'description', name: t('product.description') },
                 { id: 'specifications', name: t('product.specifications') },
@@ -849,17 +879,20 @@ export function ProductDetailsPage({
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
                   className={`py-3 px-6 font-medium text-sm whitespace-nowrap flex items-center transition-all rounded-xl ${
                     activeTab === tab.id
-                    ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'
+                      ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md'
+                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'
                   }`}
                   aria-label={tab.name}
                 >
                   {tab.name}
                   {tab.id === 'reviews' && (
-                    <span className={`ml-2 py-1 px-2 rounded-full text-xs font-semibold ${activeTab === tab.id
-                      ? 'bg-white/20 text-white'
-                      : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
-                      }`}>
+                    <span
+                      className={`ml-2 py-1 px-2 rounded-full text-xs font-semibold ${
+                        activeTab === tab.id
+                          ? 'bg-white/20 text-white'
+                          : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                      }`}
+                    >
                       {mockReviews.length}
                     </span>
                   )}
@@ -954,7 +987,7 @@ export function ProductDetailsPage({
                             key={i}
                             className={`w-5 h-5 ${
                               i < Math.floor(averageRating)
-                              ? 'text-amber-500 fill-current'
+                                ? 'text-amber-500 fill-current'
                                 : 'text-gray-300 dark:text-gray-600'
                             }`}
                           />
@@ -996,10 +1029,11 @@ export function ProductDetailsPage({
                               {[...Array(5)].map((_, i) => (
                                 <Star
                                   key={i}
-                                  className={`w-4 h-4 ${i < review.rating
-                                    ? 'text-amber-500 fill-current'
-                                    : 'text-gray-300 dark:text-gray-600'
-                                    }`}
+                                  className={`w-4 h-4 ${
+                                    i < review.rating
+                                      ? 'text-amber-500 fill-current'
+                                      : 'text-gray-300 dark:text-gray-600'
+                                  }`}
                                 />
                               ))}
                             </div>
@@ -1056,7 +1090,7 @@ export function ProductDetailsPage({
                     className='bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 shadow-sm hover:shadow-lg flex-shrink-0 w-56 sm:w-64 md:w-auto md:h-full md:flex-shrink flex flex-col cursor-pointer transition-all duration-200 hover:scale-[1.02] group'
                     role='button'
                     tabIndex={0}
-                    onKeyDown={(e) => {
+                    onKeyDown={e => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         handleRelatedProductClick(relatedProduct);
@@ -1066,7 +1100,8 @@ export function ProductDetailsPage({
                   >
                     {/* Product Image */}
                     <div className='aspect-square bg-gray-200 dark:bg-gray-700 rounded-lg mb-4 overflow-hidden relative'>
-                      {relatedProduct.images && relatedProduct.images.length > 0 ? (
+                      {relatedProduct.images &&
+                      relatedProduct.images.length > 0 ? (
                         <>
                           <OptimizedImage
                             src={relatedProduct.images[0]}
@@ -1110,7 +1145,7 @@ export function ProductDetailsPage({
                           WebkitBoxOrient: 'vertical',
                           overflow: 'hidden',
                           lineHeight: '1.4em',
-                          maxHeight: '2.8em'
+                          maxHeight: '2.8em',
                         }}
                         title={relatedProduct.description}
                       >
@@ -1132,7 +1167,7 @@ export function ProductDetailsPage({
                         <Button
                           size='sm'
                           variant='outline'
-                          onClick={(e) => {
+                          onClick={e => {
                             e.stopPropagation();
                             handleRelatedProductClick(relatedProduct);
                           }}
@@ -1140,22 +1175,27 @@ export function ProductDetailsPage({
                           aria-label={t('common.view')}
                         >
                           <Eye className='w-3 h-3 sm:w-4 sm:h-4 mr-1' />
-                          <span className='text-xs sm:text-sm'>{t('common.view')}</span>
+                          <span className='text-xs sm:text-sm'>
+                            {t('common.view')}
+                          </span>
                         </Button>
                         <Button
                           size='sm'
-                          onClick={(e) => handleRelatedProductBuyNow(relatedProduct, e)}
+                          onClick={e =>
+                            handleRelatedProductBuyNow(relatedProduct, e)
+                          }
                           disabled={relatedProduct.status === 'OUT_OF_STOCK'}
-                          className={`${relatedProduct.status === 'OUT_OF_STOCK'
-                            ? 'bg-gray-400 cursor-not-allowed'
-                            : 'bg-orange-700 hover:bg-orange-800'
-                            } text-white transition-colors text-xs sm:text-sm px-2 sm:px-3 relative z-10`}
+                          className={`${
+                            relatedProduct.status === 'OUT_OF_STOCK'
+                              ? 'bg-gray-400 cursor-not-allowed'
+                              : 'bg-orange-700 hover:bg-orange-800'
+                          } text-white transition-colors text-xs sm:text-sm px-2 sm:px-3 relative z-10`}
                           aria-label={t('marketplace.buyNow')}
                         >
                           <ShoppingCart className='w-3 h-3 sm:w-4 sm:h-4' />
                         </Button>
                       </div>
-                  </div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1253,7 +1293,9 @@ export function ProductDetailsPage({
 
                 <div className='flex flex-col items-center gap-6'>
                   <div className='bg-white/20 backdrop-blur-sm rounded-2xl p-8 text-center hover:bg-white/30 transition-all duration-300'>
-                    <div className='text-4xl xl:text-5xl font-bold mb-2'>50,000+</div>
+                    <div className='text-4xl xl:text-5xl font-bold mb-2'>
+                      50,000+
+                    </div>
                     <div className='text-blue-100 text-base'>
                       {t('vendor.activeUsers')}
                     </div>

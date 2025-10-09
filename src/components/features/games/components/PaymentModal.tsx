@@ -961,417 +961,419 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
           <div className='flex flex-col max-h-[90dvh]'>
             <div className='flex-1 overflow-y-auto px-4 py-4 md:p-6 space-y-6'>
-            {step === 'method' && (
-              <>
-                {/* Item Info */}
-                <div className='bg-muted rounded-lg p-4'>
-                  <h3 className='font-semibold mb-2'>{itemTitle}</h3>
-                  <div className='space-y-2'>
-                    <div className='flex justify-between text-sm'>
-                      <span className='text-muted-foreground'>
-                        {isGame
-                          ? t('payment.ticketPrice')
-                          : t('marketplace.price')}
-                        :
-                      </span>
-                      <span className='font-semibold'>
-                        {formatCurrency(convertedPrice, userCurrency)}
-                      </span>
-                    </div>
-                    {isGame && game && (
+              {step === 'method' && (
+                <>
+                  {/* Item Info */}
+                  <div className='bg-muted rounded-lg p-4'>
+                    <h3 className='font-semibold mb-2'>{itemTitle}</h3>
+                    <div className='space-y-2'>
                       <div className='flex justify-between text-sm'>
                         <span className='text-muted-foreground'>
-                          {t('payment.participants')}:
+                          {isGame
+                            ? t('payment.ticketPrice')
+                            : t('marketplace.price')}
+                          :
                         </span>
-                        <span>
-                          {game.currentParticipants}/{game.maxParticipants}
+                        <span className='font-semibold'>
+                          {formatCurrency(convertedPrice, userCurrency)}
                         </span>
                       </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Mobile Money Options */}
-                <div className='space-y-3'>
-                  <h4 className='font-medium'>{t('payment.chooseMethod')}</h4>
-
-                  <button
-                    onClick={() => setSelectedMethod('ORANGE_MONEY')}
-                    className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
-                      selectedMethod === 'ORANGE_MONEY'
-                        ? 'border-orange-500 bg-orange-50 dark:bg-orange-500/10'
-                        : 'border-border hover:border-orange-300'
-                    }`}
-                  >
-                    <div className='flex items-center space-x-3'>
-                      <div className='w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center'>
-                        <Smartphone className='w-6 h-6 text-white' />
-                      </div>
-                      <div>
-                        <div className='font-semibold'>
-                          {t('payment.methods.orangeMoney')}
+                      {isGame && game && (
+                        <div className='flex justify-between text-sm'>
+                          <span className='text-muted-foreground'>
+                            {t('payment.participants')}:
+                          </span>
+                          <span>
+                            {game.currentParticipants}/{game.maxParticipants}
+                          </span>
                         </div>
-                        <div className='text-sm text-muted-foreground'>
-                          {t('payment.methods.orangeDescription')}
-                        </div>
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    onClick={() => setSelectedMethod('MTN_MOMO')}
-                    className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
-                      selectedMethod === 'MTN_MOMO'
-                        ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-500/10'
-                        : 'border-border hover:border-yellow-300'
-                    }`}
-                  >
-                    <div className='flex items-center space-x-3'>
-                      <div className='w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center'>
-                        <Phone className='w-6 h-6 text-white' />
-                      </div>
-                      <div>
-                        <div className='font-semibold'>
-                          {t('payment.methods.mtnMomo')}
-                        </div>
-                        <div className='text-sm text-muted-foreground'>
-                          {t('payment.methods.mtnDescription')}
-                        </div>
-                      </div>
-                    </div>
-                  </button>
-                </div>
-
-                {/* Security Notice */}
-                <div className='bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-lg p-3'>
-                  <div className='flex items-start space-x-2'>
-                    <Shield className='w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5' />
-                    <div className='text-sm'>
-                      <div className='font-medium text-blue-900 dark:text-blue-100'>
-                        {t('payment.security.title')}
-                      </div>
-                      <div className='text-blue-700 dark:text-blue-200 text-xs'>
-                        {t('payment.security.description')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={() => setStep('phone')}
-                  className='w-full'
-                  size='lg'
-                >
-                  {t('payment.continue')} -{' '}
-                  {formatCurrency(convertedPrice, userCurrency)}
-                </Button>
-              </>
-            )}
-
-            {step === 'phone' && (
-              <>
-                <div className='space-y-4'>
-                  <div className='text-center'>
-                    <div
-                      className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
-                        selectedMethod === 'ORANGE_MONEY'
-                          ? 'bg-orange-500'
-                          : 'bg-yellow-500'
-                      }`}
-                    >
-                      {selectedMethod === 'ORANGE_MONEY' ? (
-                        <Smartphone className='w-8 h-8 text-white' />
-                      ) : (
-                        <Phone className='w-8 h-8 text-white' />
                       )}
                     </div>
-                    <h4 className='font-semibold mb-2'>
-                      {
-                        securePaymentService.getPaymentMethodInfo(
-                          selectedMethod
-                        ).name
-                      }
-                    </h4>
                   </div>
 
-                  <div className='space-y-2'>
-                    <label
-                      htmlFor='phoneNumber'
-                      className='text-sm font-medium'
+                  {/* Mobile Money Options */}
+                  <div className='space-y-3'>
+                    <h4 className='font-medium'>{t('payment.chooseMethod')}</h4>
+
+                    <button
+                      onClick={() => setSelectedMethod('ORANGE_MONEY')}
+                      className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
+                        selectedMethod === 'ORANGE_MONEY'
+                          ? 'border-orange-500 bg-orange-50 dark:bg-orange-500/10'
+                          : 'border-border hover:border-orange-300'
+                      }`}
                     >
-                      {t('payment.phoneNumber')}
-                    </label>
-                    <input
-                      id='phoneNumber'
-                      type='tel'
-                      value={phoneNumber}
-                      onChange={e => setPhoneNumber(e.target.value)}
-                      placeholder={
-                        securePaymentService.getPaymentMethodInfo(
-                          selectedMethod
-                        ).placeholder
-                      }
-                      className='w-full px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring'
-                      maxLength={12}
-                    />
-                    <p className='text-xs text-muted-foreground'>
-                      {t('payment.enterPhonePrompt', {
-                        method:
+                      <div className='flex items-center space-x-3'>
+                        <div className='w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center'>
+                          <Smartphone className='w-6 h-6 text-white' />
+                        </div>
+                        <div>
+                          <div className='font-semibold'>
+                            {t('payment.methods.orangeMoney')}
+                          </div>
+                          <div className='text-sm text-muted-foreground'>
+                            {t('payment.methods.orangeDescription')}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      onClick={() => setSelectedMethod('MTN_MOMO')}
+                      className={`w-full p-4 rounded-lg border-2 transition-all text-left ${
+                        selectedMethod === 'MTN_MOMO'
+                          ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-500/10'
+                          : 'border-border hover:border-yellow-300'
+                      }`}
+                    >
+                      <div className='flex items-center space-x-3'>
+                        <div className='w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center'>
+                          <Phone className='w-6 h-6 text-white' />
+                        </div>
+                        <div>
+                          <div className='font-semibold'>
+                            {t('payment.methods.mtnMomo')}
+                          </div>
+                          <div className='text-sm text-muted-foreground'>
+                            {t('payment.methods.mtnDescription')}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Security Notice */}
+                  <div className='bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-lg p-3'>
+                    <div className='flex items-start space-x-2'>
+                      <Shield className='w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5' />
+                      <div className='text-sm'>
+                        <div className='font-medium text-blue-900 dark:text-blue-100'>
+                          {t('payment.security.title')}
+                        </div>
+                        <div className='text-blue-700 dark:text-blue-200 text-xs'>
+                          {t('payment.security.description')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button
+                    onClick={() => setStep('phone')}
+                    className='w-full'
+                    size='lg'
+                  >
+                    {t('payment.continue')} -{' '}
+                    {formatCurrency(convertedPrice, userCurrency)}
+                  </Button>
+                </>
+              )}
+
+              {step === 'phone' && (
+                <>
+                  <div className='space-y-4'>
+                    <div className='text-center'>
+                      <div
+                        className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${
+                          selectedMethod === 'ORANGE_MONEY'
+                            ? 'bg-orange-500'
+                            : 'bg-yellow-500'
+                        }`}
+                      >
+                        {selectedMethod === 'ORANGE_MONEY' ? (
+                          <Smartphone className='w-8 h-8 text-white' />
+                        ) : (
+                          <Phone className='w-8 h-8 text-white' />
+                        )}
+                      </div>
+                      <h4 className='font-semibold mb-2'>
+                        {
                           securePaymentService.getPaymentMethodInfo(
                             selectedMethod
-                          ).name,
-                      })}
-                    </p>
-                  </div>
-                </div>
+                          ).name
+                        }
+                      </h4>
+                    </div>
 
-                <div className='flex space-x-3'>
-                  <Button
-                    variant='outline'
-                    onClick={() => setStep('method')}
-                    className='flex-1'
-                  >
-                    {t('common.back')}
-                  </Button>
-                  <Button
-                    onClick={handlePhoneSubmit}
-                    disabled={!phoneNumber.trim()}
-                    className='flex-1'
-                  >
-                    {t('payment.payNow')}
-                  </Button>
-                </div>
-              </>
-            )}
-
-            {step === 'processing' && (
-              <div className='text-center py-8'>
-                <div className='w-16 h-16 mx-auto mb-4 bg-primary rounded-full flex items-center justify-center'>
-                  <Loader2 className='w-8 h-8 text-primary-foreground animate-spin' />
-                </div>
-                <h3 className='text-lg font-semibold mb-2'>
-                  {t('payment.processing')}
-                </h3>
-                <p className='text-muted-foreground text-sm mb-4'>
-                  {t('payment.checkPhone')} We&apos;re listening for payment
-                  callbacks and will start checking status automatically in 15
-                  seconds.
-                </p>
-
-                {/* Status indicator */}
-                <div className='flex items-center justify-center space-x-2 text-sm mb-4'>
-                  <div
-                    className={`w-2 h-2 rounded-full ${isPolling ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}
-                  ></div>
-                  <span className='text-gray-600 dark:text-gray-400'>
-                    {isPolling
-                      ? 'Auto-checking every 15 seconds...'
-                      : 'Listening for callbacks'}
-                  </span>
-                </div>
-
-                {paymentStatus && (
-                  <div className='bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-lg p-3 mb-4'>
-                    <div className='flex items-center justify-center space-x-2'>
-                      <AlertCircle className='w-4 h-4 text-blue-600 dark:text-blue-400' />
-                      <span className='text-sm text-blue-700 dark:text-blue-200'>
-                        {paymentStatus}
-                      </span>
+                    <div className='space-y-2'>
+                      <label
+                        htmlFor='phoneNumber'
+                        className='text-sm font-medium'
+                      >
+                        {t('payment.phoneNumber')}
+                      </label>
+                      <input
+                        id='phoneNumber'
+                        type='tel'
+                        value={phoneNumber}
+                        onChange={e => setPhoneNumber(e.target.value)}
+                        placeholder={
+                          securePaymentService.getPaymentMethodInfo(
+                            selectedMethod
+                          ).placeholder
+                        }
+                        className='w-full px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring'
+                        maxLength={12}
+                      />
+                      <p className='text-xs text-muted-foreground'>
+                        {t('payment.enterPhonePrompt', {
+                          method:
+                            securePaymentService.getPaymentMethodInfo(
+                              selectedMethod
+                            ).name,
+                        })}
+                      </p>
                     </div>
                   </div>
-                )}
 
-                <div className='flex space-x-3 mt-6'>
-                  <Button
-                    variant='outline'
-                    onClick={handleManualCheck}
-                    disabled={!currentTransactionId}
-                    className='flex-1'
-                  >
-                    <RefreshCw className='w-4 h-4 mr-2' />
-                    {t('payment.checkStatus')}
-                  </Button>
-                  <Button
-                    variant='outline'
-                    onClick={() => {
-                      if (currentTransactionId) {
-                        stopPolling();
-                      }
-                      setProcessing(false);
-                      setStep('phone');
-                    }}
-                    className='flex-1'
-                  >
-                    {t('common.cancel')}
-                  </Button>
-                </div>
-              </div>
-            )}
+                  <div className='flex space-x-3'>
+                    <Button
+                      variant='outline'
+                      onClick={() => setStep('method')}
+                      className='flex-1'
+                    >
+                      {t('common.back')}
+                    </Button>
+                    <Button
+                      onClick={handlePhoneSubmit}
+                      disabled={!phoneNumber.trim()}
+                      className='flex-1'
+                    >
+                      {t('payment.payNow')}
+                    </Button>
+                  </div>
+                </>
+              )}
 
-            {step === 'failed' && (
-              <div className='text-center py-8'>
-                <div className='w-16 h-16 mx-auto mb-4 bg-red-500 rounded-full flex items-center justify-center'>
-                  <AlertCircle className='w-8 h-8 text-white' />
-                </div>
-                <h3 className='text-lg font-semibold mb-2'>
-                  {t('payment.failed')}
-                </h3>
-                <p className='text-muted-foreground text-sm mb-6'>
-                  {t('payment.failedSubtitle')}
-                </p>
-
-                <div className='flex space-x-3'>
-                  <Button
-                    variant='outline'
-                    onClick={() => setStep('phone')}
-                    className='flex-1'
-                  >
-                    {t('common.back')}
-                  </Button>
-                  <Button
-                    onClick={handleRetry}
-                    disabled={retryCount >= 3}
-                    className='flex-1'
-                  >
-                    <RefreshCw className='w-4 h-4 mr-2' />
-                    {t('payment.retry')} ({3 - retryCount})
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {step === 'success' && ticket && (
-              <>
-                <div className='text-center mb-6'>
-                  <div className='w-16 h-16 mx-auto mb-4 bg-green-500 rounded-full flex items-center justify-center'>
-                    <CheckCircle className='w-8 h-8 text-white' />
+              {step === 'processing' && (
+                <div className='text-center py-8'>
+                  <div className='w-16 h-16 mx-auto mb-4 bg-primary rounded-full flex items-center justify-center'>
+                    <Loader2 className='w-8 h-8 text-primary-foreground animate-spin' />
                   </div>
                   <h3 className='text-lg font-semibold mb-2'>
-                    {t('payment.success')}
+                    {t('payment.processing')}
                   </h3>
-                  <p className='text-muted-foreground text-sm'>
-                    {t('payment.successSubtitle')}
+                  <p className='text-muted-foreground text-sm mb-4'>
+                    {t('payment.checkPhone')} We&apos;re listening for payment
+                    callbacks and will start checking status automatically in 15
+                    seconds.
                   </p>
-                </div>
 
-                {/* Ticket Display */}
-                <div className='bg-gradient-to-r from-orange-500 to-red-500 rounded-xl p-6 text-white'>
-                  <div className='text-center mb-4'>
-                    <h4 className='text-lg font-bold'>
-                      🎫 {t('payment.ticket.yourTicket')}
-                    </h4>
-                    <div className='text-sm opacity-90'>{ticket.gameTitle}</div>
+                  {/* Status indicator */}
+                  <div className='flex items-center justify-center space-x-2 text-sm mb-4'>
+                    <div
+                      className={`w-2 h-2 rounded-full ${isPolling ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}
+                    ></div>
+                    <span className='text-gray-600 dark:text-gray-400'>
+                      {isPolling
+                        ? 'Auto-checking every 15 seconds...'
+                        : 'Listening for callbacks'}
+                    </span>
                   </div>
 
-                  <div className='bg-white/20 rounded-lg p-4 mb-4'>
-                    <div className='grid grid-cols-2 gap-4 text-sm'>
-                      <div>
-                        <div className='opacity-75'>
-                          {t('payment.ticket.ticketNumber')}
-                        </div>
-                        <div className='font-mono font-bold text-xs'>
-                          {ticket.ticketNumber}
-                        </div>
-                      </div>
-                      <div>
-                        <div className='opacity-75'>
-                          {t('payment.ticket.pricePaid')}
-                        </div>
-                        <div className='font-bold'>
-                          {formatCurrency(ticket.price, ticket.currency)}
-                        </div>
+                  {paymentStatus && (
+                    <div className='bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-lg p-3 mb-4'>
+                      <div className='flex items-center justify-center space-x-2'>
+                        <AlertCircle className='w-4 h-4 text-blue-600 dark:text-blue-400' />
+                        <span className='text-sm text-blue-700 dark:text-blue-200'>
+                          {paymentStatus}
+                        </span>
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className='text-center'>
-                    <div className='scale-75 transform origin-center'>
-                      <TicketQRDisplay
-                        ticket={{
-                          id: ticket.id || '',
-                          gameId: ticket.gameId || '',
-                          userId: user?.id || '',
-                          vendorId: ticket.gameId || '',
-                          ticketNumber: ticket.ticketNumber,
-                          alternativeNumbers: ticket.alternativeNumbers,
-                          purchaseDate: ticket.purchaseDate,
-                          price: ticket.price,
-                          currency: ticket.currency,
-                          status: 'valid' as const,
-                          isWinner: false,
-                          expiresAt: undefined,
-                          createdAt: Date.now(),
-                          updatedAt: Date.now(),
-                        }}
-                        showActions={false}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className='space-y-4'>
-                  <div className='grid grid-cols-3 gap-2'>
+                  <div className='flex space-x-3 mt-6'>
                     <Button
                       variant='outline'
-                      size='sm'
-                      onClick={printTicket}
-                      className='flex flex-col items-center gap-1 h-auto py-3'
+                      onClick={handleManualCheck}
+                      disabled={!currentTransactionId}
+                      className='flex-1'
                     >
-                      <Printer className='w-4 h-4' />
-                      <span className='text-xs'>
-                        {t('payment.ticket.print')}
-                      </span>
+                      <RefreshCw className='w-4 h-4 mr-2' />
+                      {t('payment.checkStatus')}
                     </Button>
-
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() =>
-                        toast.success(t('payment.ticket.emailSent'))
-                      }
-                      className='flex flex-col items-center gap-1 h-auto py-3'
-                    >
-                      <Mail className='w-4 h-4' />
-                      <span className='text-xs'>
-                        {t('payment.ticket.email')}
-                      </span>
-                    </Button>
-
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={downloadTicket}
-                      className='flex flex-col items-center gap-1 h-auto py-3'
-                    >
-                      <Download className='w-4 h-4' />
-                      <span className='text-xs'>
-                        {t('payment.ticket.save')}
-                      </span>
-                    </Button>
-                  </div>
-
-                  <div className='grid grid-cols-2 gap-3'>
-                    <Button
-                      onClick={handlePlayAgain}
-                      className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600'
-                    >
-                      {t('payment.ticket.playAgain')}
-                    </Button>
-
                     <Button
                       variant='outline'
                       onClick={() => {
-                        handleClose();
-                        router.push('/profile');
+                        if (currentTransactionId) {
+                          stopPolling();
+                        }
+                        setProcessing(false);
+                        setStep('phone');
                       }}
+                      className='flex-1'
                     >
-                      {t('payment.ticket.viewProfile')}
+                      {t('common.cancel')}
                     </Button>
                   </div>
                 </div>
-              </>
-            )}
+              )}
+
+              {step === 'failed' && (
+                <div className='text-center py-8'>
+                  <div className='w-16 h-16 mx-auto mb-4 bg-red-500 rounded-full flex items-center justify-center'>
+                    <AlertCircle className='w-8 h-8 text-white' />
+                  </div>
+                  <h3 className='text-lg font-semibold mb-2'>
+                    {t('payment.failed')}
+                  </h3>
+                  <p className='text-muted-foreground text-sm mb-6'>
+                    {t('payment.failedSubtitle')}
+                  </p>
+
+                  <div className='flex space-x-3'>
+                    <Button
+                      variant='outline'
+                      onClick={() => setStep('phone')}
+                      className='flex-1'
+                    >
+                      {t('common.back')}
+                    </Button>
+                    <Button
+                      onClick={handleRetry}
+                      disabled={retryCount >= 3}
+                      className='flex-1'
+                    >
+                      <RefreshCw className='w-4 h-4 mr-2' />
+                      {t('payment.retry')} ({3 - retryCount})
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {step === 'success' && ticket && (
+                <>
+                  <div className='text-center mb-6'>
+                    <div className='w-16 h-16 mx-auto mb-4 bg-green-500 rounded-full flex items-center justify-center'>
+                      <CheckCircle className='w-8 h-8 text-white' />
+                    </div>
+                    <h3 className='text-lg font-semibold mb-2'>
+                      {t('payment.success')}
+                    </h3>
+                    <p className='text-muted-foreground text-sm'>
+                      {t('payment.successSubtitle')}
+                    </p>
+                  </div>
+
+                  {/* Ticket Display */}
+                  <div className='bg-gradient-to-r from-orange-500 to-red-500 rounded-xl p-6 text-white'>
+                    <div className='text-center mb-4'>
+                      <h4 className='text-lg font-bold'>
+                        🎫 {t('payment.ticket.yourTicket')}
+                      </h4>
+                      <div className='text-sm opacity-90'>
+                        {ticket.gameTitle}
+                      </div>
+                    </div>
+
+                    <div className='bg-white/20 rounded-lg p-4 mb-4'>
+                      <div className='grid grid-cols-2 gap-4 text-sm'>
+                        <div>
+                          <div className='opacity-75'>
+                            {t('payment.ticket.ticketNumber')}
+                          </div>
+                          <div className='font-mono font-bold text-xs'>
+                            {ticket.ticketNumber}
+                          </div>
+                        </div>
+                        <div>
+                          <div className='opacity-75'>
+                            {t('payment.ticket.pricePaid')}
+                          </div>
+                          <div className='font-bold'>
+                            {formatCurrency(ticket.price, ticket.currency)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className='text-center'>
+                      <div className='scale-75 transform origin-center'>
+                        <TicketQRDisplay
+                          ticket={{
+                            id: ticket.id || '',
+                            gameId: ticket.gameId || '',
+                            userId: user?.id || '',
+                            vendorId: ticket.gameId || '',
+                            ticketNumber: ticket.ticketNumber,
+                            alternativeNumbers: ticket.alternativeNumbers,
+                            purchaseDate: ticket.purchaseDate,
+                            price: ticket.price,
+                            currency: ticket.currency,
+                            status: 'valid' as const,
+                            isWinner: false,
+                            expiresAt: undefined,
+                            createdAt: Date.now(),
+                            updatedAt: Date.now(),
+                          }}
+                          showActions={false}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className='space-y-4'>
+                    <div className='grid grid-cols-3 gap-2'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={printTicket}
+                        className='flex flex-col items-center gap-1 h-auto py-3'
+                      >
+                        <Printer className='w-4 h-4' />
+                        <span className='text-xs'>
+                          {t('payment.ticket.print')}
+                        </span>
+                      </Button>
+
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          toast.success(t('payment.ticket.emailSent'))
+                        }
+                        className='flex flex-col items-center gap-1 h-auto py-3'
+                      >
+                        <Mail className='w-4 h-4' />
+                        <span className='text-xs'>
+                          {t('payment.ticket.email')}
+                        </span>
+                      </Button>
+
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={downloadTicket}
+                        className='flex flex-col items-center gap-1 h-auto py-3'
+                      >
+                        <Download className='w-4 h-4' />
+                        <span className='text-xs'>
+                          {t('payment.ticket.save')}
+                        </span>
+                      </Button>
+                    </div>
+
+                    <div className='grid grid-cols-2 gap-3'>
+                      <Button
+                        onClick={handlePlayAgain}
+                        className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600'
+                      >
+                        {t('payment.ticket.playAgain')}
+                      </Button>
+
+                      <Button
+                        variant='outline'
+                        onClick={() => {
+                          handleClose();
+                          router.push('/profile');
+                        }}
+                      >
+                        {t('payment.ticket.viewProfile')}
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </DialogContent>

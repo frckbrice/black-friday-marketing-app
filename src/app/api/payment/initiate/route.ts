@@ -274,7 +274,10 @@ export async function POST(request: NextRequest) {
       paymentMethod: paymentMethod,
       phone: formattedPhone.phone?.substring(0, 6) + '***',
       country: getCountryFromPhone(formattedPhone.phone!),
-      payment_type: getPaymentType(paymentMethod, getCountryFromPhone(formattedPhone.phone!)),
+      payment_type: getPaymentType(
+        paymentMethod,
+        getCountryFromPhone(formattedPhone.phone!)
+      ),
       environment: NOKASH_CONFIG.environment,
       hasIntegratorKey: !!NOKASH_CONFIG.integratorKey,
       hasApplicationKey: !!NOKASH_CONFIG.applicationKey,
@@ -283,7 +286,7 @@ export async function POST(request: NextRequest) {
 
     // Make request to NOKASH API
     const nokashResponse = await callNokashPayinApi(nokashPayload);
-    
+
     logger.payment('NOKASH API Response', {
       status: nokashResponse.status,
       message: nokashResponse.message,

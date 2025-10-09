@@ -3,7 +3,13 @@ import HomePageComponent from '../home';
 
 // Mock all child components
 jest.mock('../DesktopHeader', () => ({
-  DesktopHeader: ({ isDark, onThemeToggle }: { isDark: boolean; onThemeToggle: () => void }) => (
+  DesktopHeader: ({
+    isDark,
+    onThemeToggle,
+  }: {
+    isDark: boolean;
+    onThemeToggle: () => void;
+  }) => (
     <div data-testid='desktop-header' data-is-dark={isDark}>
       <button onClick={onThemeToggle}>Toggle Theme</button>
     </div>
@@ -16,7 +22,12 @@ jest.mock('../MobileNavigation', () => ({
     mobileMenuOpen,
     setMobileMenuOpen,
     onThemeToggle,
-  }: { isDark: boolean; mobileMenuOpen: boolean; setMobileMenuOpen: (open: boolean) => void; onThemeToggle: () => void }) => (
+  }: {
+    isDark: boolean;
+    mobileMenuOpen: boolean;
+    setMobileMenuOpen: (open: boolean) => void;
+    onThemeToggle: () => void;
+  }) => (
     <div
       data-testid='mobile-navigation'
       data-is-dark={isDark}

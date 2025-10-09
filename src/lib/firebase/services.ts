@@ -30,7 +30,7 @@ import {
   setDoc,
   startAfter,
   updateDoc,
-  where
+  where,
 } from 'firebase/firestore';
 import type {
   GameCategory,
@@ -554,10 +554,13 @@ export const firestoreService = {
 
   async createGame(game: Omit<LotteryGame, 'id'>): Promise<string> {
     const gameId = await createDocumentWithTimestamps('games', game);
-    
+
     // Initialize real-time counter for the new game
     try {
-      await realtimeService.initializeGameCounter(gameId, game.maxParticipants || 1000);
+      await realtimeService.initializeGameCounter(
+        gameId,
+        game.maxParticipants || 1000
+      );
     } catch (error) {
       console.error('Failed to initialize game counter:', {
         gameId,
@@ -565,7 +568,7 @@ export const firestoreService = {
       });
       // Don't fail game creation if counter initialization fails
     }
-    
+
     return gameId;
   },
 

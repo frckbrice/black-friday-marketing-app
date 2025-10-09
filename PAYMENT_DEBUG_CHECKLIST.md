@@ -3,9 +3,11 @@
 ## Issue: Payment not reaching user's phone
 
 ### Quick Answer
+
 **YES, both ORDER and GAME payments use the SAME NOKASH API credentials and flow.**
 
 Both payment types:
+
 - Use the same API endpoint: `/api/payment/initiate`
 - Use the same NOKASH credentials from environment variables
 - Follow the exact same payment initiation process
@@ -20,6 +22,7 @@ Both payment types:
 **Location:** Environment variables (`.env.local` or deployment environment)
 
 Required variables:
+
 ```bash
 # Production (preferred)
 NOKASH_INTEGRATOR_KEY_PROD=your_prod_integrator_key
@@ -31,6 +34,7 @@ NOKASH_APPLICATION_KEY_TEST=your_test_application_key
 ```
 
 **Check:**
+
 - [ ] Environment variables are set correctly
 - [ ] Using PRODUCTION keys (not test keys)
 - [ ] Keys are active and not expired
@@ -58,6 +62,7 @@ After adding debug logs with custom logger, check terminal output when payment i
 ```
 
 **Verify:**
+
 - [ ] `hasIntegratorKey` is `true`
 - [ ] `hasApplicationKey` is `true`
 - [ ] Phone number has correct format: `237XXXXXXXXX`
@@ -81,6 +86,7 @@ Terminal should show:
 ```
 
 **Verify:**
+
 - [ ] `status` is `'REQUEST_OK'`
 - [ ] `hasData` is `true`
 - [ ] `dataStatus` is `'PENDING'` (initial state)
@@ -89,30 +95,38 @@ Terminal should show:
 ### 4. Common Issues & Solutions
 
 #### Issue: Keys are undefined
+
 **Symptom:** `hasIntegratorKey: false` or `hasApplicationKey: false`
-**Solution:** 
+**Solution:**
+
 1. Check `.env.local` file exists in project root
 2. Verify environment variable names are exact
 3. Restart development server after adding env vars
 4. For production: verify Vercel/deployment platform has env vars set
 
 #### Issue: Using TEST credentials
+
 **Symptom:** Payments "succeed" but user never receives prompt
 **Solution:**
+
 - Test credentials often don't trigger real SMS/USSD prompts
 - Switch to PRODUCTION credentials
 - Contact NOKASH support to verify test environment behavior
 
 #### Issue: Wrong phone number format
+
 **Symptom:** API returns error about invalid phone
 **Solution:**
+
 - MTN Mobile Money: `237 67X XXX XXX` or `237 68X XXX XXX`
 - Orange Money: `237 69X XXX XXX` or `237 65X XXX XXX`
 - Phone must start with `237` (Cameroon country code)
 
 #### Issue: NOKASH service down
+
 **Symptom:** Timeout or 5xx errors from NOKASH
 **Solution:**
+
 - Check NOKASH API status
 - Contact NOKASH support
 - Check if your NOKASH account is active
@@ -120,6 +134,7 @@ Terminal should show:
 ### 5. Test with Known Working Phone
 
 **Test Procedure:**
+
 1. Use a phone number you know works with MTN Mobile Money or Orange Money
 2. Ensure the phone has active mobile money service
 3. Ensure sufficient balance
@@ -131,27 +146,31 @@ Terminal should show:
 Since both use the same API:
 
 **Test Game Payment:**
+
 1. Go to a game page
 2. Try to purchase a ticket
 3. Check if payment prompt appears on phone
 
 **If game payment works but order payment doesn't:**
+
 - Compare the debug logs from both
 - Check if there are any differences in the request payload
 - Verify both use the same credentials
 
 **If both don't work:**
+
 - Issue is with NOKASH configuration or credentials
 - Not specific to order or game payments
 
 ### 7. Verify Callback URL is Accessible
 
 **Check:**
+
 ```bash
 # For ORDER payments
 https://your-domain.com/api/payment/order-callback
 
-# For GAME payments  
+# For GAME payments
 https://your-domain.com/api/payment/callback/nokash
 ```
 
@@ -162,6 +181,7 @@ https://your-domain.com/api/payment/callback/nokash
 ### 8. Monitor Payment Status
 
 After initiating payment:
+
 1. Check Firebase Console → `payments` collection
 2. Find the payment document by transaction ID
 3. Monitor status changes:
@@ -187,11 +207,13 @@ After initiating payment:
 ## Contact Information
 
 **NOKASH Support:**
+
 - Documentation: Check your NOKASH API documentation
 - Support: Contact your NOKASH account manager
 - Verify your credentials are active and have proper permissions
 
 **Environment Variables to Check:**
+
 ```bash
 # In your terminal or Vercel dashboard
 echo $NOKASH_INTEGRATOR_KEY_PROD
@@ -212,4 +234,3 @@ echo $NEXT_PUBLIC_APP_URL
 ✅ **Most likely issue: Test credentials or inactive NOKASH account**
 
 **Next:** Test a payment and check the terminal logs!
-

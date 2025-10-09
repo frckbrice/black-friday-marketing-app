@@ -2,7 +2,17 @@
 
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
-import { Eye, Globe, Heart, Mail, MessageCircle, Phone, Share2, Star, Users } from 'lucide-react';
+import {
+  Eye,
+  Globe,
+  Heart,
+  Mail,
+  MessageCircle,
+  Phone,
+  Share2,
+  Star,
+  Users,
+} from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import OptimizedImage from '../../../performance/OptimizedImage';
@@ -218,9 +228,9 @@ export const ShopCard = memo<ShopCardProps>(
       <div
         className={`group relative bg-white dark:bg-gray-800 rounded-2xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden border-2 border-gray-200 dark:border-gray-700 hover:border-orange-400 dark:hover:border-orange-500 cursor-pointer transform hover:-translate-y-1`}
         onClick={handleView}
-        role="button"
+        role='button'
         tabIndex={0}
-        onKeyDown={(e) => e.key === 'Enter' && handleView()}
+        onKeyDown={e => e.key === 'Enter' && handleView()}
       >
         {/* Banner Image */}
         <div className='relative h-40 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600'>
@@ -306,7 +316,7 @@ export const ShopCard = memo<ShopCardProps>(
               className={`p-2 rounded-full shadow-md transition-all duration-200 dark:bg-white ${
                 isFollowed
                   ? 'bg-red-500 text-white'
-                : 'bg-white text-gray-900 hover:bg-gray-100'
+                  : 'bg-white text-gray-900 hover:bg-gray-100'
               }`}
             >
               <Heart
@@ -339,7 +349,10 @@ export const ShopCard = memo<ShopCardProps>(
               {shop.name}
             </h3>
             <div className='flex items-center gap-2 flex-wrap'>
-              <Badge variant='secondary' className='text-xs font-medium px-2.5 py-0.5'>
+              <Badge
+                variant='secondary'
+                className='text-xs font-medium px-2.5 py-0.5'
+              >
                 {shop.categories?.[0] || 'General'}
               </Badge>
               {shop.isVerified && (
@@ -383,7 +396,7 @@ export const ShopCard = memo<ShopCardProps>(
           {/* Action Button - Single CTA */}
           <div className='flex gap-2'>
             <Button
-              onClick={(e) => {
+              onClick={e => {
                 e.stopPropagation();
                 handleView();
               }}
@@ -400,20 +413,22 @@ export const ShopCard = memo<ShopCardProps>(
           <ShopInfoModal
             isOpen={showInfo}
             onClose={() => setShowInfo(false)}
-            shop={{
-              id: shop.id,
-              name: shop.name,
-              description: shop.description,
-              logoUrl: shop.logoUrl,
-              bannerUrl: shop.bannerUrl,
-              categories: shop.categories || [],
-              status: shop.status,
-              rating: shop.rating,
-              reviewsCount: shop.reviewsCount,
-              followersCount: shop.followersCount,
-              productsCount: shop.productsCount,
-              contactInfo: shop.contactInfo,
-            } as any}
+            shop={
+              {
+                id: shop.id,
+                name: shop.name,
+                description: shop.description,
+                logoUrl: shop.logoUrl,
+                bannerUrl: shop.bannerUrl,
+                categories: shop.categories || [],
+                status: shop.status,
+                rating: shop.rating,
+                reviewsCount: shop.reviewsCount,
+                followersCount: shop.followersCount,
+                productsCount: shop.productsCount,
+                contactInfo: shop.contactInfo,
+              } as any
+            }
           />
         )}
       </div>

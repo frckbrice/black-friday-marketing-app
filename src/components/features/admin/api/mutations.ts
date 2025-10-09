@@ -4,25 +4,25 @@ import { db } from '@/lib/firebase/config';
 import { GameCategory, LotteryGame, Product, Shop } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-    addDoc,
-    collection,
-    deleteDoc,
-    doc,
-    getDoc,
-    getDocs,
-    limit,
-    query,
-    setDoc,
-    updateDoc,
-    where,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  setDoc,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 import {
-    AdminUser,
-    AppSettings,
-    Notification,
-    Report,
-    Role,
-    VendorData,
+  AdminUser,
+  AppSettings,
+  Notification,
+  Report,
+  Role,
+  VendorData,
 } from './types';
 
 // Admin User Mutations

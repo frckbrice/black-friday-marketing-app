@@ -198,7 +198,9 @@ describe('AdminSettingsPage', () => {
       // Wait for the component to load settings with a longer timeout
       await waitFor(
         () => {
-          expect(screen.getByDisplayValue('BlackFriday Marketing App')).toBeInTheDocument();
+          expect(
+            screen.getByDisplayValue('BlackFriday Marketing App')
+          ).toBeInTheDocument();
           expect(screen.getByDisplayValue('XAF')).toBeInTheDocument();
           expect(screen.getByDisplayValue('weekly')).toBeInTheDocument();
         },

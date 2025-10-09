@@ -247,7 +247,12 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
                 aria-label={t('social.contactShop')}
                 title={t('social.contactShop') || ''}
               >
-                <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor' className='w-4 h-4'>
+                <svg
+                  xmlns='http://www.w3.org/2000/svg'
+                  viewBox='0 0 24 24'
+                  fill='currentColor'
+                  className='w-4 h-4'
+                >
                   <path d='M2.25 12.004a8.999 8.999 0 0 1 15.364-6.364 9 9 0 0 1-9.193 14.707l-4.27 1.068a.75.75 0 0 1-.904-.905l1.068-4.27a8.96 8.96 0 0 1-2.065-4.236Z' />
                 </svg>
               </button>
@@ -421,24 +426,26 @@ export const ProductCard = React.memo<ProductCardProps>(function ProductCard({
         <ShopInfoModal
           isOpen={showShopInfo}
           onClose={() => setShowShopInfo(false)}
-          shop={{
-            id: product.shop.id,
-            name: product.shop.name || '',
-            description: product.shop.description || '',
-            logoUrl: product.shop.logoUrl,
-            bannerUrl: product.shop.bannerUrl,
-            categories: [],
-            status: 'active',
-            rating: product.shop.rating || 0,
-            reviewsCount: (product as any).reviewsCount || 0,
-            followersCount: (product as any).followersCount || 0,
-            productsCount: (product as any).productsCount || 0,
-            contactInfo: {
-              email: (product.shop as any).contactEmail || '',
-              phone: (product.shop as any).contactPhone || '',
-              website: (product.shop as any).website || '',
-            },
-          } as any}
+          shop={
+            {
+              id: product.shop.id,
+              name: product.shop.name || '',
+              description: product.shop.description || '',
+              logoUrl: product.shop.logoUrl,
+              bannerUrl: product.shop.bannerUrl,
+              categories: [],
+              status: 'active',
+              rating: product.shop.rating || 0,
+              reviewsCount: (product as any).reviewsCount || 0,
+              followersCount: (product as any).followersCount || 0,
+              productsCount: (product as any).productsCount || 0,
+              contactInfo: {
+                email: (product.shop as any).contactEmail || '',
+                phone: (product.shop as any).contactPhone || '',
+                website: (product.shop as any).website || '',
+              },
+            } as any
+          }
         />
       )}
     </div>

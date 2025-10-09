@@ -477,6 +477,5 @@ export {
   mockNotificationService,
   mockUser,
   simulateOrderCreation,
-  simulateOrderStatusUpdate
+  simulateOrderStatusUpdate,
 };
-

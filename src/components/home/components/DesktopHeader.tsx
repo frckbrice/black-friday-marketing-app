@@ -44,7 +44,6 @@ export function DesktopHeader() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-
   return (
     <header
       className={`hidden lg:block sticky top-0 z-40 transition-all duration-300 py-2 ${

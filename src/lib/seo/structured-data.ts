@@ -87,8 +87,7 @@ export function generateWebSiteStructuredData() {
     '@type': 'WebSite',
     name: 'BlackFriday',
     url: 'https://blackfriday-app.vercel.app',
-    description:
-      'Participate in exciting games and win incredible prizes',
+    description: 'Participate in exciting games and win incredible prizes',
     potentialAction: {
       '@type': 'SearchAction',
       target: {

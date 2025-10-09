@@ -30,13 +30,20 @@ export async function generateMetadata({
       locale === 'fr'
         ? [
             'marketing',
-          'Black Friday',
+            'Black Friday',
             'prix',
             'gagner',
             'divertissement',
             'jeu de hasard',
           ]
-        : ['marketing', 'Black Friday', 'prizes', 'win', 'gambling', 'entertainment'],
+        : [
+            'marketing',
+            'Black Friday',
+            'prizes',
+            'win',
+            'gambling',
+            'entertainment',
+          ],
   });
 }
 

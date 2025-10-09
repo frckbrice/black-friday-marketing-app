@@ -7,7 +7,7 @@ export interface SecurePaymentData {
   amount: number;
   currency: string;
   userId: string;
-  gameId?: string; 
+  gameId?: string;
   productId?: string; // For marketplace products
   paymentMethod: 'MTN_MOMO' | 'ORANGE_MONEY'; // Updated payment methods
   phoneNumber: string; // Added phone number for mobile money

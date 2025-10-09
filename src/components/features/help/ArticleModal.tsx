@@ -138,7 +138,11 @@ export function ArticleModal({ article, isOpen, onClose }: ArticleModalProps) {
                       return `<li class="ml-4 mb-2">${content}</li>`;
                     }
                     // Checkmarks
-                    if (line.includes('✅') || line.includes('❌') || line.includes('⚠️')) {
+                    if (
+                      line.includes('✅') ||
+                      line.includes('❌') ||
+                      line.includes('⚠️')
+                    ) {
                       return `<p class="mb-2">${line}</p>`;
                     }
                     // Regular paragraphs

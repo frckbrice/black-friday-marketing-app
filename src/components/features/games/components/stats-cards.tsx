@@ -1,5 +1,3 @@
-
-
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import React from 'react';
 

@@ -72,7 +72,7 @@
   "website": "Website",
   "contactShop": "Contact Shop",
   "common": {
-    "menu":"Menu",
+    "menu": "Menu",
     "lightMode": "Light Mode",
     "darkMode": "Dark Mode",
     "loading": "Loading...",
@@ -2104,10 +2104,10 @@
     "secureCheckout": "🔒 Secure Checkout",
     "deliveryInfo": "Delivery Info",
     "deliveryEstimate": "Standard delivery within 3-5 business days",
-   "orderPlaced": "Order placed successfully!",
-   "emptyCartDescription": "Add some products to your cart to get started"
+    "orderPlaced": "Order placed successfully!",
+    "emptyCartDescription": "Add some products to your cart to get started"
   },
- 
+
   "checkout": {
     "title": "Checkout",
     "deliveryAddress": "Delivery Address",

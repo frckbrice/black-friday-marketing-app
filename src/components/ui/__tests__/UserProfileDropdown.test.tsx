@@ -50,12 +50,24 @@ jest.mock('react-i18next', () => ({
 
 // Mock Avatar components
 jest.mock('@/components/ui/avatar', () => ({
-  Avatar: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  Avatar: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <div className={className} data-testid='avatar'>
       {children}
     </div>
   ),
-  AvatarFallback: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  AvatarFallback: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <div className={className} data-testid='avatar-fallback'>
       {children}
     </div>
@@ -67,13 +79,27 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: { children: React.ReactNode }) => (
     <div data-testid='dropdown-menu'>{children}</div>
   ),
-  DropdownMenuTrigger: ({ children, asChild }: { children: React.ReactNode; asChild?: boolean }) => {
+  DropdownMenuTrigger: ({
+    children,
+    asChild,
+  }: {
+    children: React.ReactNode;
+    asChild?: boolean;
+  }) => {
     if (asChild) {
       return children;
     }
     return <div data-testid='dropdown-trigger'>{children}</div>;
   },
-  DropdownMenuContent: ({ children, className, align }: { children: React.ReactNode; className?: string; align?: string }) => (
+  DropdownMenuContent: ({
+    children,
+    className,
+    align,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+    align?: string;
+  }) => (
     <div
       data-testid='dropdown-content'
       className={className}
@@ -82,12 +108,26 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
       {children}
     </div>
   ),
-  DropdownMenuLabel: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  DropdownMenuLabel: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <div data-testid='dropdown-label' className={className}>
       {children}
     </div>
   ),
-  DropdownMenuItem: ({ children, onClick, className }: { children: React.ReactNode; onClick?: () => void; className?: string }) => (
+  DropdownMenuItem: ({
+    children,
+    onClick,
+    className,
+  }: {
+    children: React.ReactNode;
+    onClick?: () => void;
+    className?: string;
+  }) => (
     <button data-testid='dropdown-item' onClick={onClick} className={className}>
       {children}
     </button>

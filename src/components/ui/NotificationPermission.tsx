@@ -21,7 +21,8 @@ export const NotificationPermission: React.FC = () => {
   const { fcmToken, isInitialized, error, requestPermission } = useFCM();
   const [isRequesting, setIsRequesting] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
-  const [browserPermission, setBrowserPermission] = useState<NotificationPermission | null>(null);
+  const [browserPermission, setBrowserPermission] =
+    useState<NotificationPermission | null>(null);
 
   // Check if user has already dismissed the notification prompt
   useEffect(() => {

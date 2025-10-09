@@ -265,7 +265,8 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
           >
             {t('home.howItWorks.products.bottomCta')}
           </p>
-          <Button className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-12 py-4 text-lg font-bold rounded-xl shadow-2xl transform hover:scale-105 transition-all duration-300'
+          <Button
+            className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-12 py-4 text-lg font-bold rounded-xl shadow-2xl transform hover:scale-105 transition-all duration-300'
             onClick={() => {
               router.push('/games');
             }}

@@ -8,7 +8,10 @@ const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => (
   <nav
     role='navigation'
     aria-label='pagination'
-    className={cn('mx-auto flex w-full justify-center overflow-x-auto px-2', className)}
+    className={cn(
+      'mx-auto flex w-full justify-center overflow-x-auto px-2',
+      className
+    )}
     {...props}
   />
 );
@@ -20,7 +23,10 @@ const PaginationContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ul
     ref={ref}
-    className={cn('flex flex-row flex-wrap items-center justify-center gap-1 w-full', className)}
+    className={cn(
+      'flex flex-row flex-wrap items-center justify-center gap-1 w-full',
+      className
+    )}
     {...props}
   />
 ));
@@ -113,6 +119,5 @@ export {
   PaginationItem,
   PaginationLink,
   PaginationNext,
-  PaginationPrevious
+  PaginationPrevious,
 };
-

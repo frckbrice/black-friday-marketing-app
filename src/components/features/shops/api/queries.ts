@@ -74,16 +74,19 @@ export const useShops = (params?: {
                 where('type', '==', 'SHOP'),
                 where('moderationStatus', '==', 'APPROVED')
               );
-              
+
               const reviewsSnapshot = await getDocs(reviewsQuery);
               const reviews = reviewsSnapshot.docs.map(doc => doc.data());
-              
+
               // Calculate actual rating and review count
               let actualRating = 0;
               let actualReviewsCount = reviews.length;
-              
+
               if (actualReviewsCount > 0) {
-                const totalRating = reviews.reduce((sum: number, review: any) => sum + (review.rating || 0), 0);
+                const totalRating = reviews.reduce(
+                  (sum: number, review: any) => sum + (review.rating || 0),
+                  0
+                );
                 actualRating = totalRating / actualReviewsCount;
               }
 
@@ -225,7 +228,11 @@ export const useShop = (shopId: string) => {
         rating: shop.rating || 0,
         reviewsCount: shop.reviewsCount || shop.reviewCount || 0,
         followersCount: shop.followersCount || shop.followerCount || 0,
-        productsCount: shop.productsCount || shop.productCount || (shop.productIds?.length || 0),
+        productsCount:
+          shop.productsCount ||
+          shop.productCount ||
+          shop.productIds?.length ||
+          0,
         ordersCount: shop.ordersCount || 0,
         totalRevenue: shop.totalRevenue || 0,
         contactPhone: shop.contactPhone || '',
@@ -296,16 +303,19 @@ export const useTopShops = (limit: number = 6) => {
                 where('type', '==', 'SHOP'),
                 where('moderationStatus', '==', 'APPROVED')
               );
-              
+
               const reviewsSnapshot = await getDocs(reviewsQuery);
               const reviews = reviewsSnapshot.docs.map(doc => doc.data());
-              
+
               // Calculate actual rating and review count
               let actualRating = 0;
               let actualReviewsCount = reviews.length;
-              
+
               if (actualReviewsCount > 0) {
-                const totalRating = reviews.reduce((sum: number, review: any) => sum + (review.rating || 0), 0);
+                const totalRating = reviews.reduce(
+                  (sum: number, review: any) => sum + (review.rating || 0),
+                  0
+                );
                 actualRating = totalRating / actualReviewsCount;
               }
 
@@ -543,7 +553,7 @@ export const useProduct = (productId: string) => {
         return response.json();
       } catch (error) {
         console.error('Error fetching product:', error);
-        
+
         // Final fallback to API call
         try {
           const response = await fetch(`/api/products/${productId}`);
@@ -971,4 +981,3 @@ export const useChatMessages = (shopId: string, userId: string) => {
     retry: 2,
   });
 };
-

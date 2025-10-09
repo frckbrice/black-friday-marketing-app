@@ -4,7 +4,7 @@ import {
   LotteryGame,
   LotteryTicket,
   Payment,
-  User
+  User,
 } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import {

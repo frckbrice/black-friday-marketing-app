@@ -45,10 +45,15 @@ export async function POST(req: NextRequest) {
       createdAt: new Date(),
       updatedAt: new Date(),
       userAgent: req.headers.get('user-agent') || 'unknown',
-      ipAddress: req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown',
+      ipAddress:
+        req.headers.get('x-forwarded-for') ||
+        req.headers.get('x-real-ip') ||
+        'unknown',
     };
 
-    const docRef = await adminFirestore.collection('contactMessages').add(contactMessage);
+    const docRef = await adminFirestore
+      .collection('contactMessages')
+      .add(contactMessage);
 
     // Send notification email to admins using existing email service
     const adminEmail = process.env.PROJECT_MAIL || process.env.NEXT_PUBLIC_MAIL;
@@ -140,15 +145,19 @@ export async function POST(req: NextRequest) {
         `,
       });
     } catch (confirmEmailError) {
-      console.error('Failed to send user confirmation email:', confirmEmailError);
+      console.error(
+        'Failed to send user confirmation email:',
+        confirmEmailError
+      );
       // Continue even if email fails
     }
-    
+
     return NextResponse.json({
       success: true,
       data: {
         id: docRef.id,
-        message: 'Your message has been sent successfully. We will get back to you soon.',
+        message:
+          'Your message has been sent successfully. We will get back to you soon.',
       },
     });
   } catch (error) {
@@ -162,4 +171,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

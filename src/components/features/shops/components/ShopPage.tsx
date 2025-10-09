@@ -645,9 +645,12 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     setShopInfoModalOpen(true);
   }, [shop]);
 
-  const handleFilterChange = useCallback((filters: { sortBy: string; rating?: number }) => {
-    setReviewFilters(filters as typeof reviewFilters);
-  }, []);
+  const handleFilterChange = useCallback(
+    (filters: { sortBy: string; rating?: number }) => {
+      setReviewFilters(filters as typeof reviewFilters);
+    },
+    []
+  );
 
   const handleGoBack = useCallback(
     (e: React.MouseEvent) => {
@@ -732,8 +735,9 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   // Flatten reviews data from infinite query
   const allReviews = useMemo(() => {
     return (
-      (reviewsData?.pages as { data: Review[] }[])?.flatMap(page => page.data) ||
-      []
+      (reviewsData?.pages as { data: Review[] }[])?.flatMap(
+        page => page.data
+      ) || []
     );
   }, [reviewsData]);
 
@@ -876,15 +880,21 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
           <div className='flex items-center gap-2 sm:hidden'>
             <div className='flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-full px-2 py-1'>
               <Star className='w-3 h-3 text-yellow-500 fill-yellow-500' />
-              <span className='text-xs font-semibold'>{shop?.rating?.toFixed(1) || '0.0'}</span>
+              <span className='text-xs font-semibold'>
+                {shop?.rating?.toFixed(1) || '0.0'}
+              </span>
             </div>
             <div className='flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-full px-2 py-1'>
               <Users className='w-3 h-3 text-orange-500' />
-              <span className='text-xs font-semibold'>{(shop?.followersCount || 0).toLocaleString()}</span>
+              <span className='text-xs font-semibold'>
+                {(shop?.followersCount || 0).toLocaleString()}
+              </span>
             </div>
             <div className='flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-full px-2 py-1'>
               <ShoppingCart className='w-3 h-3 text-green-500' />
-              <span className='text-xs font-semibold'>{shop?.productsCount || 0}</span>
+              <span className='text-xs font-semibold'>
+                {shop?.productsCount || 0}
+              </span>
             </div>
           </div>
 
@@ -902,10 +912,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
           {shop?.banners && shop.banners.length > 0 ? (
             <BannerCarousel banners={shop.banners} currentShopId={shopId} />
           ) : (
-              <>
-                <Image
+            <>
+              <Image
                 src={getImageUrl(shop?.bannerUrl || shop?.logoUrl, 'banner')}
-                  fill
+                fill
                 alt={shop?.name || 'Shop banner'}
                 className='w-full h-full object-cover'
                 onLoad={() =>
@@ -915,7 +925,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                   console.error('❌ Banner image failed to load:', error)
                 }
               />
-                <div className='absolute inset-0 bg-gradient-to-t from-black/40 via-black/15 to-transparent sm:from-black/70 sm:via-black/30' />
+              <div className='absolute inset-0 bg-gradient-to-t from-black/40 via-black/15 to-transparent sm:from-black/70 sm:via-black/30' />
             </>
           )}
         </div>
@@ -937,11 +947,14 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                         className='absolute inset-0 w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-500'
                         onLoad={() => {
                           if (process.env.NODE_ENV === 'development')
-                            console.log('✅ Logo image loaded successfully')
+                            console.log('✅ Logo image loaded successfully');
                         }}
                         onError={error => {
                           if (process.env.NODE_ENV === 'development')
-                          console.error('❌ Logo image failed to load:', error)
+                            console.error(
+                              '❌ Logo image failed to load:',
+                              error
+                            );
                         }}
                       />
                     </div>
@@ -981,18 +994,17 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                       </span>
                     </Button>
                   </div>
-
                   <p className='text-gray-600 dark:text-gray-300 text-sm xs:text-base sm:text-lg mb-3 xs:mb-4 line-clamp-2 text-center xs:text-left'>
                     {shop?.description || ''}
                   </p>
-
-                  p th                </div>
+                  p th{' '}
+                </div>
               </div>
             </div>
           </div>
         ) : (
           /* Shop Info Overlay for No Banners */
-            <div className='absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/40 via-black/20 to-transparent p-6 text-white'>
+          <div className='absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/40 via-black/20 to-transparent p-6 text-white'>
             <div className='max-w-7xl mx-auto'>
               <div className='flex items-start gap-6'>
                 {/* Enhanced Shop Logo */}
@@ -1005,21 +1017,25 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                         fill
                         alt={shop?.name || 'Shop logo'}
                         className='absolute inset-0 w-full h-full object-contain object-center  group-hover:scale-110 transition-transform duration-500'
-                          onLoad={() => {
-                            if (process.env.NODE_ENV === 'development')
-                          console.log(
-                            '✅ Logo image (no banners) loaded successfully')
-                          }}
-                          onError={error => {
-                            if (process.env.NODE_ENV === 'development')
-                              console.error('❌ Logo image (no banners) failed to load:', error)
-                          }}
+                        onLoad={() => {
+                          if (process.env.NODE_ENV === 'development')
+                            console.log(
+                              '✅ Logo image (no banners) loaded successfully'
+                            );
+                        }}
+                        onError={error => {
+                          if (process.env.NODE_ENV === 'development')
+                            console.error(
+                              '❌ Logo image (no banners) failed to load:',
+                              error
+                            );
+                        }}
                       />
                     </div>
                     {/* Verified Badge */}
                     {shop?.isVerified && (
-                        <div className='absolute -bottom-2 -right-2 xs:-bottom-3 xs:-right-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full p-1.5 xs:p-2.5 border-3 xs:border-4 border-white shadow-xl group-hover:scale-110 transition-transform duration-300'>
-                          <Verified className='w-3 h-3 xs:w-5 xs:h-5 text-white' />
+                      <div className='absolute -bottom-2 -right-2 xs:-bottom-3 xs:-right-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full p-1.5 xs:p-2.5 border-3 xs:border-4 border-white shadow-xl group-hover:scale-110 transition-transform duration-300'>
+                        <Verified className='w-3 h-3 xs:w-5 xs:h-5 text-white' />
                       </div>
                     )}
                     {/* Logo Glow Effect */}
@@ -1056,9 +1072,8 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                     {shop?.description || ''}
                   </p>
 
-                    {/* Stats and Action Buttons - Desktop only */}
-                    <div className='hidden sm:flex flex-wrap items-center justify-between gap-4'>
-
+                  {/* Stats and Action Buttons - Desktop only */}
+                  <div className='hidden sm:flex flex-wrap items-center justify-between gap-4'>
                     <div className='flex flex-wrap items-center gap-6 text-sm'>
                       <div className='flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-3 py-1'>
                         <Star className='w-4 h-4 text-yellow-400 fill-yellow-400' />
@@ -1089,8 +1104,8 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                       </div>
                     </div>
 
-                      {/* Chat and Share Buttons - Desktop only */}
-                      <div className='hidden sm:flex items-center gap-3 flex-shrink-0'>
+                    {/* Chat and Share Buttons - Desktop only */}
+                    <div className='hidden sm:flex items-center gap-3 flex-shrink-0'>
                       <Button
                         onClick={handleChatWithShop}
                         variant='secondary'
@@ -1123,7 +1138,10 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
       <div className='max-w-7xl mx-auto px-3 xs:px-4 py-4 xs:py-6 sm:py-8'>
         {/* Tabs Navigation - Mobile Responsive */}
         <div className='border-b border-gray-200 dark:border-gray-700 mb-4 xs:mb-6 sm:mb-8'>
-          <nav className='flex space-x-2 xs:space-x-4 sm:space-x-8 overflow-x-auto scrollbar-hide' aria-label='Tabs'>
+          <nav
+            className='flex space-x-2 xs:space-x-4 sm:space-x-8 overflow-x-auto scrollbar-hide'
+            aria-label='Tabs'
+          >
             {[
               {
                 id: 'products',
@@ -1179,7 +1197,6 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
         {/* Tab Content */}
         {activeTab === 'products' && (
           <div id='products-section'>
-
             {/* <div className='bg-white dark:bg-gray-800 rounded-xl p-4 mb-6 border border-gray-200 dark:border-gray-700 shadow-sm'> */}
             {/* <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4'> */}
 
@@ -1197,11 +1214,21 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
 
             {/* Action Buttons */}
             <div className='sm:hidden flex items-center gap-3'>
-              <Button onClick={handleChatWithShop} variant='outline' size='sm' className="px-2 py-0">
+              <Button
+                onClick={handleChatWithShop}
+                variant='outline'
+                size='sm'
+                className='px-2 py-0'
+              >
                 <MessageCircle className='w-4 h-4 mr-2' />
                 {t('marketplace.chat')}
               </Button>
-              <Button onClick={handleShareShop} variant='outline' size='sm' className="px-2 py-0">
+              <Button
+                onClick={handleShareShop}
+                variant='outline'
+                size='sm'
+                className='px-2 py-0'
+              >
                 <Share2 className='w-4 h-4 mr-2' />
                 {t('marketplace.share')}
               </Button>
@@ -1306,78 +1333,89 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 </p>
               </div>
             ) : (
-                  <div>
-                    {/* Mobile: horizontal scroll */}
-                    <div className='-mx-4 px-4 sm:hidden'>
-                      <div className='flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-hide'>
-                        {(displayProducts.length > 0 ? displayProducts : products).map(
-                          product => (
-                            <div key={product.id} className='min-w-[75%] snap-start'>
-                              <ProductCard
-                                product={product}
-                                locale={locale}
-                                onLikeProduct={async productId => {
-                                  likeProductMutation.mutate({ productId, action: 'like' });
-                                }}
-                                onPlayGame={productId => {
-                                  playGameMutation.mutate({ productId });
-                                }}
-                                onBuyNow={productId => {
-                                  buyNowMutation.mutate({ productId });
-                                }}
-                                onShare={async productId => {
-                                  shareProductMutation.mutate({
-                                    productId,
-                                    method: 'native',
-                                  });
-                                }}
-                                likedProducts={likedProducts}
-                                followedShops={new Set()}
-                                showBuyNow={true}
-                                className='h-full'
-                              />
-                            </div>
-                          )
-                        )}
+              <div>
+                {/* Mobile: horizontal scroll */}
+                <div className='-mx-4 px-4 sm:hidden'>
+                  <div className='flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-hide'>
+                    {(displayProducts.length > 0
+                      ? displayProducts
+                      : products
+                    ).map(product => (
+                      <div key={product.id} className='min-w-[75%] snap-start'>
+                        <ProductCard
+                          product={product}
+                          locale={locale}
+                          onLikeProduct={async productId => {
+                            likeProductMutation.mutate({
+                              productId,
+                              action: 'like',
+                            });
+                          }}
+                          onPlayGame={productId => {
+                            playGameMutation.mutate({ productId });
+                          }}
+                          onBuyNow={productId => {
+                            buyNowMutation.mutate({ productId });
+                          }}
+                          onShare={async productId => {
+                            shareProductMutation.mutate({
+                              productId,
+                              method: 'native',
+                            });
+                          }}
+                          likedProducts={likedProducts}
+                          followedShops={new Set()}
+                          showBuyNow={true}
+                          className='h-full'
+                        />
                       </div>
-                    </div>
+                    ))}
+                  </div>
+                </div>
 
-                    {/* Tablet and up: grid */}
-                    <div
-                      className={`hidden sm:grid gap-6 ${viewMode === 'grid'
-                        ? 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                        : 'grid-cols-1'
-                        }`}
-                    >
-                      {(displayProducts.length > 0 ? displayProducts : products).map(
-                        product => (
-                          <ProductCard
-                            key={product.id}
-                            product={product}
-                            locale={locale}
-                            onLikeProduct={async productId => {
-                              likeProductMutation.mutate({ productId, action: 'like' });
-                            }}
-                            onPlayGame={productId => {
-                              playGameMutation.mutate({ productId });
-                            }}
-                            onBuyNow={productId => {
-                              buyNowMutation.mutate({ productId });
-                            }}
-                            onShare={async productId => {
-                              shareProductMutation.mutate({
-                                productId,
-                                method: 'native',
-                              });
-                            }}
-                            likedProducts={likedProducts}
-                            followedShops={new Set()}
-                            showBuyNow={true}
-                            className={viewMode === 'list' ? 'flex flex-row h-48' : 'h-full'}
-                          />
-                        )
-                      )}
-                    </div>
+                {/* Tablet and up: grid */}
+                <div
+                  className={`hidden sm:grid gap-6 ${
+                    viewMode === 'grid'
+                      ? 'grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                      : 'grid-cols-1'
+                  }`}
+                >
+                  {(displayProducts.length > 0
+                    ? displayProducts
+                    : products
+                  ).map(product => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      locale={locale}
+                      onLikeProduct={async productId => {
+                        likeProductMutation.mutate({
+                          productId,
+                          action: 'like',
+                        });
+                      }}
+                      onPlayGame={productId => {
+                        playGameMutation.mutate({ productId });
+                      }}
+                      onBuyNow={productId => {
+                        buyNowMutation.mutate({ productId });
+                      }}
+                      onShare={async productId => {
+                        shareProductMutation.mutate({
+                          productId,
+                          method: 'native',
+                        });
+                      }}
+                      likedProducts={likedProducts}
+                      followedShops={new Set()}
+                      showBuyNow={true}
+                      className={
+                        viewMode === 'list' ? 'flex flex-row h-48' : 'h-full'
+                      }
+                    />
+                  ))}
+                </div>
               </div>
             )}
           </div>

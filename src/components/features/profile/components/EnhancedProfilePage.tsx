@@ -671,27 +671,45 @@ export const EnhancedProfilePage = () => {
           >
             <div className='-mx-4 sm:-mx-6 lg:-mx-8 mb-6'>
               <TabsList className='w-full overflow-x-auto flex lg:grid lg:grid-cols-6 gap-2 scrollbar-hide px-4 sm:px-6 lg:px-8 py-2 bg-gray-50 dark:bg-gray-800/50'>
-                <TabsTrigger value='tickets' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                <TabsTrigger
+                  value='tickets'
+                  className='flex-shrink-0 text-sm whitespace-nowrap'
+                >
                   <Gamepad2 className='mr-2 h-4 w-4' />
                   <span>{t('profile.myTickets')}</span>
                 </TabsTrigger>
-                <TabsTrigger value='orders' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                <TabsTrigger
+                  value='orders'
+                  className='flex-shrink-0 text-sm whitespace-nowrap'
+                >
                   <Package className='mr-2 h-4 w-4' />
                   <span>{t('profile.myOrders')}</span>
                 </TabsTrigger>
-                <TabsTrigger value='notifications' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                <TabsTrigger
+                  value='notifications'
+                  className='flex-shrink-0 text-sm whitespace-nowrap'
+                >
                   <Bell className='mr-2 h-4 w-4' />
                   <span>{t('profile.notifications')}</span>
                 </TabsTrigger>
-                <TabsTrigger value='messages' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                <TabsTrigger
+                  value='messages'
+                  className='flex-shrink-0 text-sm whitespace-nowrap'
+                >
                   <MessageSquare className='mr-2 h-4 w-4' />
                   <span>{t('profile.messages')}</span>
                 </TabsTrigger>
-                <TabsTrigger value='awards' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                <TabsTrigger
+                  value='awards'
+                  className='flex-shrink-0 text-sm whitespace-nowrap'
+                >
                   <Award className='mr-2 h-4 w-4' />
                   <span>{t('profile.awards')}</span>
                 </TabsTrigger>
-                <TabsTrigger value='analytics' className='flex-shrink-0 text-sm whitespace-nowrap'>
+                <TabsTrigger
+                  value='analytics'
+                  className='flex-shrink-0 text-sm whitespace-nowrap'
+                >
                   <TrendingUp className='mr-2 h-4 w-4' />
                   <span>{t('profile.analytics')}</span>
                 </TabsTrigger>

@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 export const AdminDashboard = () => {
   const { user, loading } = useAuth();
   const { t } = useTranslation();
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // TanStack Query hook for admin stats
@@ -57,8 +57,6 @@ export const AdminDashboard = () => {
   if (!mounted) {
     return null;
   }
-
-  const isDark = theme === 'dark';
 
   if (loading) {
     return (
@@ -98,17 +96,12 @@ export const AdminDashboard = () => {
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
       {/* Desktop Header */}
-      <DesktopHeader
-        isDark={isDark}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-      />
+      <DesktopHeader />
 
       {/* Mobile Navigation */}
       <MobileNavigation
-        isDark={isDark}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
       />
 
       <div className='max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 lg:py-8'>

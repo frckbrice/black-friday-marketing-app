@@ -23,7 +23,17 @@ jest.mock('react-i18next', () => ({
 
 // Mock the Button component
 jest.mock('@/components/ui/Button', () => ({
-  Button: ({ children, className, variant, onClick }: { children: React.ReactNode; className?: string; variant?: string; onClick?: () => void }) => (
+  Button: ({
+    children,
+    className,
+    variant,
+    onClick,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+    variant?: string;
+    onClick?: () => void;
+  }) => (
     <button className={className} data-variant={variant} onClick={onClick}>
       {children}
     </button>

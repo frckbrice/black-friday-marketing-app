@@ -1295,10 +1295,11 @@ export const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${activeTab === tab.id
+                  className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${
+                    activeTab === tab.id
                       ? 'border-orange-500 text-orange-600 dark:text-orange-400'
                       : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
-                    }`}
+                  }`}
                 >
                   <Icon className='h-5 w-5' />
                   <span>{tab.label}</span>
@@ -1323,10 +1324,11 @@ export const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 py-2.5 px-4 rounded-full font-semibold text-sm whitespace-nowrap transition-all duration-200 ${isActive
+                    className={`flex items-center gap-2 py-2.5 px-4 rounded-full font-semibold text-sm whitespace-nowrap transition-all duration-200 ${
+                      isActive
                         ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/30 scale-105'
                         : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-600 hover:text-orange-600 dark:hover:text-orange-400'
-                      }`}
+                    }`}
                   >
                     <Icon className='h-4 w-4' />
                     <span>{tab.label}</span>
