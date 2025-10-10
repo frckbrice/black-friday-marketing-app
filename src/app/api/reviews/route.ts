@@ -3,7 +3,7 @@ import {
   adminFirestore as firestore,
 } from '@/lib/firebase/admin';
 import { logger } from '@/lib/utils/logger';
-import { Review, ReviewStats } from '@/types';
+import { Review } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
 
 // GET /api/reviews - Get reviews for a shop or product
@@ -163,7 +163,7 @@ export async function GET(request: NextRequest) {
           ...data,
           replies,
           isPending: true, // Flag for UI to show pending badge
-        } as Review);
+        } as unknown as Review);
       }
     }
 

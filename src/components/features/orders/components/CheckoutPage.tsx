@@ -26,7 +26,7 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
     const [selectedDeliveryMethod, setSelectedDeliveryMethod] =
       useState<string>('');
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<
-      'MTN_MOMO' | 'CREDIT_CARD' | 'PAYPAL' | 'ORANGE_MONEY'
+      'MTN_MOMO' | 'ORANGE_MONEY'
     >('MTN_MOMO');
     const [isProcessing, setIsProcessing] = useState(false);
     const [showAddressForm, setShowAddressForm] = useState(false);
@@ -269,19 +269,22 @@ const CheckoutPage = React.memo<CheckoutPageProps>(
                   {[
                     {
                       id: 'MTN_MOMO',
-                      name: t('checkout.mobileMoney'),
+                      name: t('payment.mtnMomo'),
                       icon: '📱',
                     },
                     {
-                      id: 'CREDIT_CARD',
-                      name: t('checkout.creditCard'),
-                      icon: '💳',
+                      id: 'ORANGE_MONEY',
+                      name: t('payment.orangeMoney'),
+                      icon: '📱',
                     },
-                    { id: 'PAYPAL', name: 'PayPal', icon: '🅿️' },
                   ].map(method => (
                     <div
                       key={method.id}
-                      onClick={() => setSelectedPaymentMethod(method.id as any)}
+                      onClick={() =>
+                        setSelectedPaymentMethod(
+                          method.id as 'MTN_MOMO' | 'ORANGE_MONEY'
+                        )
+                      }
                       className={`p-4 rounded-lg border-2 cursor-pointer transition-colors ${
                         selectedPaymentMethod === method.id
                           ? 'border-orange-600 bg-orange-900/20'

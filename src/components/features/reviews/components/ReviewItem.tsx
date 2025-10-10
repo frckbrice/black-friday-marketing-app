@@ -188,12 +188,6 @@ export const ReviewItem = memo(function ReviewItem({
                   {t('reviews.verifiedPurchase')}
                 </div>
               )}
-              {isPending && isOwner && (
-                <div className='flex items-center gap-1 bg-amber-100 dark:bg-amber-900/20 text-amber-800 dark:text-amber-400 px-2 py-0.5 rounded text-xs font-medium animate-pulse'>
-                  <Clock className='w-3 h-3' />
-                  {t('reviews.pendingApproval')}
-                </div>
-              )}
             </div>
 
             <div className='flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400'>
