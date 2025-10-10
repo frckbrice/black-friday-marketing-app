@@ -8,15 +8,15 @@ import { NextRequest, NextResponse } from 'next/server';
 
 // GET /api/reviews - Get reviews for a shop or product
 export async function GET(request: NextRequest) {
-  try {
-    const searchParams = request.nextUrl.searchParams;
-    const shopId = searchParams.get('shopId');
-    const productId = searchParams.get('productId');
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
-    const sortBy = searchParams.get('sortBy') || 'newest'; // newest, oldest, rating-high, rating-low, helpful
-    const rating = searchParams.get('rating'); // Filter by specific rating
+  const searchParams = request.nextUrl.searchParams;
+  const shopId = searchParams.get('shopId');
+  const productId = searchParams.get('productId');
+  const page = parseInt(searchParams.get('page') || '1');
+  const limit = parseInt(searchParams.get('limit') || '10');
+  const sortBy = searchParams.get('sortBy') || 'newest'; // newest, oldest, rating-high, rating-low, helpful
+  const rating = searchParams.get('rating'); // Filter by specific rating
 
+  try {
     // Get userId from auth header if present (to show user's pending reviews)
     let currentUserId: string | null = null;
     try {

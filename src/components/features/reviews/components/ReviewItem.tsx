@@ -10,7 +10,6 @@ import { Review, ReviewReply } from '@/types';
 import {
   ChevronDown,
   ChevronUp,
-  Clock,
   Edit,
   Flag,
   MessageCircle,
