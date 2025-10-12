@@ -29,11 +29,17 @@ const AboutPage: React.FC = () => {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const isDark = theme === 'dark';
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
+
+  if (!mounted) {
+    return null;
+  }
 
   const values = [
     {

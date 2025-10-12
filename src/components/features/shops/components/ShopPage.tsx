@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { Product, Review, Shop, ShopBanner } from '@/types';
 import {
@@ -509,6 +510,8 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { theme } = useTheme();
+  const { state: cartState } = useCart();
+  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<'products' | 'offers' | 'reviews'>(
     'products'
   );
@@ -526,6 +529,14 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
     sortBy: 'newest' as const,
     rating: undefined as number | undefined,
   });
+
+  // Ensure component is mounted to avoid hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
 
   // API hooks
   const {
@@ -709,14 +720,14 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   // Real offers data - replace with actual API call
   const offers = useMemo(
     () => [
-      {
-        id: 'offer-1',
-        title: 'Buy 2 Get 1 Free',
-        description: 'On all electronics this month',
-        discount: 30,
-        validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000,
-        code: 'ELEC30',
-      },
+      // {
+      //   id: 'offer-1',
+      //   title: 'Buy 2 Get 1 Free',
+      //   description: 'On all electronics this month',
+      //   discount: 30,
+      //   validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      //   code: 'ELEC30',
+      // },
       {
         id: 'offer-2',
         title: 'Free Shipping',
@@ -732,13 +743,11 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   // Use memoized filtered products
   const displayProducts = filteredAndSortedProducts;
 
-  // Flatten reviews data from infinite query
+  // Flatten reviews data from infinite query (performance optimized)
   const allReviews = useMemo(() => {
-    return (
-      (reviewsData?.pages as { data: Review[] }[])?.flatMap(
-        page => page.data
-      ) || []
-    );
+    return (reviewsData?.pages as { data: Review[] }[])?.flatMap(
+      page => page.data || []
+    ) || [];
   }, [reviewsData]);
 
   // Review handlers
@@ -898,8 +907,22 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
             </div>
           </div>
 
-          {/* Theme Toggle */}
-          <div className='p-1'>
+          {/* Cart and Theme Toggle */}
+          <div className='flex items-center gap-1'>
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => router.push(`/${locale}/cart`)}
+              className='p-2 relative'
+              aria-label={`${t('common.cart')} - ${cartState.itemCount} ${t('common.items')}`}
+            >
+              <ShoppingCart className='w-4 h-4 sm:w-5 sm:h-5' />
+              {cartState.itemCount > 0 && (
+                <span className='absolute -top-0.5 -right-0.5 bg-orange-600 text-white text-xs rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center font-semibold text-[10px] sm:text-xs'>
+                  {cartState.itemCount > 9 ? '9+' : cartState.itemCount}
+                </span>
+              )}
+            </Button>
             <ThemeToggle />
           </div>
         </div>
@@ -1516,7 +1539,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
       />
 
       {/* Footer */}
-      <Footer isDark={theme === 'dark'} />
+      <Footer isDark={isDark} />
     </div>
   );
 }

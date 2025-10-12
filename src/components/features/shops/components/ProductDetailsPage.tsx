@@ -53,7 +53,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 // Import API hooks
@@ -90,6 +90,7 @@ export function ProductDetailsPage({
   const { addItem, state: cartState } = useCart();
   const { theme } = useTheme();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<
     'description' | 'specifications' | 'reviews'
   >('description');
@@ -108,6 +109,14 @@ export function ProductDetailsPage({
   const [selectedRelatedProduct, setSelectedRelatedProduct] =
     useState<any>(null);
   const mockReviews: Review[] = [];
+
+  // Ensure component is mounted to avoid hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
 
   // API hooks
   const {
@@ -390,7 +399,7 @@ export function ProductDetailsPage({
   return (
     <div className='min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950'>
       {/* Header - Mobile Optimized */}
-      <div className='sticky top-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 shadow-sm'>
+      <div className='sticky top-0 z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm'>
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between'>
           <Button
             variant='ghost'
@@ -453,14 +462,14 @@ export function ProductDetailsPage({
               <div className='absolute top-2 right-2 md:top-4 md:right-4 z-10 flex space-x-1 md:space-x-2'>
                 <button
                   onClick={handleZoomIn}
-                  className='p-1.5 md:p-2 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-lg shadow-lg hover:bg-white dark:hover:bg-gray-800 transition-colors'
+                  className='p-1.5 md:p-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                   title={t('product.zoomIn')}
                 >
                   <ZoomIn className='w-3 h-3 md:w-4 md:h-4 text-gray-600 dark:text-gray-300' />
                 </button>
                 <button
                   onClick={handleZoomOut}
-                  className='p-1.5 md:p-2 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-lg shadow-lg hover:bg-white dark:hover:bg-gray-800 transition-colors'
+                  className='p-1.5 md:p-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
                   title={t('product.zoomOut')}
                 >
                   <ZoomOut className='w-3 h-3 md:w-4 md:h-4 text-gray-600 dark:text-gray-300' />
@@ -510,13 +519,13 @@ export function ProductDetailsPage({
                 <>
                   <button
                     onClick={handlePreviousImage}
-                    className='absolute left-2 md:left-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all z-20 shadow-lg'
+                    className='absolute left-2 md:left-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 transition-all z-20 shadow-lg'
                   >
                     <ChevronLeft className='w-4 h-4 md:w-5 md:h-5' />
                   </button>
                   <button
                     onClick={handleNextImage}
-                    className='absolute right-2 md:right-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all z-20 shadow-lg'
+                    className='absolute right-2 md:right-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 transition-all z-20 shadow-lg'
                   >
                     <ChevronRight className='w-4 h-4 md:w-5 md:h-5' />
                   </button>
@@ -1205,23 +1214,19 @@ export function ProductDetailsPage({
 
         {/* Vendor Banner - Simplified for Mobile */}
         <div className='mt-8 sm:mt-10'>
-          <div className='bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-600 rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-12 text-white relative overflow-hidden shadow-2xl'>
-            {/* Background Image */}
-            <div className='absolute inset-0'>
-              <OptimizedImage
-                src={`/${locale}/images/bf.png`}
-                alt='Vendor Banner Background'
-                fill
-                className='object-cover rounded-2xl sm:rounded-3xl'
-                priority={false}
-              />
-              <div className='absolute inset-0 bg-gradient-to-br from-blue-900/85 via-purple-900/80 to-indigo-900/85 rounded-2xl sm:rounded-3xl'></div>
-            </div>
-
+          <div
+            className='rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-12 text-white relative overflow-hidden shadow-2xl'
+            style={{
+              backgroundImage: `url('/images/default-shop-banner.png')`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat'
+            }}
+          >
             <div className='relative z-10'>
               {/* Mobile View: Simple Title + Button */}
               <div className='flex flex-col items-center text-center gap-6 lg:hidden'>
-                <div className='bg-white/20 backdrop-blur-sm rounded-2xl p-4 inline-flex'>
+                <div className='bg-white/20 rounded-2xl p-4 inline-flex'>
                   <Store className='w-10 h-10 text-white' />
                 </div>
                 <h3 className='text-2xl sm:text-3xl font-bold max-w-md'>
@@ -1239,7 +1244,7 @@ export function ProductDetailsPage({
               <div className='hidden lg:flex flex-col lg:flex-row items-center justify-between gap-8'>
                 <div className='flex-1 text-center lg:text-left'>
                   <div className='flex items-center justify-center lg:justify-start gap-4 mb-6'>
-                    <div className='bg-white/20 backdrop-blur-sm rounded-2xl p-4'>
+                    <div className='bg-white/20 rounded-2xl p-4'>
                       <Store className='w-10 h-10 text-white' />
                     </div>
                     <div>
@@ -1253,7 +1258,7 @@ export function ProductDetailsPage({
                   </div>
 
                   <div className='grid grid-cols-3 gap-4 mb-6'>
-                    <div className='bg-white/10 backdrop-blur-sm rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
+                    <div className='bg-white/10 rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
                       <div className='bg-white/20 rounded-full w-14 h-14 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform'>
                         <TrendingUp className='w-7 h-7 text-white' />
                       </div>
@@ -1265,7 +1270,7 @@ export function ProductDetailsPage({
                       </p>
                     </div>
 
-                    <div className='bg-white/10 backdrop-blur-sm rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
+                    <div className='bg-white/10 rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
                       <div className='bg-white/20 rounded-full w-14 h-14 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform'>
                         <Users className='w-7 h-7 text-white' />
                       </div>
@@ -1277,7 +1282,7 @@ export function ProductDetailsPage({
                       </p>
                     </div>
 
-                    <div className='bg-white/10 backdrop-blur-sm rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
+                    <div className='bg-white/10 rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
                       <div className='bg-white/20 rounded-full w-14 h-14 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform'>
                         <Zap className='w-7 h-7 text-white' />
                       </div>
@@ -1292,14 +1297,14 @@ export function ProductDetailsPage({
                 </div>
 
                 <div className='flex flex-col items-center gap-6'>
-                  <div className='bg-white/20 backdrop-blur-sm rounded-2xl p-8 text-center hover:bg-white/30 transition-all duration-300'>
+                  {/* <div className='bg-white/20 backdrop-blur-sm rounded-2xl p-8 text-center hover:bg-white/30 transition-all duration-300'>
                     <div className='text-4xl xl:text-5xl font-bold mb-2'>
                       50,000+
                     </div>
                     <div className='text-blue-100 text-base'>
                       {t('vendor.activeUsers')}
                     </div>
-                  </div>
+                  </div> */}
 
                   <Button
                     onClick={() => router.push('/vendor-application')}
@@ -1315,7 +1320,7 @@ export function ProductDetailsPage({
       </div>
 
       {/* Footer */}
-      <Footer isDark={theme === 'dark'} />
+      <Footer isDark={isDark} />
 
       {/* Payment Modal */}
       {(product || selectedRelatedProduct) && (

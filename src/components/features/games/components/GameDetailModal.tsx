@@ -124,10 +124,10 @@ export function GameDetailModal({
 
       {/* Modal */}
       <div className='relative w-full max-w-6xl max-h-[95vh] lg:max-h-[90vh] mx-2 sm:mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden'>
-        {/* Header - Hidden on mobile, visible on desktop */}
-        <div className='hidden lg:flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700'>
-          <div className='flex items-center space-x-3'>
-            <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
+        {/* Header */}
+        <div className='flex items-center justify-between p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700'>
+          <div className='flex items-center space-x-2 sm:space-x-3'>
+            <h2 className='text-lg sm:text-2xl font-bold text-gray-900 dark:text-white'>
               {game.title}
             </h2>
             {gameStats?.isNew && (
@@ -145,17 +145,7 @@ export function GameDetailModal({
             onClick={onClose}
             className='p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors'
           >
-            <X className='w-6 h-6 text-gray-500 dark:text-gray-400' />
-          </button>
-        </div>
-
-        {/* Mobile Header - Only close button */}
-        <div className='lg:hidden absolute top-4 right-4 z-10'>
-          <button
-            onClick={onClose}
-            className='p-2 bg-black/50 hover:bg-black/70 rounded-full transition-colors'
-          >
-            <X className='w-6 h-6 text-white' />
+            <X className='w-5 h-5 sm:w-6 sm:h-6 text-gray-500 dark:text-gray-400' />
           </button>
         </div>
 
@@ -226,9 +216,9 @@ export function GameDetailModal({
                 )}
               </div>
 
-              {/* Enhanced Image Gallery (game images + product images) - Hidden on mobile */}
+              {/* Enhanced Image Gallery (game images + product images) */}
               {allImages.length > 1 && (
-                <div className='hidden lg:block mt-4'>
+                <div className='mt-4'>
                   <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
                     {t('games.gameDetail.allImages', 'All Images')} (
                     {allImages.length})
@@ -267,20 +257,10 @@ export function GameDetailModal({
                 </div>
               )}
             </div>
-
-            {/* Mobile-only Play Now Button */}
-            <div className='lg:hidden mt-6'>
-              <Button
-                onClick={() => setShowPaymentModal(true)}
-                className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-4 px-6 rounded-xl font-bold text-lg transition-all duration-200 transform hover:scale-105 shadow-lg'
-              >
-                {t('games.gameCard.playNow')}
-              </Button>
-            </div>
           </div>
 
-          {/* Right Side - Details Section - Hidden on mobile */}
-          <div className='hidden lg:block lg:w-1/2 p-6 overflow-y-auto'>
+          {/* Right Side - Details Section */}
+          <div className='w-full lg:w-1/2 p-4 sm:p-6 overflow-y-auto'>
             {/* Description */}
             <div className='mb-6'>
               <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-3'>
@@ -403,7 +383,7 @@ export function GameDetailModal({
             <div className='flex space-x-3'>
               <Button
                 onClick={() => setShowPaymentModal(true)}
-                className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-3 px-6 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105'
+                className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-3 sm:py-4 px-6 rounded-xl font-semibold text-base sm:text-lg transition-all duration-200 transform hover:scale-105 shadow-lg'
               >
                 {t('games.gameCard.playNow')}
               </Button>

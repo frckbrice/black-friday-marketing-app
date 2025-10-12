@@ -2,6 +2,7 @@
 
 import { useGamificationMutations } from '@/components/features/gamification/api';
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Form,
   FormControl,
@@ -37,6 +38,7 @@ const registerSchema = z.object({
   confirmPassword: z.string().min(6, 'Password must be at least 6 characters'),
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().optional(),
+  dataSharing: z.boolean().default(true), // GDPR: Analytics consent
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -78,6 +80,7 @@ export function EnhancedAuthForm({
             confirmPassword: '',
             firstName: '',
             lastName: '',
+            dataSharing: true, // GDPR: Default opt-in
           },
   });
 
@@ -102,7 +105,11 @@ export function EnhancedAuthForm({
           registerData.lastName || '',
           registerData.email,
           registerData.password,
-          'USER'
+          'USER',
+          undefined, // language - will use default
+          undefined, // currency - will use default
+          undefined, // phoneNumber
+          registerData.dataSharing // GDPR: User's analytics consent
         );
 
         // Apply referral code if present
@@ -353,6 +360,33 @@ export function EnhancedAuthForm({
                         </div>
                       </FormControl>
                       <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {/* GDPR Data Sharing Consent - Only for Registration */}
+              {mode === 'register' && (
+                <FormField
+                  control={form.control}
+                  name='dataSharing'
+                  render={({ field }) => (
+                    <FormItem className='flex flex-row items-start space-x-3 space-y-0 rounded-md border border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800/50'>
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          className='mt-1'
+                        />
+                      </FormControl>
+                      <div className='space-y-1 leading-none'>
+                        <FormLabel className='text-sm font-normal text-gray-700 dark:text-gray-300 cursor-pointer'>
+                          I agree to share anonymous usage data to improve the app
+                        </FormLabel>
+                        <p className='text-xs text-gray-500 dark:text-gray-400'>
+                          You can change this anytime in your profile settings
+                        </p>
+                      </div>
                     </FormItem>
                   )}
                 />

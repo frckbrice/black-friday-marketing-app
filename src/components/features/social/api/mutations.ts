@@ -52,7 +52,8 @@ export const useFollow = () => {
         const existingFollowSnapshot = await getDocs(existingFollowQuery);
 
         if (!existingFollowSnapshot.empty) {
-          throw new Error('Already following this target');
+          // Silently ignore if already following - better UX
+          return;
         }
 
         // Create follow record
@@ -80,19 +81,41 @@ export const useFollow = () => {
           });
         }
       } catch (error) {
-        console.error('Error following target:', error);
         throw error;
       }
     },
+    onMutate: async ({ userId, request }) => {
+      // Optimistic update
+      await queryClient.cancelQueries({
+        queryKey: ['follow-stats', request.targetId, request.targetType],
+      });
+
+      const previousStats = queryClient.getQueryData(['follow-stats', request.targetId, request.targetType]);
+
+      // Optimistically set as following
+      queryClient.setQueryData(['follow-stats', request.targetId, request.targetType], (old: any) => ({
+        ...old,
+        isFollowing: true,
+        followersCount: (old?.followersCount || 0) + 1,
+      }));
+
+      return { previousStats };
+    },
     onSuccess: (_, { request }) => {
-      // Invalidate follow stats
+      // Invalidate follow stats for fresh data
       queryClient.invalidateQueries({
         queryKey: ['follow-stats', request.targetId, request.targetType],
       });
       toast.success('Successfully followed!');
     },
-    onError: (error: Error) => {
-      console.error('Follow error:', error);
+    onError: (error: Error, variables, context: any) => {
+      // Rollback optimistic update
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          ['follow-stats', variables.request.targetId, variables.request.targetType],
+          context.previousStats
+        );
+      }
       toast.error(error.message || 'Failed to follow');
     },
   });
@@ -123,26 +146,49 @@ export const useUnfollow = () => {
         const existingFollowSnapshot = await getDocs(existingFollowQuery);
 
         if (existingFollowSnapshot.empty) {
-          throw new Error('Not following this target');
+          // Silently ignore if not following - better UX
+          return;
         }
 
         // Delete follow record
         const followDoc = existingFollowSnapshot.docs[0];
         await deleteDoc(followDoc.ref);
       } catch (error) {
-        console.error('Error unfollowing target:', error);
         throw error;
       }
     },
+    onMutate: async ({ userId, request }) => {
+      // Optimistic update
+      await queryClient.cancelQueries({
+        queryKey: ['follow-stats', request.targetId, request.targetType],
+      });
+
+      const previousStats = queryClient.getQueryData(['follow-stats', request.targetId, request.targetType]);
+
+      // Optimistically set as not following
+      queryClient.setQueryData(['follow-stats', request.targetId, request.targetType], (old: any) => ({
+        ...old,
+        isFollowing: false,
+        followersCount: Math.max(0, (old?.followersCount || 1) - 1),
+      }));
+
+      return { previousStats };
+    },
     onSuccess: (_, { request }) => {
-      // Invalidate follow stats
+      // Invalidate follow stats for fresh data
       queryClient.invalidateQueries({
         queryKey: ['follow-stats', request.targetId, request.targetType],
       });
       toast.success('Successfully unfollowed!');
     },
-    onError: (error: Error) => {
-      console.error('Unfollow error:', error);
+    onError: (error: Error, variables, context: any) => {
+      // Rollback optimistic update
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          ['follow-stats', variables.request.targetId, variables.request.targetType],
+          context.previousStats
+        );
+      }
       toast.error(error.message || 'Failed to unfollow');
     },
   });
@@ -174,7 +220,8 @@ export const useLike = () => {
         const existingLikeSnapshot = await getDocs(existingLikeQuery);
 
         if (!existingLikeSnapshot.empty) {
-          throw new Error('Already liked this target');
+          // Silently ignore if already liked - better UX
+          return;
         }
 
         // Create like record
@@ -195,7 +242,6 @@ export const useLike = () => {
           });
         }
       } catch (error) {
-        console.error('Error liking target:', error);
         throw error;
       }
     },
@@ -247,7 +293,6 @@ export const useLike = () => {
           context.previousStats
         );
       }
-      console.error('Like error:', err);
       toast.error(err.message || 'Failed to like');
     },
     onSuccess: (_, { request }) => {
@@ -290,7 +335,8 @@ export const useUnlike = () => {
         const existingLikeSnapshot = await getDocs(existingLikeQuery);
 
         if (existingLikeSnapshot.empty) {
-          throw new Error('Not liked this target');
+          // Silently ignore if not liked - better UX
+          return;
         }
 
         // Delete like record
@@ -305,7 +351,6 @@ export const useUnlike = () => {
           });
         }
       } catch (error) {
-        console.error('Error unliking target:', error);
         throw error;
       }
     },
@@ -357,7 +402,6 @@ export const useUnlike = () => {
           context.previousStats
         );
       }
-      console.error('Unlike error:', err);
       toast.error(err.message || 'Failed to unlike');
     },
     onSuccess: (_, { request }) => {

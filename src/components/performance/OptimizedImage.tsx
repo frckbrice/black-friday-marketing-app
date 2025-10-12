@@ -20,6 +20,7 @@ interface OptimizedImageProps {
   onError?: (error: Event) => void;
   fallbackSrc?: string;
   lazy?: boolean;
+  unoptimized?: boolean;
 }
 
 const OptimizedImage: React.FC<OptimizedImageProps> = ({
@@ -38,6 +39,7 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   onError,
   fallbackSrc = '/icons/lottery_logo.jpeg',
   lazy = true,
+  unoptimized = false,
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -155,6 +157,7 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
           quality={quality}
           placeholder={placeholder}
           blurDataURL={placeholder === 'blur' ? getBlurDataURL() : undefined}
+          unoptimized={unoptimized}
           className={`${className} ${
             className?.includes('!opacity')
               ? ''

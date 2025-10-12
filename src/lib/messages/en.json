@@ -601,7 +601,7 @@
       "somethingWentWrong": "Something went wrong"
     },
     "vip": {
-      "joinVipClub": "Join Our VIP Club",
+    "joinVipClub": "BECOME A VENDOR",
       "exclusiveAccess": "Get exclusive access to premium games and special bonuses!",
       "joinVip": "Join VIP"
     },
@@ -797,7 +797,19 @@
       "totalOrders": "Total Orders",
       "totalRevenue": "Total Revenue",
       "addedToCart": "Added to Cart",
-      "viewCart": "View Cart"
+      "viewCart": "View Cart",
+      "shopProducts": "Shop Products",
+      "allProducts": "All Products",
+      "browseProducts": "Browse all available products",
+      "loadMore": "Load More Products",
+      "loading": "Loading products...",
+      "noProductsFound": "No Products Found",
+      "noProductsDescription": "There are no products available at the moment. Check back later!",
+      "filterBy": "Filter By",
+      "clearFilters": "Clear Filters",
+      "category": "Category",
+      "priceRange": "Price Range",
+      "showingResults": "Showing all products"
     },
     "games": {
       "title": "Game Management",
@@ -1473,6 +1485,8 @@
     "createYourOwn": "Create Your Own Games",
     "joinPlatform": "Join our platform as a vendor and start earning by creating exciting games for thousands of players worldwide!",
     "becomeVendorToday": "Become a Vendor Today",
+    "alreadyVendor": "You are already a vendor! Access your vendor dashboard to manage your games.",
+    "adminNoNeed": "As an admin, you already have full access to all features including vendor capabilities.",
     "shopName": "Shop Name",
     "overview": "Overview",
     "shop": "Shop",
@@ -1698,7 +1712,6 @@
     "vendorPromotion": "Vendor Promo",
     "featured": "Featured",
     "shopNow": "Shop Now",
-    "noProductsFound": "No products found",
     "shopHasNoProducts": "This shop has no products available",
     "noProductsMatchSearch": "No products match your search",
     "previousBanner": "Previous banner",
@@ -1736,6 +1749,17 @@
     "featuredProducts": "Featured Products",
     "hotPicksHighParticipation": "Hot picks with the highest participation",
     "exploreAllProducts": "Explore All Products",
+    "allProducts": "All Products",
+    "browseProducts": "Browse all available products",
+    "loadMore": "Load More Products",
+    "loading": "Loading products...",
+    "noProductsAvailable": "No Products Found",
+    "noProductsDescription": "There are no products available at the moment. Check back later!",
+    "filterBy": "Filter By",
+    "clearFilters": "Clear Filters",
+    "category": "Category",
+    "priceRange": "Price Range",
+    "showingResults": "Showing {{showing}} of {{total}} products",
     "availableSizes": "Available Sizes",
     "inStock": "In Stock",
     "description": "Description",
@@ -1862,7 +1886,9 @@
     "totalReviews": "Total Reviews",
     "fiveStarReviews": "5-Star Reviews",
     "recommendationRate": "Recommendation Rate",
-    "mostHelpful": "Most Helpful Review"
+    "mostHelpful": "Most Helpful Review",
+    "filtered": "Filtered",
+    "noReviewsForRating": "No {{rating}}-star reviews yet"
   },
   "error": {
     "shopNotFound": "Shop Not Found",
@@ -2298,6 +2324,7 @@
       "fullName": "Enter your full name",
       "streetAddress": "Enter street address",
       "city": "Enter city name",
+      "postalCode": "Enter postal code (if available)",
       "additionalInfo": "Landmark, building info, etc."
     },
     "errors": {

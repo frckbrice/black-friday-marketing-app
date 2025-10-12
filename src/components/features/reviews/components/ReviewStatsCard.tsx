@@ -20,8 +20,13 @@ export const ReviewStatsCard = memo(function ReviewStatsCard({
 }: ReviewStatsCardProps) {
   const { t } = useTranslation();
 
+  // Safety check for undefined or incomplete stats
+  if (!stats || !stats.ratingDistribution) {
+    return null;
+  }
+
   const getRatingPercentage = (rating: number) => {
-    if (stats.totalReviews === 0) return 0;
+    if (!stats || stats.totalReviews === 0) return 0;
     return (
       (stats.ratingDistribution[
         rating as keyof typeof stats.ratingDistribution
@@ -87,9 +92,10 @@ export const ReviewStatsCard = memo(function ReviewStatsCard({
                     onRatingFilter
                       ? isActive
                         ? 'bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800'
-                        : 'hover:bg-gray-50 dark:hover:bg-gray-800'
-                      : ''
+                      : 'hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer'
+                    : 'cursor-default'
                   }`}
+                  type="button"
                   disabled={!onRatingFilter}
                 >
                   <div className='flex items-center gap-1 min-w-[60px]'>
@@ -159,7 +165,7 @@ export const ReviewStatsCard = memo(function ReviewStatsCard({
               </span>
             </div>
 
-            {stats.topReviews.length > 0 && (
+            {stats.topReviews && stats.topReviews.length > 0 && (
               <div className='pt-2 border-t border-gray-200 dark:border-gray-700'>
                 <span className='text-sm text-gray-600 dark:text-gray-400'>
                   {t('reviews.mostHelpful')}

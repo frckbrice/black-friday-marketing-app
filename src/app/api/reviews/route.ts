@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
   const rating = searchParams.get('rating'); // Filter by specific rating
 
   try {
+
     // Get userId from auth header if present (to show user's pending reviews)
     let currentUserId: string | null = null;
     try {
@@ -245,20 +246,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if user already reviewed this shop/product
-    const existingReview = await firestore
-      .collection('reviews')
-      .where('userId', '==', userId)
-      .where(shopId ? 'shopId' : 'productId', '==', shopId || productId)
-      .where('type', '==', type)
-      .get();
+    // disable multiple reviews
+  //   const existingReview = await firestore
+  //   .collection('reviews')
+  //   .where('userId', '==', userId)
+  //   .where(shopId ? 'shopId' : 'productId', '==', shopId || productId)
+  //   .where('type', '==', type)
+  //   .get();
 
-    if (!existingReview.empty) {
-      return NextResponse.json(
-        { error: 'You have already reviewed this item' },
-        { status: 400 }
-      );
-    }
+  // if (!existingReview.empty) {
+  //   return NextResponse.json(
+  //     { error: 'You have already reviewed this item' },
+  //     { status: 400 }
+  //   );
+  // }
+    // Note: Users can now submit multiple reviews for the same shop/product
+    // This allows customers to review at different times/purchases
 
     // Get user info
     const userDoc = await firestore.collection('users').doc(userId).get();

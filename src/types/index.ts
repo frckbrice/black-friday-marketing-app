@@ -103,11 +103,7 @@ export interface User {
     winnerAnnouncements: boolean;
   };
   privacySettings?: {
-    profileVisibility: 'public' | 'private';
-    showEmail: boolean;
-    showPhone: boolean;
-    allowContact: boolean;
-    dataSharing: boolean;
+    dataSharing: boolean; // GDPR: User consent for analytics tracking
   };
   socialMedia?: {
     facebook?: string;

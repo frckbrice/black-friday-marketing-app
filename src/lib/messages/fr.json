@@ -338,7 +338,7 @@
       "somethingWentWrong": "Quelque chose s'est mal passé"
     },
     "vip": {
-      "joinVipClub": "Rejoignez Notre Club VIP",
+      "joinVipClub": "DEVENEZ UN VENDEUR",
       "exclusiveAccess": "Obtenez un accès exclusif aux jeux premium et aux bonus spéciaux !",
       "joinVip": "Rejoindre VIP"
     },
@@ -483,7 +483,21 @@
       "totalShops": "Total des Boutiques",
       "totalProducts": "Total des Produits",
       "totalOrders": "Total des Commandes",
-      "totalRevenue": "Revenus Totaux"
+      "totalRevenue": "Revenus Totaux",
+      "addedToCart": "Ajouté au Panier",
+      "viewCart": "Voir le Panier",
+      "shopProducts": "Produits de la Boutique",
+      "allProducts": "Tous les Produits",
+      "browseProducts": "Parcourir tous les produits disponibles",
+      "loadMore": "Charger Plus de Produits",
+      "loading": "Chargement des produits...",
+      "noProductsFound": "Aucun Produit Trouvé",
+      "noProductsDescription": "Il n'y a aucun produit disponible pour le moment. Revenez plus tard !",
+      "filterBy": "Filtrer Par",
+      "clearFilters": "Effacer les Filtres",
+      "category": "Catégorie",
+      "priceRange": "Fourchette de Prix",
+      "showingResults": "Affichage de tous les produits"
     },
     "stats": {
       "totalUsers": "Nombre total d'utilisateurs",
@@ -1305,6 +1319,17 @@
     "featuredProducts": "Produits en Vedette",
     "hotPicksHighParticipation": "Sélections populaires avec la plus forte participation",
     "exploreAllProducts": "Explorer Tous les Produits",
+    "allProducts": "Tous les Produits",
+    "browseProducts": "Parcourir tous les produits disponibles",
+    "loadMore": "Charger Plus de Produits",
+    "loading": "Chargement des produits...",
+    "noProductsAvailable": "Aucun Produit Trouvé",
+    "noProductsDescription": "Il n'y a aucun produit disponible pour le moment. Revenez plus tard !",
+    "filterBy": "Filtrer Par",
+    "clearFilters": "Effacer les Filtres",
+    "category": "Catégorie",
+    "priceRange": "Fourchette de Prix",
+    "showingResults": "Affichage de {{showing}} sur {{total}} produits",
     "shopStats": {
       "products": "Produits",
       "followers": "Abonnés",
@@ -1872,6 +1897,8 @@
     "createYourOwn": "Créez Vos Propres Jeux de Loterie",
     "joinPlatform": "Rejoignez notre plateforme en tant que vendeur et commencez à gagner en créant des jeux de loterie passionnants pour des milliers de joueurs dans le monde entier !",
     "becomeVendorToday": "Devenez Vendeur Aujourd'hui",
+    "alreadyVendor": "Vous êtes déjà vendeur ! Accédez à votre tableau de bord vendeur pour gérer vos jeux.",
+    "adminNoNeed": "En tant qu'administrateur, vous avez déjà un accès complet à toutes les fonctionnalités, y compris les capacités de vendeur.",
     "shopName": "Nom du Magasin",
     "overview": "Aperçu",
     "shop": "Magasin",
@@ -2403,6 +2430,7 @@
       "fullName": "Entrez votre nom complet",
       "streetAddress": "Entrez l'adresse",
       "city": "Entrez le nom de la ville",
+      "postalCode": "Entrez le code postal (si disponible)",
       "additionalInfo": "Point de repère, info bâtiment, etc."
     },
     "errors": {
@@ -2849,6 +2877,8 @@
     }
   },
   "reviews": {
+    "filtered": "Filtrer",
+    "noReviewsForRating": "Aucun avis pour la note {{rating}}",
     "writeReview": "Écrire un Avis",
     "writeFirstReview": "Écrire le Premier Avis",
     "rating": "Note",

@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Review, ReviewStats } from '@/types';
-import { ChevronDown, Filter, MessageCircle, Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { ChevronDown, Filter, MessageCircle, Plus, X } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReviewForm } from './ReviewForm';
 import { ReviewItem } from './ReviewItem';
@@ -69,13 +69,38 @@ export function ReviewList({
   const [filterRating, setFilterRating] = useState<number | undefined>();
   const [showFilters, setShowFilters] = useState(false);
 
-  // Handle filter changes
-  useEffect(() => {
-    onFilterChange?.({
-      sortBy,
-      rating: filterRating,
+  // Client-side filtering and sorting (optimized for performance - no page reload!)
+  const filteredAndSortedReviews = useMemo(() => {
+    // Early return if no reviews
+    if (!reviews || reviews.length === 0) return [];
+
+    // Apply rating filter first (reduces array size for sorting)
+    const filtered = filterRating
+      ? reviews.filter(review => review.rating === filterRating)
+      : reviews;
+
+    // Apply sorting without mutating original array
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'oldest':
+          return a.createdAt - b.createdAt;
+        case 'rating-high':
+          return b.rating - a.rating || b.createdAt - a.createdAt;
+        case 'rating-low':
+          return a.rating - b.rating || b.createdAt - a.createdAt;
+        case 'helpful':
+          return (b.helpfulCount || 0) - (a.helpfulCount || 0) || b.createdAt - a.createdAt;
+        case 'newest':
+        default:
+          return b.createdAt - a.createdAt;
+      }
     });
-  }, [sortBy, filterRating, onFilterChange]);
+  }, [reviews, filterRating, sortBy]);
+
+  // Handle rating filter toggle
+  const handleRatingFilter = useCallback((rating: number) => {
+    setFilterRating(prev => prev === rating ? undefined : rating);
+  }, []);
 
   const handleCreateReview = useCallback(
     async (data: { rating: number; comment: string; images: string[] }) => {
@@ -162,9 +187,7 @@ export function ReviewList({
       {stats && (
         <ReviewStatsCard
           stats={stats}
-          onRatingFilter={rating =>
-            setFilterRating(rating === filterRating ? undefined : rating)
-          }
+          onRatingFilter={handleRatingFilter}
           activeRatingFilter={filterRating}
         />
       )}
@@ -177,12 +200,30 @@ export function ReviewList({
           </h3>
           {stats && (
             <span className='text-sm text-gray-500 dark:text-gray-400'>
-              ({stats.totalReviews} {t('reviews.total')})
+              ({filterRating
+                ? `${filteredAndSortedReviews.length} ${t('reviews.filtered')} / ${stats.totalReviews} ${t('reviews.total')}`
+                : `${stats.totalReviews} ${t('reviews.total')}`
+              })
             </span>
           )}
         </div>
 
         <div className='flex items-center gap-3'>
+          {/* Active Filter Badge with Clear Button */}
+          {filterRating && (
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setFilterRating(undefined)}
+              className='flex items-center gap-2 bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800 text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-900/30'
+            >
+              <span className='text-xs font-medium'>
+                {filterRating} ⭐ Filter
+              </span>
+              <X className='w-3 h-3' />
+            </Button>
+          )}
+
           {/* Filters Toggle */}
           <Button
             variant='outline'
@@ -297,11 +338,14 @@ export function ReviewList({
       )}
 
       {/* Reviews List */}
-      {reviews.length === 0 && !isLoading ? (
+      {filteredAndSortedReviews.length === 0 && !isLoading ? (
         <Card className='p-12 text-center'>
           <MessageCircle className='w-16 h-16 text-gray-400 mx-auto mb-4' />
           <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
-            {t('reviews.noReviews')}
+            {filterRating
+              ? t('reviews.noReviewsForRating', `No ${filterRating}-star reviews yet`)
+              : t('reviews.noReviews')
+            }
           </h3>
           <p className='text-gray-600 dark:text-gray-400 mb-6'>
             {t('reviews.noReviewsDescription')}
@@ -314,7 +358,7 @@ export function ReviewList({
         </Card>
       ) : (
         <div className='space-y-4'>
-          {reviews.map(review => (
+            {filteredAndSortedReviews.map(review => (
             <ReviewItem
               key={review.id}
               review={review}

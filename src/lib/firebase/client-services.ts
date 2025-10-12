@@ -65,19 +65,7 @@ const DEFAULT_NOTIFICATION_SETTINGS = {
 } as const;
 
 const DEFAULT_PRIVACY_SETTINGS = {
-  profileVisibility: 'public',
-  showEmail: false,
-  showPhone: false,
-  allowContact: true,
-  dataSharing: true,
-} as const;
-
-const DEFAULT_SOCIAL_MEDIA = {
-  facebook: undefined,
-  twitter: undefined,
-  instagram: undefined,
-  linkedin: undefined,
-  youtube: undefined,
+  dataSharing: true, // GDPR: Default opt-in for analytics (users can opt-out in settings)
 } as const;
 
 // Utility functions
@@ -110,8 +98,10 @@ const createBaseUserData = (
     currency: currency || DEFAULT_USER_PREFERENCES.currency,
   },
   notificationSettings: DEFAULT_NOTIFICATION_SETTINGS,
-  privacySettings: DEFAULT_PRIVACY_SETTINGS,
-  socialMedia: DEFAULT_SOCIAL_MEDIA,
+  privacySettings: {
+    ...DEFAULT_PRIVACY_SETTINGS,
+    ...(additionalData.privacySettings || {}), // Allow custom privacy settings override
+  },
   ...additionalData,
 });
 
@@ -128,7 +118,6 @@ const createGoogleUserData = (user: FirebaseUser): Omit<User, 'id'> => ({
   preferences: DEFAULT_USER_PREFERENCES,
   notificationSettings: DEFAULT_NOTIFICATION_SETTINGS,
   privacySettings: DEFAULT_PRIVACY_SETTINGS,
-  socialMedia: DEFAULT_SOCIAL_MEDIA,
 });
 
 const createBusinessProfile = (
@@ -227,7 +216,8 @@ export const authService = {
     role: UserRole = 'USER',
     language?: string,
     currency?: string,
-    phoneNumber?: string
+    phoneNumber?: string,
+    dataSharing?: boolean // GDPR: User consent for analytics
   ): Promise<any> {
     const userCredential = await createUserWithEmailAndPassword(
       auth,
@@ -244,7 +234,12 @@ export const authService = {
       language,
       currency,
       phoneNumber,
-      createBusinessProfile(role, firstName, lastName, email)
+      {
+        ...createBusinessProfile(role, firstName, lastName, email),
+        ...(dataSharing !== undefined && {
+          privacySettings: { dataSharing },
+        }),
+      }
     );
 
     await setDoc(doc(db, 'users', user.uid), userData);
@@ -515,14 +510,11 @@ export const firestoreService = {
   // Category operations
   async getCategories(): Promise<GameCategory[]> {
     try {
-      // console.log('Fetching categories from Firestore...');
       const querySnapshot = await getDocs(
         query(collection(db, 'categories'), orderBy('sortOrder', 'asc'))
       );
-      // console.log('Categories query snapshot:', querySnapshot);
-      // console.log('Categories docs count:', querySnapshot.docs.length);
       const categories = mapFirestoreDocs<GameCategory>(querySnapshot);
-      // console.log('Mapped categories:', categories);
+
       // Get games count for each category
       const gamesSnapshot = await getDocs(collection(db, 'games'));
       const games = mapFirestoreDocs<any>(gamesSnapshot);
@@ -530,126 +522,115 @@ export const firestoreService = {
       // Add games count to each category
       const categoriesWithGamesCount = categories.map(category => ({
         ...category,
-        gamesCount: games.filter(game => game.categoryId === category.id)
-          .length,
+        gamesCount: games.filter(game => game.categoryId === category.id).length,
       }));
 
-      // // console.log('Final categories with games count:', categoriesWithGamesCount);
-      // If no categories exist, create some default ones
+      // If no categories exist, create default ones
       if (categoriesWithGamesCount.length === 0) {
-        if (process.env.NODE_ENV === 'development') {
-          // console.log('No categories found, creating default categories...');
-        }
-        const defaultCategories = [
-          {
-            name: 'Electronics',
-            nameEn: 'Electronics',
-            nameFr: 'Électronique',
-            description: 'Electronic devices and gadgets',
-            descriptionEn: 'Electronic devices and gadgets',
-            descriptionFr: 'Appareils électroniques et gadgets',
-            icon: '📱',
-            color: '#3B82F6',
-            isActive: true,
-            sortOrder: 1,
-            gamesCount: 0,
-          },
-          {
-            name: 'Fashion',
-            nameEn: 'Fashion',
-            nameFr: 'Mode',
-            description: 'Clothing and accessories',
-            descriptionEn: 'Clothing and accessories',
-            descriptionFr: 'Vêtements et accessoires',
-            icon: '👗',
-            color: '#EC4899',
-            isActive: true,
-            sortOrder: 2,
-            gamesCount: 0,
-          },
-          {
-            name: 'Home & Garden',
-            nameEn: 'Home & Garden',
-            nameFr: 'Maison et Jardin',
-            description: 'Home improvement and garden supplies',
-            descriptionEn: 'Home improvement and garden supplies',
-            descriptionFr: 'Amélioration de la maison et fournitures de jardin',
-            icon: '🏠',
-            color: '#10B981',
-            isActive: true,
-            sortOrder: 3,
-            gamesCount: 0,
-          },
-          {
-            name: 'Sports',
-            nameEn: 'Sports',
-            nameFr: 'Sports',
-            description: 'Sports equipment and fitness gear',
-            descriptionEn: 'Sports equipment and fitness gear',
-            descriptionFr: 'Équipement sportif et fitness',
-            icon: '⚽',
-            color: '#F59E0B',
-            isActive: true,
-            sortOrder: 4,
-            gamesCount: 0,
-          },
-          {
-            name: 'Books',
-            nameEn: 'Books',
-            nameFr: 'Livres',
-            description: 'Books and educational materials',
-            descriptionEn: 'Books and educational materials',
-            descriptionFr: 'Livres et matériel éducatif',
-            icon: '📚',
-            color: '#8B5CF6',
-            isActive: true,
-            sortOrder: 5,
-            gamesCount: 0,
-          },
-        ];
-
-        // Create default categories in the database
-        for (const category of defaultCategories) {
-          try {
-            // Remove gamesCount and add required timestamps
-            const { gamesCount, ...categoryData } = category;
-            await this.createCategory(categoryData);
-            if (process.env.NODE_ENV === 'development') {
-              // console.log(`Created default category: ${category.name}`);
-            }
-          } catch (createError) {
-            console.error(
-              `Failed to create category ${category.name}:`,
-              createError
-            );
-          }
-        }
-
-        // Return the default categories with generated IDs
-        return defaultCategories.map((cat, index) => ({
-          ...cat,
-          id: `default_cat_${index + 1}`,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-        }));
+        return this._createDefaultCategories();
       }
 
       return categoriesWithGamesCount;
     } catch (error) {
       if (process.env.NODE_ENV === 'development') {
         console.error('Error fetching categories:', error);
-      }
-      if (error instanceof Error) {
-        if (process.env.NODE_ENV === 'development') {
+        if (error instanceof Error) {
           console.error('Error details:', {
             message: error.message,
             stack: error.stack,
           });
         }
       }
-      // Return empty array instead of throwing to prevent breaking UI
       return [];
     }
+  },
+
+  async _createDefaultCategories(): Promise<GameCategory[]> {
+    const defaultCategories = [
+      {
+        name: 'Electronics',
+        nameEn: 'Electronics',
+        nameFr: 'Électronique',
+        description: 'Electronic devices and gadgets',
+        descriptionEn: 'Electronic devices and gadgets',
+        descriptionFr: 'Appareils électroniques et gadgets',
+        icon: '📱',
+        color: '#3B82F6',
+        isActive: true,
+        sortOrder: 1,
+        gamesCount: 0,
+      },
+      {
+        name: 'Fashion',
+        nameEn: 'Fashion',
+        nameFr: 'Mode',
+        description: 'Clothing and accessories',
+        descriptionEn: 'Clothing and accessories',
+        descriptionFr: 'Vêtements et accessoires',
+        icon: '👗',
+        color: '#EC4899',
+        isActive: true,
+        sortOrder: 2,
+        gamesCount: 0,
+      },
+      {
+        name: 'Home & Garden',
+        nameEn: 'Home & Garden',
+        nameFr: 'Maison et Jardin',
+        description: 'Home improvement and garden supplies',
+        descriptionEn: 'Home improvement and garden supplies',
+        descriptionFr: 'Amélioration de la maison et fournitures de jardin',
+        icon: '🏠',
+        color: '#10B981',
+        isActive: true,
+        sortOrder: 3,
+        gamesCount: 0,
+      },
+      {
+        name: 'Sports',
+        nameEn: 'Sports',
+        nameFr: 'Sports',
+        description: 'Sports equipment and fitness gear',
+        descriptionEn: 'Sports equipment and fitness gear',
+        descriptionFr: 'Équipement sportif et fitness',
+        icon: '⚽',
+        color: '#F59E0B',
+        isActive: true,
+        sortOrder: 4,
+        gamesCount: 0,
+      },
+      {
+        name: 'Books',
+        nameEn: 'Books',
+        nameFr: 'Livres',
+        description: 'Books and educational materials',
+        descriptionEn: 'Books and educational materials',
+        descriptionFr: 'Livres et matériel éducatif',
+        icon: '📚',
+        color: '#8B5CF6',
+        isActive: true,
+        sortOrder: 5,
+        gamesCount: 0,
+      },
+    ];
+
+    // Create default categories in the database
+    for (const category of defaultCategories) {
+      try {
+        const { gamesCount, ...categoryData } = category;
+        await this.createCategory(categoryData);
+      } catch (createError) {
+        console.error(`Failed to create category ${category.name}:`, createError);
+      }
+    }
+
+    // Return the default categories with generated IDs
+    return defaultCategories.map((cat, index) => ({
+      ...cat,
+      id: `default_cat_${index + 1}`,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }));
   },
 
   async createCategory(
@@ -915,10 +896,10 @@ export const firestoreService = {
         // Return default settings if none exist
         const defaultSettings = {
           general: {
-            siteName: 'Marketing App',
+            siteName: 'BlackFriday Marketing App',
             siteDescription: 'Win big with our exciting games',
-            contactEmail: 'admin@lotteryapp.com',
-            supportPhone: '+1234567890',
+            contactEmail: 'bricefrk@gmail.com',
+            supportPhone: '+237 674 852 304',
             maintenanceMode: false,
             allowRegistration: true,
             emailVerificationRequired: true,
@@ -934,10 +915,10 @@ export const firestoreService = {
           },
           payment: {
             enabledMethods: ['nokash', 'card'],
-            minimumDeposit: 10,
-            maximumDeposit: 1000,
-            transactionFee: 0.05,
-            baseCurrency: 'USD',
+            minimumDeposit: 200,
+            maximumDeposit: 100000,
+            transactionFee: 0.1,
+            baseCurrency: 'XAF',
             enableCurrencyExchange: true,
           },
           notification: {

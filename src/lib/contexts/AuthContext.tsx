@@ -19,7 +19,8 @@ interface AuthContextType {
     role?: 'USER' | 'VENDOR' | 'ADMIN',
     language?: string,
     currency?: string,
-    phoneNumber?: string
+    phoneNumber?: string,
+    dataSharing?: boolean
   ) => Promise<void>;
   logout: () => Promise<void>;
   // New authentication methods
@@ -430,7 +431,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: 'USER' | 'VENDOR' | 'ADMIN' = 'USER',
     language?: string,
     currency?: string,
-    phoneNumber?: string
+    phoneNumber?: string,
+    dataSharing?: boolean
   ) => {
     try {
       await authService.register(
@@ -441,7 +443,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         language,
         currency,
-        phoneNumber
+        phoneNumber,
+        dataSharing
       );
     } catch (error) {
       console.error('Registration error:', error);

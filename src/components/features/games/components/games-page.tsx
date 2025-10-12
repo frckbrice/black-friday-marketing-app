@@ -265,6 +265,21 @@ export function GamesPage({ locale }: { locale: string }) {
       router.push('/auth/login');
       return;
     }
+
+    // Check if user is already a vendor or admin
+    if (user.role === 'VENDOR') {
+      toast.info(t('vendor.alreadyVendor'));
+      router.push('/vendor-dashboard');
+      return;
+    }
+
+    if (user.role === 'ADMIN') {
+      toast.info(t('vendor.adminNoNeed'));
+      router.push('/admin');
+      return;
+    }
+
+    // Only regular users can apply to become vendors
     router.push('/vendor-application');
   }, [user, router, t]);
 
@@ -426,17 +441,17 @@ export function GamesPage({ locale }: { locale: string }) {
                   </div>
                 </div>
                 <h2 className='text-2xl sm:text-3xl font-bold mb-3 sm:mb-4 leading-tight'>
-                  {t('games.vendor.createYourOwn')}
+                  {t('vendor.createYourOwn')}
                 </h2>
                 <p className='text-purple-100 mb-6 sm:mb-8 max-w-2xl mx-auto text-base sm:text-lg leading-relaxed'>
-                  {t('games.vendor.joinPlatform')}
+                  {t('vendor.joinPlatform')}
                 </p>
                 <button
                   onClick={handleBecomeVendor}
                   disabled={false} // Removed applicationLoading
                   className='px-6 sm:px-8 py-3 sm:py-4 bg-white text-purple-600 rounded-xl sm:rounded-2xl font-bold text-base sm:text-lg hover:bg-purple-50 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl disabled:opacity-70'
                 >
-                  {t('games.vendor.becomeVendorToday')}
+                  {t('vendor.becomeVendorToday')}
                 </button>
               </div>
             </div>
@@ -684,7 +699,7 @@ export function GamesPage({ locale }: { locale: string }) {
             description={t('games.vip.exclusiveAccess')}
             imageUrl='/en/images/bf.png'
             ctaText={t('games.vip.joinVip')}
-            ctaUrl='/vip'
+            ctaUrl='/vendor-application'
             company={{
               name: 'BlackFriday',
               logo: '/icons/lottery_logo.jpeg',

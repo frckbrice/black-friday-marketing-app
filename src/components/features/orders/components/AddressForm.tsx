@@ -1,10 +1,13 @@
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { Address } from '@/types';
-import { MapPin, Phone, User, X } from 'lucide-react';
+import { MapPin, Phone, User, X, AlertCircle } from 'lucide-react';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCreateAddress, useUpdateAddress } from '../api/mutations';
+import { useAddresses } from '../api/queries';
+
+const MAX_ADDRESSES = 2;
 
 interface AddressFormProps {
   address?: Address;
@@ -16,6 +19,9 @@ const AddressForm = React.memo<AddressFormProps>(
   ({ address, onClose, onSuccess }) => {
     const { t } = useTranslation();
     const { user } = useAuth();
+
+    // Fetch existing addresses to check count
+    const { data: existingAddresses = [] } = useAddresses(user?.id || '');
 
     const [formData, setFormData] = useState({
       fullName: address?.fullName || '',
@@ -61,9 +67,8 @@ const AddressForm = React.memo<AddressFormProps>(
         newErrors.state = t('addressForm.errors.stateRequired');
       }
 
-      if (!formData.postalCode.trim()) {
-        newErrors.postalCode = t('addressForm.errors.postalCodeRequired');
-      }
+      // Postal code is optional in Cameroon as many people don't have this information
+      // No validation for postalCode
 
       setErrors(newErrors);
       return Object.keys(newErrors).length === 0;
@@ -75,29 +80,45 @@ const AddressForm = React.memo<AddressFormProps>(
       if (!user?.id) return;
       if (!validateForm()) return;
 
+      // Check if user is trying to add a new address when they already have max
+      if (!address && existingAddresses.length >= MAX_ADDRESSES) {
+        setErrors({
+          ...errors,
+          form: `Maximum ${MAX_ADDRESSES} addresses allowed. Please update an existing address.`,
+        });
+        return;
+      }
+
       setIsSubmitting(true);
 
       try {
         let savedAddress: Address;
 
         if (address) {
-          // Update existing address
+          // Update existing address - include userId in updates
           savedAddress = await updateAddressMutation.mutateAsync({
             addressId: address.id,
-            updates: formData,
+            updates: {
+              ...formData,
+              userId: user.id,
+            },
           });
         } else {
           // Create new address
           savedAddress = await createAddressMutation.mutateAsync({
             ...formData,
-            userId: user?.id,
+            userId: user.id,
           });
         }
 
         onSuccess?.(savedAddress);
         onClose();
-      } catch (error) {
+      } catch (error: any) {
         console.error('Address save error:', error);
+        setErrors({
+          ...errors,
+          form: error?.message || 'Failed to save address',
+        });
       } finally {
         setIsSubmitting(false);
       }
@@ -140,6 +161,42 @@ const AddressForm = React.memo<AddressFormProps>(
           </div>
 
           <form onSubmit={handleSubmit} className='p-6 space-y-6'>
+            {/* Max Address Warning - only show when adding new */}
+            {!address && existingAddresses.length >= MAX_ADDRESSES && (
+              <div className='bg-red-900/20 border border-red-600 rounded-lg p-4 flex items-start space-x-3'>
+                <AlertCircle className='w-5 h-5 text-red-400 flex-shrink-0 mt-0.5' />
+                <div>
+                  <p className='text-red-400 font-medium text-sm'>
+                    {t('addressForm.maxAddressesReached')}
+                  </p>
+                  <p className='text-red-300 text-xs mt-1'>
+                    You can save up to {MAX_ADDRESSES} addresses. Please update
+                    or delete an existing address to add a new one.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Info message when approaching limit */}
+            {!address &&
+              existingAddresses.length === MAX_ADDRESSES - 1 &&
+              existingAddresses.length > 0 && (
+                <div className='bg-orange-900/20 border border-orange-600 rounded-lg p-4 flex items-start space-x-3'>
+                  <AlertCircle className='w-5 h-5 text-orange-400 flex-shrink-0 mt-0.5' />
+                  <p className='text-orange-300 text-sm'>
+                    This will be your last address. You can save up to{' '}
+                    {MAX_ADDRESSES} addresses.
+                  </p>
+                </div>
+              )}
+
+            {/* Form-level errors */}
+            {errors.form && (
+              <div className='bg-red-900/20 border border-red-600 rounded-lg p-4'>
+                <p className='text-red-400 text-sm'>{errors.form}</p>
+              </div>
+            )}
+
             {/* Address Type */}
             <div>
               <label className='block text-sm font-medium text-white mb-2'>
@@ -304,7 +361,10 @@ const AddressForm = React.memo<AddressFormProps>(
 
               <div>
                 <label className='block text-sm font-medium text-white mb-2'>
-                  {t('addressForm.postalCode')} *
+                  {t('addressForm.postalCode')}{' '}
+                  <span className='text-gray-400 text-xs'>
+                    ({t('addressForm.optional')})
+                  </span>
                 </label>
                 <input
                   type='text'
@@ -312,18 +372,9 @@ const AddressForm = React.memo<AddressFormProps>(
                   onChange={e =>
                     handleInputChange('postalCode', e.target.value)
                   }
-                  className={`w-full px-3 py-2 bg-gray-700 border rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 ${
-                    errors.postalCode
-                      ? 'border-red-500 focus:ring-red-500'
-                      : 'border-gray-600 focus:ring-orange-500'
-                  }`}
-                  placeholder='1000'
+                  className='w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500'
+                  placeholder={t('addressForm.placeholders.postalCode')}
                 />
-                {errors.postalCode && (
-                  <p className='text-red-400 text-sm mt-1'>
-                    {errors.postalCode}
-                  </p>
-                )}
               </div>
             </div>
 
@@ -375,7 +426,10 @@ const AddressForm = React.memo<AddressFormProps>(
             <div className='flex space-x-4 pt-6'>
               <Button
                 type='submit'
-                disabled={isSubmitting}
+                disabled={
+                  isSubmitting ||
+                  (!address && existingAddresses.length >= MAX_ADDRESSES)
+                }
                 className='flex-1 bg-orange-600 hover:bg-orange-700 disabled:opacity-50'
               >
                 {isSubmitting ? (

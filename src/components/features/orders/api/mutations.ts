@@ -314,11 +314,15 @@ export const useCreateAddress = () => {
       const response = await fetch('/api/addresses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(addressData),
+        body: JSON.stringify({
+          userId: addressData.userId,
+          address: addressData,
+        }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create address');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create address');
       }
 
       return response.json();
@@ -381,15 +385,25 @@ export const useUpdateAddress = () => {
         return updatedAddress;
       }
 
-      // Production API call
-      const response = await fetch(`/api/addresses/${addressId}`, {
-        method: 'PATCH',
+      // Production API call - get userId from updates or fetch it
+      const userId = updates.userId;
+      if (!userId) {
+        throw new Error('User ID is required for address update');
+      }
+
+      const response = await fetch('/api/addresses', {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates),
+        body: JSON.stringify({
+          userId,
+          addressId,
+          updates,
+        }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update address');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update address');
       }
 
       return response.json();
@@ -416,7 +430,13 @@ export const useDeleteAddress = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (addressId: string): Promise<string> => {
+    mutationFn: async ({
+      addressId,
+      userId,
+    }: {
+      addressId: string;
+      userId: string;
+    }): Promise<string> => {
       await simulateDelay();
 
       if (isDev) {
@@ -444,12 +464,16 @@ export const useDeleteAddress = () => {
       }
 
       // Production API call
-      const response = await fetch(`/api/addresses/${addressId}`, {
-        method: 'DELETE',
-      });
+      const response = await fetch(
+        `/api/addresses?userId=${userId}&addressId=${addressId}`,
+        {
+          method: 'DELETE',
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to delete address');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete address');
       }
 
       return addressId;

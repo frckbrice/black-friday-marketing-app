@@ -1,7 +1,9 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { ExternalLink, X } from 'lucide-react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ErrorBoundary from '../../../performance/ErrorBoundary';
@@ -40,7 +42,7 @@ export const AdBanner = ({
   const [isVisible, setIsVisible] = useState(true);
   const [imageError, setImageError] = useState(false);
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
-
+  const router = useRouter();
   // Only use BlackFriday logo for consistent UX
   const bannerImages = useMemo(() => {
     return ['/images/blackfriday_logo.jpeg'];
@@ -53,9 +55,7 @@ export const AdBanner = ({
   }, [onClose]);
 
   const handleClick = useCallback(() => {
-    // window.open(ctaUrl, '_blank', 'noopener,noreferrer');
-    // Track ad click (in production, send to analytics)
-    // console.log('Ad clicked:', { company: company.name, title, ctaUrl });
+    router.push(ctaUrl);
   }, [ctaUrl, company.name, title]);
 
   // Memoize layout classes - reduced heights for better layout
@@ -126,7 +126,7 @@ export const AdBanner = ({
             <div className='w-full h-full relative'>
               {/* BlackFriday Logo with enhanced effects */}
               {!failedImages.has('/images/blackfriday_logo.jpeg') ? (
-                <div className='relative w-full h-full overflow-hidden bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/10 dark:to-red-900/10'>
+                <div className='relative w-full h-[600px] overflow-hidden bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/10 dark:to-red-900/10'>
                   <Image
                     src='/images/blackfriday_logo.jpeg'
                     alt='BlackFriday Logo'
@@ -217,7 +217,7 @@ export const AdBanner = ({
 
         {/* Close Button */}
         {onClose && (
-          <button
+          <Button
             onClick={e => {
               e.stopPropagation();
               handleClose();
@@ -226,7 +226,7 @@ export const AdBanner = ({
             aria-label={t('adBanner.closeAd')}
           >
             <X className='w-3 h-3' />
-          </button>
+          </Button>
         )}
 
         {/* Content Section - Now overlaid on the image */}
@@ -234,23 +234,23 @@ export const AdBanner = ({
           {/* Company Info */}
           <div className='flex items-center mb-1 sm:mb-2'>
             {company.logo && (
-              <div className='w-5 h-5 sm:w-6 sm:h-6 rounded-full overflow-hidden mr-2 bg-white shadow-sm'>
+              <div className=' w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden mr-2 bg-white shadow-sm'>
                 <Image
                   src={company.logo}
                   alt={`${company.name} logo`}
-                  width={20}
-                  height={20}
+                  width={100}
+                  height={100}
                   className='object-cover'
                 />
               </div>
             )}
-            <span className='text-xs text-white font-semibold backdrop-blur-sm bg-black/20 px-2 py-1 rounded-full drop-shadow-lg'>
+            <span className='text-sm text-white font-semibold backdrop-blur-sm bg-black/20 px-2 py-1 rounded-full drop-shadow-lg'>
               {company.name}
             </span>
           </div>
 
           {/* Title */}
-          <h3 className='font-bold text-white mb-1 line-clamp-2 group-hover:text-blue-200 transition-colors text-sm sm:text-base drop-shadow-2xl'>
+          <h3 className='font-bold   mb-1 line-clamp-2 group-hover:text-orange-200 transition-colors text-sm sm:text-base drop-shadow-2xl dark:text-orange-300'>
             {title}
           </h3>
 
@@ -261,7 +261,7 @@ export const AdBanner = ({
 
           {/* CTA Button */}
           <div className='flex items-center justify-between'>
-            <button
+            <Button
               onClick={e => {
                 e.stopPropagation();
                 handleClick();
@@ -271,7 +271,7 @@ export const AdBanner = ({
             >
               {ctaText}
               <ExternalLink className='w-3 h-3 ml-1' />
-            </button>
+            </Button>
 
             {type === 'horizontal' && (
               <div className='text-xs text-white/70 backdrop-blur-sm bg-black/20 px-2 py-1 rounded-full'>

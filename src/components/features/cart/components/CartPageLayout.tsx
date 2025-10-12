@@ -4,7 +4,7 @@ import { Footer } from '@/components/globals/footer';
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { useTheme } from 'next-themes';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 
 interface CartPageLayoutProps {
   children: ReactNode;
@@ -12,8 +12,16 @@ interface CartPageLayoutProps {
 
 export function CartPageLayout({ children }: CartPageLayoutProps) {
   const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Wait for component to mount to avoid hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
 
   return (
     <>

@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import {
   collection,
   doc,
+  limit as firestoreLimit,
   getDoc,
   getDocs,
-  limit as firestoreLimit,
   query,
   where,
 } from 'firebase/firestore';
@@ -685,6 +685,97 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
   });
 };
 
+// All products query with pagination
+export const useAllProducts = (params?: {
+  limit?: number;
+  page?: number;
+  category?: string;
+  search?: string;
+  sortBy?: 'newest' | 'popular' | 'priceLow' | 'priceHigh' | 'rating';
+}) => {
+  const { limit = 12, page = 1, category, search, sortBy = 'newest' } = params || {};
+
+  return useQuery({
+    queryKey: ['products', 'all', limit, page, category, search, sortBy],
+    queryFn: async (): Promise<{ data: Product[]; total: number; hasMore: boolean }> => {
+      try {
+        // Build query constraints
+        const constraints: any[] = [
+          where('status', '==', 'ACTIVE'),
+          where('isAvailable', '==', true),
+        ];
+
+        // Add category filter if specified
+        if (category && category !== 'all') {
+          constraints.push(where('category', '==', category));
+        }
+
+        // Build the query
+        const productsQuery = query(
+          collection(db, 'products'),
+          ...constraints,
+          firestoreLimit(limit * 2) // Fetch more for pagination
+        );
+
+        const snapshot = await getDocs(productsQuery);
+        let firebaseProducts = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as Product[];
+
+        // Apply search filter if specified
+        if (search && search.trim()) {
+          const searchLower = search.toLowerCase().trim();
+          firebaseProducts = firebaseProducts.filter(product =>
+            product.name?.toLowerCase().includes(searchLower) ||
+            product.description?.toLowerCase().includes(searchLower) ||
+            product.category?.toLowerCase().includes(searchLower)
+          );
+        }
+
+        // Apply sorting
+        firebaseProducts.sort((a, b) => {
+          switch (sortBy) {
+            case 'popular':
+              return (b.playedCount || 0) - (a.playedCount || 0);
+            case 'priceLow':
+              return (a.price || 0) - (b.price || 0);
+            case 'priceHigh':
+              return (b.price || 0) - (a.price || 0);
+            case 'rating':
+              return (b.rating || 0) - (a.rating || 0);
+            case 'newest':
+            default:
+              return (b.createdAt || 0) - (a.createdAt || 0);
+          }
+        });
+
+        // Pagination
+        const total = firebaseProducts.length;
+        const startIndex = (page - 1) * limit;
+        const endIndex = startIndex + limit;
+        const paginatedProducts = firebaseProducts.slice(startIndex, endIndex);
+        const hasMore = endIndex < total;
+
+        return {
+          data: paginatedProducts,
+          total,
+          hasMore,
+        };
+      } catch (error) {
+        console.error('❌ All products query error:', error);
+        return {
+          data: [],
+          total: 0,
+          hasMore: false,
+        };
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+};
+
 // Vendor banner queries
 export const useVendorBanners = (limit?: number) => {
   return useQuery({
@@ -744,69 +835,6 @@ const generateMockMarketplaceStats = (): MarketplaceStats => ({
   pendingShopApplications: 23,
 });
 
-const generateMockShopPerformance = (): ShopsPerformanceData[] => [
-  {
-    shopId: '1',
-    shopName: 'TechZone Central Africa',
-    revenue: 12450,
-    orders: 89,
-    products: 23,
-    likes: 567,
-    follows: 234,
-    reviews: 45,
-    rating: 4.8,
-    conversionRate: 3.2,
-  },
-  {
-    shopId: '2',
-    shopName: 'Fashion Hub Cameroon',
-    revenue: 9870,
-    orders: 76,
-    products: 34,
-    likes: 789,
-    follows: 345,
-    reviews: 67,
-    rating: 4.5,
-    conversionRate: 2.8,
-  },
-  {
-    shopId: '3',
-    shopName: 'Home Essentials Chad',
-    revenue: 7650,
-    orders: 54,
-    products: 19,
-    likes: 432,
-    follows: 189,
-    reviews: 32,
-    rating: 4.3,
-    conversionRate: 2.1,
-  },
-];
-
-const generateMockProductPerformance = (): ProductPerformanceData[] => [
-  {
-    productId: '1',
-    productName: 'iPhone 15 Pro Max',
-    shopName: 'TechZone Central Africa',
-    sales: 23,
-    revenue: 34500,
-    likes: 234,
-    views: 1234,
-    conversionRate: 1.86,
-    rating: 4.9,
-  },
-  {
-    productId: '2',
-    productName: 'Samsung 4K Smart TV',
-    shopName: 'TechZone Central Africa',
-    sales: 17,
-    revenue: 25500,
-    likes: 189,
-    views: 987,
-    conversionRate: 1.72,
-    rating: 4.7,
-  },
-];
 
 // Marketplace analytics queries
 export const useMarketplaceStats = () => {
@@ -924,45 +952,45 @@ export const useChatMessages = (shopId: string, userId: string) => {
   return useQuery({
     queryKey: ['chat', 'messages', shopId, userId],
     queryFn: async () => {
-      if (isDev) {
-        // Mock messages for development
-        return {
-          messages: [
-            {
-              id: 'msg-1',
-              message: 'Hello! Welcome to our shop. How can I help you today?',
-              senderId: 'shop-assistant',
-              receiverId: userId || 'current-user',
-              timestamp: Date.now() - 2 * 60 * 60 * 1000,
-              read: true,
-              type: 'text' as const,
-              status: 'sent' as const,
-            },
-            {
-              id: 'msg-2',
-              message:
-                "Hi! I'm interested in the latest products. What do you recommend?",
-              senderId: userId || 'current-user',
-              receiverId: 'shop-assistant',
-              timestamp: Date.now() - 1 * 60 * 60 * 1000,
-              read: true,
-              type: 'text' as const,
-              status: 'sent' as const,
-            },
-            {
-              id: 'msg-3',
-              message:
-                "Great! Let me show you our bestsellers. We have some amazing new arrivals that I think you'll love!",
-              senderId: 'shop-assistant',
-              receiverId: userId || 'current-user',
-              timestamp: Date.now() - 30 * 60 * 1000,
-              read: true,
-              type: 'text' as const,
-              status: 'sent' as const,
-            },
-          ],
-        };
-      }
+      // if (isDev) {
+      //   // Mock messages for development
+      //   return {
+      //     messages: [
+      //       {
+      //         id: 'msg-1',
+      //         message: 'Hello! Welcome to our shop. How can I help you today?',
+      //         senderId: 'shop-assistant',
+      //         receiverId: userId || 'current-user',
+      //         timestamp: Date.now() - 2 * 60 * 60 * 1000,
+      //         read: true,
+      //         type: 'text' as const,
+      //         status: 'sent' as const,
+      //       },
+      //       {
+      //         id: 'msg-2',
+      //         message:
+      //           "Hi! I'm interested in the latest products. What do you recommend?",
+      //         senderId: userId || 'current-user',
+      //         receiverId: 'shop-assistant',
+      //         timestamp: Date.now() - 1 * 60 * 60 * 1000,
+      //         read: true,
+      //         type: 'text' as const,
+      //         status: 'sent' as const,
+      //       },
+      //       {
+      //         id: 'msg-3',
+      //         message:
+      //           "Great! Let me show you our bestsellers. We have some amazing new arrivals that I think you'll love!",
+      //         senderId: 'shop-assistant',
+      //         receiverId: userId || 'current-user',
+      //         timestamp: Date.now() - 30 * 60 * 1000,
+      //         read: true,
+      //         type: 'text' as const,
+      //         status: 'sent' as const,
+      //       },
+      //     ],
+      //   };
+      // }
 
       // Production: fetch real chat messages
       const response = await fetch(

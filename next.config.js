@@ -4,13 +4,16 @@ const withPWAConfig = withPWA({
     dest: "public",
     register: true,
     skipWaiting: true,
-    disable: process.env.NODE_ENV === "development",
+    disable: process.env.NODE_ENV === "development", // Disable in dev to avoid network issues
     // Remove custom swSrc to avoid conflicts
     exclude: [
         /firebase-messaging-sw\.js$/, // Exclude Firebase messaging service worker from PWA
     ],
     scope: '/',
     sw: 'sw.js', // Default generated service worker
+    fallbacks: {
+        document: '/offline.html', // Offline fallback page for navigation requests (production only)
+    },
     runtimeCaching: [
         {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -140,7 +143,7 @@ const withPWAConfig = withPWA({
                     maxEntries: 16,
                     maxAgeSeconds: 24 * 60 * 60, // 24 hours
                 },
-                networkTimeoutSeconds: 10, // fall back to cache if api does not response within 10 seconds
+                networkTimeoutSeconds: 10, // Reverted to original
             },
         },
         {

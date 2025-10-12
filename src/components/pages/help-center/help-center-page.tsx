@@ -36,7 +36,6 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isDark = theme === 'dark';
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<HelpArticle | null>(
@@ -48,6 +47,9 @@ export function HelpCenterPageClient({ locale }: HelpCenterPageClientProps) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
 
   // Ensure the correct locale is set
   useEffect(() => {

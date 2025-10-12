@@ -46,12 +46,14 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isDark = theme === 'dark';
 
   // Ensure component is mounted
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
 
   // Ensure the correct locale is set
   useEffect(() => {

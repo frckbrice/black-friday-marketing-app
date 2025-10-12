@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/contexts/CartContext';
+import { COMMERCE_CONFIG, calculateTax } from '@/lib/constants/index';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils/index';
 import {
@@ -294,15 +295,15 @@ const CartPage: React.FC = () => {
                     </span>
                   </div>
                   <div className='flex justify-between text-sm text-gray-700 dark:text-gray-300'>
-                    <span>{t('cart.tax')}</span>
+                      <span>{t('cart.tax')} ({(COMMERCE_CONFIG.tax.rate * 100).toFixed(2)}%)</span>
                     <span className='font-medium'>
-                      {formatCurrency(totalAmount * 0.1)}
+                        {formatCurrency(calculateTax(totalAmount))}
                     </span>
                   </div>
                   <hr className='border-gray-200 dark:border-gray-700' />
                   <div className='flex justify-between text-base sm:text-lg font-bold text-gray-900 dark:text-white'>
                     <span>{t('cart.total')}</span>
-                    <span>{formatCurrency(totalAmount * 1.1)}</span>
+                      <span>{formatCurrency(totalAmount + calculateTax(totalAmount))}</span>
                   </div>
                   <Button
                     onClick={handleProceedToCheckout}

@@ -40,6 +40,69 @@ export const I18N_CONFIG = {
 export type SupportedLocale = (typeof I18N_CONFIG.supportedLocales)[number];
 
 // =============================================================================
+// COMMERCE & PAYMENT CONSTANTS
+// =============================================================================
+
+export const COMMERCE_CONFIG = {
+  // Tax Configuration
+  tax: {
+    // rate: 0.1925, // 19.25% - Cameroon VAT rate (Update this if tax rate changes)
+    rate: 0.01, // 1% - Cameroon VAT rate (Update this if tax rate changes)
+    label: 'VAT',
+    description: 'Value Added Tax',
+    includeInPrice: true, // If true, tax is already included in product prices
+  },
+  
+  // Currency Configuration
+  currency: {
+    code: 'XAF', // Central African CFA Franc
+    symbol: 'FCFA',
+    locale: 'fr-CM', // Cameroon locale for formatting
+    position: 'after', // Symbol position: 'before' or 'after'
+  },
+  
+  // Delivery Configuration
+  delivery: {
+    freeThreshold: 50000, // Free delivery above 50,000 XAF
+    defaultFee: 2000, // Default delivery fee: 2,000 XAF
+  },
+  
+  // Country Configuration
+  country: {
+    code: 'CM', // Cameroon
+    name: 'Cameroon',
+    phonePrefix: '237',
+  },
+} as const;
+
+// Helper function to calculate tax
+export const calculateTax = (subtotal: number): number => {
+  if (COMMERCE_CONFIG.tax.includeInPrice) return 0;
+  return subtotal * COMMERCE_CONFIG.tax.rate;
+};
+
+// Helper function to calculate order total
+export const calculateOrderTotal = (
+  subtotal: number,
+  deliveryFee: number = 0
+): {
+  subtotal: number;
+  delivery: number;
+  tax: number;
+  total: number;
+} => {
+  const tax = calculateTax(subtotal);
+  const total = subtotal + deliveryFee + tax;
+  
+  return {
+    subtotal,
+    delivery: deliveryFee,
+    tax,
+    total,
+  };
+};
+
+// =============================================================================
 // THEME CONSTANTS
 // =============================================================================
 

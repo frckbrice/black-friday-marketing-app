@@ -24,11 +24,13 @@ const TermsPage: React.FC = () => {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const isDark = theme === 'dark';
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
 
   const handleDownloadPDF = () => {
     // TODO: Implement PDF download functionality
@@ -36,21 +38,7 @@ const TermsPage: React.FC = () => {
   };
 
   if (!mounted) {
-    return (
-      <div
-        className={`min-h-screen ${
-          isDark
-            ? 'bg-gradient-to-br from-gray-900 via-black to-gray-900'
-            : 'bg-gradient-to-br from-gray-50 via-white to-gray-100'
-        } flex items-center justify-center`}
-      >
-        <div
-          className={`animate-spin rounded-full h-16 w-16 border-b-2 ${
-            isDark ? 'border-orange-500' : 'border-orange-600'
-          }`}
-        ></div>
-      </div>
-    );
+    return null;
   }
 
   return (
