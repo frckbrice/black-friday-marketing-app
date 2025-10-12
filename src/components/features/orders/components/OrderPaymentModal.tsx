@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 // Use the same payment service as games/products for consistency
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { securePaymentService } from '@/lib/services/securePaymentService';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { PaymentMethod } from '@/types';
 import {
   AlertCircle,
@@ -228,10 +229,9 @@ const OrderPaymentModal: React.FC<OrderPaymentModalProps> = ({
       }
     } catch (error) {
       setPaymentStatus('failed');
-      setPaymentError(
-        error instanceof Error ? error.message : 'Payment failed'
-      );
-      toast.error(t('payment.failed'));
+      const userFriendlyMessage = sanitizeErrorMessage(error);
+      setPaymentError(userFriendlyMessage);
+      toast.error(userFriendlyMessage);
       setIsProcessing(false);
     }
   };

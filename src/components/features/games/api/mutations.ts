@@ -1,4 +1,5 @@
 import { useGamification } from '@/lib/hooks/useGamification';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import type { LotteryGame, PaginatedResponse, Ticket } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -69,7 +70,7 @@ export const useJoinGame = () => {
       }
 
       console.error('Failed to join game:', error);
-      toast.error('Failed to join game. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
       // Invalidate related queries to refetch fresh data
@@ -137,7 +138,7 @@ export const useShareGame = () => {
     },
     onError: error => {
       console.error('Failed to share game:', error);
-      toast.error('Failed to share game. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -172,7 +173,7 @@ export const useSendTicketSMS = () => {
     },
     onError: error => {
       console.error('Failed to send SMS:', error);
-      toast.error('Failed to send SMS. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -218,7 +219,7 @@ export const useSendTicketEmail = () => {
     },
     onError: error => {
       console.error('Failed to send email:', error);
-      toast.error('Failed to send email. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };

@@ -1,4 +1,5 @@
 import { Product } from '@/types';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -89,7 +90,7 @@ export const useFollowShop = () => {
       }
 
       console.error('Follow shop error:', error);
-      toast.error('Failed to update shop follow status');
+      toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
       // Invalidate to refetch latest data from server
@@ -179,7 +180,7 @@ export const useLikeProduct = () => {
       }
 
       console.error('Like product error:', error);
-      toast.error('Failed to update product like status');
+      toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
       // Revalidate to sync with server
@@ -236,7 +237,7 @@ export const useShareProduct = () => {
     },
     onError: error => {
       console.error('Share product error:', error);
-      toast.error('Failed to share product');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -295,7 +296,7 @@ export const usePlayGame = (options?: {
     },
     onError: error => {
       console.error('Play game validation error:', error);
-      toast.error('Failed to start lottery game. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -364,7 +365,7 @@ export const useBuyNow = (options?: {
     },
     onError: error => {
       console.error('Buy now error:', error);
-      toast.error('Failed to start purchase. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -489,7 +490,7 @@ export const useSendChatMessage = (shopId: string, userId: string) => {
       }
 
       console.error('Send message error:', error);
-      toast.error('Failed to send message. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
       // Replace optimistic message with real one

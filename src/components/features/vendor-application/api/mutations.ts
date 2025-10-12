@@ -1,5 +1,6 @@
 import { firestoreService } from '@/lib/firebase/client-services';
 import { storageService } from '@/lib/firebase/storage-service';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { vendorApplicationQueryKeys } from './queries';
@@ -138,7 +139,7 @@ export const useSubmitVendorApplication = () => {
     },
     onError: error => {
       console.error('Vendor application submission failed:', error);
-      toast.error('Failed to submit vendor application. Please try again.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -179,7 +180,7 @@ export const useUpdateVendorApplication = () => {
     },
     onError: error => {
       console.error('Vendor application update failed:', error);
-      toast.error('Failed to update vendor application.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -232,7 +233,7 @@ export const useApproveVendorApplication = () => {
     },
     onError: error => {
       console.error('Vendor application approval failed:', error);
-      toast.error('Failed to approve vendor application.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -277,7 +278,7 @@ export const useRejectVendorApplication = () => {
     },
     onError: error => {
       console.error('Vendor application rejection failed:', error);
-      toast.error('Failed to reject vendor application.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -305,7 +306,7 @@ export const useDeleteVendorApplication = () => {
     },
     onError: error => {
       console.error('Vendor application deletion failed:', error);
-      toast.error('Failed to delete vendor application.');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -347,7 +348,7 @@ export const useUploadCompanyLogo = (userId?: string) => {
       toast.success('Company logo uploaded successfully!');
     },
     onError: error => {
-      toast.error(error.message || 'Failed to upload company logo');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -391,7 +392,7 @@ export const useUploadBusinessDocument = (userId?: string) => {
       toast.success('Business document uploaded successfully!');
     },
     onError: error => {
-      toast.error(error.message || 'Failed to upload business document');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };

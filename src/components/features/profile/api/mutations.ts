@@ -13,6 +13,7 @@ import {
   doc,
   updateDoc,
 } from 'firebase/firestore';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { toast } from 'sonner';
 
 // Cloudinary upload function
@@ -125,7 +126,7 @@ export const useUpdateUserProfile = () => {
     },
     onError: error => {
       console.error('Profile update error:', error);
-      toast.error('Failed to update profile');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -171,7 +172,7 @@ export const useUpdateNotificationPreferences = () => {
     },
     onError: error => {
       console.error('Notification preferences update error:', error);
-      toast.error('Failed to update notification preferences');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -221,7 +222,7 @@ export const useAddAddress = () => {
     },
     onError: error => {
       console.error('Add address error:', error);
-      toast.error('Failed to add address');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -271,7 +272,7 @@ export const useUpdateAddress = () => {
     },
     onError: error => {
       console.error('Update address error:', error);
-      toast.error('Failed to update address');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -311,7 +312,7 @@ export const useDeleteAddress = () => {
     },
     onError: error => {
       console.error('Delete address error:', error);
-      toast.error('Failed to delete address');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -373,7 +374,7 @@ export const useSetDefaultAddress = () => {
     },
     onError: error => {
       console.error('Set default address error:', error);
-      toast.error('Failed to set default address');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -420,7 +421,7 @@ export const useUpdatePassword = () => {
     },
     onError: (error: Error) => {
       console.error('Password update error:', error);
-      toast.error(error.message || 'Failed to update password');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -489,7 +490,7 @@ export const useUpdateAvatar = () => {
     },
     onError: error => {
       console.error('Avatar update error:', error);
-      toast.error('Failed to update avatar');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -529,7 +530,7 @@ export const useDownloadTicket = () => {
     },
     onError: error => {
       console.error('Download ticket error:', error);
-      toast.error('Failed to download ticket');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -561,7 +562,7 @@ export const useDeleteTicket = () => {
     },
     onError: error => {
       console.error('Delete ticket error:', error);
-      toast.error('Failed to delete ticket');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };

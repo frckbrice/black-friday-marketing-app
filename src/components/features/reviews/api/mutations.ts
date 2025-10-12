@@ -1,5 +1,6 @@
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { db } from '@/lib/firebase/config';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { addDoc, collection } from 'firebase/firestore';
 import { toast } from 'sonner';
@@ -218,7 +219,7 @@ export function useCreateReview() {
           queryClient.setQueryData(key, data);
         });
       }
-      toast.error(error.message || 'Failed to create review');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 }
@@ -265,7 +266,7 @@ export function useUpdateReview() {
       toast.success('Review updated successfully!');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to update review');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 }
@@ -304,7 +305,7 @@ export function useDeleteReview() {
       toast.success('Review deleted successfully!');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to delete review');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 }
@@ -347,7 +348,7 @@ export function useMarkReviewHelpful() {
       queryClient.invalidateQueries({ queryKey: ['reviews'] });
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to update review');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 }
@@ -406,7 +407,7 @@ export function useReplyToReview() {
       toast.success('Reply added successfully!');
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to add reply');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 }
@@ -441,7 +442,7 @@ export function useReportReview() {
       );
     },
     onError: (error: Error) => {
-      toast.error(error.message || 'Failed to report review');
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 }

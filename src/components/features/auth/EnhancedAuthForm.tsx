@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useReferralCode } from '@/lib/hooks/useReferralCode';
 import { errorTracker } from '@/lib/services/errorTrackingService';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import Link from 'next/link';
@@ -133,13 +134,11 @@ export function EnhancedAuthForm({
       router.push('/dashboard');
       onSuccess?.();
     } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : `${mode === 'login' ? 'Login' : 'Registration'} failed`;
+      // Sanitize error message to hide backend details
+      const userFriendlyMessage = sanitizeErrorMessage(error);
 
       errorTracker.captureError(
-        error instanceof Error ? error : new Error(errorMessage),
+        error instanceof Error ? error : new Error(String(error)),
         {
           component: `${mode}_authentication`,
           action: 'email_auth',
@@ -147,8 +146,8 @@ export function EnhancedAuthForm({
         }
       );
 
-      toast.error(errorMessage);
-      onError?.(error instanceof Error ? error : new Error(errorMessage));
+      toast.error(userFriendlyMessage);
+      onError?.(new Error(userFriendlyMessage));
     } finally {
       setSubmitting(false);
     }

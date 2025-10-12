@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { errorTracker } from '@/lib/services/errorTrackingService';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { Phone, Send, Shield } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -44,11 +45,10 @@ export function PhoneAuthForm({
       setStep('verification');
       toast.success('Verification code sent to your phone!');
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to send code';
+      const userFriendlyMessage = sanitizeErrorMessage(error);
 
       errorTracker.captureError(
-        error instanceof Error ? error : new Error(errorMessage),
+        error instanceof Error ? error : new Error(String(error)),
         {
           component: 'phone_verification',
           action: 'send_code',
@@ -56,8 +56,8 @@ export function PhoneAuthForm({
         }
       );
 
-      toast.error(errorMessage);
-      onError?.(error instanceof Error ? error : new Error(errorMessage));
+      toast.error(userFriendlyMessage);
+      onError?.(new Error(userFriendlyMessage));
     }
   };
 
@@ -72,11 +72,10 @@ export function PhoneAuthForm({
       toast.success('Phone number verified successfully!');
       onSuccess?.();
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Invalid verification code';
+      const userFriendlyMessage = sanitizeErrorMessage(error);
 
       errorTracker.captureError(
-        error instanceof Error ? error : new Error(errorMessage),
+        error instanceof Error ? error : new Error(String(error)),
         {
           component: 'phone_verification',
           action: 'verify_code',
@@ -84,8 +83,8 @@ export function PhoneAuthForm({
         }
       );
 
-      toast.error(errorMessage);
-      onError?.(error instanceof Error ? error : new Error(errorMessage));
+      toast.error(userFriendlyMessage);
+      onError?.(new Error(userFriendlyMessage));
     }
   };
 
