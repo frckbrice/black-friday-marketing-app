@@ -38,50 +38,46 @@ export const useFollow = () => {
       userId: string;
       request: FollowRequest;
     }): Promise<void> => {
-      try {
-        const followsRef = collection(db, 'follows');
+      const followsRef = collection(db, 'follows');
 
-        // Check if already following
-        const existingFollowQuery = query(
-          followsRef,
-          where('followerId', '==', userId),
-          where('followingId', '==', request.targetId),
-          where('followingType', '==', request.targetType)
-        );
+      // Check if already following
+      const existingFollowQuery = query(
+        followsRef,
+        where('followerId', '==', userId),
+        where('followingId', '==', request.targetId),
+        where('followingType', '==', request.targetType)
+      );
 
-        const existingFollowSnapshot = await getDocs(existingFollowQuery);
+      const existingFollowSnapshot = await getDocs(existingFollowQuery);
 
-        if (!existingFollowSnapshot.empty) {
-          // Silently ignore if already following - better UX
-          return;
-        }
+      if (!existingFollowSnapshot.empty) {
+        // Silently ignore if already following - better UX
+        return;
+      }
 
-        // Create follow record
-        const followData: Omit<Follow, 'id'> = {
-          followerId: userId,
-          followingId: request.targetId,
-          followingType: request.targetType,
+      // Create follow record
+      const followData: Omit<Follow, 'id'> = {
+        followerId: userId,
+        followingId: request.targetId,
+        followingType: request.targetType,
+        createdAt: Date.now(),
+      };
+
+      await addDoc(followsRef, followData);
+
+      // Create notification for the followed user/shop
+      if (request.targetType === 'USER' || request.targetType === 'SHOP') {
+        const notificationsRef = collection(db, 'socialNotifications');
+        await addDoc(notificationsRef, {
+          userId: request.targetId,
+          type: 'NEW_FOLLOWER',
+          title: 'New Follower',
+          message: `Someone started following you`,
+          actorId: userId,
+          actorName: 'User', // TODO: This would be populated with actual user name
+          isRead: false,
           createdAt: Date.now(),
-        };
-
-        await addDoc(followsRef, followData);
-
-        // Create notification for the followed user/shop
-        if (request.targetType === 'USER' || request.targetType === 'SHOP') {
-          const notificationsRef = collection(db, 'socialNotifications');
-          await addDoc(notificationsRef, {
-            userId: request.targetId,
-            type: 'NEW_FOLLOWER',
-            title: 'New Follower',
-            message: `Someone started following you`,
-            actorId: userId,
-            actorName: 'User', // This would be populated with actual user name
-            isRead: false,
-            createdAt: Date.now(),
-          });
-        }
-      } catch (error) {
-        throw error;
+        });
       }
     },
     onMutate: async ({ userId, request }) => {
@@ -132,30 +128,26 @@ export const useUnfollow = () => {
       userId: string;
       request: FollowRequest;
     }): Promise<void> => {
-      try {
-        const followsRef = collection(db, 'follows');
+      const followsRef = collection(db, 'follows');
 
-        // Find existing follow record
-        const existingFollowQuery = query(
-          followsRef,
-          where('followerId', '==', userId),
-          where('followingId', '==', request.targetId),
-          where('followingType', '==', request.targetType)
-        );
+      // Find existing follow record
+      const existingFollowQuery = query(
+        followsRef,
+        where('followerId', '==', userId),
+        where('followingId', '==', request.targetId),
+        where('followingType', '==', request.targetType)
+      );
 
-        const existingFollowSnapshot = await getDocs(existingFollowQuery);
+      const existingFollowSnapshot = await getDocs(existingFollowQuery);
 
-        if (existingFollowSnapshot.empty) {
-          // Silently ignore if not following - better UX
-          return;
-        }
-
-        // Delete follow record
-        const followDoc = existingFollowSnapshot.docs[0];
-        await deleteDoc(followDoc.ref);
-      } catch (error) {
-        throw error;
+      if (existingFollowSnapshot.empty) {
+        // Silently ignore if not following - better UX
+        return;
       }
+
+      // Delete follow record
+      const followDoc = existingFollowSnapshot.docs[0];
+      await deleteDoc(followDoc.ref);
     },
     onMutate: async ({ userId, request }) => {
       // Optimistic update
@@ -206,43 +198,39 @@ export const useLike = () => {
       userId: string;
       request: LikeRequest;
     }): Promise<void> => {
-      try {
-        const likesRef = collection(db, 'likes');
+      const likesRef = collection(db, 'likes');
 
-        // Check if already liked
-        const existingLikeQuery = query(
-          likesRef,
-          where('userId', '==', userId),
-          where('targetId', '==', request.targetId),
-          where('targetType', '==', request.targetType)
-        );
+      // Check if already liked
+      const existingLikeQuery = query(
+        likesRef,
+        where('userId', '==', userId),
+        where('targetId', '==', request.targetId),
+        where('targetType', '==', request.targetType)
+      );
 
-        const existingLikeSnapshot = await getDocs(existingLikeQuery);
+      const existingLikeSnapshot = await getDocs(existingLikeQuery);
 
-        if (!existingLikeSnapshot.empty) {
-          // Silently ignore if already liked - better UX
-          return;
-        }
+      if (!existingLikeSnapshot.empty) {
+        // Silently ignore if already liked - better UX
+        return;
+      }
 
-        // Create like record
-        const likeData: Omit<Like, 'id'> = {
-          userId,
-          targetId: request.targetId,
-          targetType: request.targetType,
-          createdAt: Date.now(),
-        };
+      // Create like record
+      const likeData: Omit<Like, 'id'> = {
+        userId,
+        targetId: request.targetId,
+        targetType: request.targetType,
+        createdAt: Date.now(),
+      };
 
-        await addDoc(likesRef, likeData);
+      await addDoc(likesRef, likeData);
 
-        // Update like count on target document if needed
-        if (request.targetType === 'PRODUCT') {
-          const productRef = doc(db, 'products', request.targetId);
-          await updateDoc(productRef, {
-            likeCount: increment(1),
-          });
-        }
-      } catch (error) {
-        throw error;
+      // Update like count on target document if needed
+      if (request.targetType === 'PRODUCT') {
+        const productRef = doc(db, 'products', request.targetId);
+        await updateDoc(productRef, {
+          likeCount: increment(1),
+        });
       }
     },
     onMutate: async ({ userId, request }) => {
@@ -321,37 +309,33 @@ export const useUnlike = () => {
       userId: string;
       request: LikeRequest;
     }): Promise<void> => {
-      try {
-        const likesRef = collection(db, 'likes');
+      const likesRef = collection(db, 'likes');
 
-        // Find existing like record
-        const existingLikeQuery = query(
-          likesRef,
-          where('userId', '==', userId),
-          where('targetId', '==', request.targetId),
-          where('targetType', '==', request.targetType)
-        );
+      // Find existing like record
+      const existingLikeQuery = query(
+        likesRef,
+        where('userId', '==', userId),
+        where('targetId', '==', request.targetId),
+        where('targetType', '==', request.targetType)
+      );
 
-        const existingLikeSnapshot = await getDocs(existingLikeQuery);
+      const existingLikeSnapshot = await getDocs(existingLikeQuery);
 
-        if (existingLikeSnapshot.empty) {
-          // Silently ignore if not liked - better UX
-          return;
-        }
+      if (existingLikeSnapshot.empty) {
+        // Silently ignore if not liked - better UX
+        return;
+      }
 
-        // Delete like record
-        const likeDoc = existingLikeSnapshot.docs[0];
-        await deleteDoc(likeDoc.ref);
+      // Delete like record
+      const likeDoc = existingLikeSnapshot.docs[0];
+      await deleteDoc(likeDoc.ref);
 
-        // Update like count on target document if needed
-        if (request.targetType === 'PRODUCT') {
-          const productRef = doc(db, 'products', request.targetId);
-          await updateDoc(productRef, {
-            likeCount: increment(-1),
-          });
-        }
-      } catch (error) {
-        throw error;
+      // Update like count on target document if needed
+      if (request.targetType === 'PRODUCT') {
+        const productRef = doc(db, 'products', request.targetId);
+        await updateDoc(productRef, {
+          likeCount: increment(-1),
+        });
       }
     },
     onMutate: async ({ userId, request }) => {
