@@ -1,23 +1,7 @@
 'use client';
 
-import { DesktopHeader } from '@/components/home/components/DesktopHeader';
-import { MobileNavigation } from '@/components/home/components/MobileNavigation';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import {
-  Filter,
-  Loader2,
-  Search,
-  ShoppingBag,
-  X,
-} from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Product } from '@/types';
+import { useCategories } from '@/components/features/games/api/queries';
 import { ProductCard } from '@/components/features/games/components/ProductCard';
-import {
-  useAllProducts,
-  useFeaturedProducts,
-} from '@/components/features/shops/api/queries';
 import {
   useBuyNow,
   useFollowShop,
@@ -25,7 +9,27 @@ import {
   usePlayGame,
   useShareProduct,
 } from '@/components/features/shops/api/mutations';
-import { useCategories } from '@/components/features/games/api/queries';
+import {
+  useAllProducts,
+  useFeaturedProducts,
+} from '@/components/features/shops/api/queries';
+import { Footer } from '@/components/globals/footer';
+import { DesktopHeader } from '@/components/home/components/DesktopHeader';
+import { MobileNavigation } from '@/components/home/components/MobileNavigation';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { useTheme } from 'next-themes';
+import { Product } from '@/types';
+import {
+  ArrowLeft,
+  Filter,
+  Loader2,
+  Search,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // Skeleton loading component
 const ProductCardSkeleton = () => (
@@ -51,6 +55,8 @@ interface ProductsPageProps {
 export function ProductsPage({ locale }: ProductsPageProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const router = useRouter();
+  const { theme } = useTheme();
 
   // State management
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -62,9 +68,11 @@ export function ProductsPage({ locale }: ProductsPageProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-  // Check if desktop on mount
+  // Check if desktop on mount and set mounted state
   useEffect(() => {
+    setMounted(true);
     const checkDesktop = () => {
       setIsDesktop(window.innerWidth >= 640);
     };
@@ -72,6 +80,9 @@ export function ProductsPage({ locale }: ProductsPageProps) {
     window.addEventListener('resize', checkDesktop);
     return () => window.removeEventListener('resize', checkDesktop);
   }, []);
+
+  // Use a consistent default during SSR to avoid hydration mismatch
+  const isDark = mounted ? theme === 'dark' : false;
 
   // Fetch products with pagination
   const {
@@ -171,6 +182,22 @@ export function ProductsPage({ locale }: ProductsPageProps) {
     return count;
   }, [searchTerm, selectedCategory, sortBy]);
 
+  // Chunk products for multi-row horizontal scrolling (performance optimized)
+  const chunkedProducts = useMemo(() => {
+    if (isDesktop) return []; // Not used on desktop
+    const chunkSize = 6; // 6 products per row
+    const chunks = [];
+    for (let i = 0; i < products.length; i += chunkSize) {
+      chunks.push(products.slice(i, i + chunkSize));
+    }
+    return chunks;
+  }, [products, isDesktop]);
+
+  // Back to games handler
+  const handleGoBack = useCallback(() => {
+    router.push(`/${locale}/games`);
+  }, [router, locale]);
+
   return (
     <div className='min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800'>
       {/* Header */}
@@ -187,7 +214,24 @@ export function ProductsPage({ locale }: ProductsPageProps) {
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
           {/* Page Header */}
           <div className='mb-8'>
+            {/* Back Button (Mobile) */}
+            <button
+              onClick={handleGoBack}
+              className='sm:hidden flex items-center gap-2 mb-4 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors'
+            >
+              <ArrowLeft className='w-5 h-5' />
+              <span className='font-medium'>{t('common.back')}</span>
+            </button>
+
             <div className='flex items-center mb-4'>
+              {/* Back Button (Desktop) */}
+              <button
+                onClick={handleGoBack}
+                className='hidden sm:flex items-center gap-2 p-3 bg-white dark:bg-gray-800 rounded-xl text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors shadow-sm border border-gray-200 dark:border-gray-700 mr-4'
+              >
+                <ArrowLeft className='w-5 h-5' />
+              </button>
+
               <div className='p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl text-white mr-4'>
                 <ShoppingBag className='w-6 h-6' />
               </div>
@@ -338,17 +382,37 @@ export function ProductsPage({ locale }: ProductsPageProps) {
 
           {/* Loading State */}
           {productsLoading && currentPage === 1 && (
-            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
-              {[...Array(8)].map((_, i) => (
-                <ProductCardSkeleton key={i} />
-              ))}
-            </div>
+            <>
+              {/* Desktop Loading */}
+              <div className='hidden sm:grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
+                {[...Array(8)].map((_, i) => (
+                  <ProductCardSkeleton key={i} />
+                ))}
+              </div>
+
+              {/* Mobile Loading - Horizontal Rows */}
+              <div className='sm:hidden space-y-6'>
+                {[...Array(2)].map((_, rowIndex) => (
+                  <div key={rowIndex} className='space-y-3'>
+                    <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-32'></div>
+                    <div className='flex overflow-x-auto scrollbar-hide space-x-4 pb-2'>
+                      {[...Array(3)].map((_, i) => (
+                        <div key={i} className='flex-shrink-0 w-[280px]'>
+                          <ProductCardSkeleton />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
 
-          {/* Products Grid */}
+          {/* Products Display */}
           {!productsLoading && products.length > 0 && (
             <>
-              <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
+              {/* Desktop Grid */}
+              <div className='hidden sm:grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
                 {products.map((product: Product) => (
                   <ProductCard
                     key={product.id}
@@ -376,9 +440,111 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                 ))}
               </div>
 
-              {/* Load More Button */}
+              {/* Mobile - Multi-Row Horizontal Scrolling */}
+              <div className='sm:hidden space-y-8'>
+                {chunkedProducts.map((chunk, chunkIndex) => (
+                  <div key={chunkIndex} className='space-y-3'>
+                    {/* Section Header */}
+                    <div className='flex items-center justify-between'>
+                      <h3 className='text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2'>
+                        <div className='w-1 h-6 bg-gradient-to-b from-green-500 to-emerald-600 rounded-full'></div>
+                        {selectedCategory !== 'all'
+                          ? categories.find((c) => c.id === selectedCategory)?.name || 'Products'
+                          : chunkIndex === 0
+                            ? t('marketplace.featuredProducts')
+                            : `Page ${Math.floor(chunkIndex / 2) + 1}`}
+                      </h3>
+                      <span className='text-sm text-gray-500 dark:text-gray-400'>
+                        {chunk.length} {chunk.length === 1 ? 'item' : 'items'}
+                      </span>
+                    </div>
+
+                    {/* Horizontal Scroll Container */}
+                    <div
+                      className='flex overflow-x-auto scrollbar-hide space-x-4 pb-2 -mx-4 px-4'
+                      style={{
+                        scrollbarWidth: 'none',
+                        msOverflowStyle: 'none',
+                        WebkitOverflowScrolling: 'touch',
+                      }}
+                    >
+                      {chunk.map((product: Product) => (
+                        <div
+                          key={product.id}
+                          className='flex-shrink-0 w-[280px] sm:w-auto'
+                        >
+                          <ProductCard
+                            product={product}
+                            locale={locale}
+                            onLikeProduct={async (productId) => {
+                              likeProductMutation.mutate({ productId, action: 'like' });
+                            }}
+                            onFollowShop={async (shopId) => {
+                              followShopMutation.mutate({ shopId, action: 'follow' });
+                            }}
+                            onPlayGame={(productId) => {
+                              playGameMutation.mutate({ productId });
+                            }}
+                            onBuyNow={(productId) => {
+                              buyNowMutation.mutate({ productId });
+                            }}
+                            onShare={async (productId) => {
+                              shareProductMutation.mutate({ productId, method: 'native' });
+                            }}
+                            likedProducts={new Set()}
+                            followedShops={new Set()}
+                            showBuyNow={true}
+                          />
+                        </div>
+                      ))}
+
+                      {/* Load More Card (Last row only) */}
+                      {hasMore && chunkIndex === chunkedProducts.length - 1 && (
+                        <div className='flex-shrink-0 w-[280px]'>
+                          <button
+                            onClick={handleLoadMore}
+                            disabled={productsLoading}
+                            className='w-full h-full min-h-[400px] bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex flex-col items-center justify-center text-white p-6 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none'
+                          >
+                            {productsLoading ? (
+                              <>
+                                <Loader2 className='w-12 h-12 animate-spin mb-4' />
+                                <span className='text-lg font-semibold'>
+                                  {t('marketplace.loading')}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <ShoppingBag className='w-16 h-16 mb-4 opacity-80' />
+                                <span className='text-lg font-bold mb-2'>
+                                  {t('marketplace.loadMore')}
+                                </span>
+                                <span className='text-sm opacity-90'>
+                                  {totalProducts - products.length} more available
+                                </span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Scroll Indicator */}
+                    <div className='flex justify-center gap-1.5 mt-2'>
+                      {chunk.map((_, dotIndex) => (
+                        <div
+                          key={dotIndex}
+                          className='w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600'
+                        ></div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Load More Button (Desktop) */}
               {hasMore && (
-                <div className='flex justify-center mt-8'>
+                <div className='hidden sm:flex justify-center mt-8'>
                   <button
                     onClick={handleLoadMore}
                     disabled={productsLoading}
@@ -425,10 +591,13 @@ export function ProductsPage({ locale }: ProductsPageProps) {
               {/* Featured Products Fallback */}
               {featuredProducts.length > 0 && (
                 <div className='mt-12'>
-                  <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-6'>
+                  <h3 className='text-xl font-bold text-gray-900 dark:text-white mb-6 flex items-center gap-2'>
+                    <div className='w-1 h-6 bg-gradient-to-b from-green-500 to-emerald-600 rounded-full sm:hidden'></div>
                     {t('marketplace.featuredProducts')}
                   </h3>
-                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'>
+
+                  {/* Desktop Grid */}
+                  <div className='hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-6'>
                     {featuredProducts.map((product: Product) => (
                       <ProductCard
                         key={product.id}
@@ -458,6 +627,46 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                       />
                     ))}
                   </div>
+
+                  {/* Mobile Horizontal Scroll */}
+                  <div
+                    className='sm:hidden flex overflow-x-auto scrollbar-hide space-x-4 pb-2 -mx-4 px-4'
+                    style={{
+                      scrollbarWidth: 'none',
+                      msOverflowStyle: 'none',
+                      WebkitOverflowScrolling: 'touch',
+                    }}
+                  >
+                    {featuredProducts.map((product: Product) => (
+                      <div key={product.id} className='flex-shrink-0 w-[280px]'>
+                        <ProductCard
+                          product={product}
+                          locale={locale}
+                          onLikeProduct={async (productId) => {
+                            likeProductMutation.mutate({ productId, action: 'like' });
+                          }}
+                          onFollowShop={async (shopId) => {
+                            followShopMutation.mutate({ shopId, action: 'follow' });
+                          }}
+                          onPlayGame={(productId) => {
+                            playGameMutation.mutate({ productId });
+                          }}
+                          onBuyNow={(productId) => {
+                            buyNowMutation.mutate({ productId });
+                          }}
+                          onShare={async (productId) => {
+                            shareProductMutation.mutate({
+                              productId,
+                              method: 'native',
+                            });
+                          }}
+                          likedProducts={new Set()}
+                          followedShops={new Set()}
+                          showBuyNow={true}
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -485,6 +694,9 @@ export function ProductsPage({ locale }: ProductsPageProps) {
           )}
         </div>
       </div>
+
+      {/* Footer */}
+      <Footer isDark={isDark} />
     </div>
   );
 }

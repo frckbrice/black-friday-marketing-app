@@ -20,7 +20,7 @@ interface AuthContextType {
     language?: string,
     currency?: string,
     phoneNumber?: string,
-    dataSharing?: boolean
+    dataSharing?: boolean // Optional with default handled in implementation
   ) => Promise<void>;
   logout: () => Promise<void>;
   // New authentication methods
@@ -432,7 +432,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     language?: string,
     currency?: string,
     phoneNumber?: string,
-    dataSharing?: boolean
+    dataSharing: boolean = true // Default to true if not provided
   ) => {
     try {
       await authService.register(
@@ -444,7 +444,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         language,
         currency,
         phoneNumber,
-        dataSharing
+        dataSharing // Always defined (either from param or default)
       );
     } catch (error) {
       console.error('Registration error:', error);

@@ -102,7 +102,10 @@ const createBaseUserData = (
     ...DEFAULT_PRIVACY_SETTINGS,
     ...(additionalData.privacySettings || {}), // Allow custom privacy settings override
   },
-  ...additionalData,
+  // Spread additionalData but exclude privacySettings to prevent overwriting
+  ...Object.fromEntries(
+    Object.entries(additionalData).filter(([key]) => key !== 'privacySettings')
+  ),
 });
 
 const createGoogleUserData = (user: FirebaseUser): Omit<User, 'id'> => ({
@@ -217,7 +220,7 @@ export const authService = {
     language?: string,
     currency?: string,
     phoneNumber?: string,
-    dataSharing?: boolean // GDPR: User consent for analytics
+    dataSharing: boolean = true // GDPR: User consent for analytics (required with default)
   ): Promise<any> {
     const userCredential = await createUserWithEmailAndPassword(
       auth,
@@ -236,9 +239,7 @@ export const authService = {
       phoneNumber,
       {
         ...createBusinessProfile(role, firstName, lastName, email),
-        ...(dataSharing !== undefined && {
-          privacySettings: { dataSharing },
-        }),
+        privacySettings: { dataSharing }, // Always defined, no conditional spread
       }
     );
 

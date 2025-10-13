@@ -82,7 +82,11 @@ export const useEmailRegister = () => {
           data.lastName || '',
           data.email,
           data.password,
-          'USER'
+          'USER',
+          undefined, // language - use default
+          undefined, // currency - use default
+          undefined, // phoneNumber - not provided
+          true // dataSharing - default opt-in for GDPR
         );
         return result;
       } catch (error) {
