@@ -38,7 +38,10 @@ export function CartPageLayout({ children }: CartPageLayoutProps) {
         {/* Page Content */}
         {children}
       </div>
-      <Footer isDark={isDark} />
+      {/* Footer - Hidden on mobile for cart/checkout pages */}
+      <div className='hidden sm:block'>
+        <Footer isDark={isDark} />
+      </div>
     </>
   );
 }

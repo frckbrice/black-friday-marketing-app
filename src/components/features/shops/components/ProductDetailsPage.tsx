@@ -1319,8 +1319,10 @@ export function ProductDetailsPage({
         </div>
       </div>
 
-      {/* Footer */}
-      <Footer isDark={isDark} />
+      {/* Footer - Hidden on mobile for marketplace pages */}
+      <div className='hidden sm:block'>
+        <Footer isDark={isDark} />
+      </div>
 
       {/* Payment Modal */}
       {(product || selectedRelatedProduct) && (
