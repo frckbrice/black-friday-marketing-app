@@ -1,19 +1,19 @@
 import { db } from '@/lib/firebase/config';
 import {
-  STORAGE_DIRECTORIES,
-  storageService,
-  VALIDATION_RULES,
+    STORAGE_DIRECTORIES,
+    storageService,
+    VALIDATION_RULES,
 } from '@/lib/firebase/storage-service';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { Address, User, UserNotificationPreferences } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  updateDoc,
+    addDoc,
+    collection,
+    deleteDoc,
+    doc,
+    updateDoc,
 } from 'firebase/firestore';
-import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { toast } from 'sonner';
 
 // Cloudinary upload function
