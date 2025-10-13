@@ -745,9 +745,11 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
 
   // Flatten reviews data from infinite query (performance optimized)
   const allReviews = useMemo(() => {
-    return (reviewsData?.pages as { data: Review[] }[])?.flatMap(
-      page => page.data || []
-    ) || [];
+    return (
+      (reviewsData?.pages as { data: Review[] }[])?.flatMap(
+        page => page.data || []
+      ) || []
+    );
   }, [reviewsData]);
 
   // Review handlers
@@ -1158,9 +1160,9 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
       </div>
 
       {/* Main Content - Mobile Optimized */}
-      <div className='max-w-7xl mx-auto px-3 xs:px-4 py-4 xs:py-6 sm:py-8'>
+      <div className='max-w-7xl mx-auto px-3 xs:px-4 py-3 xs:py-4 sm:py-8'>
         {/* Tabs Navigation - Mobile Responsive */}
-        <div className='border-b border-gray-200 dark:border-gray-700 mb-4 xs:mb-6 sm:mb-8'>
+        <div className='border-b border-gray-200 dark:border-gray-700 mb-3 xs:mb-4 sm:mb-8'>
           <nav
             className='flex space-x-2 xs:space-x-4 sm:space-x-8 overflow-x-auto scrollbar-hide'
             aria-label='Tabs'

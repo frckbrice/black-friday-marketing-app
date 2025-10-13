@@ -91,13 +91,18 @@ export const auth = getAuth(app);
 // Firestore with enhanced cache configuration
 export const db = (() => {
   try {
-    // Try to initialize with persistent cache first
-    return initializeFirestore(app, {
-      localCache: persistentLocalCache(),
-    });
+    // Only use persistent cache in browser environment with IndexedDB support
+    if (typeof window !== 'undefined' && 'indexedDB' in window) {
+      return initializeFirestore(app, {
+        localCache: persistentLocalCache(),
+      });
+    }
+    // Server-side or no IndexedDB: use basic Firestore (memory cache)
+    return initializeFirestore(app, {});
   } catch (error) {
     console.warn(
-      '⚠️ Persistent cache unavailable, falling back to memory cache'
+      '⚠️ Persistent cache unavailable, falling back to memory cache:',
+      error
     );
     // Fallback to basic Firestore without cache configuration
     return initializeFirestore(app, {});

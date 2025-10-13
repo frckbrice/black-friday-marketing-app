@@ -17,7 +17,6 @@ import { Footer } from '@/components/globals/footer';
 import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { useTheme } from 'next-themes';
 import { Product } from '@/types';
 import {
   ArrowLeft,
@@ -27,6 +26,7 @@ import {
   ShoppingBag,
   X,
 } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -101,10 +101,8 @@ export function ProductsPage({ locale }: ProductsPageProps) {
   const { data: featuredProducts = [] } = useFeaturedProducts(4);
 
   // Fetch categories from database
-  const {
-    data: categoriesData = [],
-    isLoading: categoriesLoading,
-  } = useCategories();
+  const { data: categoriesData = [], isLoading: categoriesLoading } =
+    useCategories();
 
   // Mutations
   const likeProductMutation = useLikeProduct();
@@ -169,7 +167,7 @@ export function ProductsPage({ locale }: ProductsPageProps) {
 
   const handleLoadMore = useCallback(() => {
     if (hasMore && !productsLoading) {
-      setCurrentPage((prev) => prev + 1);
+      setCurrentPage(prev => prev + 1);
     }
   }, [hasMore, productsLoading]);
 
@@ -210,20 +208,20 @@ export function ProductsPage({ locale }: ProductsPageProps) {
       />
 
       {/* Main Content */}
-      <div className='pt-20 pb-24 md:pb-8'>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+      <div className='pt-14 sm:pt-20 pb-16 sm:pb-24 md:pb-8'>
+        <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8'>
           {/* Page Header */}
-          <div className='mb-8'>
+          <div className='mb-4 sm:mb-8'>
             {/* Back Button (Mobile) */}
             <button
               onClick={handleGoBack}
-              className='sm:hidden flex items-center gap-2 mb-4 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors'
+              className='sm:hidden flex items-center gap-2 mb-3 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors active:scale-95 transform'
             >
               <ArrowLeft className='w-5 h-5' />
               <span className='font-medium'>{t('common.back')}</span>
             </button>
 
-            <div className='flex items-center mb-4'>
+            <div className='flex items-center mb-3 sm:mb-4'>
               {/* Back Button (Desktop) */}
               <button
                 onClick={handleGoBack}
@@ -232,39 +230,39 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                 <ArrowLeft className='w-5 h-5' />
               </button>
 
-              <div className='p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl text-white mr-4'>
-                <ShoppingBag className='w-6 h-6' />
+              <div className='p-2 sm:p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg sm:rounded-xl text-white mr-3 sm:mr-4'>
+                <ShoppingBag className='w-5 h-5 sm:w-6 sm:h-6' />
               </div>
               <div>
-                <h1 className='text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white'>
+                <h1 className='text-xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white'>
                   {t('marketplace.allProducts')}
                 </h1>
-                <p className='text-gray-600 dark:text-gray-400 mt-1'>
+                <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-0.5 sm:mt-1'>
                   {t('marketplace.browseProducts')}
                 </p>
               </div>
             </div>
 
             {/* Search and Filter Bar */}
-            <div className='flex flex-col sm:flex-row gap-4 mt-6'>
+            <div className='flex flex-col sm:flex-row gap-3 sm:gap-4 mt-4 sm:mt-6'>
               {/* Search Input */}
               <div className='flex-1 relative'>
                 <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
-                  <Search className='h-5 w-5 text-gray-400' />
+                  <Search className='h-4 w-4 sm:h-5 sm:w-5 text-gray-400' />
                 </div>
                 <input
                   type='text'
                   value={searchTerm}
-                  onChange={(e) => handleSearchChange(e.target.value)}
+                  onChange={e => handleSearchChange(e.target.value)}
                   placeholder={t('marketplace.searchProducts')}
-                  className='w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent shadow-sm'
+                  className='w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg sm:rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent shadow-sm'
                 />
               </div>
 
               {/* Filter Button (Mobile) */}
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className='sm:hidden flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
+                className='sm:hidden flex items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors active:scale-95 transform'
               >
                 <Filter className='w-5 h-5' />
                 <span>{t('marketplace.filterBy')}</span>
@@ -279,7 +277,7 @@ export function ProductsPage({ locale }: ProductsPageProps) {
               <div className='hidden sm:block'>
                 <select
                   value={sortBy}
-                  onChange={(e) =>
+                  onChange={e =>
                     handleSortChange(
                       e.target.value as
                         | 'newest'
@@ -291,7 +289,7 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                   }
                   className='w-full sm:w-auto px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent shadow-sm'
                 >
-                  {sortOptions.map((option) => (
+                  {sortOptions.map(option => (
                     <option key={option.id} value={option.id}>
                       {option.name}
                     </option>
@@ -324,7 +322,7 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                     {t('marketplace.category')}
                   </label>
                   <div className='flex flex-wrap gap-2'>
-                    {categories.map((category) => (
+                    {categories.map(category => (
                       <button
                         key={category.id}
                         onClick={() => handleCategoryChange(category.id)}
@@ -347,7 +345,7 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                   </label>
                   <select
                     value={sortBy}
-                    onChange={(e) =>
+                    onChange={e =>
                       handleSortChange(
                         e.target.value as
                           | 'newest'
@@ -359,7 +357,7 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                     }
                     className='w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500'
                   >
-                    {sortOptions.map((option) => (
+                    {sortOptions.map(option => (
                       <option key={option.id} value={option.id}>
                         {option.name}
                       </option>
@@ -418,20 +416,23 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                     key={product.id}
                     product={product}
                     locale={locale}
-                    onLikeProduct={async (productId) => {
+                    onLikeProduct={async productId => {
                       likeProductMutation.mutate({ productId, action: 'like' });
                     }}
-                    onFollowShop={async (shopId) => {
+                    onFollowShop={async shopId => {
                       followShopMutation.mutate({ shopId, action: 'follow' });
                     }}
-                    onPlayGame={(productId) => {
+                    onPlayGame={productId => {
                       playGameMutation.mutate({ productId });
                     }}
-                    onBuyNow={(productId) => {
+                    onBuyNow={productId => {
                       buyNowMutation.mutate({ productId });
                     }}
-                    onShare={async (productId) => {
-                      shareProductMutation.mutate({ productId, method: 'native' });
+                    onShare={async productId => {
+                      shareProductMutation.mutate({
+                        productId,
+                        method: 'native',
+                      });
                     }}
                     likedProducts={new Set()}
                     followedShops={new Set()}
@@ -449,7 +450,8 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                       <h3 className='text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2'>
                         <div className='w-1 h-6 bg-gradient-to-b from-green-500 to-emerald-600 rounded-full'></div>
                         {selectedCategory !== 'all'
-                          ? categories.find((c) => c.id === selectedCategory)?.name || 'Products'
+                          ? categories.find(c => c.id === selectedCategory)
+                              ?.name || 'Products'
                           : chunkIndex === 0
                             ? t('marketplace.featuredProducts')
                             : `Page ${Math.floor(chunkIndex / 2) + 1}`}
@@ -476,20 +478,29 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                           <ProductCard
                             product={product}
                             locale={locale}
-                            onLikeProduct={async (productId) => {
-                              likeProductMutation.mutate({ productId, action: 'like' });
+                            onLikeProduct={async productId => {
+                              likeProductMutation.mutate({
+                                productId,
+                                action: 'like',
+                              });
                             }}
-                            onFollowShop={async (shopId) => {
-                              followShopMutation.mutate({ shopId, action: 'follow' });
+                            onFollowShop={async shopId => {
+                              followShopMutation.mutate({
+                                shopId,
+                                action: 'follow',
+                              });
                             }}
-                            onPlayGame={(productId) => {
+                            onPlayGame={productId => {
                               playGameMutation.mutate({ productId });
                             }}
-                            onBuyNow={(productId) => {
+                            onBuyNow={productId => {
                               buyNowMutation.mutate({ productId });
                             }}
-                            onShare={async (productId) => {
-                              shareProductMutation.mutate({ productId, method: 'native' });
+                            onShare={async productId => {
+                              shareProductMutation.mutate({
+                                productId,
+                                method: 'native',
+                              });
                             }}
                             likedProducts={new Set()}
                             followedShops={new Set()}
@@ -520,7 +531,8 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                                   {t('marketplace.loadMore')}
                                 </span>
                                 <span className='text-sm opacity-90'>
-                                  {totalProducts - products.length} more available
+                                  {totalProducts - products.length} more
+                                  available
                                 </span>
                               </>
                             )}
@@ -603,19 +615,25 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                         key={product.id}
                         product={product}
                         locale={locale}
-                        onLikeProduct={async (productId) => {
-                          likeProductMutation.mutate({ productId, action: 'like' });
+                        onLikeProduct={async productId => {
+                          likeProductMutation.mutate({
+                            productId,
+                            action: 'like',
+                          });
                         }}
-                        onFollowShop={async (shopId) => {
-                          followShopMutation.mutate({ shopId, action: 'follow' });
+                        onFollowShop={async shopId => {
+                          followShopMutation.mutate({
+                            shopId,
+                            action: 'follow',
+                          });
                         }}
-                        onPlayGame={(productId) => {
+                        onPlayGame={productId => {
                           playGameMutation.mutate({ productId });
                         }}
-                        onBuyNow={(productId) => {
+                        onBuyNow={productId => {
                           buyNowMutation.mutate({ productId });
                         }}
-                        onShare={async (productId) => {
+                        onShare={async productId => {
                           shareProductMutation.mutate({
                             productId,
                             method: 'native',
@@ -642,19 +660,25 @@ export function ProductsPage({ locale }: ProductsPageProps) {
                         <ProductCard
                           product={product}
                           locale={locale}
-                          onLikeProduct={async (productId) => {
-                            likeProductMutation.mutate({ productId, action: 'like' });
+                          onLikeProduct={async productId => {
+                            likeProductMutation.mutate({
+                              productId,
+                              action: 'like',
+                            });
                           }}
-                          onFollowShop={async (shopId) => {
-                            followShopMutation.mutate({ shopId, action: 'follow' });
+                          onFollowShop={async shopId => {
+                            followShopMutation.mutate({
+                              shopId,
+                              action: 'follow',
+                            });
                           }}
-                          onPlayGame={(productId) => {
+                          onPlayGame={productId => {
                             playGameMutation.mutate({ productId });
                           }}
-                          onBuyNow={(productId) => {
+                          onBuyNow={productId => {
                             buyNowMutation.mutate({ productId });
                           }}
-                          onShare={async (productId) => {
+                          onShare={async productId => {
                             shareProductMutation.mutate({
                               productId,
                               method: 'native',

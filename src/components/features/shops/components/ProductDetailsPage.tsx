@@ -400,7 +400,7 @@ export function ProductDetailsPage({
     <div className='min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950'>
       {/* Header - Mobile Optimized */}
       <div className='sticky top-0 z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm'>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between'>
+        <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-2 sm:py-3 flex items-center justify-between'>
           <Button
             variant='ghost'
             size='sm'
@@ -451,9 +451,9 @@ export function ProductDetailsPage({
         </div>
       </div>
 
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8'>
+      <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-3 sm:py-4 lg:py-8'>
         {/* Product Details */}
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-12 mb-8 sm:mb-10 lg:mb-12'>
+        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-12 mb-6 sm:mb-8 lg:mb-12'>
           {/* Images */}
           <div className='space-y-4 sm:space-y-6'>
             {/* Main Image */}
@@ -872,8 +872,8 @@ export function ProductDetailsPage({
         </div>
 
         {/* Tabs - Modern Design */}
-        <div className='mb-8 sm:mb-10 lg:mb-12'>
-          <div className='bg-white dark:bg-gray-800 rounded-2xl p-1 mb-6 sm:mb-8 shadow-sm border border-gray-200 dark:border-gray-700'>
+        <div className='mb-6 sm:mb-8 lg:mb-12'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl p-1 mb-4 sm:mb-6 shadow-sm border border-gray-200 dark:border-gray-700'>
             <nav
               className='flex space-x-2 overflow-x-auto scrollbar-hide'
               aria-label='Tabs'
@@ -886,7 +886,7 @@ export function ProductDetailsPage({
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`py-3 px-6 font-medium text-sm whitespace-nowrap flex items-center transition-all rounded-xl ${
+                  className={`py-2.5 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap flex items-center transition-all rounded-lg sm:rounded-xl active:scale-95 transform ${
                     activeTab === tab.id
                       ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md'
                       : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'
@@ -1220,7 +1220,7 @@ export function ProductDetailsPage({
               backgroundImage: `url('/images/default-shop-banner.png')`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat'
+              backgroundRepeat: 'no-repeat',
             }}
           >
             <div className='relative z-10'>
