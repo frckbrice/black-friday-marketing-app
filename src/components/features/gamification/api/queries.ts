@@ -1,3 +1,4 @@
+import { apiLogger } from '@/lib/utils/logger';
 import { useQuery } from '@tanstack/react-query';
 import { getAuth } from 'firebase/auth';
 import {
@@ -10,38 +11,121 @@ import {
 
 const API_BASE = '/api/gamification';
 
-const getAuthToken = async (): Promise<string | null> => {
+// Cache token to avoid repeated calls (performance optimization)
+let cachedToken: string | null = null;
+let tokenExpiry: number = 0;
+const TOKEN_CACHE_MS = 55 * 60 * 1000; // Cache for 55 minutes (tokens expire in ~1 hour)
+
+const getAuthToken = async (forceRefresh = false): Promise<string | null> => {
   try {
     const auth = getAuth();
     const user = auth.currentUser;
-    if (user) {
-      return await user.getIdToken();
+
+    if (!user) {
+      // Clear cache if no user
+      cachedToken = null;
+      tokenExpiry = 0;
+      return null;
     }
-    return null;
+
+    // Return cached token if still valid and not forcing refresh
+    const now = Date.now();
+    if (!forceRefresh && cachedToken && now < tokenExpiry) {
+      return cachedToken;
+    }
+
+    // Get token (use cached if available, or force refresh)
+    const token = await user.getIdToken(forceRefresh);
+
+    // Cache the token
+    cachedToken = token;
+    tokenExpiry = now + TOKEN_CACHE_MS;
+
+    return token;
   } catch (error) {
-    console.error('Error getting auth token:', error);
+    // Clear cache on error
+    cachedToken = null;
+    tokenExpiry = 0;
+    apiLogger.error('Error getting auth token:', error);
     return null;
   }
 };
 
-const fetchWithAuth = async (url: string) => {
-  const token = await getAuthToken();
+const fetchWithAuth = async (
+  url: string,
+  retryWithFreshToken = true
+): Promise<any> => {
+  // Use cached token first for performance
+  let token = await getAuthToken(false);
 
   if (!token) {
-    throw new Error('Authentication required - no valid token found');
+    const error = new Error('Authentication required - no valid token found');
+    (error as any).status = 401;
+    throw error;
   }
 
-  const response = await fetch(url, {
+  let response = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
     },
   });
 
+  // If 401 and we haven't retried with fresh token, try once more with force refresh
+  if (response.status === 401 && retryWithFreshToken) {
+    const freshToken = await getAuthToken(true);
+    if (freshToken && freshToken !== token) {
+      // Retry once with fresh token
+      response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${freshToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+    }
+  }
+
   if (!response.ok) {
+    // Handle 401 specifically - don't retry if it's an auth error
+    if (response.status === 401) {
+      const error = new Error(`Authentication failed: ${response.statusText}`);
+      (error as any).status = 401;
+      throw error;
+    }
     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
   }
 
-  return response.json();
+  // Safely parse JSON response with error handling
+  const contentType = response.headers.get('content-type');
+  const text = await response.text();
+
+  if (!contentType || !contentType.includes('application/json')) {
+    apiLogger.error(
+      'Invalid content-type received:',
+      contentType,
+      'Response:',
+      text.substring(0, 200)
+    );
+    throw new Error('Invalid response format: expected JSON');
+  }
+
+  if (!text || text.trim().length === 0) {
+    throw new Error('Empty response body');
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch (parseError: any) {
+    apiLogger.error(
+      'JSON parse error:',
+      parseError.message,
+      'Response length:',
+      text.length,
+      'First 200 chars:',
+      text.substring(0, 200)
+    );
+    throw new Error(`Invalid JSON response: ${parseError.message}`);
+  }
 };
 
 export const useGamificationQueries = (userId?: string) => {
@@ -69,9 +153,17 @@ export const useGamificationQueries = (userId?: string) => {
     enabled: !!userId,
     staleTime: 15 * 60 * 1000, // 15 minutes - much longer cache
     gcTime: 30 * 60 * 1000, // 30 minutes garbage collection
-    retry: 1, // Reduce retries
-    refetchOnWindowFocus: false, // Don't refetch on window focus
+    retry: (failureCount, error) => {
+      // Don't retry on 401 errors (auth already retries once with fresh token)
+      if ((error as any)?.status === 401) {
+        return false;
+      }
+      // Only retry once for other errors
+      return failureCount < 1;
+    },
+    refetchOnWindowFocus: false, // Don't refetch on window focus for performance
     refetchOnMount: false, // Don't refetch on mount if data exists
+    refetchOnReconnect: false, // Don't refetch on reconnect (already cached)
   });
 
   const badgesQuery = useQuery({

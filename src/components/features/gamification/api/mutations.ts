@@ -1,3 +1,4 @@
+import { apiLogger } from '@/lib/utils/logger';
 import { streakRateLimiter } from '@/lib/utils/rateLimiter';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getAuth } from 'firebase/auth';
@@ -23,7 +24,7 @@ const getAuthToken = async (): Promise<string | null> => {
     }
     return null;
   } catch (error) {
-    console.error('Error getting auth token:', error);
+    apiLogger.error('Error getting auth token:', error);
     return null;
   }
 };
@@ -45,13 +46,54 @@ const postWithAuth = async (url: string, body: unknown) => {
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
+    // Safely parse error response
+    let errorData = {};
+    try {
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        errorData = JSON.parse(text);
+      }
+    } catch (e) {
+      // Ignore parse errors for error responses
+    }
     throw new Error(
-      errorData.error || `HTTP ${response.status}: ${response.statusText}`
+      (errorData as any).error ||
+        `HTTP ${response.status}: ${response.statusText}`
     );
   }
 
-  return response.json();
+  // Safely parse JSON response
+  const contentType = response.headers.get('content-type');
+  const text = await response.text();
+
+  if (!contentType || !contentType.includes('application/json')) {
+    apiLogger.error(
+      'Invalid content-type received:',
+      contentType,
+      'Response:',
+      text.substring(0, 200)
+    );
+    throw new Error('Invalid response format: expected JSON');
+  }
+
+  if (!text || text.trim().length === 0) {
+    throw new Error('Empty response body');
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch (parseError: any) {
+    apiLogger.error(
+      'JSON parse error:',
+      parseError.message,
+      'Response length:',
+      text.length,
+      'First 200 chars:',
+      text.substring(0, 200)
+    );
+    throw new Error(`Invalid JSON response: ${parseError.message}`);
+  }
 };
 
 const patchWithAuth = async (url: string, body: unknown) => {
@@ -71,13 +113,54 @@ const patchWithAuth = async (url: string, body: unknown) => {
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
+    // Safely parse error response
+    let errorData = {};
+    try {
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        errorData = JSON.parse(text);
+      }
+    } catch (e) {
+      // Ignore parse errors for error responses
+    }
     throw new Error(
-      errorData.error || `HTTP ${response.status}: ${response.statusText}`
+      (errorData as any).error ||
+        `HTTP ${response.status}: ${response.statusText}`
     );
   }
 
-  return response.json();
+  // Safely parse JSON response
+  const contentType = response.headers.get('content-type');
+  const text = await response.text();
+
+  if (!contentType || !contentType.includes('application/json')) {
+    apiLogger.error(
+      'Invalid content-type received:',
+      contentType,
+      'Response:',
+      text.substring(0, 200)
+    );
+    throw new Error('Invalid response format: expected JSON');
+  }
+
+  if (!text || text.trim().length === 0) {
+    throw new Error('Empty response body');
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch (parseError: any) {
+    apiLogger.error(
+      'JSON parse error:',
+      parseError.message,
+      'Response length:',
+      text.length,
+      'First 200 chars:',
+      text.substring(0, 200)
+    );
+    throw new Error(`Invalid JSON response: ${parseError.message}`);
+  }
 };
 
 export const useGamificationMutations = (userId?: string) => {
@@ -177,14 +260,16 @@ export const useGamificationMutations = (userId?: string) => {
       }
     },
     onError: (error: Error) => {
-      console.error('Streak update error:', error);
+      apiLogger.error('Streak update error:', error);
       // Don't show error toast for streak updates as they should be silent
       // If it's an authentication error, don't retry
       if (
         error.message.includes('Authentication required') ||
         error.message.includes('401')
       ) {
-        console.warn('Authentication failed for streak update, skipping retry');
+        apiLogger.warn(
+          'Authentication failed for streak update, skipping retry'
+        );
       }
     },
   });
@@ -205,7 +290,7 @@ export const useGamificationMutations = (userId?: string) => {
       }
     },
     onError: (error: Error) => {
-      console.error('Badge check error:', error);
+      apiLogger.error('Badge check error:', error);
       // Silent error for badge checks
     },
   });
@@ -219,7 +304,7 @@ export const useGamificationMutations = (userId?: string) => {
       });
     },
     onError: (error: Error) => {
-      console.error('Mark notification read error:', error);
+      apiLogger.error('Mark notification read error:', error);
       // Silent error for notification updates
     },
   });

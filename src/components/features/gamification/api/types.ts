@@ -22,6 +22,14 @@ export interface LoyaltyProfileResponse
 export interface ReferralProfileResponse
   extends GamificationResponse<UserReferralProfile> {
   profile?: UserReferralProfile;
+  monthlyStats?: {
+    monthlyCount: number;
+    monthlyLimit: number;
+    lifetimeCount: number;
+    lifetimeLimit: number;
+    isApproachingMonthlyLimit: boolean;
+    isApproachingLifetimeLimit: boolean;
+  };
 }
 
 export interface StreakResponse extends GamificationResponse<DailyStreak> {
@@ -51,6 +59,7 @@ export interface BadgesResponse
 export interface NotificationsResponse
   extends GamificationResponse<GamificationNotification[]> {
   notifications?: GamificationNotification[];
+  hasMore?: boolean;
 }
 
 export interface AwardPointsRequest {
