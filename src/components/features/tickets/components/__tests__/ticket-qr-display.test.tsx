@@ -25,7 +25,7 @@ describe('TicketQRDisplay', () => {
     numbers: [1, 5, 10, 15, 20, 25],
     price: 1000,
     currency: 'XOF',
-    status: 'valid',
+    status: 'valid' as const,
     isWinner: false,
     purchaseDate: 1704067200000, // 2024-01-01
     createdAt: new Date('2024-01-01'),
@@ -172,7 +172,7 @@ describe('TicketQRDisplay', () => {
   it('handles different ticket statuses', () => {
     const pendingTicket = {
       ...mockTicket,
-      status: 'valid',
+      status: 'valid' as const,
     };
 
     renderWithProviders(<TicketQRDisplay ticket={pendingTicket} />);
@@ -183,7 +183,7 @@ describe('TicketQRDisplay', () => {
   it('handles won ticket status', () => {
     const wonTicket = {
       ...mockTicket,
-      status: 'used',
+      status: 'used' as const,
       isWinner: true,
     };
 
@@ -195,7 +195,7 @@ describe('TicketQRDisplay', () => {
   it('handles lost ticket status', () => {
     const lostTicket = {
       ...mockTicket,
-      status: 'expired',
+      status: 'expired' as const,
       isWinner: false,
     };
 

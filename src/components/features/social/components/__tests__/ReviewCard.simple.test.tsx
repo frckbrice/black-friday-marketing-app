@@ -19,11 +19,11 @@ jest.mock('@/lib/contexts/AuthContext', () => ({
 // Mock react-i18next
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: unknown) => {
+    t: (key: string, options?: { hours?: number; days?: number }) => {
       if (options) {
         return key
-          .replace('{hours}', options.hours)
-          .replace('{days}', options.days);
+          .replace('{hours}', String(options.hours || ''))
+          .replace('{days}', String(options.days || ''));
       }
       return key;
     },
@@ -50,6 +50,8 @@ const mockReview = {
   userId: 'user-1',
   userName: 'John Doe',
   userAvatar: 'https://example.com/avatar.jpg',
+  targetId: 'product-1',
+  targetType: 'PRODUCT' as const,
   rating: 5,
   title: 'Great product!',
   content:
@@ -59,10 +61,12 @@ const mockReview = {
   notHelpful: 2,
   userVote: null,
   isVerifiedPurchase: true,
-  status: 'PUBLISHED',
+  status: 'PUBLISHED' as const,
   createdAt: Date.now() - 1000 * 60 * 60 * 24, // 1 day ago
   response: {
     content: 'Thank you for your feedback!',
+    responderId: 'vendor-1',
+    responderName: 'Vendor Name',
     respondedAt: Date.now() - 1000 * 60 * 60 * 12, // 12 hours ago
   },
 };
