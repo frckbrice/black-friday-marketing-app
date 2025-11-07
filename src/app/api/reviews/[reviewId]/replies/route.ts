@@ -3,6 +3,7 @@ import {
   adminFirestore as firestore,
 } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 // GET /api/reviews/[reviewId]/replies - Get replies for a review
 export async function GET(
@@ -28,7 +29,7 @@ export async function GET(
 
     return NextResponse.json({ data: replies });
   } catch (error) {
-    console.error('Error fetching review replies:', error);
+    apiLogger.error('Error fetching review replies:', error);
     return NextResponse.json(
       { error: 'Failed to fetch replies' },
       { status: 500 }
@@ -119,7 +120,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (error) {
-    console.error('Error creating review reply:', error);
+    apiLogger.error('Error creating review reply:', error);
     return NextResponse.json(
       { error: 'Failed to create reply' },
       { status: 500 }

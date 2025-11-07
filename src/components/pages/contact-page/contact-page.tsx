@@ -20,6 +20,7 @@ import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { logger } from '@/lib/utils/logger';
 
 interface ContactPageClientProps {
   locale: string;
@@ -174,7 +175,7 @@ export function ContactPageClient({ locale }: ContactPageClientProps) {
           ]);
         }
       } catch (error) {
-        console.error('Error fetching support categories:', error);
+        logger.error('Error fetching support categories:', error);
         // Set default fallback categories if fetch fails
         setSupportCategories([
           {

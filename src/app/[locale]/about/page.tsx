@@ -1,4 +1,6 @@
-import AboutPageComponent from '@/components/pages/about/AboutPage';
+import AboutPageClient from '@/components/pages/about/AboutPageClient';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
 import { Metadata } from 'next';
 
 interface AboutPageProps {
@@ -7,14 +9,18 @@ interface AboutPageProps {
   }>;
 }
 
-export const metadata: Metadata = {
-  title: 'About Us - BlackFriday Marketing App',
-  description:
-    'Learn about our mission, team, and commitment to providing the best game experience.',
-  keywords: 'about us, BlackFriday Marketing app, team, mission, company',
-};
+export async function generateMetadata({
+  params,
+}: AboutPageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const pageMeta = getPageMetadata('about', locale as 'en' | 'fr');
+  return generateSEOMetadata({
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
+  });
+}
 
 export default async function AboutPage({ params }: AboutPageProps) {
-  const { locale: _locale } = await params;
-  return <AboutPageComponent />;
+  await params; // Acknowledge params but don't use locale
+  return <AboutPageClient />;
 }

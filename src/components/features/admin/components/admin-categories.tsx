@@ -29,6 +29,7 @@ import {
   useUpdateCategory,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
 import {
   AlertCircle,
   ArrowLeft,
@@ -99,7 +100,7 @@ export function AdminCategoriesPage() {
 
   // Debug: Log loading state and error (remove in production)
   if (process.env.NODE_ENV === 'development') {
-    // console.log('Categories loading state:', {
+    // logger.log('Categories loading state:', {
     //   loadingCategories,
     //   categoriesCount: categories.length,
     //   categoriesError,
@@ -261,7 +262,7 @@ export function AdminCategoriesPage() {
       await deleteCategoryMutation.mutateAsync(categoryId);
       // Toast is handled by the mutation's onSuccess callback
     } catch (error) {
-      console.error('Error deleting category:', error);
+      logger.error('Error deleting category:', error);
       // Toast is handled by the mutation's onError callback
     }
   };
@@ -639,7 +640,7 @@ export function AdminCategoriesPage() {
               {categoriesError.message ||
                 t('admin.categories.failedToLoadCategories')}
             </p>
-            <Button onClick={() => window.location.reload()}>Retry</Button>
+            <Button onClick={() => router.refresh()}>Retry</Button>
           </Card>
         ) : !loadingCategories && filteredCategories.length === 0 ? (
           <Card className='p-8 text-center'>

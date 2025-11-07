@@ -3,6 +3,7 @@ import {
   adminFirestore as firestore,
 } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 // PUT /api/reviews/[reviewId] - Update a review
 export async function PUT(
@@ -77,7 +78,7 @@ export async function PUT(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error updating review:', error);
+    apiLogger.error('Error updating review:', error);
     return NextResponse.json(
       { error: 'Failed to update review' },
       { status: 500 }
@@ -148,7 +149,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting review:', error);
+    apiLogger.error('Error deleting review:', error);
     return NextResponse.json(
       { error: 'Failed to delete review' },
       { status: 500 }
@@ -186,7 +187,7 @@ async function updateShopRating(shopId: string) {
       updatedAt: Date.now(),
     });
   } catch (error) {
-    console.error('Error updating shop rating:', error);
+    apiLogger.error('Error updating shop rating:', error);
   }
 }
 
@@ -219,6 +220,6 @@ async function updateProductRating(productId: string) {
       updatedAt: Date.now(),
     });
   } catch (error) {
-    console.error('Error updating product rating:', error);
+    apiLogger.error('Error updating product rating:', error);
   }
 }

@@ -12,6 +12,7 @@ import {
 import { Button } from './Button';
 import { ReactNode, useState } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface ConfirmationDialogProps {
   trigger: ReactNode;
@@ -30,14 +31,17 @@ export function ConfirmationDialog({
   trigger,
   title,
   description,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   variant = 'destructive',
   onConfirm,
   onCancel,
   icon,
   disabled = false,
 }: ConfirmationDialogProps) {
+  const { t } = useTranslation();
+  const defaultConfirmText = confirmText || t('confirmation.confirm');
+  const defaultCancelText = cancelText || t('confirmation.cancel');
   const [open, setOpen] = useState(false);
 
   const defaultIcon =
@@ -80,14 +84,14 @@ export function ConfirmationDialog({
             onClick={handleCancel}
             className='w-full sm:w-auto'
           >
-            {cancelText}
+            {defaultCancelText}
           </Button>
           <Button
             variant={variant}
             onClick={handleConfirm}
             className='w-full sm:w-auto'
           >
-            {confirmText}
+            {defaultConfirmText}
           </Button>
         </DialogFooter>
       </DialogContent>

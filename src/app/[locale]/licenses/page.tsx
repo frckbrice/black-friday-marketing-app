@@ -1,4 +1,6 @@
 import LicensesPageComponent from '@/components/pages/licenses/LicensesPage';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 import { Metadata } from 'next';
 
 interface LicensesPageProps {
@@ -7,14 +9,18 @@ interface LicensesPageProps {
   }>;
 }
 
-export const metadata: Metadata = {
-  title: 'Licenses - BlackFriday Marketing App',
-  description:
-    'View all software licenses and third-party attributions used in our application.',
-  keywords: 'licenses, open source, third party, attributions, legal',
-};
+export async function generateMetadata({
+  params,
+}: LicensesPageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const pageMeta = getPageMetadata('licenses', locale as 'en' | 'fr');
+  return generateSEOMetadata({
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
+  });
+}
 
 export default async function LicensesPage({ params }: LicensesPageProps) {
-  const { locale: _locale } = await params;
+  await params; // Acknowledge params but don't use locale
   return <LicensesPageComponent />;
 }

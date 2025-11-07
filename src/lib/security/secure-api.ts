@@ -9,6 +9,7 @@ import {
   validatePaymentData,
 } from './client-utils';
 import { withSecurity } from './middleware';
+import { logger } from '@/lib/utils/logger';
 
 // Secure API wrapper that combines all security measures
 export function createSecureAPI<T = any>(
@@ -430,7 +431,7 @@ async function getUserPaymentHistory(userId: string): Promise<{
       accountAge: Math.max(accountAge, 0),
     };
   } catch (error) {
-    console.error('Error fetching user payment history:', error);
+    logger.error('Error fetching user payment history:', error);
     // Return safe defaults if database fetch fails
     return {
       recentPayments: 0,

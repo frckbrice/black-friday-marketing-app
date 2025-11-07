@@ -38,7 +38,6 @@ import {
   useProducts,
   useShops,
 } from '@/hooks/useApi';
-import { CURRENCY_OPTIONS } from '../api/data';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { realtimeService } from '@/lib/firebase/client-services';
 import {
@@ -46,6 +45,7 @@ import {
   useShopBannerUpload,
   useShopLogoUpload,
 } from '@/lib/hooks/useFirebaseStorage';
+import { logger } from '@/lib/utils/logger';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowLeft,
@@ -69,6 +69,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { PrizeType } from '../../../../types';
 import OptimizedImage from '../../../performance/OptimizedImage';
+import { CURRENCY_OPTIONS } from '../api/data';
 
 // Enhanced validation schema with better security and data sanitization
 const createGameSchema = (t: (key: string) => string) =>
@@ -427,7 +428,7 @@ export const CreateGamePage = memo(() => {
         // This provides immediate UI feedback without extra network calls
       }
     } catch (error) {
-      console.error('Product creation error:', error);
+      logger.error('Product creation error:', error);
       toast.error(t('error.productCreationFailed'));
     }
   }, [newProductForm, shops, watch, t, createProductMutation, setValue]);
@@ -550,7 +551,7 @@ export const CreateGamePage = memo(() => {
         // This is more efficient and provides immediate UI feedback
       }
     } catch (error) {
-      console.error('Shop creation error:', error);
+      logger.error('Shop creation error:', error);
       toast.error(t('error.shopCreationFailed'));
     }
   }, [newShopForm, createShopMutation, user?.id, t, setValue]);
@@ -675,7 +676,7 @@ export const CreateGamePage = memo(() => {
               lastUpdate: Date.now(),
             });
           } catch (realtimeError) {
-            console.error('Failed to initialize game counter:', realtimeError);
+            logger.error('Failed to initialize game counter:', realtimeError);
             // Don't block the flow for realtime errors
           }
 
@@ -684,7 +685,7 @@ export const CreateGamePage = memo(() => {
           // router.push('/admin'); // redirect to admin dashboard.
         }
       } catch (error) {
-        console.error('Game creation error:', error);
+        logger.error('Game creation error:', error);
         toast.error(t('error.gameCreationFailed'));
       }
     },

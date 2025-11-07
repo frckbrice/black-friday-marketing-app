@@ -30,6 +30,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export function VendorApplicationPage() {
   const { t } = useTranslation();
@@ -85,7 +86,7 @@ export function VendorApplicationPage() {
         setExistingApplication(application);
       }
     } catch (error) {
-      console.error('Error checking existing application:', error);
+      logger.error('Error checking existing application:', error);
     } finally {
       setCheckingApplication(false);
     }
@@ -265,7 +266,7 @@ export function VendorApplicationPage() {
       // Redirect to profile page to show application status
       router.push('/profile');
     } catch (error) {
-      console.error('Error submitting application:', error);
+      logger.error('Error submitting application:', error);
       toast.error('Failed to submit application. Please try again.');
     } finally {
       setSubmitting(false);

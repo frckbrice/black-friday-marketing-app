@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { logger } from '@/lib/utils/logger';
 
 // Separate schemas for login and registration
 const loginSchema = z.object({
@@ -122,7 +123,7 @@ export function EnhancedAuthForm({
             });
             toast.success('Registration successful! Referral code applied.');
           } catch (referralError) {
-            console.error('Failed to apply referral code:', referralError);
+            logger.error('Failed to apply referral code:', referralError);
             toast.success(
               'Registration successful! (Referral code could not be applied)'
             );
@@ -380,7 +381,8 @@ export function EnhancedAuthForm({
                       </FormControl>
                       <div className='space-y-1 leading-none'>
                         <FormLabel className='text-sm font-normal text-gray-700 dark:text-gray-300 cursor-pointer'>
-                          I agree to share anonymous usage data to improve the app
+                          I agree to share anonymous usage data to improve the
+                          app
                         </FormLabel>
                         <p className='text-xs text-gray-500 dark:text-gray-400'>
                           You can change this anytime in your profile settings

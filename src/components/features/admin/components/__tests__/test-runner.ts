@@ -2,6 +2,7 @@
 // This file can be used to run specific test suites or all tests
 
 import { runTests } from '@jest/core';
+import { logger } from '@/lib/utils/logger';
 
 // Test configuration
 const testConfig = {
@@ -14,15 +15,15 @@ const testConfig = {
 // Run all admin component tests
 export async function runAdminTests() {
   try {
-    // console.log('🚀 Starting admin component tests...');
+    // logger.log('🚀 Starting admin component tests...');
     // Run tests with configuration
     const results = await runTests(testConfig);
 
-    // console.log('✅ Admin component tests completed!');
-    // console.log('📊 Test Results:', results);
+    // logger.log('✅ Admin component tests completed!');
+    // logger.log('📊 Test Results:', results);
     return results;
   } catch (error) {
-    console.error('❌ Error running admin component tests:', error);
+    logger.error('❌ Error running admin component tests:', error);
     throw error;
   }
 }
@@ -30,7 +31,7 @@ export async function runAdminTests() {
 // Run specific test suite
 export async function runTestSuite(suiteName: string) {
   try {
-    // console.log(`🚀 Starting ${suiteName} tests...`);
+    // logger.log(`🚀 Starting ${suiteName} tests...`);
     const specificConfig = {
       ...testConfig,
       testNamePattern: suiteName,
@@ -38,10 +39,10 @@ export async function runTestSuite(suiteName: string) {
 
     const results = await runTests(specificConfig);
 
-    // console.log(`✅ ${suiteName} tests completed!`);
+    // logger.log(`✅ ${suiteName} tests completed!`);
     return results;
   } catch (error) {
-    console.error(`❌ Error running ${suiteName} tests:`, error);
+    logger.error(`❌ Error running ${suiteName} tests:`, error);
     throw error;
   }
 }

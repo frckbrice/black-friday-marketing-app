@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface ServiceWorkerManagerProps {
   enableNotifications?: boolean;
@@ -21,7 +22,7 @@ const ServiceWorkerManager = ({
       try {
         // Check if we're in development mode and PWA is disabled
         if (process.env.NODE_ENV === 'development') {
-          // console.log(
+          // logger.log(
           //   'Service Worker registration skipped in development mode'
           // );
           // Unregister any existing service workers in development
@@ -29,7 +30,7 @@ const ServiceWorkerManager = ({
             await navigator.serviceWorker.getRegistrations();
           for (const registration of registrations) {
             await registration.unregister();
-            // console.log(
+            // logger.log(
             //   'Unregistered existing service worker in development mode'
             // );
           }
@@ -45,20 +46,20 @@ const ServiceWorkerManager = ({
             redirect: 'follow', // Follow redirects to check final location
           });
         } catch (error) {
-          // console.log(
+          // logger.log(
           //   'Service Worker file not accessible, skipping registration'
           // );
           return;
         }
 
         if (!swResponse.ok) {
-          // console.log('Service Worker file not found, skipping registration');
+          // logger.log('Service Worker file not found, skipping registration');
           return;
         }
 
         // Check if the response was redirected (indicates i18n routing issues)
         if (swResponse.redirected) {
-          // console.log(
+          // logger.log(
           //   'Service Worker file is behind a redirect, skipping registration'
           // );
           return;
@@ -71,7 +72,7 @@ const ServiceWorkerManager = ({
         // Handle service worker updates
         registration.addEventListener('updatefound', () => {
           const newWorker = registration.installing;
-          if (!newWorker) return; // console.log('❌ No new worker found');
+          if (!newWorker) return; // logger.log('❌ No new worker found');
           newWorker.addEventListener('statechange', () => {
             if (
               newWorker.state === 'installed' &&
@@ -97,24 +98,24 @@ const ServiceWorkerManager = ({
         // Handle service worker activation
         registration.addEventListener('controllerchange', () => {
           window.location.reload();
-          // console.log('🔄 Controller changed, reloading page');
+          // logger.log('🔄 Controller changed, reloading page');
         });
 
         // Check for updates periodically
         setInterval(() => {
           registration.update();
-          // console.log('🔄 Checking for updates');
+          // logger.log('🔄 Checking for updates');
         }, 60000); // Check every minute
 
-        // console.log('✅ Service Worker registered successfully');
+        // logger.log('✅ Service Worker registered successfully');
       } catch (error) {
         // Only log as error if it's not a development environment issue
         if (process.env.NODE_ENV === 'development') {
-          // console.log(
+          // logger.log(
           //   'Service Worker registration skipped in development mode'
           // );
         } else {
-          console.error('❌ Service Worker registration failed:', error);
+          logger.error('❌ Service Worker registration failed:', error);
         }
       }
     };

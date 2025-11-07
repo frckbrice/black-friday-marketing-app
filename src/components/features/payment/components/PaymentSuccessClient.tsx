@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { toast } from 'sonner';
 import { AlertCircle, ArrowRight, CheckCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { paymentLogger } from '@/lib/utils/logger';
 
 export interface PaymentSuccessClientProps {
   searchParams?: {
@@ -46,7 +47,7 @@ export default function PaymentSuccessClient({
     const amount = searchParams.get('amount') || initialSearchParams?.amount;
     const phone = searchParams.get('phone') || initialSearchParams?.phone;
 
-    console.log('Payment success page - URL params:', {
+    paymentLogger.log('Payment success page - URL params:', {
       status,
       orderId,
       transactionId,
@@ -103,7 +104,7 @@ export default function PaymentSuccessClient({
             amount: amount ? parseFloat(amount) : storedData.total,
           };
         } catch (error) {
-          console.error('Error parsing stored order data:', error);
+          paymentLogger.error('Error parsing stored order data:', error);
         }
       }
 

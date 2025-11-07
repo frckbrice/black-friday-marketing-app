@@ -9,6 +9,7 @@ import React, { useState, useEffect } from 'react';
 import { useConnectionStatus } from '@/hooks/useConnectionStatus';
 import { Wifi, WifiOff, AlertTriangle, Zap, ZapOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 export interface ConnectionStatusProps {
   showDetails?: boolean;
@@ -30,6 +31,7 @@ export function ConnectionStatus({
   showQuality = false,
   showRecommendations = false,
 }: ConnectionStatusProps) {
+  const { t } = useTranslation();
   const { isOnline, connectionQuality, performanceRecommendations } =
     useConnectionStatus({
       immediate: true,
@@ -79,18 +81,18 @@ export function ConnectionStatus({
   };
 
   const getStatusText = () => {
-    if (!isOnline) return 'Offline';
-    if (connectionQuality < 30) return 'Poor Connection';
-    if (connectionQuality < 60) return 'Slow Connection';
-    return 'Online';
+    if (!isOnline) return t('connectionStatus.offline');
+    if (connectionQuality < 30) return t('connectionStatus.poorConnection');
+    if (connectionQuality < 60) return t('connectionStatus.slowConnection');
+    return t('connectionStatus.online');
   };
 
   const getQualityText = () => {
-    if (connectionQuality >= 80) return 'Excellent';
-    if (connectionQuality >= 60) return 'Good';
-    if (connectionQuality >= 40) return 'Fair';
-    if (connectionQuality >= 20) return 'Poor';
-    return 'Very Poor';
+    if (connectionQuality >= 80) return t('connectionStatus.excellent');
+    if (connectionQuality >= 60) return t('connectionStatus.good');
+    if (connectionQuality >= 40) return t('connectionStatus.fair');
+    if (connectionQuality >= 20) return t('connectionStatus.poor');
+    return t('connectionStatus.veryPoor');
   };
 
   const getPositionClasses = () => {
@@ -143,33 +145,48 @@ export function ConnectionStatus({
       {showTooltip && (showDetails || showRecommendations) && (
         <div className='absolute top-full mt-2 right-0 bg-white dark:bg-gray-800 rounded-lg shadow-xl border p-4 min-w-64 z-60'>
           <div className='space-y-2'>
-            <div className='font-semibold text-sm'>Connection Details</div>
+            <div className='font-semibold text-sm'>
+              {t('connectionStatus.connectionDetails')}
+            </div>
 
             <div className='text-xs space-y-1'>
-              <div>Status: {getStatusText()}</div>
+              <div>
+                {t('connectionStatus.status')}: {getStatusText()}
+              </div>
               {isOnline && (
                 <>
                   <div>
-                    Quality: {getQualityText()} ({connectionQuality}%)
+                    {t('connectionStatus.quality')}: {getQualityText()} (
+                    {connectionQuality}%)
                   </div>
                   {showRecommendations && (
                     <div className='mt-2 pt-2 border-t'>
-                      <div className='font-medium mb-1'>Performance Mode:</div>
+                      <div className='font-medium mb-1'>
+                        {t('connectionStatus.performanceMode')}:
+                      </div>
                       <div className='space-y-1'>
                         {performanceRecommendations.enableImageOptimization && (
-                          <div>• Image optimization enabled</div>
+                          <div>
+                            • {t('connectionStatus.imageOptimizationEnabled')}
+                          </div>
                         )}
                         {performanceRecommendations.enableLazyLoading && (
-                          <div>• Lazy loading enabled</div>
+                          <div>
+                            • {t('connectionStatus.lazyLoadingEnabled')}
+                          </div>
                         )}
                         {performanceRecommendations.reduceAnimations && (
-                          <div>• Reduced animations</div>
+                          <div>• {t('connectionStatus.reducedAnimations')}</div>
                         )}
                         {performanceRecommendations.limitConcurrentRequests && (
-                          <div>• Limited concurrent requests</div>
+                          <div>
+                            • {t('connectionStatus.limitedConcurrentRequests')}
+                          </div>
                         )}
                         {performanceRecommendations.enableDataCompression && (
-                          <div>• Data compression enabled</div>
+                          <div>
+                            • {t('connectionStatus.dataCompressionEnabled')}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -186,6 +203,7 @@ export function ConnectionStatus({
 
 // Export a simple online/offline indicator
 export function SimpleConnectionStatus({ className }: { className?: string }) {
+  const { t } = useTranslation();
   const { isOnline } = useConnectionStatus({
     immediate: true,
     throttle: 1000,
@@ -205,7 +223,11 @@ export function SimpleConnectionStatus({ className }: { className?: string }) {
       ) : (
         <WifiOff className='w-3 h-3' />
       )}
-      <span>{isOnline ? 'Online' : 'Offline'}</span>
+      <span>
+        {isOnline
+          ? t('connectionStatus.online')
+          : t('connectionStatus.offline')}
+      </span>
     </div>
   );
 }
@@ -216,6 +238,7 @@ export function ConnectionQualityIndicator({
 }: {
   className?: string;
 }) {
+  const { t } = useTranslation();
   const { connectionQuality, isOnline } = useConnectionStatus({
     immediate: true,
     throttle: 2000,
@@ -231,7 +254,7 @@ export function ConnectionQualityIndicator({
         )}
       >
         <WifiOff className='w-3 h-3' />
-        <span>Offline</span>
+        <span>{t('connectionStatus.offline')}</span>
       </div>
     );
   }

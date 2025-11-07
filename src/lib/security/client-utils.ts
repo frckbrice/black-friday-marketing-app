@@ -77,7 +77,7 @@ export function logSecurityEvent(
   level?: string
 ) {
   // Client-side logging
-  // console.log(`[${level || 'info'}] ${event}:`, details);
+  // logger.log(`[${level || 'info'}] ${event}:`, details);
 }
 
 // Rate limiting

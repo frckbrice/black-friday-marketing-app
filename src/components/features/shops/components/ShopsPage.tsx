@@ -1,6 +1,11 @@
 'use client';
 
-// import { useAuth } from '@/hooks/useAuth'; // Commented out - will be implemented later
+import { Button } from '@/components/ui/Button';
+import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useCart } from '@/contexts/CartContext';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { ArrowLeft, ShoppingCart } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +15,7 @@ import { useFollowShop, useShareProduct } from '../api/mutations';
 import { useShops } from '../api/queries';
 
 // Import optimized components
+import { logger } from '../../../../lib/utils/logger';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { ShopCard } from './ShopCard';
@@ -23,8 +29,9 @@ interface ShopsPageProps {
 
 export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
   const { t } = useTranslation();
-  // const { user } = useAuth(); // Commented out - will be implemented later
+  const { user } = useAuth();
   const router = useRouter();
+  const { state: cartState } = useCart();
 
   // State
   const [searchTerm, setSearchTerm] = useState('');
@@ -46,8 +53,9 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
   const followShopMutation = useFollowShop();
   const shareProductMutation = useShareProduct();
 
-  // Extract shops and categories
-  const shops = shopsData || [];
+  // Extract shops and categories - memoized to prevent unnecessary re-renders
+  const shops = useMemo(() => shopsData || [], [shopsData]);
+
   const categories = useMemo(() => {
     const cats = new Set(shops.map((shop: Shop) => shop.categories).flat());
     return Array.from(cats).sort();
@@ -56,11 +64,12 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
   // Memoized handlers to prevent unnecessary re-renders
   const handleFollowShop = useCallback(
     async (shopId: string) => {
-      // TODO: Implement authentication check
-      // if (!user) {
-      //     toast.error(t('auth.loginRequired'));
-      //     return;
-      // }
+      // Authentication check
+      if (!user) {
+        toast.error(t('auth.loginRequired'));
+        logger.warn('Unauthorized shop follow attempt', { shopId });
+        return;
+      }
 
       try {
         await followShopMutation.mutateAsync({ shopId, action: 'follow' });
@@ -76,7 +85,6 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
           return newSet;
         });
       } catch (error) {
-        console.error('Follow shop error:', error);
         toast.error(t('common.error'));
       }
     },
@@ -105,7 +113,8 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
           toast.success(t('common.linkCopied'));
         }
       } catch (error) {
-        console.error('Share failed:', error);
+        logger.error('Share failed:', error);
+        // Share failed silently
       }
     },
     [locale, shareProductMutation, t]
@@ -146,6 +155,41 @@ export const ShopsPage = memo<ShopsPageProps>(({ locale }) => {
 
   return (
     <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
+      {/* Header Bar - Consistent with Shop Pages */}
+      <div className='sticky top-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-700'>
+        <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-2 sm:py-3 flex items-center justify-between'>
+          <Button
+            variant='ghost'
+            size='sm'
+            onClick={() => router.push(`/${locale}/games`)}
+            className='flex items-center gap-1 sm:gap-2 text-sm sm:text-base px-2 sm:px-3 active:scale-95 transform transition-transform'
+          >
+            <ArrowLeft className='w-4 h-4 sm:w-5 sm:h-5' />
+            <span className='hidden sm:inline'>{t('common.back')}</span>
+          </Button>
+
+          {/* Cart, Language Switcher, and Theme Toggle */}
+          <div className='flex items-center gap-1'>
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => router.push(`/${locale}/cart`)}
+              className='p-2 relative'
+              aria-label={`${t('common.cart')} - ${cartState.itemCount} ${t('common.items')}`}
+            >
+              <ShoppingCart className='w-4 h-4 sm:w-5 sm:h-5' />
+              {cartState.itemCount > 0 && (
+                <span className='absolute -top-0.5 -right-0.5 bg-orange-600 text-white text-xs rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center font-semibold text-[10px] sm:text-xs'>
+                  {cartState.itemCount > 9 ? '9+' : cartState.itemCount}
+                </span>
+              )}
+            </Button>
+            <LocaleSwitcherCompact />
+            <ThemeToggle />
+          </div>
+        </div>
+      </div>
+
       {/* Main Content */}
       <div className='max-w-7xl mx-auto py-6'>
         {/* Page Header */}

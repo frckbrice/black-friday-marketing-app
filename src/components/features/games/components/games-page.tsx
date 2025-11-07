@@ -28,7 +28,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 // Import API hooks
-import { useJoinGame, useShareGame } from '../api/mutations';
+import { useShareGame } from '../api/mutations';
 import {
   useCategories,
   useCategoryCounts,
@@ -237,7 +237,6 @@ export function GamesPage({ locale }: { locale: string }) {
   const { data: categoryCountsData = {}, isLoading: countsLoading } =
     useCategoryCounts();
 
-  const { mutate: joinGame } = useJoinGame();
   const { mutate: shareGame } = useShareGame();
 
   // Event handlers
@@ -318,7 +317,7 @@ export function GamesPage({ locale }: { locale: string }) {
   const loading = gamesLoading || categoriesLoading || countsLoading;
 
   // Debug logging
-  // console.log('GamesPage VendorBanner data:', {
+  // logger.log('GamesPage VendorBanner data:', {
   //   vendorBannersLength: vendorBanners?.length || 0,
   //   vendorBannersLoading: bannersLoading,
   //   vendorBannersError: null,

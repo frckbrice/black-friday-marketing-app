@@ -47,6 +47,13 @@ export interface UserBadgeWithDetails extends UserBadge {
     type: 'PROGRESS' | 'MILESTONE' | 'SPECIAL';
     category: 'GAMING' | 'SOCIAL' | 'SPENDING' | 'LOYALTY';
     rewardPoints: number;
+    requirements?: {
+      gamesPlayed?: number;
+      totalSpent?: number;
+      referrals?: number;
+      streakDays?: number;
+      [key: string]: any;
+    };
   };
 }
 
@@ -60,6 +67,7 @@ export interface NotificationsResponse
   extends GamificationResponse<GamificationNotification[]> {
   notifications?: GamificationNotification[];
   hasMore?: boolean;
+  nextCursor?: string; // For cursor-based pagination
 }
 
 export interface AwardPointsRequest {

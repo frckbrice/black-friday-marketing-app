@@ -1,4 +1,6 @@
+import { useAuth } from '@/lib/contexts/AuthContext';
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   addDoc,
@@ -29,6 +31,7 @@ import {
 // Follow System Mutations
 export const useFollow = () => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -74,7 +77,9 @@ export const useFollow = () => {
           title: 'New Follower',
           message: `Someone started following you`,
           actorId: userId,
-          actorName: 'User', // TODO: This would be populated with actual user name
+          actorName: user?.firstName
+            ? `${user.firstName} ${user.lastName}`
+            : user?.email || 'User',
           isRead: false,
           createdAt: Date.now(),
         });
@@ -86,14 +91,21 @@ export const useFollow = () => {
         queryKey: ['follow-stats', request.targetId, request.targetType],
       });
 
-      const previousStats = queryClient.getQueryData(['follow-stats', request.targetId, request.targetType]);
+      const previousStats = queryClient.getQueryData([
+        'follow-stats',
+        request.targetId,
+        request.targetType,
+      ]);
 
       // Optimistically set as following
-      queryClient.setQueryData(['follow-stats', request.targetId, request.targetType], (old: any) => ({
-        ...old,
-        isFollowing: true,
-        followersCount: (old?.followersCount || 0) + 1,
-      }));
+      queryClient.setQueryData(
+        ['follow-stats', request.targetId, request.targetType],
+        (old: any) => ({
+          ...old,
+          isFollowing: true,
+          followersCount: (old?.followersCount || 0) + 1,
+        })
+      );
 
       return { previousStats };
     },
@@ -108,7 +120,11 @@ export const useFollow = () => {
       // Rollback optimistic update
       if (context?.previousStats) {
         queryClient.setQueryData(
-          ['follow-stats', variables.request.targetId, variables.request.targetType],
+          [
+            'follow-stats',
+            variables.request.targetId,
+            variables.request.targetType,
+          ],
           context.previousStats
         );
       }
@@ -155,14 +171,21 @@ export const useUnfollow = () => {
         queryKey: ['follow-stats', request.targetId, request.targetType],
       });
 
-      const previousStats = queryClient.getQueryData(['follow-stats', request.targetId, request.targetType]);
+      const previousStats = queryClient.getQueryData([
+        'follow-stats',
+        request.targetId,
+        request.targetType,
+      ]);
 
       // Optimistically set as not following
-      queryClient.setQueryData(['follow-stats', request.targetId, request.targetType], (old: any) => ({
-        ...old,
-        isFollowing: false,
-        followersCount: Math.max(0, (old?.followersCount || 1) - 1),
-      }));
+      queryClient.setQueryData(
+        ['follow-stats', request.targetId, request.targetType],
+        (old: any) => ({
+          ...old,
+          isFollowing: false,
+          followersCount: Math.max(0, (old?.followersCount || 1) - 1),
+        })
+      );
 
       return { previousStats };
     },
@@ -177,7 +200,11 @@ export const useUnfollow = () => {
       // Rollback optimistic update
       if (context?.previousStats) {
         queryClient.setQueryData(
-          ['follow-stats', variables.request.targetId, variables.request.targetType],
+          [
+            'follow-stats',
+            variables.request.targetId,
+            variables.request.targetType,
+          ],
           context.previousStats
         );
       }
@@ -453,7 +480,7 @@ export const useSendMessage = () => {
           ...messageData,
         };
       } catch (error) {
-        console.error('Error sending message:', error);
+        apiLogger.error('Error sending message:', error);
         throw error;
       }
     },
@@ -465,7 +492,7 @@ export const useSendMessage = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Send message error:', error);
+      apiLogger.error('Send message error:', error);
       toast.error('Failed to send message');
     },
   });
@@ -545,7 +572,7 @@ export const useCreateReview = () => {
           ...reviewData,
         };
       } catch (error) {
-        console.error('Error creating review:', error);
+        apiLogger.error('Error creating review:', error);
         throw error;
       }
     },
@@ -560,7 +587,7 @@ export const useCreateReview = () => {
       toast.success('Review submitted successfully!');
     },
     onError: (error: Error) => {
-      console.error('Create review error:', error);
+      apiLogger.error('Create review error:', error);
       toast.error(error.message || 'Failed to submit review');
     },
   });
@@ -591,7 +618,7 @@ export const useUpdateReview = () => {
 
         await updateDoc(reviewRef, updateData);
       } catch (error) {
-        console.error('Error updating review:', error);
+        apiLogger.error('Error updating review:', error);
         throw error;
       }
     },
@@ -602,7 +629,7 @@ export const useUpdateReview = () => {
       toast.success('Review updated successfully!');
     },
     onError: (error: Error) => {
-      console.error('Update review error:', error);
+      apiLogger.error('Update review error:', error);
       toast.error('Failed to update review');
     },
   });
@@ -632,7 +659,7 @@ export const useVoteReview = () => {
           updatedAt: Date.now(),
         });
       } catch (error) {
-        console.error('Error voting on review:', error);
+        apiLogger.error('Error voting on review:', error);
         throw error;
       }
     },
@@ -642,7 +669,7 @@ export const useVoteReview = () => {
       toast.success('Thank you for your feedback!');
     },
     onError: (error: Error) => {
-      console.error('Vote review error:', error);
+      apiLogger.error('Vote review error:', error);
       toast.error('Failed to vote on review');
     },
   });
@@ -674,7 +701,7 @@ export const useMarkNotificationsAsRead = () => {
 
         await Promise.all(updatePromises);
       } catch (error) {
-        console.error('Error marking notifications as read:', error);
+        apiLogger.error('Error marking notifications as read:', error);
         throw error;
       }
     },
@@ -685,7 +712,7 @@ export const useMarkNotificationsAsRead = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Mark notifications read error:', error);
+      apiLogger.error('Mark notifications read error:', error);
     },
   });
 };

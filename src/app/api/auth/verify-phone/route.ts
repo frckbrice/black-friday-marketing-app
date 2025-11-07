@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
 import {
-  getVerificationCode,
   deleteVerificationCode,
+  getVerificationCode,
 } from '@/lib/services/verificationCodeStore';
+import { apiLogger } from '@/lib/utils/api-logger';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
       message: 'Phone number verified successfully',
     });
   } catch (error) {
-    console.error('Phone verification error:', error);
+    apiLogger.error('Phone verification error:', error);
     return NextResponse.json(
       { success: false, error: 'Internal server error' },
       { status: 500 }

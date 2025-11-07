@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { ReviewForm } from './ReviewForm';
 import { ReviewItem } from './ReviewItem';
 import { ReviewStatsCard } from './ReviewStatsCard';
+import { logger } from '@/lib/utils/logger';
 
 interface ReviewListProps {
   shopId?: string;
@@ -89,7 +90,10 @@ export function ReviewList({
         case 'rating-low':
           return a.rating - b.rating || b.createdAt - a.createdAt;
         case 'helpful':
-          return (b.helpfulCount || 0) - (a.helpfulCount || 0) || b.createdAt - a.createdAt;
+          return (
+            (b.helpfulCount || 0) - (a.helpfulCount || 0) ||
+            b.createdAt - a.createdAt
+          );
         case 'newest':
         default:
           return b.createdAt - a.createdAt;
@@ -99,7 +103,7 @@ export function ReviewList({
 
   // Handle rating filter toggle
   const handleRatingFilter = useCallback((rating: number) => {
-    setFilterRating(prev => prev === rating ? undefined : rating);
+    setFilterRating(prev => (prev === rating ? undefined : rating));
   }, []);
 
   const handleCreateReview = useCallback(
@@ -127,7 +131,7 @@ export function ReviewList({
       try {
         await onUpdateReview?.(reviewId, data);
       } catch (error) {
-        console.error('Error updating review:', error);
+        logger.error('Error updating review:', error);
       }
     },
     [onUpdateReview]
@@ -200,10 +204,11 @@ export function ReviewList({
           </h3>
           {stats && (
             <span className='text-sm text-gray-500 dark:text-gray-400'>
-              ({filterRating
+              (
+              {filterRating
                 ? `${filteredAndSortedReviews.length} ${t('reviews.filtered')} / ${stats.totalReviews} ${t('reviews.total')}`
-                : `${stats.totalReviews} ${t('reviews.total')}`
-              })
+                : `${stats.totalReviews} ${t('reviews.total')}`}
+              )
             </span>
           )}
         </div>
@@ -343,9 +348,11 @@ export function ReviewList({
           <MessageCircle className='w-16 h-16 text-gray-400 mx-auto mb-4' />
           <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
             {filterRating
-              ? t('reviews.noReviewsForRating', `No ${filterRating}-star reviews yet`)
-              : t('reviews.noReviews')
-            }
+              ? t(
+                  'reviews.noReviewsForRating',
+                  `No ${filterRating}-star reviews yet`
+                )
+              : t('reviews.noReviews')}
           </h3>
           <p className='text-gray-600 dark:text-gray-400 mb-6'>
             {t('reviews.noReviewsDescription')}
@@ -358,7 +365,8 @@ export function ReviewList({
         </Card>
       ) : (
         <div className='space-y-4'>
-            {filteredAndSortedReviews.map(review => (
+          there should{' '}
+          {filteredAndSortedReviews.map(review => (
             <ReviewItem
               key={review.id}
               review={review}
@@ -372,7 +380,6 @@ export function ReviewList({
               showReplies={true}
             />
           ))}
-
           {/* Load More */}
           {hasMore && (
             <div className='text-center pt-6'>
@@ -386,7 +393,6 @@ export function ReviewList({
               </Button>
             </div>
           )}
-
           {/* Loading More */}
           {isLoading && reviews.length > 0 && (
             <div className='space-y-4'>

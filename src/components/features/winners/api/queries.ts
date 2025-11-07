@@ -3,6 +3,7 @@ import type { Winner as CoreWinner } from '@/types';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getMockWinners } from './data';
 import type { Winner, WinnersResponse, WinnerStats } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Query keys
 export const winnerQueryKeys = {
@@ -84,7 +85,7 @@ const enrichWinnerData = async (winner: CoreWinner): Promise<Winner> => {
 
     return detailedWinner;
   } catch (error) {
-    console.error('Error enriching winner data:', error);
+    apiLogger.error('Error enriching winner data:', error);
     // Return basic winner data if enrichment fails
     return {
       id: winner.id,
@@ -166,7 +167,7 @@ export const useWinners = (period: string = 'all', page: number = 1) => {
           hasMore: endIndex < filteredWinners.length,
         };
       } catch (error) {
-        console.error('Error fetching winners:', error);
+        apiLogger.error('Error fetching winners:', error);
 
         // Fallback to mock data on error
         if (page === 1) {
@@ -258,7 +259,7 @@ export const useInfiniteWinners = (period: string = 'all') => {
             hasMore: endIndex < filteredWinners.length,
           };
         } catch (error) {
-          console.error('Error fetching winners:', error);
+          apiLogger.error('Error fetching winners:', error);
           throw error;
         }
       };
@@ -289,7 +290,7 @@ export const useAllWinners = () => {
 
         return detailedWinners;
       } catch (error) {
-        console.error('Error fetching all winners:', error);
+        apiLogger.error('Error fetching all winners:', error);
         // Fallback to mock data
         const mockWinners = getMockWinners();
         return mockWinners.map(winner => ({
@@ -333,7 +334,7 @@ export const useWinner = (id: string) => {
 
         return await enrichWinnerData(coreWinner);
       } catch (error) {
-        console.error('Error fetching winner:', error);
+        apiLogger.error('Error fetching winner:', error);
         return null;
       }
     },
@@ -458,7 +459,7 @@ export const useWinnerStats = () => {
           categoryWinners,
         };
       } catch (error) {
-        console.error('Error fetching winner stats:', error);
+        apiLogger.error('Error fetching winner stats:', error);
         // Return default stats
         return {
           totalWinners: 0,
@@ -496,7 +497,7 @@ export const useWinnersByGame = (gameId: string) => {
 
         return detailedWinners.sort((a, b) => b.createdAt - a.createdAt);
       } catch (error) {
-        console.error('Error fetching winners by game:', error);
+        apiLogger.error('Error fetching winners by game:', error);
         return [];
       }
     },
@@ -527,7 +528,7 @@ export const useWinnersByUser = (userId: string) => {
 
         return detailedWinners.sort((a, b) => b.createdAt - a.createdAt);
       } catch (error) {
-        console.error('Error fetching winners by user:', error);
+        apiLogger.error('Error fetching winners by user:', error);
         return [];
       }
     },
@@ -556,7 +557,7 @@ export const useWinnerAnnouncements = (
           hasMore: false,
         };
       } catch (error) {
-        console.error('Error fetching winner announcements:', error);
+        apiLogger.error('Error fetching winner announcements:', error);
         return {
           data: [],
           total: 0,
@@ -592,7 +593,7 @@ export const useRecentWinners = (limit: number = 5) => {
 
         return detailedWinners;
       } catch (error) {
-        console.error('Error fetching recent winners:', error);
+        apiLogger.error('Error fetching recent winners:', error);
         // Fallback to mock data
         const mockWinners = getMockWinners();
         return mockWinners.slice(0, limit).map(winner => ({

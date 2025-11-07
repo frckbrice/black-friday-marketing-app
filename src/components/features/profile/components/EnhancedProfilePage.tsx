@@ -83,6 +83,7 @@ import {
   type EnhancedTicket,
 } from '../api/functions';
 import { useDeleteTicket, useDownloadTicket } from '../api/mutations';
+import { logger } from '@/lib/utils/logger';
 
 /**
  * Enhanced Profile Page - PRODUCTION READY
@@ -191,7 +192,7 @@ export const EnhancedProfilePage = () => {
 
     // Handle error state
     if (ticketsError) {
-      console.error('Error loading tickets:', ticketsError);
+      logger.error('Error loading tickets:', ticketsError);
       return [];
     }
 

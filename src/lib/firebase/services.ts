@@ -31,6 +31,7 @@ import {
   startAfter,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import type {
   GameCategory,
@@ -176,7 +177,7 @@ const createBusinessProfile = (
 };
 
 const handleFirestoreError = (error: unknown, operation: string) => {
-  console.error(`Error in ${operation}:`, error);
+  logger.error(`Error in ${operation}:`, error);
 
   // Check if it's an offline error and handle gracefully
   if (isOfflineError(error as Error | { code?: string; message?: string })) {
@@ -313,7 +314,7 @@ export const authService = {
         (error as any).code === 'auth/popup-blocked' ||
         (error as any).code === 'auth/popup-closed-by-user'
       ) {
-        // console.log('Popup blocked, falling back to redirect method');
+        // logger.log('Popup blocked, falling back to redirect method');
         await signInWithRedirect(auth, provider);
         // Note: User will be redirected away from the page
         // The result will be handled when they return
@@ -341,7 +342,7 @@ export const authService = {
       }
       return null;
     } catch (error) {
-      console.error('Error getting redirect result:', error);
+      logger.error('Error getting redirect result:', error);
       return null;
     }
   },
@@ -392,9 +393,9 @@ export const authService = {
       const result = await response.json();
       return result.verificationId || 'mock-verification-id';
     } catch (error) {
-      console.error('Error sending phone verification:', error);
+      logger.error('Error sending phone verification:', error);
       // Fallback to simulation for development
-      console.log(`Sending verification code to ${phoneNumber}`);
+      logger.log(`Sending verification code to ${phoneNumber}`);
       await new Promise(resolve => setTimeout(resolve, 1000));
       return 'mock-verification-id';
     }
@@ -409,7 +410,7 @@ export const authService = {
       }
       return false;
     } catch (error) {
-      console.error('Error verifying phone code:', error);
+      logger.error('Error verifying phone code:', error);
       return false;
     }
   },
@@ -562,7 +563,7 @@ export const firestoreService = {
         game.maxParticipants || 1000
       );
     } catch (error) {
-      console.error('Failed to initialize game counter:', {
+      logger.error('Failed to initialize game counter:', {
         gameId,
         error: error instanceof Error ? error.message : 'Unknown error',
       });
@@ -616,6 +617,32 @@ export const firestoreService = {
 
   async createTicket(ticket: Omit<LotteryTicket, 'id'>): Promise<string> {
     return createDocumentWithTimestamps('tickets', ticket);
+  },
+
+  async createTickets(tickets: Omit<LotteryTicket, 'id'>[]): Promise<void> {
+    const batch = writeBatch(db);
+
+    tickets.forEach(ticket => {
+      const ticketRef = doc(collection(db, 'tickets'));
+      batch.set(ticketRef, {
+        ...ticket,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    await batch.commit();
+  },
+
+  async updateGameParticipants(
+    gameId: string,
+    increment: number
+  ): Promise<void> {
+    const gameRef = doc(db, 'games', gameId);
+    await updateDoc(gameRef, {
+      currentParticipants: increment,
+      updatedAt: serverTimestamp(),
+    });
   },
 
   async updateTicket(
@@ -913,7 +940,7 @@ export const firestoreService = {
         updatedAt: createTimestamp(),
       });
     } catch (error) {
-      console.error('Error updating notification:', error);
+      logger.error('Error updating notification:', error);
       throw error;
     }
   },
@@ -922,7 +949,7 @@ export const firestoreService = {
     try {
       await deleteDoc(doc(db, 'notifications', id));
     } catch (error) {
-      console.error('Error deleting notification:', error);
+      logger.error('Error deleting notification:', error);
       throw error;
     }
   },
@@ -1037,7 +1064,7 @@ export const firestoreService = {
         return defaultSettings;
       }
     } catch (error) {
-      console.error('Error fetching app settings:', error);
+      logger.error('Error fetching app settings:', error);
       throw error;
     }
   },
@@ -1055,7 +1082,7 @@ export const firestoreService = {
         { merge: true }
       );
     } catch (error) {
-      console.error('Error updating app settings:', error);
+      logger.error('Error updating app settings:', error);
       throw error;
     }
   },
@@ -1365,7 +1392,7 @@ export const realtimeService = {
   // Game counter operations
   async getGameCounter(gameId: string) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return null;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1375,7 +1402,7 @@ export const realtimeService = {
 
   async updateGameCounter(gameId: string, data: unknown) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1387,7 +1414,7 @@ export const realtimeService = {
 
   async initializeGameCounter(gameId: string, maxParticipants: number) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1405,7 +1432,7 @@ export const realtimeService = {
 
   onGameCounterChange(gameId: string, callback: (data: unknown) => void) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1416,7 +1443,7 @@ export const realtimeService = {
 
   offGameCounterChange(gameId: string) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1426,7 +1453,7 @@ export const realtimeService = {
   // User presence operations
   async setUserPresence(userId: string, status: 'online' | 'offline') {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const presenceRef = ref(database, `presence/${userId}`);
@@ -1438,7 +1465,7 @@ export const realtimeService = {
 
   onUserPresenceChange(userId: string, callback: (data: unknown) => void) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const presenceRef = ref(database, `presence/${userId}`);
@@ -1449,7 +1476,7 @@ export const realtimeService = {
 
   offUserPresenceChange(userId: string) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const presenceRef = ref(database, `presence/${userId}`);

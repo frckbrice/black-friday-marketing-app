@@ -1,5 +1,6 @@
 import { getMessagingInstance } from '@/lib/firebase/config';
 import { getToken, Messaging, onMessage } from 'firebase/messaging';
+import { notificationLogger } from '@/lib/utils/logger';
 
 export interface NotificationData {
   userId: string;
@@ -59,13 +60,18 @@ export class NotificationServiceClient {
             type: 'FIREBASE_CONFIG',
             config: firebaseConfig,
           });
-          console.log('📤 Firebase config sent to service worker');
+          notificationLogger.log('📤 Firebase config sent to service worker');
         }
       } else {
-        console.warn('⚠️ Firebase config not available for service worker');
+        notificationLogger.warn(
+          '⚠️ Firebase config not available for service worker'
+        );
       }
     } catch (error) {
-      console.warn('Failed to send Firebase config to service worker:', error);
+      notificationLogger.warn(
+        'Failed to send Firebase config to service worker:',
+        error
+      );
     }
   }
 
@@ -89,34 +95,41 @@ export class NotificationServiceClient {
       }
 
       // Get Firebase Messaging instance with shorter timeout
-      let messaging: Messaging | null;
+      let messaging: Messaging | null = null;
       try {
         messaging = await Promise.race([
           getMessagingInstance(),
-          new Promise<null>((_, reject) =>
-            setTimeout(
-              () =>
-                reject(new Error('Firebase Messaging initialization timeout')),
-              3000
-            )
+          new Promise<null>(resolve =>
+            setTimeout(() => {
+              notificationLogger.warn(
+                '⚠️ Firebase Messaging initialization timeout'
+              );
+              resolve(null); // Return null instead of rejecting
+            }, 3000)
           ),
         ]);
-      } catch (timeoutError) {
-        console.warn('⚠️ Firebase Messaging initialization timeout');
-        throw new Error('Firebase Messaging initialization timeout');
+      } catch (error: any) {
+        // Handle any errors gracefully - don't throw
+        notificationLogger.warn(
+          '⚠️ Firebase Messaging initialization error:',
+          error?.message || error
+        );
+        messaging = null;
       }
 
       if (!messaging) {
-        console.warn(
+        notificationLogger.warn(
           '⚠️ Firebase Messaging not available - using demo configuration or not supported'
         );
-        throw new Error('Firebase Messaging not supported or not initialized');
+        // Don't throw - return null gracefully to allow app to continue
+        this.isInitialized = true; // Mark as initialized to prevent retries
+        return null;
       }
 
       // Request permission first
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        console.warn('Notification permission denied:', permission);
+        notificationLogger.warn('Notification permission denied:', permission);
         throw new Error(`Notification permission ${permission}`);
       }
 
@@ -162,13 +175,13 @@ export class NotificationServiceClient {
               });
 
               if (token) {
-                console.log(
+                notificationLogger.log(
                   `✅ FCM token obtained with locale-specific SW: ${swPath}`
                 );
                 break;
               }
             } catch (swError) {
-              console.warn(
+              notificationLogger.warn(
                 `Locale-specific SW registration failed for ${swPath}:`,
                 swError
               );
@@ -200,20 +213,23 @@ export class NotificationServiceClient {
               });
 
               if (token) {
-                console.log(
+                notificationLogger.log(
                   `✅ FCM token obtained with fallback SW: ${swPath}`
                 );
                 break;
               }
             } catch (swError) {
-              console.warn('Fallback locale SW registration failed:', swError);
+              notificationLogger.warn(
+                'Fallback locale SW registration failed:',
+                swError
+              );
             }
           }
 
           // Method 3: Force register with English locale if no locale detected
           if (!token && attempts === 3) {
             try {
-              console.log(
+              notificationLogger.log(
                 'Attempting final registration with default English locale'
               );
               const swPath = '/en/firebase-messaging-sw.js';
@@ -236,18 +252,26 @@ export class NotificationServiceClient {
               });
 
               if (token) {
-                console.log(
+                notificationLogger.log(
                   '✅ FCM token obtained with default English locale'
                 );
                 break;
               }
             } catch (finalError) {
-              console.warn('Final registration attempt failed:', finalError);
-              console.warn('FCM initialization failed after all attempts');
+              notificationLogger.warn(
+                'Final registration attempt failed:',
+                finalError
+              );
+              notificationLogger.warn(
+                'FCM initialization failed after all attempts'
+              );
             }
           }
         } catch (tokenError) {
-          console.warn(`FCM token attempt ${attempts} failed:`, tokenError);
+          notificationLogger.warn(
+            `FCM token attempt ${attempts} failed:`,
+            tokenError
+          );
           if (attempts < maxAttempts) {
             await new Promise(resolve => setTimeout(resolve, 1000));
           }
@@ -257,13 +281,13 @@ export class NotificationServiceClient {
       if (token) {
         this.fcmToken = token;
         this.isInitialized = true;
-        console.log('✅ FCM Token obtained successfully');
+        notificationLogger.log('✅ FCM Token obtained successfully');
         return token as string;
       } else {
         throw new Error('Failed to get FCM token after multiple attempts');
       }
     } catch (error) {
-      console.error('FCM initialization error:', error);
+      notificationLogger.error('FCM initialization error:', error);
       this.isInitialized = true; // Mark as initialized to prevent infinite retries
       throw error;
     }
@@ -303,9 +327,9 @@ export class NotificationServiceClient {
         throw new Error(error.error || 'Failed to send notification');
       }
 
-      // console.log('✅ Push notification sent successfully');
+      // notificationLogger.log('✅ Push notification sent successfully');
     } catch (error) {
-      console.error('Error sending push notification:', error);
+      notificationLogger.error('Error sending push notification:', error);
       throw error;
     }
   }
@@ -339,9 +363,9 @@ export class NotificationServiceClient {
         notification.close();
       }, 5000);
 
-      // console.log('✅ Browser notification shown');
+      // notificationLogger.log('✅ Browser notification shown');
     } catch (error) {
-      console.error('Error showing browser notification:', error);
+      notificationLogger.error('Error showing browser notification:', error);
       throw error;
     }
   }
@@ -353,7 +377,7 @@ export class NotificationServiceClient {
     getMessagingInstance().then(messaging => {
       if (messaging) {
         onMessage(messaging, payload => {
-          // console.log('Message received in foreground:', payload);
+          // notificationLogger.log('Message received in foreground:', payload);
           // Show notification
           if (payload.notification) {
             this.showBrowserNotification({
@@ -385,10 +409,13 @@ export class NotificationServiceClient {
   async requestPermission(): Promise<NotificationPermission> {
     try {
       const permission = await Notification.requestPermission();
-      // console.log('Notification permission:', permission);
+      // notificationLogger.log('Notification permission:', permission);
       return permission;
     } catch (error) {
-      console.error('Error requesting notification permission:', error);
+      notificationLogger.error(
+        'Error requesting notification permission:',
+        error
+      );
       throw error;
     }
   }

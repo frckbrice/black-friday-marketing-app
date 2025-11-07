@@ -1,6 +1,8 @@
 import { adminFirestore } from '@/lib/firebase/admin';
 import { gamificationService } from '@/lib/services/gamificationService';
+import { apiLogger } from '@/lib/utils/api-logger';
 import { requireAuth } from '@/lib/utils/auth-helpers';
+import { UserBadge } from '@/types';
 import { FieldPath } from 'firebase-admin/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -15,13 +17,16 @@ export async function GET(request: NextRequest) {
       .orderBy('earnedAt', 'desc')
       .get();
 
-    const userBadges = userBadgesSnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    const userBadges: UserBadge[] = userBadgesSnapshot.docs.map(
+      doc =>
+        ({
+          id: doc.id,
+          ...doc.data(),
+        }) as UserBadge
+    );
 
     // Get badge details for each user badge
-    const badgeIds = userBadges.map(ub => (ub as any).badgeId);
+    const badgeIds = userBadges.map(ub => ub.badgeId);
     const badges = [];
 
     if (badgeIds.length > 0) {
@@ -38,7 +43,9 @@ export async function GET(request: NextRequest) {
       badges.push(
         ...userBadges.map(userBadge => ({
           ...userBadge,
-          badgeDetails: badgeMap.get((userBadge as any).badgeId),
+          badgeDetails: badgeMap.get(
+            (userBadge as { badgeId: string }).badgeId
+          ),
         }))
       );
     }
@@ -48,7 +55,7 @@ export async function GET(request: NextRequest) {
       badges,
     });
   } catch (error) {
-    console.error('Error fetching user badges:', error);
+    apiLogger.error('Error fetching user badges:', error);
 
     if (
       error instanceof Error &&
@@ -77,7 +84,7 @@ export async function POST(request: NextRequest) {
       message: `${newBadges.length} new badges earned`,
     });
   } catch (error) {
-    console.error('Error checking badges:', error);
+    apiLogger.error('Error checking badges:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

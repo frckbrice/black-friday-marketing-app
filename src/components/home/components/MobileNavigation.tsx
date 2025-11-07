@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export interface MobileNavigationProps {
   mobileMenuOpen: boolean;
@@ -57,7 +58,7 @@ export function MobileNavigation({
       await logout();
       toast.success(t('auth.logoutSuccess'));
     } catch (error) {
-      console.error('Logout error:', error);
+      logger.error('Logout error:', error);
       toast.error(t('auth.logoutError'));
     } finally {
       setIsLoggingOut(false);

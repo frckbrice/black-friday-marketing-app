@@ -1,5 +1,6 @@
 import { adminFirestore } from '@/lib/firebase/admin';
 import { requireAuth } from '@/lib/utils/auth-helpers';
+import { logger } from '@/lib/utils/logger';
 import {
   parseQRCodeData,
   validateQRPayload,
@@ -212,7 +213,7 @@ export async function POST(request: NextRequest) {
                 }
               }
             } catch (error) {
-              console.error('Error fetching shop name:', error);
+              logger.error('Error fetching shop name:', error);
               // Keep default shop name if fetch fails
             }
 
@@ -242,7 +243,7 @@ export async function POST(request: NextRequest) {
       ...additionalData,
     });
   } catch (error) {
-    console.error('Error scanning ticket:', error);
+    logger.error('Error scanning ticket:', error);
 
     if (
       error instanceof Error &&

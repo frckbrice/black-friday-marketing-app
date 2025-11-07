@@ -1,3 +1,4 @@
+import { apiLogger } from '@/lib/utils/api-logger';
 import { v2 as cloudinary } from 'cloudinary';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -31,7 +32,7 @@ export async function DELETE(request: NextRequest) {
       result: result.result,
     });
   } catch (error) {
-    console.error('Cloudinary delete error:', error);
+    apiLogger.error('Cloudinary delete error:', error);
     return NextResponse.json(
       { error: 'Failed to delete file' },
       { status: 500 }

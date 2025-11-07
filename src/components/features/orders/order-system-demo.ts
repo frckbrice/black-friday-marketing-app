@@ -9,26 +9,27 @@ import type { Address, Order } from '@/types';
 import { APP_URL } from '../../../lib/constants';
 import { mockAddresses, mockDeliveryMethods, mockOrders } from './api/data';
 import { CreateOrderData } from './api/types';
+import { logger } from '@/lib/utils/logger';
 
 // Mock notification service
 const mockNotificationService = {
   send: (userId: string, notification: any) => {
-    console.log(`📱 NOTIFICATION SENT to ${userId}:`, notification);
+    logger.log(`📱 NOTIFICATION SENT to ${userId}:`, notification);
     return Promise.resolve();
   },
 
   sendPush: (userId: string, title: string, body: string, data?: any) => {
-    console.log(`🔔 PUSH NOTIFICATION:`, { userId, title, body, data });
+    logger.log(`🔔 PUSH NOTIFICATION:`, { userId, title, body, data });
     return Promise.resolve();
   },
 
   sendEmail: (email: string, subject: string, template: string, data?: any) => {
-    console.log(`📧 EMAIL SENT to ${email}:`, { subject, template, data });
+    logger.log(`📧 EMAIL SENT to ${email}:`, { subject, template, data });
     return Promise.resolve();
   },
 
   sendSMS: (phoneNumber: string, message: string) => {
-    console.log(`📱 SMS SENT to ${phoneNumber}:`, message);
+    logger.log(`📱 SMS SENT to ${phoneNumber}:`, message);
     return Promise.resolve();
   },
 };
@@ -46,8 +47,8 @@ const mockUser = {
 async function simulateOrderCreation(
   orderData: CreateOrderData
 ): Promise<Order> {
-  console.log('\n🛒 CREATING ORDER...');
-  console.log('Order Data:', JSON.stringify(orderData, null, 2));
+  logger.log('\n🛒 CREATING ORDER...');
+  logger.log('Order Data:', JSON.stringify(orderData, null, 2));
 
   // Validate delivery method
   const deliveryMethod = mockDeliveryMethods.find(
@@ -123,10 +124,10 @@ async function simulateOrderCreation(
     orderNumber,
   };
 
-  console.log('✅ ORDER CREATED SUCCESSFULLY');
-  console.log(`Order ID: ${orderId}`);
-  console.log(`Order Number: ${orderNumber}`);
-  console.log(`Total Amount: ${total.toLocaleString()} XAF`);
+  logger.log('✅ ORDER CREATED SUCCESSFULLY');
+  logger.log(`Order ID: ${orderId}`);
+  logger.log(`Order Number: ${orderNumber}`);
+  logger.log(`Total Amount: ${total.toLocaleString()} XAF`);
 
   // Send notifications
   await sendOrderNotifications(newOrder, mockUser);
@@ -136,7 +137,7 @@ async function simulateOrderCreation(
 
 // Comprehensive notification system
 async function sendOrderNotifications(order: Order, user: typeof mockUser) {
-  console.log('\n📢 SENDING ORDER NOTIFICATIONS...');
+  logger.log('\n📢 SENDING ORDER NOTIFICATIONS...');
 
   try {
     // 1. In-app notification
@@ -192,9 +193,9 @@ async function sendOrderNotifications(order: Order, user: typeof mockUser) {
       );
     }
 
-    console.log('✅ ALL NOTIFICATIONS SENT SUCCESSFULLY');
+    logger.log('✅ ALL NOTIFICATIONS SENT SUCCESSFULLY');
   } catch (error) {
-    console.error('❌ NOTIFICATION ERROR:', error);
+    logger.error('❌ NOTIFICATION ERROR:', error);
   }
 }
 
@@ -204,7 +205,7 @@ async function simulateOrderStatusUpdate(
   newStatus: Order['status'],
   trackingInfo?: any
 ) {
-  console.log(`\n🔄 UPDATING ORDER STATUS: ${orderId} -> ${newStatus}`);
+  logger.log(`\n🔄 UPDATING ORDER STATUS: ${orderId} -> ${newStatus}`);
 
   const order = mockOrders.find(o => o.id === orderId);
   if (!order) {
@@ -234,7 +235,7 @@ async function sendStatusUpdateNotifications(
   newStatus: Order['status'],
   user: typeof mockUser
 ) {
-  console.log('\n📢 SENDING STATUS UPDATE NOTIFICATIONS...');
+  logger.log('\n📢 SENDING STATUS UPDATE NOTIFICATIONS...');
 
   const statusMessages = {
     PENDING: 'Your order is waiting for payment confirmation',
@@ -299,16 +300,16 @@ async function sendStatusUpdateNotifications(
       );
     }
 
-    console.log('✅ STATUS UPDATE NOTIFICATIONS SENT');
+    logger.log('✅ STATUS UPDATE NOTIFICATIONS SENT');
   } catch (error) {
-    console.error('❌ STATUS UPDATE NOTIFICATION ERROR:', error);
+    logger.error('❌ STATUS UPDATE NOTIFICATION ERROR:', error);
   }
 }
 
 // Demo the complete order flow
 export async function runOrderSystemDemo() {
-  console.log('🎯 STARTING ORDER SYSTEM DEMO');
-  console.log('================================');
+  logger.log('🎯 STARTING ORDER SYSTEM DEMO');
+  logger.log('================================');
 
   try {
     // 1. Demo order creation
@@ -342,7 +343,7 @@ export async function runOrderSystemDemo() {
     const order = await simulateOrderCreation(demoOrderData);
 
     // 2. Simulate order processing workflow
-    console.log('\n🔄 SIMULATING ORDER WORKFLOW...');
+    logger.log('\n🔄 SIMULATING ORDER WORKFLOW...');
 
     // Payment confirmed -> Processing
     setTimeout(async () => {
@@ -378,7 +379,7 @@ export async function runOrderSystemDemo() {
 
     // 3. Demo order cancellation flow
     setTimeout(async () => {
-      console.log('\n🚫 DEMO: CANCELLING ANOTHER ORDER...');
+      logger.log('\n🚫 DEMO: CANCELLING ANOTHER ORDER...');
 
       const cancelOrderData: CreateOrderData = {
         userId: mockUser.id,
@@ -407,16 +408,16 @@ export async function runOrderSystemDemo() {
       }, 2000);
     }, 8000);
 
-    console.log('\n🎉 ORDER SYSTEM DEMO COMPLETED SUCCESSFULLY');
-    console.log('Check console logs above for detailed flow');
+    logger.log('\n🎉 ORDER SYSTEM DEMO COMPLETED SUCCESSFULLY');
+    logger.log('Check console logs above for detailed flow');
   } catch (error) {
-    console.error('❌ DEMO ERROR:', error);
+    logger.error('❌ DEMO ERROR:', error);
   }
 }
 
 // Validation tests
 export function validateOrderComponents() {
-  console.log('\n🔍 VALIDATING ORDER COMPONENTS...');
+  logger.log('\n🔍 VALIDATING ORDER COMPONENTS...');
 
   const validationResults = {
     addresses: mockAddresses.length > 0,
@@ -435,12 +436,12 @@ export function validateOrderComponents() {
 
   validationResults.calculations = testTotal === 225000; // 200k + 20k + 5k
 
-  console.log('Validation Results:', validationResults);
+  logger.log('Validation Results:', validationResults);
 
   const allValid = Object.values(validationResults).every(
     result => result === true
   );
-  console.log(
+  logger.log(
     allValid ? '✅ ALL COMPONENTS VALID' : '❌ SOME COMPONENTS INVALID'
   );
 
@@ -449,7 +450,7 @@ export function validateOrderComponents() {
 
 // Quick test function for development
 export function quickOrderTest() {
-  console.log('🚀 QUICK ORDER TEST');
+  logger.log('🚀 QUICK ORDER TEST');
 
   // Test basic order creation
   const quickOrderData: CreateOrderData = {

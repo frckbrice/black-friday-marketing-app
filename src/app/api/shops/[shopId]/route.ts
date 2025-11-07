@@ -2,6 +2,7 @@ import { firestoreService } from '@/lib/firebase/client-services';
 import { db } from '@/lib/firebase/config';
 import { deleteDoc, doc } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(
   request: NextRequest,
@@ -40,7 +41,7 @@ export async function GET(
       data: shop,
     });
   } catch (error) {
-    console.error('Error fetching shop:', error);
+    apiLogger.error('Error fetching shop:', error);
 
     return NextResponse.json(
       {
@@ -81,7 +82,7 @@ export async function PUT(
       message: 'Shop updated successfully',
     });
   } catch (error) {
-    console.error('Error updating shop:', error);
+    apiLogger.error('Error updating shop:', error);
 
     return NextResponse.json(
       {
@@ -120,7 +121,7 @@ export async function DELETE(
       message: 'Shop deleted successfully',
     });
   } catch (error) {
-    console.error('Error deleting shop:', error);
+    apiLogger.error('Error deleting shop:', error);
 
     return NextResponse.json(
       {

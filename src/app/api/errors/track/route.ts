@@ -1,3 +1,4 @@
+import { apiLogger } from '@/lib/utils/api-logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 interface ErrorTrackingRequest {
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
       stack: errorData.stack,
     };
 
-    console.error('ERROR_TRACKED:', JSON.stringify(logEntry));
+    apiLogger.error('ERROR_TRACKED:', JSON.stringify(logEntry));
 
     // Store in database
     try {
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
         await sendCriticalErrorAlert(logEntry);
       }
     } catch (storageError) {
-      console.error('Failed to store error in database:', storageError);
+      apiLogger.error('Failed to store error in database:', storageError);
     }
 
     return NextResponse.json({
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
       errorId: errorData.errorId,
     });
   } catch (error) {
-    console.error('Error tracking endpoint failed:', error);
+    apiLogger.error('Error tracking endpoint failed:', error);
     return NextResponse.json(
       { success: false, error: 'Failed to track error' },
       { status: 500 }
@@ -83,7 +84,9 @@ export async function POST(request: NextRequest) {
 }
 
 // Helper function to save error to database
-async function saveErrorToDatabase(errorEntry: any): Promise<void> {
+async function saveErrorToDatabase(
+  errorEntry: Record<string, unknown>
+): Promise<void> {
   try {
     const { addDoc, collection, serverTimestamp } = await import(
       'firebase/firestore'
@@ -96,13 +99,15 @@ async function saveErrorToDatabase(errorEntry: any): Promise<void> {
       resolved: false,
     });
   } catch (error) {
-    console.error('Failed to save error to database:', error);
+    apiLogger.error('Failed to save error to database:', error);
     throw error;
   }
 }
 
 // Helper function to send critical error alerts
-async function sendCriticalErrorAlert(errorEntry: any): Promise<void> {
+async function sendCriticalErrorAlert(
+  errorEntry: Record<string, unknown>
+): Promise<void> {
   try {
     // Send notification to admin/support team
     const alertData = {
@@ -129,9 +134,9 @@ async function sendCriticalErrorAlert(errorEntry: any): Promise<void> {
       }),
     });
 
-    console.log('Critical error alert sent:', errorEntry.errorId);
+    apiLogger.info('Critical error alert sent:', errorEntry.errorId);
   } catch (error) {
-    console.error('Failed to send critical error alert:', error);
+    apiLogger.error('Failed to send critical error alert:', error);
     // Don't throw - we don't want to fail error tracking because of notification issues
   }
 }

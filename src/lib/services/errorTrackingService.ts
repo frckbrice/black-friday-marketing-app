@@ -1,5 +1,7 @@
 'use client';
 
+import { logger } from '@/lib/utils/logger';
+
 interface ErrorContext {
   userId?: string;
   sessionId?: string;
@@ -77,7 +79,7 @@ class ErrorTrackingService {
   private logError(errorData: ErrorData) {
     if (this.isProduction) {
       // In production, use structured logging
-      console.error('ERROR_CAPTURED:', {
+      logger.error('ERROR_CAPTURED:', {
         errorId: errorData.errorId,
         message: errorData.error.message,
         severity: errorData.context.severity,
@@ -88,9 +90,9 @@ class ErrorTrackingService {
     } else {
       // In development, use detailed console logging
       console.group(`🚨 Error Captured (${errorData.errorId})`);
-      console.error('Error:', errorData.error);
-      // console.log('Context:', errorData.context);
-      // console.log('Stack:', errorData.stackTrace);
+      logger.error('Error:', errorData.error);
+      // logger.log('Context:', errorData.context);
+      // logger.log('Stack:', errorData.stackTrace);
       console.groupEnd();
     }
   }
@@ -117,11 +119,11 @@ class ErrorTrackingService {
           }),
         }).catch(err => {
           // Don't let error tracking errors break the app
-          console.warn('Failed to send error to tracking service:', err);
+          logger.warn('Failed to send error to tracking service:', err);
         });
       }
     } catch (err) {
-      console.warn('Error tracking service failed:', err);
+      logger.warn('Error tracking service failed:', err);
     }
   }
 

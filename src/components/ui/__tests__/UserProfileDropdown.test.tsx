@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { UserProfileDropdown } from '../UserProfileDropdown';
+import { logger } from '@/lib/utils/logger';
 
 // Mock next/navigation
 const mockPush = jest.fn();
@@ -610,7 +611,7 @@ describe('UserProfileDropdown', () => {
         }),
       }));
 
-      // Mock console.error to avoid noise in tests
+      // Mock logger.error to avoid noise in tests
       const consoleSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {});

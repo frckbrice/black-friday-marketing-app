@@ -41,6 +41,7 @@ import {
 } from '../api/mutations';
 import { useNotifications } from '../api/queries';
 import { Notification } from '../api/types';
+import { notificationLogger } from '@/lib/utils/logger';
 
 export function AdminNotificationsPage() {
   const { t } = useTranslation();
@@ -137,7 +138,7 @@ export function AdminNotificationsPage() {
           },
         });
       } catch (error) {
-        console.error('Error sending notification:', error);
+        notificationLogger.error('Error sending notification:', error);
         toast.error(
           t('admin.notifications.sendError', 'Failed to send notification')
         );
@@ -150,6 +151,7 @@ export function AdminNotificationsPage() {
     async (id: string) => {
       try {
         if (
+          typeof window !== 'undefined' &&
           window.confirm(
             t(
               'admin.notifications.deleteConfirm',
@@ -177,7 +179,7 @@ export function AdminNotificationsPage() {
           });
         }
       } catch (error) {
-        console.error('Error deleting notification:', error);
+        notificationLogger.error('Error deleting notification:', error);
         toast.error(
           t('admin.notifications.deleteError', 'Failed to delete notification')
         );
@@ -215,7 +217,7 @@ export function AdminNotificationsPage() {
           }
         );
       } catch (error) {
-        console.error('Error creating notification:', error);
+        notificationLogger.error('Error creating notification:', error);
         toast.error(
           t('admin.notifications.createError', 'Failed to create notification')
         );
@@ -247,7 +249,7 @@ export function AdminNotificationsPage() {
               'Please try refreshing the page'
             )}
           </p>
-          <Button onClick={() => window.location.reload()} variant='outline'>
+          <Button onClick={() => router.refresh()} variant='outline'>
             {t('common.refresh', 'Refresh')}
           </Button>
         </div>

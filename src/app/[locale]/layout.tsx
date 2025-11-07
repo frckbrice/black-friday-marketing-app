@@ -10,7 +10,9 @@ import { ServerStructuredData } from '@/components/seo/ServerStructuredData';
 import { ConnectionStatus } from '@/components/ui/ConnectionStatus';
 import { NotificationPermission } from '@/components/ui/NotificationPermission';
 import { PWALoadingWrapper } from '@/components/ui/pwa-loading-wrapper';
+import { SkipToMainContent } from '@/components/ui/SkipToMainContent';
 import { CartProvider } from '@/contexts/CartContext';
+import '@/lib/security/anti-inspection';
 import {
   defaultSEO,
   generateMetadata as generateSEOMetadata,
@@ -21,12 +23,14 @@ import {
 } from '@/lib/seo/structured-data';
 import { ThemeProvider } from '@/lib/themes/theme-provider';
 // import { Inter } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/next';
+import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import { notFound } from 'next/navigation';
 import { Toaster } from 'sonner';
 import { I18nProvider } from '../../components/providers/I18nProvider';
 import { AuthProvider } from '../../lib/contexts/AuthContext';
+import '../../styles/pwa-splash.css';
 import '../globals.css';
+// import { logger } from '@/lib/utils/logger';
 // Define supported locales
 const locales = ['en', 'fr'] as const;
 type Locale = (typeof locales)[number];
@@ -74,7 +78,7 @@ export default async function RootLayout({
   const { locale } = await params;
 
   if (!locales.includes(locale as Locale)) {
-    // // console.log('Locale not found', locale);
+    // // logger.log('Locale not found', locale);
     // TODO: Add proper logging
     notFound();
   }
@@ -95,18 +99,18 @@ export default async function RootLayout({
         `,
           }}
         />
-        <link rel='preconnect' href='https://fonts.googleapis.com' />
+        {/* PERFORMANCE: Removed unused Google Fonts preloads - fonts are disabled */}
+        {/* <link rel='preconnect' href='https://fonts.googleapis.com' />
         <link
           rel='preconnect'
           href='https://fonts.gstatic.com'
           crossOrigin='anonymous'
         />
-        <link rel='dns-prefetch' href='//fonts.googleapis.com' />
+        <link rel='dns-prefetch' href='//fonts.googleapis.com' /> */}
         <link rel='modulepreload' href='/_next/static/chunks/webpack.js' />
         <link rel='modulepreload' href='/_next/static/chunks/main-app.js' />
         <link rel='dns-prefetch' href='//firebase.googleapis.com' />
         <link rel='dns-prefetch' href='//firebaseapp.com' />
-        <link rel='stylesheet' href='/styles/pwa-splash.css' />
         <meta name='theme-color' content='#FF5722' />
         <meta
           name='viewport'
@@ -117,7 +121,10 @@ export default async function RootLayout({
           name='apple-mobile-web-app-status-bar-style'
           content='black-translucent'
         />
-        <meta name='apple-mobile-web-app-title' content='<Marketing> App' />
+        <meta
+          name='apple-mobile-web-app-title'
+          content='<BlackFriday Marketing App>'
+        />
         <meta name='mobile-web-app-capable' content='yes' />
         <meta name='msapplication-TileColor' content='#FF5722' />
         <meta name='msapplication-tap-highlight' content='no' />
@@ -158,6 +165,7 @@ export default async function RootLayout({
                 <PWALoadingWrapper>
                   <CartProvider>
                     <I18nProvider locale={locale}>
+                      <SkipToMainContent />
                       <PerformanceMonitor />
                       <ConnectionStatus
                         position='top-right'
@@ -165,7 +173,12 @@ export default async function RootLayout({
                       />
                       {children}
                       <NotificationPermission />
-                      <Analytics />
+                      {/* <Analytics /> */}
+                      <GoogleAnalytics
+                        trackingId={
+                          process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || ''
+                        }
+                      />
 
                       <Toaster
                         position='top-right'

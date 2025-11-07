@@ -15,6 +15,7 @@ import {
 import Image from 'next/image';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { logger } from '@/lib/utils/logger';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -78,7 +79,7 @@ export const ProductDetailModal = React.memo<ProductDetailModalProps>(
           onShare(product.id);
         }
       } catch (error) {
-        console.error('Error sharing:', error);
+        logger.error('Error sharing:', error);
       }
     }, [product, onShare]);
 
@@ -89,7 +90,7 @@ export const ProductDetailModal = React.memo<ProductDetailModalProps>(
       try {
         await onLikeProduct(product.id);
       } catch (error) {
-        console.error('Failed to like product:', error);
+        logger.error('Failed to like product:', error);
       } finally {
         setIsLiking(false);
       }
@@ -102,7 +103,7 @@ export const ProductDetailModal = React.memo<ProductDetailModalProps>(
       try {
         await onFollowShop(product.shop?.id || '');
       } catch (error) {
-        console.error('Failed to follow shop:', error);
+        logger.error('Failed to follow shop:', error);
       } finally {
         setIsFollowing(false);
       }

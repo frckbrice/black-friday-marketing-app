@@ -1,6 +1,7 @@
 import { firestoreService } from '@/lib/firebase/client-services';
 import { storageService } from '@/lib/firebase/storage-service';
 import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
+import { apiLogger } from '@/lib/utils/logger';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { vendorApplicationQueryKeys } from './queries';
@@ -44,10 +45,10 @@ const uploadFile = async (
   try {
     // Try Cloudinary first
     const cloudinaryUrl = await uploadToCloudinary(file, folder);
-    console.log('✅ File uploaded to Cloudinary:', cloudinaryUrl);
+    apiLogger.log('✅ File uploaded to Cloudinary:', cloudinaryUrl);
     return cloudinaryUrl;
   } catch (cloudinaryError) {
-    console.warn(
+    apiLogger.warn(
       '⚠️ Cloudinary upload failed, trying Firebase storage:',
       cloudinaryError
     );
@@ -55,10 +56,13 @@ const uploadFile = async (
     try {
       // Fallback to Firebase storage
       const firebaseResult = await storageService.upload(file, folder, userId);
-      console.log('✅ File uploaded to Firebase storage:', firebaseResult.url);
+      apiLogger.log(
+        '✅ File uploaded to Firebase storage:',
+        firebaseResult.url
+      );
       return firebaseResult.url;
     } catch (firebaseError) {
-      console.error(
+      apiLogger.error(
         '❌ Both Cloudinary and Firebase storage failed:',
         firebaseError
       );
@@ -124,7 +128,7 @@ export const useSubmitVendorApplication = () => {
           await firestoreService.submitVendorApplication(newApplication);
         return result;
       } catch (error) {
-        console.error('Error submitting vendor application:', error);
+        apiLogger.error('Error submitting vendor application:', error);
         throw error;
       }
     },
@@ -138,7 +142,7 @@ export const useSubmitVendorApplication = () => {
       );
     },
     onError: error => {
-      console.error('Vendor application submission failed:', error);
+      apiLogger.error('Vendor application submission failed:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -164,7 +168,7 @@ export const useUpdateVendorApplication = () => {
           });
         return updatedApplication;
       } catch (error) {
-        console.error('Error updating vendor application:', error);
+        apiLogger.error('Error updating vendor application:', error);
         throw error;
       }
     },
@@ -179,7 +183,7 @@ export const useUpdateVendorApplication = () => {
       toast.success('Vendor application updated successfully!');
     },
     onError: error => {
-      console.error('Vendor application update failed:', error);
+      apiLogger.error('Vendor application update failed:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -217,7 +221,7 @@ export const useApproveVendorApplication = () => {
 
         return result;
       } catch (error) {
-        console.error('Error approving vendor application:', error);
+        apiLogger.error('Error approving vendor application:', error);
         throw error;
       }
     },
@@ -232,7 +236,7 @@ export const useApproveVendorApplication = () => {
       toast.success('Vendor application approved successfully!');
     },
     onError: error => {
-      console.error('Vendor application approval failed:', error);
+      apiLogger.error('Vendor application approval failed:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -262,7 +266,7 @@ export const useRejectVendorApplication = () => {
         });
         return result;
       } catch (error) {
-        console.error('Error rejecting vendor application:', error);
+        apiLogger.error('Error rejecting vendor application:', error);
         throw error;
       }
     },
@@ -277,7 +281,7 @@ export const useRejectVendorApplication = () => {
       toast.success('Vendor application rejected.');
     },
     onError: error => {
-      console.error('Vendor application rejection failed:', error);
+      apiLogger.error('Vendor application rejection failed:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -293,7 +297,7 @@ export const useDeleteVendorApplication = () => {
         await firestoreService.deleteVendorApplication(id);
         return id;
       } catch (error) {
-        console.error('Error deleting vendor application:', error);
+        apiLogger.error('Error deleting vendor application:', error);
         throw error;
       }
     },
@@ -305,7 +309,7 @@ export const useDeleteVendorApplication = () => {
       toast.success('Vendor application deleted successfully!');
     },
     onError: error => {
-      console.error('Vendor application deletion failed:', error);
+      apiLogger.error('Vendor application deletion failed:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });

@@ -9,9 +9,10 @@ export interface SecurePaymentData {
   userId: string;
   gameId?: string;
   productId?: string; // For marketplace products
+  orderId?: string; // For order payments
   paymentMethod: 'MTN_MOMO' | 'ORANGE_MONEY'; // Updated payment methods
   phoneNumber: string; // Added phone number for mobile money
-  paymentType: 'GAME' | 'PRODUCT'; // To distinguish between payment types
+  paymentType: 'GAME' | 'PRODUCT' | 'ORDER'; // To distinguish between payment types
   metadata?: Record<string, string>;
 }
 
@@ -51,12 +52,15 @@ export function validatePaymentData(
     paymentType: 'productName',
   };
 
-  // Add gameId or productId validation based on payment type
+  // Add gameId, productId, or orderId validation based on payment type
   if (paymentData.paymentType === 'GAME' || paymentData.gameId) {
     validationFields.gameId = 'productName';
   }
   if (paymentData.paymentType === 'PRODUCT' || paymentData.productId) {
     validationFields.productId = 'productName';
+  }
+  if (paymentData.paymentType === 'ORDER' || paymentData.orderId) {
+    validationFields.orderId = 'productName';
   }
 
   const formValidation = validateForm(paymentData, validationFields);
@@ -114,18 +118,25 @@ export function validatePaymentData(
     paymentMethod: String(paymentData.paymentMethod).toUpperCase() as any,
     phoneNumber: String(paymentData.phoneNumber),
     paymentType: (paymentData.paymentType ||
-      (paymentData.gameId ? 'GAME' : 'PRODUCT')) as 'GAME' | 'PRODUCT',
+      (paymentData.gameId
+        ? 'GAME'
+        : paymentData.orderId
+          ? 'ORDER'
+          : 'PRODUCT')) as 'GAME' | 'PRODUCT' | 'ORDER',
     metadata: paymentData.metadata
       ? sanitizeMetadata(paymentData.metadata)
       : undefined,
   };
 
-  // Add gameId or productId based on payment type
+  // Add gameId, productId, or orderId based on payment type
   if (paymentData.gameId) {
     sanitizedData.gameId = String(paymentData.gameId);
   }
   if (paymentData.productId) {
     sanitizedData.productId = String(paymentData.productId);
+  }
+  if (paymentData.orderId) {
+    sanitizedData.orderId = String(paymentData.orderId);
   }
 
   return {
@@ -289,9 +300,11 @@ export async function processSecurePayment(
     });
 
     // Generate unique payment ID
+    const itemId =
+      paymentData.gameId || paymentData.orderId || paymentData.productId || '';
     const paymentId = generatePaymentReference(
       paymentData.userId,
-      paymentData.productId || '',
+      itemId,
       paymentData.amount
     );
 
@@ -445,6 +458,8 @@ async function processMTNPayment(
         paymentMethod: 'MTN_MOMO',
         gameId: paymentData.gameId,
         productId: paymentData.productId,
+        orderId: paymentData.orderId,
+        paymentType: paymentData.paymentType,
         userId: paymentData.userId,
         paymentId,
       }),
@@ -490,6 +505,8 @@ async function processOrangePayment(
         paymentMethod: 'ORANGE_MONEY',
         gameId: paymentData.gameId,
         productId: paymentData.productId,
+        orderId: paymentData.orderId,
+        paymentType: paymentData.paymentType,
         userId: paymentData.userId,
         paymentId,
       }),

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface ChatButtonProps {
   targetId: string;
@@ -59,7 +60,7 @@ export const ChatButton: React.FC<ChatButtonProps> = ({
 
       toast.success(t('social.chatStarted'));
     } catch (error) {
-      console.error('Error starting chat:', error);
+      logger.error('Error starting chat:', error);
       toast.error(t('social.chatError'));
     }
   };

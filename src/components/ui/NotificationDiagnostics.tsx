@@ -21,6 +21,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface DiagnosticsResults {
   firebaseConfig?: {
@@ -160,10 +161,10 @@ export function NotificationDiagnostics() {
       };
 
       setDiagnostics(results);
-      toast.success('Diagnostics completed!');
+      toast.success(t('diagnostics.completed'));
     } catch (error) {
-      console.error('Diagnostics error:', error);
-      toast.error('Failed to run diagnostics');
+      logger.error('Diagnostics error:', error);
+      toast.error(t('diagnostics.failed'));
     } finally {
       setIsRunning(false);
     }
@@ -192,11 +193,9 @@ export function NotificationDiagnostics() {
       <CardHeader>
         <CardTitle className='flex items-center gap-2'>
           <Bug className='h-5 w-5' />
-          Notification System Diagnostics
+          {t('diagnostics.title')}
         </CardTitle>
-        <CardDescription>
-          Comprehensive check of your notification system setup
-        </CardDescription>
+        <CardDescription>{t('diagnostics.description')}</CardDescription>
       </CardHeader>
       <CardContent className='space-y-6'>
         <div className='flex justify-between items-center'>
@@ -208,7 +207,9 @@ export function NotificationDiagnostics() {
             <RefreshCw
               className={`h-4 w-4 ${isRunning ? 'animate-spin' : ''}`}
             />
-            {isRunning ? 'Running Diagnostics...' : 'Run Diagnostics'}
+            {isRunning
+              ? t('diagnostics.runningDiagnostics')
+              : t('diagnostics.runDiagnostics')}
           </Button>
         </div>
 
@@ -216,7 +217,9 @@ export function NotificationDiagnostics() {
           <div className='space-y-4'>
             {/* Firebase Configuration */}
             <div>
-              <h3 className='font-semibold mb-2'>Firebase Configuration</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.firebaseConfiguration')}
+              </h3>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-2 text-sm'>
                 {Object.entries(diagnostics.firebaseConfig || {}).map(
                   ([key, value]) => (
@@ -236,7 +239,9 @@ export function NotificationDiagnostics() {
 
             {/* VAPID Key */}
             <div>
-              <h3 className='font-semibold mb-2'>VAPID Key</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.vapidKey')}
+              </h3>
               <div className='flex items-center gap-2 text-sm'>
                 {getStatusIcon(diagnostics.vapidKey as string)}
                 <span
@@ -249,7 +254,9 @@ export function NotificationDiagnostics() {
 
             {/* Browser Support */}
             <div>
-              <h3 className='font-semibold mb-2'>Browser Support</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.browserSupport')}
+              </h3>
               <div className='grid grid-cols-1 md:grid-cols-3 gap-2 text-sm'>
                 {Object.entries(diagnostics.browserSupport || {}).map(
                   ([key, value]) => (
@@ -269,7 +276,9 @@ export function NotificationDiagnostics() {
 
             {/* FCM Status */}
             <div>
-              <h3 className='font-semibold mb-2'>FCM Status</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.fcmStatus')}
+              </h3>
               <div className='grid grid-cols-1 md:grid-cols-3 gap-2 text-sm'>
                 {Object.entries(diagnostics.fcmStatus || {}).map(
                   ([key, value]) => (
@@ -289,7 +298,9 @@ export function NotificationDiagnostics() {
 
             {/* User Status */}
             <div>
-              <h3 className='font-semibold mb-2'>User Status</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.userStatus')}
+              </h3>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-2 text-sm'>
                 {Object.entries(diagnostics.userStatus || {}).map(
                   ([key, value]) => (
@@ -309,7 +320,9 @@ export function NotificationDiagnostics() {
 
             {/* Service Worker */}
             <div>
-              <h3 className='font-semibold mb-2'>Service Worker</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.serviceWorker')}
+              </h3>
               <div className='flex items-center gap-2 text-sm'>
                 {getStatusIcon(diagnostics.serviceWorker as string)}
                 <span
@@ -324,7 +337,9 @@ export function NotificationDiagnostics() {
 
             {/* Messaging Instance */}
             <div>
-              <h3 className='font-semibold mb-2'>Messaging Instance</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.messagingInstance')}
+              </h3>
               <div className='flex items-center gap-2 text-sm'>
                 {getStatusIcon(diagnostics.messagingInstance as string)}
                 <span
@@ -339,7 +354,9 @@ export function NotificationDiagnostics() {
 
             {/* Notification Permission */}
             <div>
-              <h3 className='font-semibold mb-2'>Notification Permission</h3>
+              <h3 className='font-semibold mb-2'>
+                {t('diagnostics.notificationPermission')}
+              </h3>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-2 text-sm'>
                 {Object.entries(diagnostics.notificationPermission || {}).map(
                   ([key, value]) => (
@@ -361,13 +378,10 @@ export function NotificationDiagnostics() {
 
         <div className='text-xs text-gray-500 mt-4'>
           <p>
-            <strong>Note:</strong> This diagnostic tool checks all aspects of
-            your notification system setup.
+            <strong>{t('diagnostics.note')}</strong>{' '}
+            {t('diagnostics.noteDescription')}
           </p>
-          <p>
-            If you see ❌ for any Firebase configuration items, make sure your
-            environment variables are properly set.
-          </p>
+          <p>{t('diagnostics.noteFirebase')}</p>
         </div>
       </CardContent>
     </Card>

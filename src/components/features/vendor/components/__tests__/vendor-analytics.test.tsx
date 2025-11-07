@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { VendorAnalytics } from '../vendor-analytics';
+import { logger } from '@/lib/utils/logger';
 
 // Mock next/navigation
 jest.mock('next/navigation', () => ({}));
@@ -401,7 +402,7 @@ describe('VendorAnalytics', () => {
     });
 
     it('handles loading errors gracefully', async () => {
-      // Mock console.error to avoid noise in tests
+      // Mock logger.error to avoid noise in tests
       const consoleSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {});

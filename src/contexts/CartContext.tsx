@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface CartItem {
   id: string;
@@ -159,7 +160,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
             dispatch({ type: 'LOAD_CART', payload: cartItems });
           }
         } catch (error) {
-          console.error('Error loading cart from localStorage:', error);
+          logger.error('Error loading cart from localStorage:', error);
           localStorage.removeItem('cart');
         }
       }

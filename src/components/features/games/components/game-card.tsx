@@ -181,7 +181,8 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
             : 'border-gray-200 dark:border-gray-700'
         } hover:transform hover:scale-[1.02]`}
         role='article'
-        aria-label={`${t('games.gameCard.lotteryGame')}: ${game.title}`}
+        aria-labelledby={`game-title-${game.id}`}
+        aria-describedby={`game-description-${game.id}`}
       >
         {/* Sponsored Badge */}
         {isSponsored && (
@@ -287,11 +288,21 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
           )}
         </div>
 
+        {/* Hidden description for screen readers */}
+        <div id={`game-description-${game.id}`} className='sr-only'>
+          {t('games.gameCard.lotteryGame')}: {game.title}.{' '}
+          {t('games.gameCard.ticketPrice')}:{' '}
+          {formatCurrency(game.ticketPrice, game.currency || 'XAF')}.{' '}
+          {t('games.gameCard.participants')}: {currentParticipants}/
+          {maxParticipants}. {t('games.gameCard.timeLeft')}: {timeRemaining}.
+        </div>
+
         {/* Card Content */}
         <div className='p-4 sm:p-6 flex flex-col h-[calc(100%-10rem)] sm:h-[calc(100%-12rem)]'>
           {/* Title - Fixed height to ensure uniformity */}
           <div className='mb-3 sm:mb-4 flex-shrink-0'>
             <h3
+              id={`game-title-${game.id}`}
               className='text-base sm:text-lg font-bold text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-tight h-12 sm:h-14 overflow-hidden'
               title={game.title}
               style={{
@@ -419,6 +430,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                   : 'bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105'
               }`}
               aria-label={t('games.gameCard.playGame', { title: game.title })}
+              aria-describedby={`game-description-${game.id}`}
             >
               {timeRemaining === t('games.gameCard.expired') ? (
                 t('games.gameCard.expired')

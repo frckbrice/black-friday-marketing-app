@@ -22,6 +22,7 @@ import {
   UseQueryOptions,
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 // Generic types
 interface ApiError {
@@ -213,7 +214,7 @@ export const useCategories = (
 
         // Development fallback to mock data
         if (process.env.NODE_ENV === 'development') {
-          console.warn('Using mock categories data for development');
+          logger.warn('Using mock categories data for development');
           return [
             {
               id: 'cat_1',
@@ -264,7 +265,7 @@ export const useCategories = (
 
         throw new Error('No categories available');
       } catch (error) {
-        console.error('Error fetching categories:', error);
+        logger.error('Error fetching categories:', error);
         throw error;
       }
     },
@@ -288,11 +289,11 @@ export const useShops = (
         const shops = await firestoreService.getShops();
         return shops;
       } catch (error) {
-        console.error('❌ Error fetching shops from Firebase:', error);
+        logger.error('❌ Error fetching shops from Firebase:', error);
 
         // Development fallback to mock data
         if (process.env.NODE_ENV === 'development') {
-          console.warn('Using mock shops data for development');
+          logger.warn('Using mock shops data for development');
           return [
             {
               id: 'shop_1',
@@ -348,7 +349,7 @@ export const useShop = (
 
         // Development fallback to mock data
         if (process.env.NODE_ENV === 'development') {
-          console.warn(`Using mock shop data for shopId: ${shopId}`);
+          logger.warn(`Using mock shop data for shopId: ${shopId}`);
           const mockShops = {
             'fashion-hub': {
               id: 'fashion-hub',
@@ -402,7 +403,7 @@ export const useShop = (
 
         throw new Error(`Shop with ID ${shopId} not found`);
       } catch (error) {
-        console.error(`Error fetching shop ${shopId}:`, error);
+        logger.error(`Error fetching shop ${shopId}:`, error);
         throw error;
       }
     },
@@ -462,7 +463,7 @@ export const useGames = (
           hasPrevious: page > 1,
         };
       } catch (error) {
-        console.error('Error fetching games:', error);
+        logger.error('Error fetching games:', error);
         // Return empty pagination response to prevent UI breaking
         return {
           data: [],
@@ -593,7 +594,7 @@ export const useAdminStats = (
               .length || 0,
         };
       } catch (error) {
-        console.error('Error fetching admin stats:', error);
+        logger.error('Error fetching admin stats:', error);
         // Return default values in case of error to prevent UI breaking
         return {
           totalUsers: 0,
@@ -621,7 +622,7 @@ export const useAppSettings = (
       try {
         return await firestoreService.getAppSettings();
       } catch (error) {
-        console.error('Error fetching app settings:', error);
+        logger.error('Error fetching app settings:', error);
         throw error;
       }
     },
@@ -664,7 +665,7 @@ export const useNotifications = (
       try {
         return await firestoreService.getNotifications();
       } catch (error) {
-        console.error('Error fetching notifications:', error);
+        logger.error('Error fetching notifications:', error);
         return [];
       }
     },
@@ -1376,7 +1377,7 @@ export const useCreateShop = (
           updatedAt: Date.now(),
         };
       } catch (error) {
-        console.error('❌ Shop creation error:', error);
+        logger.error('❌ Shop creation error:', error);
         throw error;
       }
     },
@@ -1448,7 +1449,7 @@ export const useUpdateShop = (
           updatedAt: Date.now(),
         };
       } catch (error) {
-        console.error('❌ Shop update error:', error);
+        logger.error('❌ Shop update error:', error);
         throw error;
       }
     },
@@ -1523,12 +1524,12 @@ export const useDeleteShop = (
   return useMutation({
     mutationFn: async (id: string) => {
       try {
-        // console.log('🗑️ Deleting shop:', id);
+        // logger.log('🗑️ Deleting shop:', id);
         await firestoreService.deleteShop(id);
-        // console.log('✅ Shop deleted successfully');
+        // logger.log('✅ Shop deleted successfully');
         return id;
       } catch (error) {
-        console.error('❌ Shop deletion error:', error);
+        logger.error('❌ Shop deletion error:', error);
         throw error;
       }
     },
@@ -1636,7 +1637,7 @@ export const useCreateProduct = (
         };
 
         const productId = await firestoreService.createProduct(productData);
-        // console.log('✅ Product created in Firebase:', productId);
+        // logger.log('✅ Product created in Firebase:', productId);
 
         const extendedData = data as Partial<Product> & {
           brand?: string;
@@ -1678,7 +1679,7 @@ export const useCreateProduct = (
           updatedAt: Date.now(),
         };
       } catch (error) {
-        console.error('❌ Product creation error:', error);
+        logger.error('❌ Product creation error:', error);
         throw error;
       }
     },
@@ -1727,9 +1728,9 @@ export const useUpdateProduct = (
       data: Partial<Product>;
     }) => {
       try {
-        // console.log('🔄 Updating product:', id);
+        // logger.log('🔄 Updating product:', id);
         await firestoreService.updateProduct(id, data);
-        // console.log('✅ Product updated successfully');
+        // logger.log('✅ Product updated successfully');
 
         const extendedData = data as Partial<Product> & {
           brand?: string;
@@ -1771,7 +1772,7 @@ export const useUpdateProduct = (
           updatedAt: Date.now(),
         };
       } catch (error) {
-        console.error('❌ Product update error:', error);
+        logger.error('❌ Product update error:', error);
         throw error;
       }
     },
@@ -1870,12 +1871,12 @@ export const useDeleteProduct = (
   return useMutation({
     mutationFn: async (id: string) => {
       try {
-        // console.log('🗑️ Deleting product:', id);
+        // logger.log('🗑️ Deleting product:', id);
         await firestoreService.deleteProduct(id);
-        // console.log('✅ Product deleted successfully');
+        // logger.log('✅ Product deleted successfully');
         return id;
       } catch (error) {
-        console.error('❌ Product deletion error:', error);
+        logger.error('❌ Product deletion error:', error);
         throw error;
       }
     },
@@ -2068,7 +2069,7 @@ export const useVendorStats = (
           pendingApprovals,
         };
       } catch (error) {
-        console.error('Error fetching vendor stats:', error);
+        logger.error('Error fetching vendor stats:', error);
         // Return default values in case of error
         return {
           totalGames: 0,
@@ -2192,7 +2193,7 @@ export const useVendorRevenueChart = (
 
         return chartData;
       } catch (error) {
-        console.error('Error fetching vendor revenue chart:', error);
+        logger.error('Error fetching vendor revenue chart:', error);
         // Return empty chart data in case of error
         return [
           { month: 'Jan', revenue: 0 },
@@ -2414,7 +2415,7 @@ export const useUserAnalytics = (
           segments,
         };
       } catch (error) {
-        console.error('Error fetching user analytics:', error);
+        logger.error('Error fetching user analytics:', error);
         throw error;
       }
     },
@@ -2556,7 +2557,7 @@ export const useProducts = (
 
         throw new Error('Products service not available');
       } catch (error) {
-        console.error('Error fetching products:', error);
+        logger.error('Error fetching products:', error);
         throw error;
       }
     },
@@ -2588,7 +2589,7 @@ export const useProduct = (
 
         // Development fallback to mock data
         if (process.env.NODE_ENV === 'development') {
-          console.warn(`Using mock product data for productId: ${productId}`);
+          logger.warn(`Using mock product data for productId: ${productId}`);
           const mockProducts = {
             'product-1': {
               id: 'product-1',
@@ -2643,7 +2644,7 @@ export const useProduct = (
 
         throw new Error(`Product with ID ${productId} not found`);
       } catch (error) {
-        console.error(`Error fetching product ${productId}:`, error);
+        logger.error(`Error fetching product ${productId}:`, error);
         throw error;
       }
     },

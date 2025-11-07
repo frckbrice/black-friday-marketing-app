@@ -107,6 +107,41 @@ function isGameData(obj: unknown): obj is GameData {
   );
 }
 
+// Helper function to extract path without locale and generate alternate URLs
+// Returns relative paths that will be resolved by Next.js metadataBase
+function generateAlternateUrls(
+  url: string | undefined,
+  locale: string
+): { en: string; fr: string; current: string } {
+  const supportedLocales = ['en', 'fr'];
+
+  if (!url) {
+    return {
+      en: '/en',
+      fr: '/fr',
+      current: '/en',
+    };
+  }
+
+  // Remove base URL if present (extract just the pathname)
+  let path = url.startsWith('http') ? new URL(url).pathname : url;
+
+  // Remove leading locale if present to get the base path
+  const pathSegments = path.split('/').filter(Boolean);
+  if (pathSegments.length > 0 && supportedLocales.includes(pathSegments[0])) {
+    pathSegments.shift();
+  }
+
+  const pathWithoutLocale =
+    pathSegments.length > 0 ? `/${pathSegments.join('/')}` : '';
+
+  return {
+    en: `/en${pathWithoutLocale}`,
+    fr: `/fr${pathWithoutLocale}`,
+    current: `/${locale}${pathWithoutLocale}`,
+  };
+}
+
 export function generateMetadata(config: SEOConfig): Metadata {
   const {
     title,
@@ -127,13 +162,35 @@ export function generateMetadata(config: SEOConfig): Metadata {
     canonical,
   } = config;
 
+  const baseUrl = defaultSEO.url || 'https://lottery-app.vercel.app';
   const fullTitle = title.includes('BlackFriday')
     ? title
     : `${title} | BlackFriday`;
-  const fullImage = image?.startsWith('http')
-    ? image
-    : `${defaultSEO.url}${image}`;
-  const fullUrl = url?.startsWith('http') ? url : `${defaultSEO.url}${url}`;
+  const fullImage = image?.startsWith('http') ? image : `${baseUrl}${image}`;
+
+  // Generate alternate language URLs (relative paths)
+  const alternateUrls = generateAlternateUrls(url, locale);
+
+  // Generate the full URL for OpenGraph (absolute URL)
+  // If url is already absolute, use it; otherwise construct from baseUrl + relative path
+  const fullUrl = url?.startsWith('http')
+    ? url
+    : `${baseUrl}${alternateUrls.current}`;
+
+  // Merge custom alternate locales with auto-generated ones
+  // Convert custom alternate locales to relative paths if they're absolute
+  const customAlternateLocales = alternateLocales.map(alt => ({
+    locale: alt.locale,
+    url: alt.url.startsWith('http') ? new URL(alt.url).pathname : alt.url,
+  }));
+
+  const allAlternateLocales = [
+    { locale: 'en', url: alternateUrls.en },
+    { locale: 'fr', url: alternateUrls.fr },
+    ...customAlternateLocales.filter(
+      alt => alt.locale !== 'en' && alt.locale !== 'fr'
+    ),
+  ];
 
   const metadata: Metadata = {
     title: fullTitle,
@@ -147,16 +204,14 @@ export function generateMetadata(config: SEOConfig): Metadata {
       address: false,
       telephone: false,
     },
-    metadataBase: new URL(defaultSEO.url || 'https://lottery-app.vercel.app'),
+    metadataBase: new URL(baseUrl),
     alternates: {
+      // Canonical URL should be absolute
       canonical: canonical || fullUrl,
-      languages: {
-        en: '/en',
-        fr: '/fr',
-        ...Object.fromEntries(
-          alternateLocales.map(alt => [alt.locale, alt.url])
-        ),
-      },
+      // Languages should be relative paths (Next.js will resolve them using metadataBase)
+      languages: Object.fromEntries(
+        allAlternateLocales.map(alt => [alt.locale, alt.url])
+      ),
     },
     openGraph: {
       title: fullTitle,
@@ -171,7 +226,7 @@ export function generateMetadata(config: SEOConfig): Metadata {
           alt: title,
         },
       ],
-      locale,
+      locale: locale === 'fr' ? 'fr_FR' : 'en_US',
       type: type === 'product' ? 'website' : type,
       publishedTime,
       modifiedTime,

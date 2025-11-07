@@ -5,6 +5,7 @@ import type { User } from '@/types';
 import { User as FirebaseUser } from 'firebase/auth';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface AuthContextType {
   user: User | null;
@@ -76,7 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (error) {
-        console.error('Error loading cached session:', error);
+        logger.error('Error loading cached session:', error);
         // Clear corrupted cache
         localStorage.removeItem('lottery-user-session');
         localStorage.removeItem('lottery-session-timestamp');
@@ -102,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             try {
               userData = await firestoreService.getUser(firebaseUser.uid);
             } catch (firestoreError: unknown) {
-              console.error(
+              logger.error(
                 'Failed to get user data from Firestore:',
                 firestoreError
               );
@@ -131,12 +132,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         !parsedUser._pendingSync
                       ) {
                         userData = parsedUser;
-                        // console.log(
+                        // logger.log(
                         //   'Using cached user data due to offline status'
                         // );
                       }
                     } catch (parseError) {
-                      console.error(
+                      logger.error(
                         'Failed to parse cached user data:',
                         parseError
                       );
@@ -147,7 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
               // If no userData at this point, we cannot proceed safely
               if (!userData) {
-                console.error('Cannot access user data - database unavailable');
+                logger.error('Cannot access user data - database unavailable');
                 throw new Error(
                   'Cannot access user data. Please check your internet connection and try again.'
                 );
@@ -156,7 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             // If user exists in Firebase Auth but not in Firestore, create the document
             if (!userData && firebaseUser.email) {
-              // console.log(
+              // logger.log(
               //   'User found in Firebase Auth but not in Firestore. Creating user document...'
               // );
               const newUserData = {
@@ -210,9 +211,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
                 await setDoc(doc(db, 'users', firebaseUser.uid), newUserData);
                 userData = { ...newUserData, id: firebaseUser.uid };
-                // console.log('Successfully created user document in Firestore');
+                // logger.log('Successfully created user document in Firestore');
               } catch (createError) {
-                console.error(
+                logger.error(
                   'Failed to create user document in Firestore:',
                   createError
                 );
@@ -255,17 +256,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                             );
                           }
                         })
-                        .catch(console.error);
+                        .catch(logger.error);
                     }
                   },
                   24 * 60 * 60 * 1000
                 ); // 24 hours
               } catch (error) {
-                console.error('Error persisting session:', error);
+                logger.error('Error persisting session:', error);
               }
             }
           } catch (error) {
-            console.error('Error fetching user data:', error);
+            logger.error('Error fetching user data:', error);
             if (isMounted) {
               setUser(null);
               // Clear invalid session
@@ -327,7 +328,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (error) {
-        console.error('Error checking redirect result:', error);
+        logger.error('Error checking redirect result:', error);
       }
     };
 
@@ -352,7 +353,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         userData = await firestoreService.getUser(firebaseUser.uid);
       } catch (firestoreError: unknown) {
-        console.warn('Firestore error during login:', firestoreError);
+        logger.warn('Firestore error during login:', firestoreError);
 
         // If offline, try cached data or create minimal user
         const isOfflineError =
@@ -365,7 +366,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             try {
               userData = JSON.parse(cachedUser);
             } catch (parseError) {
-              console.error('Failed to parse cached user data:', parseError);
+              logger.error('Failed to parse cached user data:', parseError);
             }
           }
 
@@ -415,7 +416,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         );
       }
     } catch (error) {
-      console.error('Login error:', error);
+      logger.error('Login error:', error);
       // Clear any corrupted session data
       localStorage.removeItem('lottery-user-session');
       localStorage.removeItem('lottery-session-timestamp');
@@ -447,7 +448,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         dataSharing // Always defined (either from param or default)
       );
     } catch (error) {
-      console.error('Registration error:', error);
+      logger.error('Registration error:', error);
       throw error;
     }
   };
@@ -471,7 +472,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Redirect to home page after successful logout
       router.push('/');
     } catch (error) {
-      console.error('Logout error:', error);
+      logger.error('Logout error:', error);
       // Even if Firebase logout fails, clear local session
       localStorage.removeItem('lottery-user-session');
       localStorage.removeItem('lottery-session-timestamp');
@@ -493,10 +494,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           userData = await firestoreService.getUser(firebaseUser.uid);
         } catch (firestoreError: unknown) {
-          console.warn(
-            'Firestore error during Google sign-in:',
-            firestoreError
-          );
+          logger.warn('Firestore error during Google sign-in:', firestoreError);
 
           const isOfflineError =
             (firestoreError as any)?.code === 'unavailable' ||
@@ -556,10 +554,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error.message === 'Redirecting to Google sign-in...'
       ) {
         // This is expected when falling back to redirect
-        // console.log('Redirecting to Google sign-in...');
+        // logger.log('Redirecting to Google sign-in...');
         return;
       }
-      console.error('Google sign-in error:', error);
+      logger.error('Google sign-in error:', error);
       // Clear any corrupted session data
       localStorage.removeItem('lottery-user-session');
       localStorage.removeItem('lottery-session-timestamp');
@@ -571,7 +569,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.sendPhoneVerificationCode(phoneNumber);
     } catch (error) {
-      console.error('Send phone verification code error:', error);
+      logger.error('Send phone verification code error:', error);
       throw error;
     }
   };
@@ -580,7 +578,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.verifyPhoneCode(phoneNumber, code);
     } catch (error) {
-      console.error('Verify phone code error:', error);
+      logger.error('Verify phone code error:', error);
       throw error;
     }
   };
@@ -649,7 +647,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error(result.error || 'Phone authentication failed');
       }
     } catch (error) {
-      console.error('Phone authentication error:', error);
+      logger.error('Phone authentication error:', error);
       throw error;
     }
   };
@@ -658,7 +656,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.sendPasswordResetEmail(email);
     } catch (error) {
-      console.error('Send password reset email error:', error);
+      logger.error('Send password reset email error:', error);
       throw error;
     }
   };
@@ -667,7 +665,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.updatePassword(newPassword);
     } catch (error) {
-      console.error('Update password error:', error);
+      logger.error('Update password error:', error);
       throw error;
     }
   };
@@ -690,7 +688,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         );
       }
     } catch (error) {
-      console.error('Update profile error:', error);
+      logger.error('Update profile error:', error);
       throw error;
     }
   };
@@ -709,7 +707,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push('/');
       }
     } catch (error) {
-      console.error('Delete account error:', error);
+      logger.error('Delete account error:', error);
       throw error;
     }
   };

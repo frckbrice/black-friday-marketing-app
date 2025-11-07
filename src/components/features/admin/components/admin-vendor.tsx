@@ -1,6 +1,5 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/lib/contexts/AuthContext';
@@ -10,7 +9,6 @@ import {
   ArrowLeft,
   Building2,
   CheckCircle,
-  Clock,
   Eye,
   FileText,
   Globe,
@@ -24,10 +22,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { logger } from '@/lib/utils/logger';
 import type { VendorApplication } from '../../vendor-application/api/types';
 import {
-  getStatusBadgeText,
   getStatusBadgeClasses,
+  getStatusBadgeText,
   getStatusIcon,
 } from '../api/functions';
 
@@ -95,14 +94,24 @@ export function AdminVendorApplicationsPage() {
       const result = await response.json();
       if (result.success) {
         setApplications(result.data || []);
-        toast.success('Vendor applications loaded successfully');
+        toast.success(
+          t(
+            'admin.vendor.applicationsLoaded',
+            'Vendor applications loaded successfully'
+          )
+        );
       } else {
-        throw new Error(result.error || 'Failed to load applications');
+        throw new Error(
+          result.error ||
+            t('admin.vendor.failedToLoad', 'Failed to load applications')
+        );
       }
     } catch (error) {
-      console.error('Error loading vendor applications:', error);
+      logger.error('Error loading vendor applications:', error);
       const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error occurred';
+        error instanceof Error
+          ? error.message
+          : t('common.unknownError', 'Unknown error occurred');
       toast.error(`Error loading vendor applications: ${errorMessage}`);
     } finally {
       setLoadingApplications(false);
@@ -116,7 +125,9 @@ export function AdminVendorApplicationsPage() {
       // Get application details before approval
       const application = applications.find(app => app.id === applicationId);
       if (!application) {
-        toast.error('Application not found');
+        toast.error(
+          t('admin.vendor.applicationNotFound', 'Application not found')
+        );
         return;
       }
 
@@ -177,13 +188,13 @@ export function AdminVendorApplicationsPage() {
       } catch (error) {
         // Rollback optimistic update on error
         setApplications(previousApplications);
-        console.error('Error approving application:', error);
+        logger.error('Error approving application:', error);
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error occurred';
         toast.error(`Failed to approve application: ${errorMessage}`);
       }
     } catch (error) {
-      console.error('Unexpected error in handleApprove:', error);
+      logger.error('Unexpected error in handleApprove:', error);
       toast.error('An unexpected error occurred');
     } finally {
       setProcessingAction(null);
@@ -197,7 +208,9 @@ export function AdminVendorApplicationsPage() {
       // Get application details before rejection
       const application = applications.find(app => app.id === applicationId);
       if (!application) {
-        toast.error('Application not found');
+        toast.error(
+          t('admin.vendor.applicationNotFound', 'Application not found')
+        );
         return;
       }
 
@@ -259,13 +272,13 @@ export function AdminVendorApplicationsPage() {
       } catch (error) {
         // Rollback optimistic update on error
         setApplications(previousApplications);
-        console.error('Error rejecting application:', error);
+        logger.error('Error rejecting application:', error);
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error occurred';
         toast.error(`Failed to reject application: ${errorMessage}`);
       }
     } catch (error) {
-      console.error('Unexpected error in handleReject:', error);
+      logger.error('Unexpected error in handleReject:', error);
       toast.error('An unexpected error occurred');
     } finally {
       setProcessingAction(null);
@@ -701,28 +714,26 @@ export function AdminVendorApplicationsPage() {
                           variant='outline'
                           size='sm'
                           onClick={() => {
-                            // Create a new window to view the certificate
+                            // Open certificate in new tab using Next.js approach
                             if (selectedApplication.businessCertificateUrl) {
-                              const newWindow = window.open(
-                                selectedApplication.businessCertificateUrl,
-                                '_blank'
-                              );
-                              if (!newWindow) {
-                                // If popup is blocked, try downloading
-                                const link = document.createElement('a');
-                                link.href =
-                                  selectedApplication.businessCertificateUrl;
-                                link.download = `${selectedApplication.companyName}_certificate`;
-                                document.body.appendChild(link);
-                                link.click();
-                                document.body.removeChild(link);
-                              }
+                              // Use Next.js Link behavior for external URLs
+                              const link = document.createElement('a');
+                              link.href =
+                                selectedApplication.businessCertificateUrl;
+                              link.target = '_blank';
+                              link.rel = 'noopener noreferrer';
+                              link.click();
                             }
                           }}
                           className='flex items-center space-x-2'
                         >
                           <FileText className='w-4 h-4' />
-                          <span>View Certificate</span>
+                          <span>
+                            {t(
+                              'admin.vendor.viewCertificate',
+                              'View Certificate'
+                            )}
+                          </span>
                         </Button>
                         <Button
                           variant='outline'

@@ -3,6 +3,7 @@ import {
   adminFirestore as firestore,
 } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 // POST /api/reviews/[reviewId]/helpful - Mark review as helpful
 export async function POST(
@@ -91,7 +92,7 @@ export async function POST(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error marking review as helpful:', error);
+    apiLogger.error('Error marking review as helpful:', error);
     return NextResponse.json(
       { error: 'Failed to update review' },
       { status: 500 }

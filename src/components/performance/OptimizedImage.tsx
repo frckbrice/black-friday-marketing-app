@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIntersectionObserver } from './IntersectionObserver';
+import { logger } from '@/lib/utils/logger';
 
 interface OptimizedImageProps {
   src: string;
@@ -106,13 +107,13 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   // Force immediate render for priority images
   useEffect(() => {
     if (priority && !isIntersecting && !forceRender) {
-      // // console.log('OptimizedImage: Priority image - forcing immediate render');
+      // // logger.log('OptimizedImage: Priority image - forcing immediate render');
       setForceRender(true);
     }
   }, [priority, isIntersecting, forceRender]);
 
   if (!shouldRender) {
-    // // console.log('OptimizedImage: Not rendering - showing skeleton');
+    // // logger.log('OptimizedImage: Not rendering - showing skeleton');
     return (
       <div
         ref={intersectionRef}
@@ -171,11 +172,11 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
           }`}
           style={{ zIndex: 2 }}
           onLoad={() => {
-            // // console.log('OptimizedImage: Next.js Image loaded successfully:', imageSrc);
+            // // logger.log('OptimizedImage: Next.js Image loaded successfully:', imageSrc);
             handleLoad();
           }}
           onError={error => {
-            console.error(
+            logger.error(
               'OptimizedImage: Next.js Image failed to load:',
               imageSrc,
               error

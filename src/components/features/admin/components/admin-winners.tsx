@@ -22,6 +22,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export function AdminWinnersPage() {
   const { t } = useTranslation();
@@ -70,18 +71,21 @@ export function AdminWinnersPage() {
       ].join('\n');
 
       const blob = new Blob([csv], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(blob);
+      const url =
+        typeof window !== 'undefined' ? window.URL.createObjectURL(blob) : '';
       const link = document.createElement('a');
       link.href = url;
       link.download = `winners-export-${new Date().toISOString().split('T')[0]}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      if (typeof window !== 'undefined') {
+        window.URL.revokeObjectURL(url);
+      }
 
       toast.success('Winners data exported successfully');
     } catch (error) {
-      console.error('Error exporting winners:', error);
+      logger.error('Error exporting winners:', error);
       toast.error('Failed to export winners data');
     }
   };

@@ -25,6 +25,7 @@ import {
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface MarketplacePaymentModalProps {
   product: Product;
@@ -123,7 +124,7 @@ export const MarketplacePaymentModal: React.FC<
           setPaymentStatus(t('payment.status.processing'));
         }
       } catch (error) {
-        console.error('Polling error:', error);
+        logger.error('Polling error:', error);
         // Continue polling on error
       }
     }, 10000); // Poll every 10 seconds
@@ -222,7 +223,7 @@ export const MarketplacePaymentModal: React.FC<
           quantity,
         };
 
-        // console.log('Initiating marketplace payment:', paymentData);
+        // logger.log('Initiating marketplace payment:', paymentData);
         const response =
           await securePaymentService.initiatePayment(paymentData);
 
@@ -235,7 +236,7 @@ export const MarketplacePaymentModal: React.FC<
           throw new Error(response.message || 'Payment initiation failed');
         }
       } catch (error: unknown) {
-        console.error('Marketplace payment error:', error);
+        logger.error('Marketplace payment error:', error);
         setProcessing(false);
         setStep('error');
         const errorMessage =
@@ -269,7 +270,7 @@ export const MarketplacePaymentModal: React.FC<
         setPaymentStatus(t('payment.status.checkFailed'));
       }
     } catch (error: unknown) {
-      console.error('Manual status check error:', error);
+      logger.error('Manual status check error:', error);
       const errorMessage =
         error instanceof Error ? error.message : t('payment.error.statusCheck');
       setError(errorMessage);

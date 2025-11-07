@@ -1,15 +1,5 @@
-import { db } from '@/lib/firebase/config';
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
+import { adminFirestore, serverTimestamp } from '@/lib/firebase/admin';
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -89,7 +79,7 @@ export async function POST(request: NextRequest) {
     const maxAge = parseInt(searchParams.get('maxAge') || '300000'); // Default 5 minutes
     const maxChecks = parseInt(searchParams.get('limit') || '20');
 
-    console.log('Starting background payment check:', {
+    logger.log('Starting background payment check:', {
       userId: userId || 'all',
       maxAge,
       maxChecks,
@@ -109,7 +99,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // console.log(`Found ${stuckPayments.length} stuck payments to check`);
+    // logger.log(`Found ${stuckPayments.length} stuck payments to check`);
     // Check status for each stuck payment
     let updatedCount = 0;
     const results = [];
@@ -129,7 +119,7 @@ export async function POST(request: NextRequest) {
         // Add small delay between checks to avoid overwhelming NOKASH API
         await new Promise(resolve => setTimeout(resolve, 500));
       } catch (error) {
-        console.error(`Error checking payment ${payment.id}:`, error);
+        logger.error(`Error checking payment ${payment.id}:`, error);
         results.push({
           paymentId: payment.id,
           error: error instanceof Error ? error.message : 'Unknown error',
@@ -140,7 +130,7 @@ export async function POST(request: NextRequest) {
 
     lastRunTime = now;
 
-    console.log('Background check completed:', {
+    logger.log('Background check completed:', {
       totalFound: stuckPayments.length,
       totalUpdated: updatedCount,
       processingTime: Date.now() - startTime,
@@ -156,7 +146,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const processingTime = Date.now() - startTime;
-    console.error('Background check error:', error);
+    logger.error('Background check error:', error);
 
     return NextResponse.json(
       {
@@ -179,30 +169,27 @@ async function findStuckPayments(
   maxChecks: number = 20
 ): Promise<StuckPayment[]> {
   try {
-    const paymentsRef = collection(db, 'payments');
     const cutoffTime = new Date(Date.now() - maxAgeMs);
 
-    let baseQuery = query(
-      paymentsRef,
-      where('status', 'in', ['PENDING', 'PROCESSING']),
-      where('createdAt', '<', cutoffTime),
-      orderBy('createdAt', 'desc'),
-      limit(maxChecks)
-    );
+    let baseQuery = adminFirestore
+      .collection('payments')
+      .where('status', 'in', ['PENDING', 'PROCESSING'])
+      .where('createdAt', '<', cutoffTime)
+      .orderBy('createdAt', 'desc')
+      .limit(maxChecks);
 
     // Add user filter if specified
     if (userId) {
-      baseQuery = query(
-        paymentsRef,
-        where('userId', '==', userId),
-        where('status', 'in', ['PENDING', 'PROCESSING']),
-        where('createdAt', '<', cutoffTime),
-        orderBy('createdAt', 'desc'),
-        limit(maxChecks)
-      );
+      baseQuery = adminFirestore
+        .collection('payments')
+        .where('userId', '==', userId)
+        .where('status', 'in', ['PENDING', 'PROCESSING'])
+        .where('createdAt', '<', cutoffTime)
+        .orderBy('createdAt', 'desc')
+        .limit(maxChecks);
     }
 
-    const snapshot = await getDocs(baseQuery);
+    const snapshot = await baseQuery.get();
     const stuckPayments: StuckPayment[] = [];
 
     for (const docSnapshot of snapshot.docs) {
@@ -219,7 +206,7 @@ async function findStuckPayments(
 
     return stuckPayments;
   } catch (error) {
-    console.error('Error finding stuck payments:', error);
+    logger.error('Error finding stuck payments:', error);
     return [];
   }
 }
@@ -255,64 +242,135 @@ async function checkAndUpdatePaymentStatus(payment: StuckPayment): Promise<{
         nokashData?.status || ''
       );
 
-      // Update if status changed
+      // Use atomic transaction to prevent race conditions with webhook/polling
       if (internalStatus !== payment.status) {
-        const updateData: Record<string, unknown> = {
-          status: internalStatus,
-          nokashStatus: nokashData?.status,
-          updatedAt: serverTimestamp(),
-          lastBackgroundCheck: serverTimestamp(),
-          backgroundUpdated: true,
-        };
+        try {
+          const updateResult = await adminFirestore.runTransaction(
+            async transaction => {
+              const paymentRef = adminFirestore
+                .collection('payments')
+                .doc(payment.id);
+              const freshDoc = await transaction.get(paymentRef);
 
-        // Add status-specific fields
-        if (nokashData?.statusReason) {
-          updateData.statusReason = nokashData.statusReason;
+              if (!freshDoc.exists) {
+                throw new Error('Payment document not found');
+              }
+
+              const freshData = freshDoc.data();
+
+              if (!freshData) {
+                throw new Error('Payment data is undefined');
+              }
+
+              // Check if webhook or polling already updated this (priority check)
+              const lastUpdateSource = freshData.lastUpdateSource;
+              const timeSinceLastUpdate =
+                Date.now() - (freshData.updatedAt?.toMillis?.() || 0);
+
+              // Skip if webhook updated recently (within 2 minutes)
+              if (
+                lastUpdateSource === 'webhook' &&
+                timeSinceLastUpdate < 120000
+              ) {
+                logger.log(
+                  `Skipping background update - webhook processed recently`,
+                  {
+                    paymentId: payment.id,
+                    timeSinceWebhook: timeSinceLastUpdate,
+                  }
+                );
+                return { skipped: true, reason: 'recent_webhook' };
+              }
+
+              // Skip if status already changed
+              if (freshData.status === internalStatus) {
+                logger.log(`Status already updated by another process`, {
+                  paymentId: payment.id,
+                  status: internalStatus,
+                });
+                return { skipped: true, reason: 'already_updated' };
+              }
+
+              // Proceed with update
+              const updateData: Record<string, unknown> = {
+                status: internalStatus,
+                nokashStatus: nokashData?.status,
+                updatedAt: serverTimestamp(),
+                lastBackgroundCheck: serverTimestamp(),
+                backgroundUpdated: true,
+                lastUpdateSource: 'background', // Track update source
+                version: (freshData.version || 0) + 1, // Increment version
+              };
+
+              // Add status-specific fields
+              if (nokashData?.statusReason) {
+                updateData.statusReason = nokashData.statusReason;
+              }
+
+              if (internalStatus === 'SUCCESS') {
+                updateData.completedAt = serverTimestamp();
+                updateData.finalAmount = parseFloat(nokashData?.amount || '0');
+              } else if (
+                ['FAILED', 'CANCELLED', 'EXPIRED'].includes(internalStatus)
+              ) {
+                updateData.failedAt = serverTimestamp();
+                updateData.failureReason = nokashData?.status;
+              }
+
+              transaction.update(paymentRef, updateData);
+              return { skipped: false, updated: true };
+            }
+          );
+
+          if (!updateResult.skipped) {
+            logger.log(
+              `Updated payment ${payment.id}: ${payment.status} → ${internalStatus} (atomic)`
+            );
+            return {
+              ...result,
+              newStatus: internalStatus,
+              updated: true,
+            };
+          } else {
+            return {
+              ...result,
+              updated: false,
+              error: updateResult.reason,
+            };
+          }
+        } catch (error) {
+          logger.error(`Transaction failed for payment ${payment.id}`, error);
+          throw error;
         }
-
-        if (internalStatus === 'SUCCESS') {
-          updateData.completedAt = serverTimestamp();
-          updateData.finalAmount = parseFloat(nokashData?.amount || '0');
-        } else if (
-          ['FAILED', 'CANCELLED', 'EXPIRED'].includes(internalStatus)
-        ) {
-          updateData.failedAt = serverTimestamp();
-          updateData.failureReason = nokashData?.status;
-        }
-
-        await updateDoc(doc(db, 'payments', payment.id), updateData);
-
-        console.log(
-          `Updated payment ${payment.id}: ${payment.status} → ${internalStatus}`
-        );
-        return {
-          ...result,
-          newStatus: internalStatus,
-          updated: true,
-        };
       } else {
         // Status unchanged, but mark as checked
-        await updateDoc(doc(db, 'payments', payment.id), {
+        await adminFirestore
+          .collection('payments')
+          .doc(payment.id)
+          .update({
+            lastBackgroundCheck: serverTimestamp(),
+            backgroundCheckCount:
+              ((payment as StuckPayment & { backgroundCheckCount?: number })
+                .backgroundCheckCount || 0) + 1,
+          });
+      }
+    } else {
+      // API call failed, mark as checked but not updated
+      await adminFirestore
+        .collection('payments')
+        .doc(payment.id)
+        .update({
           lastBackgroundCheck: serverTimestamp(),
+          lastBackgroundCheckError: nokashStatus.message,
           backgroundCheckCount:
             ((payment as StuckPayment & { backgroundCheckCount?: number })
               .backgroundCheckCount || 0) + 1,
         });
-      }
-    } else {
-      // API call failed, mark as checked but not updated
-      await updateDoc(doc(db, 'payments', payment.id), {
-        lastBackgroundCheck: serverTimestamp(),
-        lastBackgroundCheckError: nokashStatus.message,
-        backgroundCheckCount:
-          ((payment as StuckPayment & { backgroundCheckCount?: number })
-            .backgroundCheckCount || 0) + 1,
-      });
     }
 
     return result;
   } catch (error) {
-    console.error(`Error checking payment ${payment.id}:`, error);
+    logger.error(`Error checking payment ${payment.id}:`, error);
     return {
       ...result,
       error: error instanceof Error ? error.message : 'Unknown error',

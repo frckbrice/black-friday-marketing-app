@@ -102,18 +102,32 @@ export const useCreateOrder = () => {
         return newOrder;
       }
 
-      // Production API call
+      // Production API call with Firebase auth
+      const { auth } = await import('@/lib/firebase/config');
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
+      const idToken = await user.getIdToken();
       const response = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify(data),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create order');
+        const errorData = await response
+          .json()
+          .catch(() => ({ error: 'Failed to create order' }));
+        throw new Error(errorData.error || 'Failed to create order');
       }
 
-      return response.json();
+      const result = await response.json();
+      return result.order || result;
     },
     onSuccess: newOrder => {
       queryClient.setQueryData(

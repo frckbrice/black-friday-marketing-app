@@ -11,6 +11,8 @@ import {
 import { cn } from '@/lib/utils';
 import { File as FileIcon, FileText, Image, Upload, X } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
+import { logger } from '@/lib/utils/logger';
+import { useTranslation } from 'react-i18next';
 
 interface BannerFileUploadProps {
   className?: string;
@@ -40,7 +42,7 @@ interface BannerFilePreview {
 export function BannerFileUpload({
   className,
   accept = 'image/*',
-  placeholder = 'Upload banner image (recommended: 800x400px)',
+  placeholder,
   onUploadSuccess,
   onUploadError,
   disabled = false,
@@ -52,6 +54,8 @@ export function BannerFileUpload({
   // Unique identifier
   instanceId = 'banner-upload',
 }: BannerFileUploadProps) {
+  const { t } = useTranslation();
+  const defaultPlaceholder = placeholder || t('upload.placeholder');
   const [file, setFile] = useState<BannerFilePreview | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -60,7 +64,7 @@ export function BannerFileUpload({
     folder: folder,
     validation: validation as FileValidation,
     onSuccess: result => {
-      // console.log(
+      // logger.log(
       //   '🎉 BannerFileUpload - Cloudinary upload success:',
       //   result.secureUrl
       // );
@@ -71,7 +75,7 @@ export function BannerFileUpload({
         if (currentFile) {
           onUploadSuccess(result.secureUrl, currentFile);
         } else {
-          console.warn(
+          logger.warn(
             'File object not available in state, calling onUploadSuccess anyway'
           );
           // Create a dummy file object if needed
@@ -90,7 +94,7 @@ export function BannerFileUpload({
       );
     },
     onError: error => {
-      console.error('Banner upload failed:', error);
+      logger.error('Banner upload failed:', error);
       if (onUploadError) {
         const currentFile = file?.file;
         if (currentFile) {
@@ -117,15 +121,13 @@ export function BannerFileUpload({
       allowedTypes: ['image/'],
     },
     onSuccess: result => {
-      // console.log('🎉 BannerFileUpload - Firebase upload success:', result.url);
+      // logger.log('🎉 BannerFileUpload - Firebase upload success:', result.url);
       if (onUploadSuccess) {
         const currentFile = file?.file;
         if (currentFile) {
           onUploadSuccess(result.url, currentFile);
         } else {
-          console.warn(
-            'File object not available in state for Firebase upload'
-          );
+          logger.warn('File object not available in state for Firebase upload');
           const dummyFile = new globalThis.File([''], 'banner.jpg', {
             type: 'image/jpeg',
           });
@@ -168,7 +170,7 @@ export function BannerFileUpload({
         await firebaseUpload.uploadFile(file);
       }
     } catch (error) {
-      console.error(`Error uploading banner file with ${service}:`, error);
+      logger.error(`Error uploading banner file with ${service}:`, error);
     }
   };
 
@@ -303,7 +305,7 @@ export function BannerFileUpload({
                 disabled ? 'text-gray-400' : 'text-gray-600 dark:text-gray-400'
               )}
             >
-              {placeholder}
+              {defaultPlaceholder}
             </p>
 
             <input
@@ -324,12 +326,12 @@ export function BannerFileUpload({
                   : 'bg-orange-500 text-white hover:bg-orange-600 cursor-pointer'
               )}
             >
-              Choose Banner Image
+              {t('upload.chooseBannerImage')}
             </label>
           </div>
 
           <p className='text-xs text-gray-500 mt-2'>
-            Recommended: 800x400px, Max 5MB
+            {t('upload.recommended')}
           </p>
         </div>
       </div>
@@ -380,14 +382,14 @@ export function BannerFileUpload({
                     {Math.round(getCurrentProgress()?.progress || 0)}%
                   </p>
                   <p className='text-xs text-blue-500 mt-1 text-center'>
-                    ☁️ Uploading
+                    ☁️ {t('upload.uploading')}
                   </p>
                 </div>
               )}
 
               {file.uploaded && (
                 <span className='text-green-600 text-xs font-medium'>
-                  ✅ Uploaded
+                  ✅ {t('upload.uploaded')}
                 </span>
               )}
 

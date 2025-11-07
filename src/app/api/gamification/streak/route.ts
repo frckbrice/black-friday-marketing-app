@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/utils/auth-helpers';
 import { gamificationService } from '@/lib/services/gamificationService';
+import { apiLogger } from '@/lib/utils/api-logger';
+import { requireAuth } from '@/lib/utils/auth-helpers';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
       streak,
     });
   } catch (error) {
-    console.error('Error fetching daily streak:', error);
+    apiLogger.error('Error fetching daily streak:', error);
 
     if (
       error instanceof Error &&
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
       pointsAwarded,
     });
   } catch (error) {
-    console.error('Error updating daily streak:', error);
+    apiLogger.error('Error updating daily streak:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

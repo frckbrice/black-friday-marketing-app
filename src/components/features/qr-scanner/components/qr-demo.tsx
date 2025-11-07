@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QRGenerator } from './qr-generator';
 import { QRScanner } from './qr-scanner';
+import { logger } from '@/lib/utils/logger';
 
 export const QRDemo = () => {
   const { t } = useTranslation();
@@ -15,7 +16,7 @@ export const QRDemo = () => {
 
   const handleScanResult = (result: string) => {
     setScanResult(result);
-    // console.log('QR Scan Result:', result);
+    // logger.log('QR Scan Result:', result);
   };
 
   const mockTicketId =

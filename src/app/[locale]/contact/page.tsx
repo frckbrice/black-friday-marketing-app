@@ -1,5 +1,20 @@
-import { ContactPageClient } from '@/components/pages/contact-page/contact-page';
 import { Metadata } from 'next';
+import dynamic from 'next/dynamic';
+
+// Dynamically import client component to prevent build-time evaluation
+const ContactPageClient = dynamic(
+  () =>
+    import('@/components/pages/contact-page/contact-page').then(mod => ({
+      default: mod.ContactPageClient,
+    })),
+  {
+    loading: () => (
+      <div className='min-h-screen flex items-center justify-center'>
+        <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500'></div>
+      </div>
+    ),
+  }
+);
 
 interface ContactPageProps {
   params: Promise<{

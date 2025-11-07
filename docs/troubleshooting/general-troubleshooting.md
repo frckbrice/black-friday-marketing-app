@@ -11,6 +11,29 @@
 
 ## Build Issues
 
+### Issue 0: SSR Build Error - "window is not defined"
+
+**Problem Description:**
+
+```bash
+ReferenceError: window is not defined
+  at 43259 (.next/server/chunks/7838.js:6:7831)
+```
+
+This error can appear on different pages during each build. See the detailed guide:
+
+📖 **[SSR Window Access Error Guide](./SSR_WINDOW_ACCESS_ERROR.md)** - Complete documentation on this issue
+
+**Quick Fix:**
+
+Ensure all `window` access is guarded:
+```typescript
+// ✅ Good
+if (typeof window !== 'undefined') {
+  window.something = value;
+}
+```
+
 ### Issue 1: `yarn build` Failing
 
 **Problem Description:**

@@ -47,6 +47,7 @@ import {
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils/currency';
+import { logger } from '@/lib/utils/logger';
 import type { Product } from '@/types';
 import {
   flexRender,
@@ -177,7 +178,7 @@ function AdminProductsPageInternal({ shopId }: { shopId: string }) {
     if (!mounted) return;
 
     // const shopIdFromUrl = searchParams.get('shopId');
-    console.log('URL search params:', shopId); // Debug
+    logger.log('URL search params:', shopId); // Debug
 
     if (shopId) {
       // Add shop filter to column filters

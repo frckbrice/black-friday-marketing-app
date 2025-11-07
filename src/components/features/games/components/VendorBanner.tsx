@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../../globals';
 import OptimizedImage from '../../../performance/OptimizedImage';
 import { VendorBanner as Banner } from '../../shops/api/types';
+import { logger } from '@/lib/utils/logger';
 
 // Extended interface to match component usage
 interface ExtendedBanner extends Banner {
@@ -71,7 +72,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
         // Track banner click
         if (typeof window !== 'undefined') {
           //TODO: This would normally be sent to analytics
-          // console.log('Banner clicked:', banner.id);
+          // logger.log('Banner clicked:', banner.id);
         }
 
         // Call the onBannerClick prop if provided
@@ -83,7 +84,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
     );
 
     // Debug logging
-    // console.log('VendorBanner render:', {
+    // logger.log('VendorBanner render:', {
     //   mounted,
     //   bannersLength: banners,
     //   currentIndex,
@@ -91,7 +92,7 @@ export const VendorBanner = React.memo<VendorBannerProps>(
     // });
 
     if (!mounted || banners.length === 0) {
-      // console.log('VendorBanner: No banners to display', {
+      // logger.log('VendorBanner: No banners to display', {
       //   mounted,
       //   bannersLength: banners.length,
       // });

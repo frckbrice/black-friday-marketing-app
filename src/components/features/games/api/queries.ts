@@ -1,5 +1,5 @@
-import { db } from '@/lib/firebase/config';
-import { logger } from '@/lib/utils/logger';
+import { db, isFirebaseConfigured } from '@/lib/firebase/config';
+import { apiLogger, logger } from '@/lib/utils/logger';
 import { GameCategory, LotteryGame } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -20,8 +20,8 @@ import {
 import { GamesQueryParams, GamesResponse, GameStats } from './types';
 
 // Enhanced caching layer for games and categories
-const GAMES_CACHE_KEY = 'lottery-games-cache';
-const CATEGORIES_CACHE_KEY = 'lottery-categories-cache';
+// Note: React Query persistence plugin handles cross-session persistence via localStorage
+// Memory cache is used for same-session performance optimization
 const CACHE_DURATION = 2 * 60 * 1000; // 2 minutes for faster refresh
 const CATEGORIES_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes for categories
 
@@ -42,55 +42,31 @@ const categoryCountsCache = new Map<
   { counts: Record<string, number>; timestamp: number }
 >();
 
-// Utility to get cached data
+// Utility to get cached data (memory cache only - React Query handles localStorage persistence)
 const getCachedGames = (cacheKey: string): LotteryGame[] | null => {
-  // Check memory cache first
+  // Check memory cache first (same session only)
   const memoryData = gamesMemoryCache.get(cacheKey);
   if (memoryData && Date.now() - memoryData.timestamp < CACHE_DURATION) {
     logger.api('📦 Using memory cache for games');
     return memoryData.data;
   }
 
-  // Check localStorage for persistence across sessions
-  try {
-    const cached = localStorage.getItem(`${GAMES_CACHE_KEY}-${cacheKey}`);
-    if (cached) {
-      const { data, timestamp } = JSON.parse(cached);
-      if (Date.now() - timestamp < CACHE_DURATION) {
-        logger.api('💾 Using localStorage cache for games');
-        // Update memory cache
-        gamesMemoryCache.set(cacheKey, { data, timestamp });
-        return data;
-      }
-    }
-  } catch (error) {
-    console.warn('⚠️ Cache read error:', error);
-  }
-
   return null;
 };
 
-// Utility to set cached data
+// Utility to set cached data (memory cache only - React Query handles localStorage persistence)
 const setCachedGames = (cacheKey: string, data: LotteryGame[]): void => {
   const cacheData = { data, timestamp: Date.now() };
 
-  // Update memory cache
+  // Update memory cache (same session only)
   gamesMemoryCache.set(cacheKey, cacheData);
 
-  // Update localStorage
-  try {
-    localStorage.setItem(
-      `${GAMES_CACHE_KEY}-${cacheKey}`,
-      JSON.stringify(cacheData)
-    );
-  } catch (error) {
-    console.warn('⚠️ Cache write error:', error);
-  }
+  // Note: React Query persistence plugin handles localStorage automatically
 };
 
-// Category cache utilities for better performance
+// Category cache utilities for better performance (memory cache only - React Query handles localStorage persistence)
 const getCachedCategories = (cacheKey: string): GameCategory[] | null => {
-  // Check memory cache first
+  // Check memory cache first (same session only)
   const memoryData = categoriesMemoryCache.get(cacheKey);
   if (
     memoryData &&
@@ -100,40 +76,16 @@ const getCachedCategories = (cacheKey: string): GameCategory[] | null => {
     return memoryData.data;
   }
 
-  // Check localStorage for persistence across sessions
-  try {
-    const cached = localStorage.getItem(`${CATEGORIES_CACHE_KEY}-${cacheKey}`);
-    if (cached) {
-      const { data, timestamp } = JSON.parse(cached);
-      if (Date.now() - timestamp < CATEGORIES_CACHE_DURATION) {
-        logger.api('💾 Using localStorage cache for categories');
-        // Update memory cache
-        categoriesMemoryCache.set(cacheKey, { data, timestamp });
-        return data;
-      }
-    }
-  } catch (error) {
-    console.warn('⚠️ Category cache read error:', error);
-  }
-
   return null;
 };
 
 const setCachedCategories = (cacheKey: string, data: GameCategory[]): void => {
   const cacheData = { data, timestamp: Date.now() };
 
-  // Update memory cache
+  // Update memory cache (same session only)
   categoriesMemoryCache.set(cacheKey, cacheData);
 
-  // Update localStorage
-  try {
-    localStorage.setItem(
-      `${CATEGORIES_CACHE_KEY}-${cacheKey}`,
-      JSON.stringify(cacheData)
-    );
-  } catch (error) {
-    console.warn('⚠️ Category cache write error:', error);
-  }
+  // Note: React Query persistence plugin handles localStorage automatically
 };
 
 // Category counts cache utilities
@@ -161,6 +113,11 @@ const fetchFreshGamesData = async (
   cacheKey: string
 ): Promise<LotteryGame[]> => {
   try {
+    // Check if db is initialized
+    if (!db) {
+      throw new Error('Firestore not initialized');
+    }
+
     // Direct Firebase query - optimized for speed
     let queryConstraints = [
       where('status', 'in', ['ACTIVE', 'DRAFT']),
@@ -214,48 +171,41 @@ const fetchFreshGamesData = async (
     logger.api('🔄 Background refresh completed, cache updated');
 
     return paginatedGames;
-  } catch (error) {
-    console.warn('Background refresh failed:', error);
+  } catch (error: any) {
+    // Don't throw Firestore auth errors - they'll be retried unnecessarily
+    if (
+      error?.code === 'permission-denied' ||
+      error?.code === 'unauthenticated' ||
+      error?.message?.includes('400')
+    ) {
+      apiLogger.warn('Firestore auth error (non-critical):', error.code);
+      // Return empty array instead of throwing
+      return [];
+    }
+    apiLogger.warn('Background refresh failed:', error);
     throw error;
   }
 };
 
 // Games Query Hook with Optimistic Loading and Direct Firebase
 export const useGames = (params: GamesQueryParams = {}) => {
+  const cacheKey = JSON.stringify(params);
+
   return useQuery({
     queryKey: QUERY_KEYS.gamesWithParams(params),
     queryFn: async (): Promise<GamesResponse> => {
-      const cacheKey = JSON.stringify(params);
-
-      // OPTIMISTIC LOADING: Return cached data immediately for instant display
-      const cachedData = getCachedGames(cacheKey);
-      if (cachedData) {
-        logger.api('⚡ Optimistic loading: Using cached games instantly');
-
-        // Return cached data immediately for instant display
-        const optimisticResponse = {
-          data: cachedData,
-          total: cachedData.length,
+      if (!isFirebaseConfigured || !db) {
+        logger.api('⚠️ Firebase not configured, returning empty games');
+        return {
+          data: [],
+          total: 0,
           page: params.page || 1,
           limit: params.limit || 12,
-          hasMore: cachedData.length === (params.limit || 12),
+          hasMore: false,
           categoryCounts: {},
         };
-
-        // Continue in background to check for fresh data (don't await)
-        setTimeout(async () => {
-          try {
-            // Silently fetch fresh data in background for next time
-            await fetchFreshGamesData(params, cacheKey);
-          } catch (error) {
-            console.warn('Background refresh failed:', error);
-          }
-        }, 100);
-
-        return optimisticResponse;
       }
-
-      logger.api('⚡ No cache found, direct Firebase fetch');
+      logger.api('🔄 Fetching fresh games data from Firebase');
 
       // Direct Firebase fetch - optimized for speed
       return await fetchFreshGamesData(params, cacheKey)
@@ -324,7 +274,7 @@ export const useGames = (params: GamesQueryParams = {}) => {
           };
         })
         .catch(error => {
-          console.error('❌ Games query error:', error);
+          apiLogger.error('❌ Games query error:', error);
 
           // Try cache as fallback
           const fallbackCache = getCachedGames(cacheKey);
@@ -352,30 +302,63 @@ export const useGames = (params: GamesQueryParams = {}) => {
           };
         });
     },
-    staleTime: 30 * 1000, // 30 seconds - shorter for fresher data
-    gcTime: 2 * 60 * 1000, // 2 minutes - shorter for memory efficiency
+    staleTime: 2 * 60 * 1000, // 2 minutes - data stays fresh
+    gcTime: 10 * 60 * 1000, // 10 minutes - keep in memory longer
     refetchOnWindowFocus: false,
-    retry: 1, // Reduce retries for faster failures
-    retryDelay: 500, // Faster retry for better UX
-    // Optimistic loading settings
-    placeholderData: previousData => previousData, // Keep showing previous data while loading
-    refetchOnMount: false, // Don't refetch if we have cached data
+    retry: (failureCount, error: any) => {
+      // Don't retry on Firestore auth/permission errors
+      if (
+        error?.code === 'permission-denied' ||
+        error?.code === 'unauthenticated' ||
+        error?.message?.includes('400')
+      ) {
+        return false;
+      }
+      return failureCount < 1;
+    },
+    retryDelay: 500,
+    // ⭐ INSTANT LOADING: Show cached data immediately (no loader!)
+    placeholderData: previousData => {
+      // First check if we have previous query data
+      if (previousData) {
+        logger.api('⚡ INSTANT: Using previous query data');
+        return previousData;
+      }
+
+      // If no previous data, check cache for first-time loads
+      const cachedData = getCachedGames(cacheKey);
+      if (cachedData && cachedData.length > 0) {
+        logger.api('⚡ INSTANT: Using cached data (no loader on first visit)');
+        return {
+          data: cachedData,
+          total: cachedData.length,
+          page: params.page || 1,
+          limit: params.limit || 12,
+          hasMore: cachedData.length === (params.limit || 12),
+          categoryCounts: {},
+        };
+      }
+
+      return undefined;
+    },
+    // Only refetch if data is stale
+    refetchOnMount: 'always',
   });
 };
 
 // Enhanced Categories Query Hook with Performance Optimizations
 export const useCategories = () => {
+  const cacheKey = 'categories-cache';
+
   return useQuery({
     queryKey: QUERY_KEYS.categories,
     queryFn: async (): Promise<GameCategory[]> => {
+      if (!isFirebaseConfigured || !db) {
+        logger.api('⚠️ Firebase not configured, returning empty categories');
+        return [];
+      }
       try {
-        // Check memory cache first for immediate response
-        const cacheKey = 'categories-cache';
-        const cachedData = getCachedCategories(cacheKey);
-        if (cachedData && process.env.NODE_ENV === 'production') {
-          logger.api('📦 Using cached categories:', cachedData.length);
-          return cachedData;
-        }
+        logger.api('🔄 Fetching fresh categories from Firebase');
 
         // Fetch real admin-created categories from Firebase
         let adminCategories: GameCategory[] = [];
@@ -431,7 +414,7 @@ export const useCategories = () => {
             }
           }
         } catch (firebaseError) {
-          console.warn(
+          apiLogger.warn(
             '⚠️ Firebase categories query failed, using cached/mock data:',
             firebaseError
           );
@@ -447,7 +430,7 @@ export const useCategories = () => {
           return [];
         }
       } catch (error) {
-        console.error('❌ Categories query error:', error);
+        apiLogger.error('❌ Categories query error:', error);
 
         // Try to use cached data as fallback
         const cacheKey = 'categories-cache';
@@ -466,8 +449,37 @@ export const useCategories = () => {
     gcTime: 10 * 60 * 1000, // 10 minutes garbage collection
     refetchOnWindowFocus: false, // Don't refetch on focus for better performance
     refetchOnMount: false, // Don't refetch on mount if data exists
-    retry: 2, // Reduced retries for better performance
+    retry: (failureCount, error: any) => {
+      // Don't retry on Firestore auth/permission errors
+      if (
+        error?.code === 'permission-denied' ||
+        error?.code === 'unauthenticated' ||
+        error?.message?.includes('400')
+      ) {
+        return false;
+      }
+      return failureCount < 2;
+    },
     retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 5000), // Exponential backoff
+    // ⭐ INSTANT LOADING: Show cached categories immediately (no loader!)
+    placeholderData: previousData => {
+      // First check if we have previous query data
+      if (previousData) {
+        logger.api('⚡ INSTANT: Using previous categories data');
+        return previousData;
+      }
+
+      // If no previous data, check cache for first-time loads
+      const cachedData = getCachedCategories(cacheKey);
+      if (cachedData && cachedData.length > 0) {
+        logger.api(
+          '⚡ INSTANT: Using cached categories (no loader on first visit)'
+        );
+        return cachedData;
+      }
+
+      return undefined;
+    },
   });
 };
 
@@ -481,6 +493,12 @@ export const useFeaturedGames = () => {
   return useQuery({
     queryKey: QUERY_KEYS.featuredGames,
     queryFn: async (): Promise<LotteryGame[]> => {
+      if (!isFirebaseConfigured || !db) {
+        logger.api(
+          '⚠️ Firebase not configured, returning empty featured games'
+        );
+        return [];
+      }
       try {
         // Real Firebase query for featured games
         const featuredQuery = query(
@@ -500,7 +518,7 @@ export const useFeaturedGames = () => {
         logger.api('⭐ Featured games from Firebase:', featuredGames.length);
         return featuredGames;
       } catch (error) {
-        console.error('❌ Featured games query error:', error);
+        apiLogger.error('❌ Featured games query error:', error);
 
         // In development, fall back to mock data
         if (process.env.NODE_ENV === 'development') {
@@ -525,6 +543,15 @@ export const useGameStats = () => {
   return useQuery({
     queryKey: QUERY_KEYS.gameStats,
     queryFn: async (): Promise<GameStats> => {
+      if (!isFirebaseConfigured || !db) {
+        logger.api('⚠️ Firebase not configured, returning zero stats');
+        return {
+          totalGames: 0,
+          activeGames: 0,
+          totalParticipants: 0,
+          totalPrizeValue: 0,
+        };
+      }
       try {
         // Fetch real game stats from Firebase
         let realGames: LotteryGame[] = [];
@@ -543,7 +570,7 @@ export const useGameStats = () => {
 
           logger.api('📊 Fetched games for stats:', realGames.length);
         } catch (firebaseError) {
-          console.warn(
+          apiLogger.warn(
             '⚠️ Firebase stats query failed, using mock data:',
             firebaseError
           );
@@ -566,7 +593,7 @@ export const useGameStats = () => {
           ),
         };
       } catch (error) {
-        console.error('❌ Game stats query error:', error);
+        apiLogger.error('❌ Game stats query error:', error);
 
         // In production, return zero stats when Firebase fails
         logger.api('📭 Firebase failed, returning zero stats');
@@ -606,6 +633,12 @@ export const useCategoryCounts = () => {
   return useQuery({
     queryKey: ['category-counts'],
     queryFn: async (): Promise<Record<string, number>> => {
+      if (!isFirebaseConfigured || !db) {
+        logger.api(
+          '⚠️ Firebase not configured, returning empty category counts'
+        );
+        return {};
+      }
       const countsKey = 'all-games-counts';
       const cachedCounts = getCachedCategoryCounts(countsKey);
 
@@ -646,7 +679,7 @@ export const useCategoryCounts = () => {
 
         return categoryCounts;
       } catch (error) {
-        console.error('❌ Category counts query error:', error);
+        apiLogger.error('❌ Category counts query error:', error);
         return {};
       }
     },
@@ -699,7 +732,7 @@ export const useSearchGames = (searchTerm: string, enabled: boolean = true) => {
         );
         return filteredGames;
       } catch (error) {
-        console.error('❌ Search games error:', error);
+        apiLogger.error('❌ Search games error:', error);
         // Return empty array in production when search fails
         return [];
       }

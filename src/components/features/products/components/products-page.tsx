@@ -14,9 +14,10 @@ import {
   useFeaturedProducts,
 } from '@/components/features/shops/api/queries';
 import { Footer } from '@/components/globals/footer';
-import { DesktopHeader } from '@/components/home/components/DesktopHeader';
-import { MobileNavigation } from '@/components/home/components/MobileNavigation';
-import { useAuth } from '@/lib/contexts/AuthContext';
+import { Button } from '@/components/ui/Button';
+import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useCart } from '@/contexts/CartContext';
 import { Product } from '@/types';
 import {
   ArrowLeft,
@@ -24,6 +25,7 @@ import {
   Loader2,
   Search,
   ShoppingBag,
+  ShoppingCart,
   X,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
@@ -54,12 +56,11 @@ interface ProductsPageProps {
 
 export function ProductsPage({ locale }: ProductsPageProps) {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const router = useRouter();
   const { theme } = useTheme();
+  const { state: cartState } = useCart();
 
   // State management
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState<
@@ -101,8 +102,7 @@ export function ProductsPage({ locale }: ProductsPageProps) {
   const { data: featuredProducts = [] } = useFeaturedProducts(4);
 
   // Fetch categories from database
-  const { data: categoriesData = [], isLoading: categoriesLoading } =
-    useCategories();
+  const { data: categoriesData = [] } = useCategories();
 
   // Mutations
   const likeProductMutation = useLikeProduct();
@@ -111,8 +111,11 @@ export function ProductsPage({ locale }: ProductsPageProps) {
   const playGameMutation = usePlayGame();
   const buyNowMutation = useBuyNow();
 
-  // Extract products from data
-  const products = productsData?.data || [];
+  // Extract products from data - memoized to prevent unnecessary re-renders
+  const products = useMemo(
+    () => productsData?.data || [],
+    [productsData?.data]
+  );
   const totalProducts = productsData?.total || 0;
   const hasMore = productsData?.hasMore || false;
 
@@ -198,38 +201,47 @@ export function ProductsPage({ locale }: ProductsPageProps) {
 
   return (
     <div className='min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800'>
-      {/* Header */}
-      <DesktopHeader />
+      {/* Header Bar - Consistent with Shop Pages */}
+      <div className='sticky top-0 z-40 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-700'>
+        <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-2 sm:py-3 flex items-center justify-between'>
+          <Button
+            variant='ghost'
+            size='sm'
+            onClick={handleGoBack}
+            className='flex items-center gap-1 sm:gap-2 text-sm sm:text-base px-2 sm:px-3 active:scale-95 transform transition-transition'
+          >
+            <ArrowLeft className='w-4 h-4 sm:w-5 sm:h-5' />
+            <span className='hidden sm:inline'>{t('common.back')}</span>
+          </Button>
 
-      {/* Mobile Navigation */}
-      <MobileNavigation
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-      />
+          {/* Cart, Language Switcher, and Theme Toggle */}
+          <div className='flex items-center gap-1'>
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => router.push(`/${locale}/cart`)}
+              className='p-2 relative'
+              aria-label={`${t('common.cart')} - ${cartState.itemCount} ${t('common.items')}`}
+            >
+              <ShoppingCart className='w-4 h-4 sm:w-5 sm:h-5' />
+              {cartState.itemCount > 0 && (
+                <span className='absolute -top-0.5 -right-0.5 bg-orange-600 text-white text-xs rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center font-semibold text-[10px] sm:text-xs'>
+                  {cartState.itemCount > 9 ? '9+' : cartState.itemCount}
+                </span>
+              )}
+            </Button>
+            <LocaleSwitcherCompact />
+            <ThemeToggle />
+          </div>
+        </div>
+      </div>
 
       {/* Main Content */}
-      <div className='pt-14 sm:pt-20 pb-16 sm:pb-24 md:pb-8'>
+      <div className='pt-3 sm:pt-4 pb-16 sm:pb-24 md:pb-8'>
         <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8'>
           {/* Page Header */}
           <div className='mb-4 sm:mb-8'>
-            {/* Back Button (Mobile) */}
-            <button
-              onClick={handleGoBack}
-              className='sm:hidden flex items-center gap-2 mb-3 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors active:scale-95 transform'
-            >
-              <ArrowLeft className='w-5 h-5' />
-              <span className='font-medium'>{t('common.back')}</span>
-            </button>
-
             <div className='flex items-center mb-3 sm:mb-4'>
-              {/* Back Button (Desktop) */}
-              <button
-                onClick={handleGoBack}
-                className='hidden sm:flex items-center gap-2 p-3 bg-white dark:bg-gray-800 rounded-xl text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors shadow-sm border border-gray-200 dark:border-gray-700 mr-4'
-              >
-                <ArrowLeft className='w-5 h-5' />
-              </button>
-
               <div className='p-2 sm:p-3 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg sm:rounded-xl text-white mr-3 sm:mr-4'>
                 <ShoppingBag className='w-5 h-5 sm:w-6 sm:h-6' />
               </div>

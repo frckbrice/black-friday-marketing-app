@@ -1,16 +1,20 @@
-import { Metadata } from 'next';
 import { ProductsPage } from '@/components/features/products/components/products-page';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
+import { Metadata } from 'next';
 
-export const metadata: Metadata = {
-  title: 'Products - BlackFriday',
-  description: 'Browse all available products on BlackFriday marketplace',
-  keywords: 'products, marketplace, shopping, BlackFriday',
-  openGraph: {
-    title: 'Products - BlackFriday',
-    description: 'Browse all available products on BlackFriday marketplace',
-    type: 'website',
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const pageMeta = getPageMetadata('products', locale as 'en' | 'fr');
+  return generateSEOMetadata({
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
+  });
+}
 
 interface ProductsPageProps {
   params: Promise<{

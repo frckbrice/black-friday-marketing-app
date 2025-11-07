@@ -93,7 +93,7 @@ export function GameDetailModal({
   };
 
   // // Debug logging
-  // console.log('GameDetailModal - Game data:', {
+  // logger.log('GameDetailModal - Game data:', {
   //   title: game.title,
   //   images: game.product?.images,
   //   imageUrl: game.product?.images?.[0],

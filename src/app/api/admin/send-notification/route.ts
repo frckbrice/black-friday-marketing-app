@@ -1,3 +1,4 @@
+import { apiLogger } from '@/lib/utils/api-logger';
 import {
   collection,
   doc,
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
 
     try {
       decodedToken = await adminAuth.verifyIdToken(token);
-    } catch (error) {
+    } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
@@ -162,7 +163,7 @@ export async function POST(req: NextRequest) {
     const batchSize = 100;
     const rateLimitDelay = 1000; // 1 second between batches
 
-    // console.log(
+    // apiLogger.log(
     //   `🚀 Starting notification delivery to ${targetUsers.length} users in batches of ${batchSize}`
     // );
     for (let i = 0; i < targetUsers.length; i += batchSize) {
@@ -170,7 +171,12 @@ export async function POST(req: NextRequest) {
       const batchNumber = Math.floor(i / batchSize) + 1;
       const totalBatches = Math.ceil(targetUsers.length / batchSize);
 
-      // console.log(
+      // Log batch processing for debugging
+      apiLogger.info(
+        `Processing batch ${batchNumber}/${totalBatches} with ${batch.length} users`
+      );
+
+      // apiLogger.log(
       //   `📦 Processing batch ${batchNumber}/${totalBatches} with ${batch.length} users`
       // );
       // Get FCM tokens for batch users
@@ -186,7 +192,7 @@ export async function POST(req: NextRequest) {
             return userData.fcmToken;
           }
         } catch (error) {
-          console.error(`Failed to get FCM token for user ${userId}:`, error);
+          apiLogger.error(`Failed to get FCM token for user ${userId}:`, error);
         }
         return null;
       });
@@ -255,14 +261,14 @@ export async function POST(req: NextRequest) {
               } else {
                 failedCount++;
                 failedTokens.push(result.token);
-                console.error('FCM Error for token:', result.error);
+                apiLogger.error('FCM Error for token:', result.error);
               }
             });
           } catch (fcmError) {
-            console.error('FCM sending error:', fcmError);
+            apiLogger.error('FCM sending error:', fcmError);
             // Fallback to mock implementation if FCM fails
             if (process.env.NODE_ENV === 'development') {
-              // console.log(`📱 Mock FCM: Sending to ${tokens.length} devices`, {
+              // apiLogger.log(`📱 Mock FCM: Sending to ${tokens.length} devices`, {
               //   title,
               //   message,
               //   tokens: tokens.slice(0, 3), // Show first 3 tokens only
@@ -275,11 +281,11 @@ export async function POST(req: NextRequest) {
 
           // Add delay between batches to avoid rate limiting
           if (i + batchSize < targetUsers.length) {
-            // console.log(`⏳ Waiting ${rateLimitDelay}ms before next batch...`);
+            // apiLogger.log(`⏳ Waiting ${rateLimitDelay}ms before next batch...`);
             await new Promise(resolve => setTimeout(resolve, rateLimitDelay));
           }
         } catch (error) {
-          console.error('Error sending FCM batch:', error);
+          apiLogger.error('Error sending FCM batch:', error);
           failedCount += tokens.length;
         }
       }
@@ -307,11 +313,11 @@ export async function POST(req: NextRequest) {
         })
       );
       await Promise.all(inAppPromises);
-      // console.log(
+      // apiLogger.log(
       //   `✅ Created in-app notifications for ${targetUsers.length} users`
       // );
     } catch (inAppError) {
-      console.error('In-app notification creation failed:', inAppError);
+      apiLogger.error('In-app notification creation failed:', inAppError);
     }
 
     // Send email notifications for important announcements
@@ -323,14 +329,14 @@ export async function POST(req: NextRequest) {
           targetUsers: targetUsers.slice(0, 50), // Limit email sending
         });
       } catch (emailError) {
-        console.error('Email notification failed:', emailError);
+        apiLogger.error('Email notification failed:', emailError);
       }
     }
 
     const deliveryRate =
       totalRecipients > 0 ? (sentCount / totalRecipients) * 100 : 0;
 
-    // console.log(`✅ Notification delivery completed!`, {
+    // apiLogger.log(`✅ Notification delivery completed!`, {
     //   notificationId,
     //   totalRecipients,
     //   sentCount,
@@ -352,7 +358,7 @@ export async function POST(req: NextRequest) {
       message: `Successfully delivered notifications to ${sentCount} out of ${totalRecipients} recipients (${deliveryRate.toFixed(2)}% success rate)`,
     });
   } catch (error) {
-    console.error('Notification sending error:', error);
+    apiLogger.error('Notification sending error:', error);
     return NextResponse.json(
       { error: 'Failed to send notification' },
       { status: 500 }
@@ -381,7 +387,7 @@ async function sendEmailNotification({
           return userData.email;
         }
       } catch (error) {
-        console.error(`Failed to get email for user ${userId}:`, error);
+        apiLogger.error(`Failed to get email for user ${userId}:`, error);
       }
       return null;
     });
@@ -394,7 +400,7 @@ async function sendEmailNotification({
     if (userEmails.length > 0) {
       // In production, integrate with your email service (Nodemailer, SendGrid, etc.)
       if (process.env.NODE_ENV === 'development') {
-        // console.log(
+        // apiLogger.log(
         //   `📧 Mock Email: Sending to ${userEmails.length} recipients`,
         //   {
         //     title,
@@ -405,13 +411,13 @@ async function sendEmailNotification({
       } else {
         // Production email implementation
         try {
-          console.log(
+          apiLogger.info(
             `📧 Production Email: Attempting to send to ${userEmails.length} recipients`
           );
           // Try SendGrid first
           try {
             await sendEmailWithSendGrid(title, message, userEmails);
-            console.log(
+            apiLogger.info(
               `✅ SendGrid: Successfully sent emails to ${userEmails.length} recipients`
             );
           } catch (sendGridError) {
@@ -419,7 +425,7 @@ async function sendEmailNotification({
               sendGridError instanceof Error
                 ? sendGridError.message
                 : String(sendGridError);
-            console.warn(
+            apiLogger.warn(
               '⚠️ SendGrid failed, falling back to Nodemailer:',
               sendGridError
             );
@@ -427,7 +433,7 @@ async function sendEmailNotification({
             // Fallback to Nodemailer
             try {
               await sendEmailWithNodemailer(title, message, userEmails);
-              console.log(
+              apiLogger.info(
                 `✅ Nodemailer: Successfully sent emails to ${userEmails.length} recipients`
               );
             } catch (nodemailerError) {
@@ -435,7 +441,7 @@ async function sendEmailNotification({
                 nodemailerError instanceof Error
                   ? nodemailerError.message
                   : String(nodemailerError);
-              console.error(
+              apiLogger.error(
                 '❌ Both SendGrid and Nodemailer failed:',
                 nodemailerError
               );
@@ -445,13 +451,13 @@ async function sendEmailNotification({
             }
           }
         } catch (emailError) {
-          console.error('Production email sending failed:', emailError);
+          apiLogger.error('Production email sending failed:', emailError);
           throw emailError;
         }
       }
     }
   } catch (error) {
-    console.error('Email sending error:', error);
+    apiLogger.error('Email sending error:', error);
     throw error;
   }
 }
@@ -483,7 +489,10 @@ async function createInAppNotification({
       ],
     });
   } catch (error) {
-    console.error(`Failed to create in-app notification for ${userId}:`, error);
+    apiLogger.error(
+      `Failed to create in-app notification for ${userId}:`,
+      error
+    );
   }
 }
 
@@ -504,7 +513,7 @@ async function sendEmailWithSendGrid(
     let sgMail;
     try {
       sgMail = await import('@sendgrid/mail');
-    } catch (importError) {
+    } catch {
       throw new Error(
         'SendGrid package not installed. Run: yarn add @sendgrid/mail'
       );
@@ -539,7 +548,7 @@ async function sendEmailWithSendGrid(
       }
     }
   } catch (error) {
-    console.error('SendGrid email sending failed:', error);
+    apiLogger.error('SendGrid email sending failed:', error);
     throw error;
   }
 }
@@ -561,7 +570,7 @@ async function sendEmailWithNodemailer(
       '../../../../lib/services/emailService'
     );
 
-    console.log(
+    apiLogger.info(
       `📧 Using existing email service to send to ${userEmails.length} recipients`
     );
     // Send emails in batches using existing service
@@ -581,7 +590,7 @@ async function sendEmailWithNodemailer(
           );
           return { success, email };
         } catch (error) {
-          console.error(`Failed to send email to ${email}:`, error);
+          apiLogger.error(`Failed to send email to ${email}:`, error);
           return { success: false, email, error };
         }
       });
@@ -595,7 +604,7 @@ async function sendEmailWithNodemailer(
       const failed = results.length - successful;
 
       if (failed > 0) {
-        console.warn(
+        apiLogger.warn(
           `⚠️ Email batch ${Math.floor(i / batchSize) + 1}: ${successful} successful, ${failed} failed`
         );
       }
@@ -606,7 +615,7 @@ async function sendEmailWithNodemailer(
       }
     }
   } catch (error) {
-    console.error('Email service failed:', error);
+    apiLogger.error('Email service failed:', error);
     throw error;
   }
 }

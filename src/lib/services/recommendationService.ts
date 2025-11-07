@@ -1,4 +1,5 @@
 import { Product, User } from '@/types';
+import { logger } from '@/lib/utils/logger';
 
 /**
  * Advanced Product Recommendation Service
@@ -693,7 +694,7 @@ export class RecommendationService {
         localStorage.setItem(`user_activity_${userId}`, JSON.stringify(merged));
       }
     } catch (error) {
-      console.error('Failed to track user activity:', error);
+      logger.error('Failed to track user activity:', error);
     }
   }
 
@@ -711,7 +712,7 @@ export class RecommendationService {
         return JSON.parse(stored);
       }
     } catch (error) {
-      console.error('Failed to get user activity:', error);
+      logger.error('Failed to get user activity:', error);
     }
 
     return this.getDefaultUserActivity(userId);

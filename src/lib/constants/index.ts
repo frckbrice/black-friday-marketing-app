@@ -22,7 +22,7 @@ export const APP_CONFIG = {
   description:
     'A modern Game application with internationalization and PWA support',
   author: 'BlackFriday Marketing App Team',
-  // repository: 'https://github.com/your-org/lottery-app',
+  // repository: 'https://github.com/your-org/gaming-app',
   license: 'Proprietary',
   environment: 'development' as 'development' | 'production' | 'test',
 } as const;
@@ -52,7 +52,7 @@ export const COMMERCE_CONFIG = {
     description: 'Value Added Tax',
     includeInPrice: true, // If true, tax is already included in product prices
   },
-  
+
   // Currency Configuration
   currency: {
     code: 'XAF', // Central African CFA Franc
@@ -60,13 +60,21 @@ export const COMMERCE_CONFIG = {
     locale: 'fr-CM', // Cameroon locale for formatting
     position: 'after', // Symbol position: 'before' or 'after'
   },
-  
+
   // Delivery Configuration
   delivery: {
     freeThreshold: 50000, // Free delivery above 50,000 XAF
     defaultFee: 2000, // Default delivery fee: 2,000 XAF
   },
-  
+
+  // Coupon Configuration
+  coupon: {
+    discountAmount: 1000, // 1,000 FCFA discount amount
+    minimumPurchase: 10000, // 10,000 FCFA minimum purchase required
+    expirationDays: 7, // Coupon expires in 7 days
+    currency: 'FCFA',
+  },
+
   // Country Configuration
   country: {
     code: 'CM', // Cameroon
@@ -93,7 +101,7 @@ export const calculateOrderTotal = (
 } => {
   const tax = calculateTax(subtotal);
   const total = subtotal + deliveryFee + tax;
-  
+
   return {
     subtotal,
     delivery: deliveryFee,
@@ -231,17 +239,17 @@ export const NAVIGATION_CONFIG = {
   socialLinks: [
     {
       name: 'Twitter',
-      href: 'https://twitter.com/lotteryapp',
+      href: 'https://twitter.com/gamingapp',
       icon: 'twitter',
     },
     {
       name: 'Facebook',
-      href: 'https://facebook.com/lotteryapp',
+      href: 'https://facebook.com/gamingapp',
       icon: 'facebook',
     },
     {
       name: 'Instagram',
-      href: 'https://instagram.com/lotteryapp',
+      href: 'https://instagram.com/gamingapp',
       icon: 'instagram',
     },
   ],

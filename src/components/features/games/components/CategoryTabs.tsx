@@ -145,9 +145,15 @@ export const CategoryTabs = memo(function CategoryTabs({
   return (
     <>
       {/* Mobile Version - Clean and Responsive */}
-      <div className='block sm:hidden mb-8'>
+      <section
+        className='block sm:hidden mb-8'
+        aria-labelledby='mobile-categories-heading'
+      >
         <div className='mb-4 px-4'>
-          <h2 className='text-xl font-bold text-gray-900 dark:text-white mb-1'>
+          <h2
+            id='mobile-categories-heading'
+            className='text-xl font-bold text-gray-900 dark:text-white mb-1'
+          >
             {t('categories.exploreCategories')}
           </h2>
           <p className='text-gray-600 dark:text-gray-400 text-sm'>
@@ -182,6 +188,8 @@ export const CategoryTabs = memo(function CategoryTabs({
             ref={scrollRef}
             className='flex overflow-x-auto scrollbar-hide space-x-3 px-10 py-3'
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            role='tablist'
+            aria-label={t('categories.gameCategories')}
           >
             {categories.map(category => {
               const isSelected = selectedCategory === category.id;
@@ -200,13 +208,19 @@ export const CategoryTabs = memo(function CategoryTabs({
             })}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Desktop Version - Clean & Performant */}
-      <div className='hidden sm:block relative mb-10'>
+      <section
+        className='hidden sm:block relative mb-10'
+        aria-labelledby='desktop-categories-heading'
+      >
         {/* Clean Header */}
         <div className='text-center mb-8'>
-          <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
+          <h2
+            id='desktop-categories-heading'
+            className='text-2xl font-bold text-gray-900 dark:text-white mb-2'
+          >
             {t('categories.exploreCategories')}
           </h2>
           <p className='text-gray-600 dark:text-gray-400 text-sm'>
@@ -251,6 +265,8 @@ export const CategoryTabs = memo(function CategoryTabs({
             ref={scrollRef}
             className='flex overflow-x-auto scrollbar-hide space-x-4 px-12 py-4'
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            role='tablist'
+            aria-label={t('categories.gameCategories')}
           >
             {categories.map(category => {
               const isSelected = selectedCategory === category.id;
@@ -314,7 +330,7 @@ export const CategoryTabs = memo(function CategoryTabs({
             </div>
           </div>
         )}
-      </div>
+      </section>
     </>
   );
 });

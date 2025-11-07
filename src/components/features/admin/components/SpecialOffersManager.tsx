@@ -58,7 +58,7 @@ export function SpecialOffersManager({
     order: specialOffers.length,
   });
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setFormData({
       title: '',
       description: '',
@@ -77,7 +77,7 @@ export function SpecialOffersManager({
     });
     setEditingOffer(null);
     setShowCreateForm(false);
-  };
+  }, [specialOffers.length]);
 
   const handleCreateOffer = useCallback(() => {
     if (!formData.title.trim() || !formData.offerPrice.trim()) {
@@ -119,7 +119,7 @@ export function SpecialOffersManager({
     onSpecialOffersChange([...specialOffers, newOffer]);
     resetForm();
     toast.success(t('admin.specialOffers.offerCreated'));
-  }, [formData, specialOffers, onSpecialOffersChange, t]);
+  }, [formData, specialOffers, onSpecialOffersChange, t, resetForm]);
 
   const handleUpdateOffer = useCallback(() => {
     if (
@@ -166,7 +166,14 @@ export function SpecialOffersManager({
     onSpecialOffersChange(updatedOffers);
     resetForm();
     toast.success(t('admin.specialOffers.offerUpdated'));
-  }, [editingOffer, formData, specialOffers, onSpecialOffersChange, t]);
+  }, [
+    editingOffer,
+    formData,
+    specialOffers,
+    onSpecialOffersChange,
+    t,
+    resetForm,
+  ]);
 
   const handleEditOffer = useCallback((offer: ShopSpecialOffer) => {
     setEditingOffer(offer);

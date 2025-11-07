@@ -582,6 +582,7 @@ export interface Referral {
   refereeGamesPlayed: number;
   completedAt?: Timestamp;
   rewardClaimedAt?: Timestamp;
+  expiresAt?: Timestamp; // 7-day expiration for unused referrals
   createdAt: Timestamp;
   updatedAt: Timestamp;
   metadata?: {

@@ -1,14 +1,7 @@
 // a removed - now handled in ticket creation service
-import { db } from '@/lib/firebase/config';
-import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  serverTimestamp,
-  updateDoc,
-} from 'firebase/firestore';
+import { adminFirestore, serverTimestamp } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import logger from '../../../../../lib/utils/logger';
 
 /**
  * NOKASH Payment Webhook Handler (Unified)
@@ -63,7 +56,7 @@ export async function POST(request: NextRequest) {
     const orderId = payload.order_id || payload.orderId;
     const { status, amount, phone } = payload;
 
-    console.log('NOKASH Webhook received:', {
+    logger.api('NOKASH Webhook received:', {
       nokashTransactionId,
       orderId,
       status,
@@ -76,7 +69,7 @@ export async function POST(request: NextRequest) {
 
     // Validate required webhook data
     if (!nokashTransactionId || !orderId || !status) {
-      console.error(
+      logger.error(
         'Invalid NOKASH webhook payload - missing required fields:',
         payload
       );
@@ -93,7 +86,7 @@ export async function POST(request: NextRequest) {
     // Verify webhook authenticity (basic validation)
     const isValidWebhook = await verifyWebhookSignature(request, payload);
     if (!isValidWebhook) {
-      console.error('Invalid webhook signature or source');
+      logger.error('Invalid webhook signature or source');
       return NextResponse.json(
         {
           success: false,
@@ -105,10 +98,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Get payment record from database
-    const paymentDoc = await getDoc(doc(db, 'payments', orderId));
+    const paymentDoc = await adminFirestore
+      .collection('payments')
+      .doc(orderId)
+      .get();
 
-    if (!paymentDoc.exists()) {
-      console.error('Payment record not found for orderId:', orderId);
+    if (!paymentDoc.exists) {
+      logger.error('Payment record not found for orderId:', orderId);
       return NextResponse.json(
         {
           success: false,
@@ -121,12 +117,24 @@ export async function POST(request: NextRequest) {
 
     const paymentData = paymentDoc.data();
 
+    if (!paymentData) {
+      logger.error('Payment data is empty for orderId:', orderId);
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Payment data not found',
+          code: 'PAYMENT_DATA_EMPTY',
+        },
+        { status: 404 }
+      );
+    }
+
     // Verify webhook is for the correct NOKASH transaction
     if (
       paymentData.nokashTransactionId &&
       paymentData.nokashTransactionId !== nokashTransactionId
     ) {
-      console.error('NOKASH transaction ID mismatch:', {
+      logger.error('NOKASH transaction ID mismatch:', {
         expected: paymentData.nokashTransactionId,
         received: nokashTransactionId,
         orderId,
@@ -142,10 +150,41 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Idempotency check: Prevent duplicate webhook processing
+    const idempotencyKey = `webhook_${nokashTransactionId}_${status}_${orderId}`;
+    const lockRef = adminFirestore
+      .collection('webhook_locks')
+      .doc(idempotencyKey);
+    const lockDoc = await lockRef.get();
+
+    if (lockDoc.exists) {
+      const lockData = lockDoc.data();
+      logger.api('Duplicate webhook ignored (idempotency)', {
+        orderId,
+        idempotencyKey,
+        previousProcessedAt: lockData?.processedAt,
+      });
+      return NextResponse.json({
+        success: true,
+        message: 'Webhook already processed',
+        orderId,
+        status: mapNokashStatusToInternal(status),
+      });
+    }
+
+    // Create idempotency lock (expires after 24 hours)
+    await lockRef.set({
+      transactionId: orderId,
+      nokashTransactionId,
+      status,
+      processedAt: serverTimestamp(),
+      expiresAt: Date.now() + 86400000, // 24 hours
+    });
+
     // Check if status actually changed to avoid duplicate processing
     const internalStatus = mapNokashStatusToInternal(status);
     if (paymentData.status === internalStatus) {
-      console.log('Payment status unchanged, skipping update:', {
+      logger.api('Payment status unchanged, skipping update:', {
         orderId,
         currentStatus: paymentData.status,
         webhookStatus: status,
@@ -158,50 +197,93 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Update payment record with webhook data
-    const updateData: Record<string, any> = {
-      status: internalStatus,
-      nokashStatus: status,
-      nokashTransactionId: nokashTransactionId,
-      webhookAmount: amount,
-      webhookPhone: phone,
-      webhookReceivedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      processingTime: Date.now() - startTime,
-    };
+    // Use atomic transaction to update payment record (prevents race conditions)
+    try {
+      await adminFirestore.runTransaction(async transaction => {
+        const paymentRef = adminFirestore.collection('payments').doc(orderId);
+        const freshDoc = await transaction.get(paymentRef);
 
-    // Add enhanced webhook data if available
-    if (payload.fees) {
-      updateData.fees = parseFloat(payload.fees);
-    }
-    if (payload.status_reason) {
-      updateData.statusReason = payload.status_reason;
-    }
-    if (payload.confirmed_at) {
-      updateData.confirmedAt = new Date(payload.confirmed_at);
-    }
-    if (payload.payment_method) {
-      updateData.paymentMethod = payload.payment_method;
-    }
-    if (payload.mtn_balance_before && payload.mtn_balance_after) {
-      updateData.balanceBefore = parseFloat(payload.mtn_balance_before);
-      updateData.balanceAfter = parseFloat(payload.mtn_balance_after);
-    }
+        if (!freshDoc.exists) {
+          throw new Error('Payment document not found in transaction');
+        }
 
-    // Add status-specific data
-    if (internalStatus === 'SUCCESS') {
-      updateData.completedAt = serverTimestamp();
-      updateData.finalAmount = parseFloat(amount);
-    } else if (
-      internalStatus === 'FAILED' ||
-      internalStatus === 'CANCELLED' ||
-      internalStatus === 'EXPIRED'
-    ) {
-      updateData.failedAt = serverTimestamp();
-      updateData.failureReason = status;
-    }
+        const freshData = freshDoc.data();
 
-    await updateDoc(doc(db, 'payments', orderId), updateData);
+        if (!freshData) {
+          throw new Error('Payment data is undefined');
+        }
+
+        // Double-check status hasn't changed during transaction
+        if (freshData.status === internalStatus) {
+          logger.api('Status already updated by another process', {
+            orderId,
+            status: internalStatus,
+          });
+          return;
+        }
+
+        // Build update data
+        const updateData: Record<string, any> = {
+          status: internalStatus,
+          nokashStatus: status,
+          nokashTransactionId: nokashTransactionId,
+          webhookAmount: amount,
+          webhookPhone: phone,
+          webhookReceivedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          processingTime: Date.now() - startTime,
+          lastUpdateSource: 'webhook', // Track that webhook made this update
+          version: (freshData.version || 0) + 1, // Increment version
+        };
+
+        // Add enhanced webhook data if available
+        if (payload.fees) {
+          updateData.fees = parseFloat(payload.fees);
+        }
+        if (payload.status_reason) {
+          updateData.statusReason = payload.status_reason;
+        }
+        if (payload.confirmed_at) {
+          updateData.confirmedAt = new Date(payload.confirmed_at);
+        }
+        if (payload.payment_method) {
+          updateData.paymentMethod = payload.payment_method;
+        }
+        if (payload.mtn_balance_before && payload.mtn_balance_after) {
+          updateData.balanceBefore = parseFloat(payload.mtn_balance_before);
+          updateData.balanceAfter = parseFloat(payload.mtn_balance_after);
+        }
+
+        // Add status-specific data
+        if (internalStatus === 'SUCCESS') {
+          updateData.completedAt = serverTimestamp();
+          updateData.finalAmount = parseFloat(amount);
+        } else if (
+          internalStatus === 'FAILED' ||
+          internalStatus === 'CANCELLED' ||
+          internalStatus === 'EXPIRED'
+        ) {
+          updateData.failedAt = serverTimestamp();
+          updateData.failureReason = status;
+        }
+
+        transaction.update(paymentRef, updateData);
+      });
+
+      logger.api('Payment updated via webhook (atomic)', {
+        orderId,
+        status: internalStatus,
+      });
+    } catch (transactionError) {
+      logger.error('Failed to update payment in transaction', {
+        orderId,
+        error:
+          transactionError instanceof Error
+            ? transactionError.message
+            : 'Unknown error',
+      });
+      throw transactionError;
+    }
 
     // Process successful payments
     if (internalStatus === 'SUCCESS') {
@@ -215,7 +297,7 @@ export async function POST(request: NextRequest) {
           fees: payload.fees ? parseFloat(payload.fees) : 0,
         });
 
-        console.log('Successful payment processed:', {
+        logger.api('Successful payment processed:', {
           orderId,
           nokashTransactionId,
           amount,
@@ -225,7 +307,7 @@ export async function POST(request: NextRequest) {
         // Send real-time notification to client
         await sendRealtimeUpdate(orderId, internalStatus, payload);
       } catch (postPaymentError) {
-        console.error('Post-payment processing error:', {
+        logger.error('Post-payment processing error:', {
           orderId,
           nokashTransactionId,
           error:
@@ -235,13 +317,16 @@ export async function POST(request: NextRequest) {
         });
 
         // Log error but don't fail the webhook - payment was successful
-        await updateDoc(doc(db, 'payments', orderId), {
-          postPaymentError:
-            postPaymentError instanceof Error
-              ? postPaymentError.message
-              : 'Unknown error',
-          postPaymentErrorAt: serverTimestamp(),
-        });
+        await adminFirestore
+          .collection('payments')
+          .doc(orderId)
+          .update({
+            postPaymentError:
+              postPaymentError instanceof Error
+                ? postPaymentError.message
+                : 'Unknown error',
+            postPaymentErrorAt: serverTimestamp(),
+          });
       }
     } else {
       // Send real-time notification for failed/cancelled payments too
@@ -249,7 +334,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Log webhook for audit trail
-    await addDoc(collection(db, 'payment_webhooks'), {
+    await adminFirestore.collection('payment_webhooks').add({
       orderId,
       nokashTransactionId,
       status: internalStatus,
@@ -265,7 +350,7 @@ export async function POST(request: NextRequest) {
         request.headers.get('X-Real-IP'),
     });
 
-    console.log('NOKASH webhook processed successfully:', {
+    logger.api('NOKASH webhook processed successfully:', {
       orderId,
       nokashTransactionId,
       status: internalStatus,
@@ -285,7 +370,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const processingTime = Date.now() - startTime;
-    console.error('NOKASH webhook processing error:', error);
+    logger.error('NOKASH webhook processing error:', error);
 
     // Return error response to NOKASH
     return NextResponse.json(
@@ -325,33 +410,7 @@ interface CallbackData {
   fees: number;
 }
 
-interface UserData {
-  email?: string;
-  firstName?: string;
-  lastName?: string;
-}
-
-interface GameData {
-  title: string;
-  drawDate?: { seconds: number };
-}
-
-interface TicketData {
-  id: string;
-  ticketNumber: string;
-  gameId: string;
-  userId: string;
-  paymentId: string;
-  nokashTransactionId: string;
-  price: number;
-  currency: string;
-  status: string;
-  isWinner: boolean;
-  purchaseDate: number;
-  phoneNumber: string;
-  createdAt: number;
-  updatedAt: number;
-}
+// Removed unused interfaces
 
 async function processSuccessfulPayment(
   paymentId: string,
@@ -375,7 +434,7 @@ async function processSuccessfulPayment(
   });
 
   if (result.success) {
-    console.log('Ticket creation result (webhook):', {
+    logger.api('Ticket creation result (webhook):', {
       paymentId,
       ticketId: result.ticketId,
       message: result.message,
@@ -383,7 +442,7 @@ async function processSuccessfulPayment(
       nokashId: callbackData.nokashId,
     });
   } else {
-    console.error('Failed to create ticket in webhook:', {
+    logger.error('Failed to create ticket in webhook:', {
       paymentId,
       error: result.message,
       nokashId: callbackData.nokashId,
@@ -434,14 +493,14 @@ async function verifyWebhookSignature(
 
       if (timeDiff > 600000) {
         // 10 minutes
-        console.warn('Webhook timestamp too old:', { timeDiff, timestamp });
+        logger.warn('Webhook timestamp too old:', { timeDiff, timestamp });
         // Don't reject for now, just log
       }
     }
 
     // TODO: Implement proper signature verification when NOKASH provides documentation
     // For now, accept all webhooks but log for monitoring
-    console.log('Webhook verification:', {
+    logger.api('Webhook verification:', {
       hasSignature: !!signature,
       hasTimestamp: !!timestamp,
       userAgent,
@@ -449,7 +508,7 @@ async function verifyWebhookSignature(
     });
     return isFromNokash;
   } catch (error) {
-    console.error('Webhook signature verification error:', error);
+    logger.error('Webhook signature verification error:', error);
     return false;
   }
 }
@@ -467,7 +526,7 @@ async function sendRealtimeUpdate(
     const { database } = await import('@/lib/firebase/config');
 
     if (!database) {
-      console.warn(
+      logger.warn(
         'Firebase Realtime Database not available, skipping real-time update'
       );
       return;
@@ -492,7 +551,7 @@ async function sendRealtimeUpdate(
     // Write to Firebase Realtime Database
     await set(ref(database, `payments/${paymentId}/status`), realtimeData);
 
-    console.log('Real-time update sent successfully:', {
+    logger.api('Real-time update sent successfully:', {
       paymentId,
       status,
       nokashStatus: payload.status,
@@ -501,7 +560,7 @@ async function sendRealtimeUpdate(
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Error sending real-time update:', error);
+    logger.error('Error sending real-time update:', error);
     // Don't fail the webhook if real-time update fails
   }
 }

@@ -1,14 +1,14 @@
 'use server';
 
 import {
-  PaymentValidationData,
-  UserPaymentHistory,
-  PaymentValidationResult,
-  FraudDetectionResult,
-  ValidationRule,
-  InputValidationResult,
   FormValidationResult,
+  FraudDetectionResult,
+  InputValidationResult,
+  PaymentValidationData,
+  PaymentValidationResult,
   SecurityEventDetails,
+  UserPaymentHistory,
+  ValidationRule,
 } from '@/types';
 
 // Server Actions for payment security
@@ -91,6 +91,6 @@ export async function logSecurityEventAction(
   userId?: string
 ): Promise<boolean> {
   // Server-side logging
-  // console.log(`[SECURITY] ${event}:`, details);
+  // logger.log(`[SECURITY] ${event}:`, details);
   return true;
 }

@@ -1,6 +1,7 @@
 // Use server-side firestore service for secure writes
 import { firestoreService } from '@/lib/firebase/services';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -82,11 +83,11 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching shops:', error);
+    apiLogger.error('Error fetching shops:', error);
 
     // Return mock data in development if Firebase fails
     // if (process.env.NODE_ENV === 'development') {
-    //   console.warn('Using mock shops data for development');
+    //   apiLogger.warn('Using mock shops data for development');
     //   const mockShops = [
     //     {
     //       id: 'shop_1',
@@ -243,7 +244,7 @@ export async function POST(request: NextRequest) {
       message: 'Shop and initial products created successfully',
     });
   } catch (error) {
-    console.error('Error creating shop:', error);
+    apiLogger.error('Error creating shop:', error);
 
     return NextResponse.json(
       {

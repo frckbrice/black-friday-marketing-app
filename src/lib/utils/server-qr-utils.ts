@@ -1,6 +1,7 @@
 import { APP_URL } from '@/lib/constants';
 import QRCode from 'qrcode';
 import { generateQRCodeData } from './qr-utils';
+import { logger } from '@/lib/utils/logger';
 
 /**
  * Server-side QR code generation utilities
@@ -59,7 +60,7 @@ export async function generateTicketQRCodeDataURL(
 
     return dataURL;
   } catch (error) {
-    console.error('Failed to generate QR code:', error);
+    logger.error('Failed to generate QR code:', error);
     throw new Error('QR code generation failed');
   }
 }
@@ -91,7 +92,7 @@ export async function generateTicketQRCodeBuffer(
 
     return buffer;
   } catch (error) {
-    console.error('Failed to generate QR code buffer:', error);
+    logger.error('Failed to generate QR code buffer:', error);
     throw new Error('QR code generation failed');
   }
 }
@@ -121,7 +122,7 @@ export async function generateTicketValidationQRCode(
 
     return dataURL;
   } catch (error) {
-    console.error('Failed to generate validation QR code:', error);
+    logger.error('Failed to generate validation QR code:', error);
     throw new Error('Validation QR code generation failed');
   }
 }

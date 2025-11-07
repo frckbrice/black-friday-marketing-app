@@ -7,12 +7,13 @@ import { Star, TrendingUp, Gift, Clock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/Button';
 
 export const LoyaltyPointsDisplay: React.FC = () => {
   const { user } = useAuth();
   const { loyalty } = useGamificationQueries(user?.id);
 
-  const { data: loyaltyResponse, isLoading } = loyalty;
+  const { data: loyaltyResponse, isLoading, error: queryError } = loyalty;
   const loyaltyProfile = loyaltyResponse?.profile;
 
   if (!user || isLoading) {
@@ -23,6 +24,21 @@ export const LoyaltyPointsDisplay: React.FC = () => {
             <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-3/4'></div>
             <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-full'></div>
             <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-5/6'></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (queryError) {
+    return (
+      <Card>
+        <CardContent className='p-6'>
+          <div className='text-center space-y-4'>
+            <p className='text-red-600 dark:text-red-400'>
+              Failed to load loyalty profile
+            </p>
+            <Button onClick={() => window.location.reload()}>Retry</Button>
           </div>
         </CardContent>
       </Card>
@@ -41,12 +57,28 @@ export const LoyaltyPointsDisplay: React.FC = () => {
     );
   }
 
+  // Calculate previous level threshold dynamically
+  const getPreviousLevelThreshold = (level: number): number => {
+    const levels = [
+      { level: 1, minPoints: 0 },
+      { level: 2, minPoints: 1000 },
+      { level: 3, minPoints: 2500 },
+      { level: 4, minPoints: 5000 },
+      { level: 5, minPoints: 10000 },
+      { level: 6, minPoints: 25000 },
+      { level: 7, minPoints: 50000 },
+    ];
+    const currentLevel = levels.find(l => l.level === level);
+    return currentLevel ? currentLevel.minPoints : 0;
+  };
+
+  const previousLevelThreshold = getPreviousLevelThreshold(
+    loyaltyProfile.level
+  );
   const levelProgress =
     loyaltyProfile.nextLevelThreshold > loyaltyProfile.totalPointsEarned
-      ? ((loyaltyProfile.totalPointsEarned -
-          (loyaltyProfile.level === 1 ? 0 : 1000)) /
-          (loyaltyProfile.nextLevelThreshold -
-            (loyaltyProfile.level === 1 ? 0 : 1000))) *
+      ? ((loyaltyProfile.totalPointsEarned - previousLevelThreshold) /
+          (loyaltyProfile.nextLevelThreshold - previousLevelThreshold)) *
         100
       : 100;
 

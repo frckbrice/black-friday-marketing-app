@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { logger } from '@/lib/utils/logger';
 import { generateQRCodeData } from '@/lib/utils/qr-utils';
 import { LotteryTicket } from '@/types';
 import {
@@ -70,7 +71,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
         t('tickets.qrGenerated') || 'QR code generated successfully'
       );
     } catch (error) {
-      console.error('QR code generation failed:', error);
+      logger.error('QR code generation failed:', error);
       setError(t('tickets.qrGenerationError') || 'Failed to generate QR code');
       setIsGenerating(false);
     }
@@ -153,7 +154,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
         });
       }
     } catch (error) {
-      console.error('Share failed:', error);
+      logger.error('Share failed:', error);
       toast.error(t('tickets.shareError') || 'Failed to share QR code');
     }
   };
@@ -229,7 +230,7 @@ export const TicketQRDisplay: React.FC<TicketQRDisplayProps> = ({
           
           <div style="margin-top: 30px; font-size: 12px; color: #666;">
             <p>${t('tickets.authenticityNote')}</p>
-            <p>${t('tickets.supportContact')}: support@lotteryapp.com</p>
+            <p>${t('tickets.supportContact')}: support@blackfriday.com</p>
           </div>
         </body>
       </html>

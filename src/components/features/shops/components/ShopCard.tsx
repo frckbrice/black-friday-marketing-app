@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
+import { logger } from '@/lib/utils/logger';
 import {
   Eye,
   Globe,
@@ -152,14 +153,14 @@ export const ShopCard = memo<ShopCardProps>(
     const [showInfo, setShowInfo] = useState(false);
 
     // Debug logging
-    // console.log('ShopCard received shop data:', {
+    // logger.log('ShopCard received shop data:', {
     //   id: shop.id,
     //   name: shop.name,
     //   bannerUrl: shop.bannerUrl,
     //   logoUrl: shop.logoUrl
     // });
     // Test if the fallback image exists
-    // console.log('Testing fallback image path:', '/en/images/lemougoubannerimage.jpeg');
+    // logger.log('Testing fallback image path:', '/en/images/lemougoubannerimage.jpeg');
     // Memoized handlers to prevent unnecessary re-renders
     const handleFollow = useCallback(
       (e: React.MouseEvent) => {
@@ -246,11 +247,11 @@ export const ShopCard = memo<ShopCardProps>(
             sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
             priority={true}
             onLoad={() => {
-              // console.log('Banner image loaded successfully:', shop.bannerUrl || '/en/images/lemougoubannerimage.jpeg');
+              // logger.log('Banner image loaded successfully:', shop.bannerUrl || '/en/images/lemougoubannerimage.jpeg');
             }}
             onError={(e: any) => {
               if (process.env.NODE_ENV === 'development') {
-                console.warn('Banner image failed to load:', shop.bannerUrl);
+                logger.warn('Banner image failed to load:', shop.bannerUrl);
               }
               const target = e.currentTarget as HTMLImageElement;
               if (target) {
@@ -283,11 +284,11 @@ export const ShopCard = memo<ShopCardProps>(
                 sizes='64px'
                 priority={true}
                 onLoad={() => {
-                  // console.log('Logo image loaded successfully:', shop.logoUrl);
+                  // logger.log('Logo image loaded successfully:', shop.logoUrl);
                 }}
                 onError={(e: any) => {
                   if (process.env.NODE_ENV === 'development') {
-                    console.warn('Logo image failed to load:', shop.logoUrl);
+                    logger.warn('Logo image failed to load:', shop.logoUrl);
                   }
                   const target = e.currentTarget as HTMLImageElement;
                   if (target) {

@@ -1,31 +1,37 @@
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamicImport from 'next/dynamic';
-import { Suspense } from 'react';
+import { AdminProductsClientWrapper } from '@/components/features/admin/components/admin-products-client-wrapper';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-// Lazy load the products page component with proper default export handling
-const AdminProductsPage = dynamicImport(
-  () => import('@/components/features/admin/components/admin-products-page'),
-  {
-    loading: () => <LoadingSkeleton type='table' />,
-  }
-);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-// // app/admin/products/page.tsx
-// export const dynamic = "force-dynamic";     // force runtime rendering
-// export const dynamicParams = true;          // allow query params
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Produits - Admin'
+        : 'Products Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les produits de la plateforme'
+        : 'Manage platform products',
+    url: '/admin/products',
+    locale,
+    section: 'Admin',
+  });
+}
 
 export default async function ProductsManagementPage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ locale: string }>;
   searchParams: Promise<{ shopId?: string }>;
 }) {
+  const { locale } = await params;
   const resolvedSearchParams = await searchParams;
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='table' />}>
-        <AdminProductsPage shopId={resolvedSearchParams.shopId ?? ''} />
-      </Suspense>
-    </AdminLayout>
-  );
+
+  return <AdminProductsClientWrapper shopId={resolvedSearchParams.shopId} />;
 }

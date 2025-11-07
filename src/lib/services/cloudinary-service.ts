@@ -1,5 +1,7 @@
 'use client';
 
+import { logger } from '@/lib/utils/logger';
+
 export interface UploadProgress {
   bytesTransferred: number;
   totalBytes: number;
@@ -252,7 +254,7 @@ export class CloudinaryService {
         xhr.send(formData);
       });
     } catch (error) {
-      console.error('Upload error:', error);
+      logger.error('Upload error:', error);
       throw error;
     }
   }
@@ -290,7 +292,7 @@ export class CloudinaryService {
         );
         results.push(result);
       } catch (error) {
-        console.error(`Error uploading file ${i}:`, error);
+        logger.error(`Error uploading file ${i}:`, error);
         throw error;
       }
     }
@@ -315,7 +317,7 @@ export class CloudinaryService {
         throw new Error('Failed to delete file');
       }
     } catch (error) {
-      console.error('Delete error:', error);
+      logger.error('Delete error:', error);
       throw error;
     }
   }

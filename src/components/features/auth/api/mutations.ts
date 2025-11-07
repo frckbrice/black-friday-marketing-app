@@ -4,6 +4,7 @@ import { errorTracker } from '@/lib/services/errorTrackingService';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Auth schemas
 const loginSchema = z.object({
@@ -57,7 +58,7 @@ export const useEmailLogin = () => {
       toast.success('Login successful!');
     },
     onError: error => {
-      console.error('Email login failed:', error);
+      apiLogger.error('Email login failed:', error);
       toast.error('Login failed. Please check your credentials.');
     },
   });
@@ -103,7 +104,7 @@ export const useEmailRegister = () => {
       toast.success('Registration successful! Welcome to our platform!');
     },
     onError: error => {
-      console.error('Email registration failed:', error);
+      apiLogger.error('Email registration failed:', error);
       if (error.message === 'Passwords do not match') {
         toast.error('Passwords do not match');
       } else {
@@ -138,7 +139,7 @@ export const useGoogleAuth = () => {
       toast.success('Google authentication successful!');
     },
     onError: error => {
-      console.error('Google authentication failed:', error);
+      apiLogger.error('Google authentication failed:', error);
       toast.error('Google authentication failed. Please try again.');
     },
   });
@@ -164,7 +165,7 @@ export const usePhoneAuth = () => {
       toast.success('Verification code sent to your phone!');
     },
     onError: error => {
-      console.error('Phone authentication failed:', error);
+      apiLogger.error('Phone authentication failed:', error);
       toast.error('Failed to send verification code. Please try again.');
     },
   });
@@ -197,7 +198,7 @@ export const usePhoneVerification = () => {
       toast.success('Phone verification successful!');
     },
     onError: error => {
-      console.error('Phone verification failed:', error);
+      apiLogger.error('Phone verification failed:', error);
       toast.error('Verification failed. Please check your code.');
     },
   });
@@ -225,7 +226,7 @@ export const useLogout = () => {
       toast.success('Logged out successfully!');
     },
     onError: error => {
-      console.error('Logout failed:', error);
+      apiLogger.error('Logout failed:', error);
       toast.error('Logout failed. Please try again.');
     },
   });
@@ -251,7 +252,7 @@ export const usePasswordReset = () => {
       toast.success('Password reset email sent! Check your inbox.');
     },
     onError: error => {
-      console.error('Password reset failed:', error);
+      apiLogger.error('Password reset failed:', error);
       toast.error('Failed to send password reset email. Please try again.');
     },
   });
@@ -283,7 +284,7 @@ export const useUpdatePassword = () => {
       toast.success('Password updated successfully!');
     },
     onError: error => {
-      console.error('Password update failed:', error);
+      apiLogger.error('Password update failed:', error);
       toast.error(
         'Failed to update password. Please check your current password.'
       );

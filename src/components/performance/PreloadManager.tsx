@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface PreloadManagerProps {
   criticalResources?: string[];
@@ -21,7 +22,7 @@ const PreloadManager = ({
     // Skip preloading on slow connections to save data
     const connection = (navigator as any).connection;
     if (connection?.saveData || connection?.effectiveType === 'slow-2g') {
-      // console.log('⚡ Skipping preload on slow connection');
+      // logger.log('⚡ Skipping preload on slow connection');
       return;
     }
 

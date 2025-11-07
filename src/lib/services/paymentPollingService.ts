@@ -5,6 +5,7 @@ import type { NokashPaymentData } from '@/types';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { PaymentStatus } from './securePaymentService';
 import { withRetry, isNetworkError } from '@/lib/utils/firestore-retry';
+import { paymentLogger } from '@/lib/utils/logger';
 
 interface PollingConfig {
   maxAttempts?: number;
@@ -49,7 +50,7 @@ class PaymentPollingService {
 
         // Check if we've exceeded max attempts or timeout
         if (attempts > maxAttempts || Date.now() - startTime > timeoutMs) {
-          console.log(
+          paymentLogger.log(
             `Polling timeout for payment ${paymentId} after ${attempts} attempts`
           );
           this.stopPolling(paymentId);
@@ -72,7 +73,7 @@ class PaymentPollingService {
               currentStatus
             )
           ) {
-            console.log(
+            paymentLogger.log(
               `Payment ${paymentId} reached final status: ${currentStatus}`
             );
             this.stopPolling(paymentId);
@@ -87,7 +88,7 @@ class PaymentPollingService {
         );
 
         if (!paymentDoc.exists()) {
-          console.warn(`Payment ${paymentId} not found during polling`);
+          paymentLogger.warn(`Payment ${paymentId} not found during polling`);
           this.stopPolling(paymentId);
           return;
         }
@@ -102,7 +103,7 @@ class PaymentPollingService {
         if (
           ['SUCCESS', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(currentStatus)
         ) {
-          console.log(
+          paymentLogger.log(
             `Payment ${paymentId} reached final status: ${currentStatus}`
           );
           this.stopPolling(paymentId);
@@ -139,7 +140,10 @@ class PaymentPollingService {
               }
             }
           } catch (nokashError) {
-            console.error(`NOKASH API error for ${paymentId}:`, nokashError);
+            paymentLogger.error(
+              `NOKASH API error for ${paymentId}:`,
+              nokashError
+            );
             // Continue polling on NOKASH API errors
           }
         }
@@ -148,7 +152,10 @@ class PaymentPollingService {
         const timeoutId = setTimeout(poll, intervalMs);
         this.activePolls.set(paymentId, timeoutId);
       } catch (error) {
-        console.error(`Error during payment polling for ${paymentId}:`, error);
+        paymentLogger.error(
+          `Error during payment polling for ${paymentId}:`,
+          error
+        );
 
         // Handle network errors with exponential backoff
         if (isNetworkError(error)) {
@@ -156,7 +163,7 @@ class PaymentPollingService {
             intervalMs * Math.pow(2, attempts - 1),
             60000
           );
-          console.log(`Network error, backing off for ${backoffDelay}ms`);
+          paymentLogger.log(`Network error, backing off for ${backoffDelay}ms`);
           const timeoutId = setTimeout(poll, backoffDelay);
           this.activePolls.set(paymentId, timeoutId);
         } else {
@@ -180,7 +187,7 @@ class PaymentPollingService {
       clearTimeout(timeoutId);
       this.activePolls.delete(paymentId);
       this.clearCache(paymentId);
-      // console.log(`Stopped polling for payment ${paymentId}`);
+      // paymentLogger.log(`Stopped polling for payment ${paymentId}`);
     }
   }
 
@@ -277,7 +284,7 @@ class PaymentPollingService {
 
       return { success: false, status: 'PENDING' };
     } catch (error) {
-      console.error('Error checking NOKASH status:', error);
+      paymentLogger.error('Error checking NOKASH status:', error);
       return { success: false, status: 'PENDING' };
     }
   }
@@ -307,9 +314,9 @@ class PaymentPollingService {
 
       // Update cache with new status
       this.setCachedStatus(paymentId, update.status);
-      // console.log(`Updated payment ${paymentId} status to ${update.status}`);
+      // paymentLogger.log(`Updated payment ${paymentId} status to ${update.status}`);
     } catch (error) {
-      console.error(`Error updating payment ${paymentId} status:`, error);
+      paymentLogger.error(`Error updating payment ${paymentId} status:`, error);
       throw error;
     }
   }

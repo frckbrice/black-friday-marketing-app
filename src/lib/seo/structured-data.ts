@@ -17,13 +17,13 @@ import type { LotteryGame, Shop } from '@/types';
 // Use existing types and create utility types
 type ProductData = {
   id: string;
-  name: string;
-  description: string;
+  name?: string;
+  description?: string;
   images?: Array<{ url: string }>;
   brand?: string;
-  price: number;
+  price?: number;
   currency?: string;
-  stock: number;
+  stock?: number;
   category?: string;
   shop?: { name: string };
   rating?: number;
@@ -42,16 +42,14 @@ type GameData = Pick<
   updatedAt?: number;
 };
 
-type ShopData = Pick<
-  Shop,
-  | 'id'
-  | 'name'
-  | 'description'
-  | 'bannerUrl'
-  | 'logoUrl'
-  | 'rating'
-  | 'reviewsCount'
-> & {
+type ShopData = {
+  id: string;
+  name?: string;
+  description?: string;
+  bannerUrl?: string;
+  logoUrl?: string;
+  rating?: number;
+  reviewsCount?: number;
   phone?: string;
   email?: string;
   address?: {
@@ -133,11 +131,11 @@ export function generateOrganizationStructuredData() {
 }
 
 export function generateProductStructuredData(product: ProductData) {
-  return {
+  const structuredData: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.name,
-    description: product.description,
+    name: product.name || 'Product',
+    description: product.description || '',
     image: product.images?.map(img => img.url) || [],
     brand: {
       '@type': 'Brand',
@@ -145,10 +143,10 @@ export function generateProductStructuredData(product: ProductData) {
     },
     offers: {
       '@type': 'Offer',
-      price: product.price,
+      price: product.price ?? 0,
       priceCurrency: product.currency || 'XAF',
       availability:
-        product.stock > 0
+        (product.stock ?? 0) > 0
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
       seller: {
@@ -156,25 +154,35 @@ export function generateProductStructuredData(product: ProductData) {
         name: product.shop?.name || 'BlackFriday',
       },
     },
-    aggregateRating: product.rating
-      ? {
-          '@type': 'AggregateRating',
-          ratingValue: product.rating,
-          reviewCount: product.reviewsCount || 0,
-        }
-      : undefined,
-    category: product.category,
     sku: product.id,
   };
+
+  // Only add category if it exists
+  if (product.category) {
+    structuredData.category = product.category;
+  }
+
+  // Only add aggregateRating if rating exists
+  if (product.rating) {
+    structuredData.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: product.rating,
+      reviewCount: product.reviewsCount || 0,
+    };
+  }
+
+  return structuredData;
 }
 
 export function generateGameStructuredData(game: GameData) {
-  return {
+  const structuredData: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Game',
     name: game.title,
     description: game.description,
-    image: game.images?.map(img => img.url) || [game.bannerUrl],
+    image: (game.images?.map(img => img.url) || [])
+      .concat(game.bannerUrl ? [game.bannerUrl] : [])
+      .filter(Boolean),
     genre: 'Lottery',
     gamePlatform: 'Web',
     publisher: {
@@ -190,54 +198,71 @@ export function generateGameStructuredData(game: GameData) {
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
     },
-    aggregateRating: game.rating
-      ? {
-          '@type': 'AggregateRating',
-          ratingValue: game.rating,
-          reviewCount: game.participantsCount || 0,
-        }
-      : undefined,
-    datePublished: game.startDate
-      ? new Date(game.startDate).toISOString()
-      : undefined,
-    dateModified: game.updatedAt
-      ? new Date(game.updatedAt).toISOString()
-      : undefined,
   };
+
+  // Only add optional fields if they exist
+  if (game.rating) {
+    structuredData.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: game.rating,
+      reviewCount: game.participantsCount || 0,
+    };
+  }
+
+  if (game.startDate) {
+    structuredData.datePublished = new Date(game.startDate).toISOString();
+  }
+
+  if (game.updatedAt) {
+    structuredData.dateModified = new Date(game.updatedAt).toISOString();
+  }
+
+  return structuredData;
 }
 
 export function generateShopStructuredData(shop: ShopData) {
-  return {
+  const structuredData: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Store',
-    name: shop.name,
-    description: shop.description,
+    name: shop.name || 'Shop',
+    description: shop.description || '',
     image: [shop.bannerUrl, shop.logoUrl].filter(Boolean),
     url: `https://blackfriday-app.vercel.app/shops/${shop.id}`,
-    telephone: shop.phone,
-    email: shop.email,
-    address: shop.address
-      ? {
-          '@type': 'PostalAddress',
-          streetAddress: shop.address.street,
-          addressLocality: shop.address.city,
-          addressRegion: shop.address.state,
-          postalCode: shop.address.postalCode,
-          addressCountry: shop.address.country,
-        }
-      : undefined,
     openingHours: shop.openingHours || 'Mo-Su 00:00-23:59',
-    aggregateRating: shop.rating
-      ? {
-          '@type': 'AggregateRating',
-          ratingValue: shop.rating,
-          reviewCount: shop.reviewsCount || 0,
-        }
-      : undefined,
     priceRange: shop.priceRange || '$$',
     paymentAccepted: ['Credit Card', 'PayPal', 'Bank Transfer'],
     currenciesAccepted: ['USD', 'EUR', 'CAD'],
   };
+
+  // Only add optional fields if they exist
+  if (shop.phone) {
+    structuredData.telephone = shop.phone;
+  }
+
+  if (shop.email) {
+    structuredData.email = shop.email;
+  }
+
+  if (shop.address) {
+    structuredData.address = {
+      '@type': 'PostalAddress',
+      streetAddress: shop.address.street,
+      addressLocality: shop.address.city,
+      addressRegion: shop.address.state,
+      postalCode: shop.address.postalCode,
+      addressCountry: shop.address.country,
+    };
+  }
+
+  if (shop.rating) {
+    structuredData.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: shop.rating,
+      reviewCount: shop.reviewsCount || 0,
+    };
+  }
+
+  return structuredData;
 }
 
 export function generateBreadcrumbStructuredData(

@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import { FileIcon, FileText, Image, Upload, X } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface ShopBannerUploadProps {
   className?: string;
@@ -87,14 +88,14 @@ export function ShopBannerUpload({
       if (service === 'cloudinary') {
         const result = await cloudinaryUpload.uploadFile(file);
         // Handle success
-        // console.log(
+        // logger.log(
         //   'ShopBannerUpload - Cloudinary upload success - file:',
         //   file.name,
         //   'url:',
         //   result.secureUrl
         // );
         if (onUploadSuccess) {
-          // console.log(
+          // logger.log(
           //   'ShopBannerUpload - Calling onUploadSuccess callback with:',
           //   result.secureUrl,
           //   file.name
@@ -115,14 +116,14 @@ export function ShopBannerUpload({
       } else {
         const result = await firebaseUpload.uploadFile(file);
         // Handle success
-        // console.log(
+        // logger.log(
         //   'ShopBannerUpload - Firebase upload success - file:',
         //   file.name,
         //   'url:',
         //   result.url
         // );
         if (onUploadSuccess) {
-          // console.log(
+          // logger.log(
           //   'ShopBannerUpload - Calling onUploadSuccess callback with:',
           //   result.url,
           //   file.name
@@ -137,7 +138,7 @@ export function ShopBannerUpload({
         );
       }
     } catch (error) {
-      console.error(
+      logger.error(
         `ShopBannerUpload - Error uploading file with ${service}:`,
         error
       );
@@ -183,7 +184,7 @@ export function ShopBannerUpload({
         // Mark as uploading
         setFile(prev => (prev ? { ...prev, uploading: true } : null));
 
-        // console.log(
+        // logger.log(
         //   'ShopBannerUpload - Starting upload for file:',
         //   selectedFile.name
         // );
@@ -194,7 +195,7 @@ export function ShopBannerUpload({
           // Try Cloudinary first, with Firebase fallback
           uploadFileWithService(selectedFile, 'cloudinary').catch(
             cloudinaryError => {
-              console.warn(
+              logger.warn(
                 'ShopBannerUpload - Cloudinary upload failed, trying Firebase fallback:',
                 cloudinaryError
               );

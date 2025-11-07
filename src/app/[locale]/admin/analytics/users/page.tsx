@@ -1,24 +1,34 @@
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { AdminAnalyticsUsersClientWrapper } from '@/components/features/admin/components/admin-analytics-users-client-wrapper';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-const DynamicAdminAnalyticsUsersPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-analytics-users').then(
-      mod => ({ default: mod.AdminAnalyticsUsersPage })
-    ),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-  }
-);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function AnalyticsUsersPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <DynamicAdminAnalyticsUsersPage />
-      </Suspense>
-    </AdminLayout>
-  );
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Analytique des Utilisateurs - Admin'
+        : 'Users Analytics - Admin',
+    description:
+      locale === 'fr'
+        ? "Analysez les données utilisateurs et les tendances d'engagement"
+        : 'Analyze user data and engagement trends',
+    url: '/admin/analytics/users',
+    locale,
+    section: 'Admin',
+  });
+}
+
+export default async function AnalyticsUsersPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminAnalyticsUsersClientWrapper />;
 }

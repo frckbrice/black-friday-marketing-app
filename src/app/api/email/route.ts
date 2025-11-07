@@ -1,3 +1,4 @@
+import { apiLogger } from '@/lib/utils/api-logger';
 import { generateTicketQRCodeDataURL } from '@/lib/utils/server-qr-utils';
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
@@ -117,7 +118,10 @@ export async function POST(request: NextRequest) {
             }
           );
         } catch (error) {
-          console.error('Failed to generate secure QR code for email:', error);
+          apiLogger.error(
+            'Failed to generate secure QR code for email:',
+            error
+          );
           // Fallback to provided QR code
           secureQRCode = ticketData.qrCode || '';
         }
@@ -216,7 +220,7 @@ export async function POST(request: NextRequest) {
       message: 'Email sent successfully',
     });
   } catch (error) {
-    console.error('Error sending email:', error);
+    apiLogger.error('Error sending email:', error);
     return NextResponse.json(
       {
         success: false,

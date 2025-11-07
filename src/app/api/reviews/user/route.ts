@@ -3,6 +3,7 @@ import {
   adminFirestore as firestore,
 } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 // GET /api/reviews/user - Get current user's review for a shop or product
 export async function GET(request: NextRequest) {
@@ -65,7 +66,7 @@ export async function GET(request: NextRequest) {
       replies,
     });
   } catch (error) {
-    console.error('Error fetching user review:', error);
+    apiLogger.error('Error fetching user review:', error);
     return NextResponse.json(
       { error: 'Failed to fetch user review' },
       { status: 500 }

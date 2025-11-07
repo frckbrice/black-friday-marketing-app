@@ -1,4 +1,5 @@
 import { currencyService } from '@/lib/api/currencyService';
+import { apiLogger } from '@/lib/utils/api-logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
       exchangeRate: convertedAmount / amount,
     });
   } catch (error) {
-    console.error('Currency conversion API error:', error);
+    apiLogger.error('Currency conversion API error:', error);
 
     return NextResponse.json(
       {
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest) {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Exchange rates API error:', error);
+    apiLogger.error('Exchange rates API error:', error);
 
     return NextResponse.json(
       {

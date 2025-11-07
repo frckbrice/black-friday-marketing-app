@@ -4,6 +4,7 @@ import { gamificationService } from '@/lib/services/gamificationService';
 import { realtimeService } from '@/lib/services/realtimeService';
 import { getToken, Messaging, onMessage } from 'firebase/messaging';
 import { UserNotificationPreferences } from '../../types';
+import { notificationLogger } from '@/lib/utils/logger';
 
 export interface NotificationData {
   userId: string;
@@ -32,14 +33,14 @@ export class NotificationService {
     try {
       const messagingInstance = await getMessagingInstance();
       if (!messagingInstance) {
-        // console.log('Firebase Messaging not supported in this browser');
+        // notificationLogger.log('Firebase Messaging not supported in this browser');
         return null;
       }
 
       // Request notification permission
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        // console.log('Notification permission denied');
+        // notificationLogger.log('Notification permission denied');
         return null;
       }
 
@@ -50,7 +51,7 @@ export class NotificationService {
 
       if (token) {
         this.fcmToken = token;
-        // console.log('FCM Token obtained:', token);
+        // notificationLogger.log('FCM Token obtained:', token);
         // Listen for foreground messages
         this.setupForegroundMessageListener(messagingInstance as Messaging);
 
@@ -59,7 +60,7 @@ export class NotificationService {
 
       return null;
     } catch (error) {
-      console.error('Error initializing FCM:', error);
+      notificationLogger.error('Error initializing FCM:', error);
       return null;
     }
   }
@@ -67,7 +68,7 @@ export class NotificationService {
   // Setup listener for foreground messages
   private setupForegroundMessageListener(messagingInstance: Messaging) {
     onMessage(messagingInstance, payload => {
-      // console.log('Foreground message received:', payload);
+      // notificationLogger.log('Foreground message received:', payload);
       // Show in-app notification
       this.showInAppNotification(payload);
 
@@ -100,7 +101,7 @@ export class NotificationService {
         })
         .catch(() => {
           // Fallback if toast is not available
-          console.log('In-app notification:', payload.notification);
+          notificationLogger.log('In-app notification:', payload.notification);
         });
     }
 
@@ -140,7 +141,7 @@ export class NotificationService {
     try {
       // Check if browser supports notifications
       if (!('Notification' in window)) {
-        console.warn('This browser does not support notifications');
+        notificationLogger.warn('This browser does not support notifications');
         return;
       }
 
@@ -148,7 +149,7 @@ export class NotificationService {
       if (Notification.permission === 'default') {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') {
-          console.warn('Notification permission denied');
+          notificationLogger.warn('Notification permission denied');
           return;
         }
       }
@@ -164,7 +165,7 @@ export class NotificationService {
         });
       }
     } catch (error) {
-      console.error('Error sending push notification:', error);
+      notificationLogger.error('Error sending push notification:', error);
     }
   }
 
@@ -172,7 +173,9 @@ export class NotificationService {
   async sendEmailNotification(notification: NotificationData): Promise<void> {
     try {
       if (!notification.userEmail) {
-        console.warn('No user email provided for email notification');
+        notificationLogger.warn(
+          'No user email provided for email notification'
+        );
         return;
       }
 
@@ -194,21 +197,21 @@ export class NotificationService {
 
         const emailSent = response.ok;
         if (emailSent) {
-          console.log(
+          notificationLogger.log(
             'Email notification sent successfully to:',
             notification.userEmail
           );
         } else {
-          console.error(
+          notificationLogger.error(
             'Failed to send email notification to:',
             notification.userEmail
           );
         }
       } catch (error) {
-        console.error('Error sending email notification:', error);
+        notificationLogger.error('Error sending email notification:', error);
       }
     } catch (error) {
-      console.error('Error sending email notification:', error);
+      notificationLogger.error('Error sending email notification:', error);
     }
   }
 
@@ -235,12 +238,12 @@ export class NotificationService {
       });
 
       if (response.ok) {
-        // console.log('FCM notification sent successfully via API');
+        // notificationLogger.log('FCM notification sent successfully via API');
       } else {
-        console.error('Failed to send FCM notification via API');
+        notificationLogger.error('Failed to send FCM notification via API');
       }
     } catch (error) {
-      console.error('Error sending FCM notification:', error);
+      notificationLogger.error('Error sending FCM notification:', error);
     }
   }
 
@@ -281,10 +284,13 @@ export class NotificationService {
 
         const emailSent = response.ok;
         if (emailSent) {
-          // console.log('Vendor application approval email sent successfully');
+          // notificationLogger.log('Vendor application approval email sent successfully');
         }
       } catch (error) {
-        console.error('Error sending vendor application email:', error);
+        notificationLogger.error(
+          'Error sending vendor application email:',
+          error
+        );
       }
 
       // Send in-app and browser notifications
@@ -323,10 +329,13 @@ export class NotificationService {
 
         const emailSent = response.ok;
         if (emailSent) {
-          // console.log('Vendor application rejection email sent successfully');
+          // notificationLogger.log('Vendor application rejection email sent successfully');
         }
       } catch (error) {
-        console.error('Error sending vendor application email:', error);
+        notificationLogger.error(
+          'Error sending vendor application email:',
+          error
+        );
       }
 
       // Send in-app and browser notifications
@@ -355,7 +364,10 @@ export class NotificationService {
 
       return false;
     } catch (error) {
-      console.error('Error requesting notification permission:', error);
+      notificationLogger.error(
+        'Error requesting notification permission:',
+        error
+      );
       return false;
     }
   }
@@ -732,7 +744,10 @@ export class NotificationService {
         }
       );
     } catch (error) {
-      console.error('Error getting notification preferences:', error);
+      notificationLogger.error(
+        'Error getting notification preferences:',
+        error
+      );
       return {
         push: true,
         email: true,
@@ -764,7 +779,10 @@ export class NotificationService {
         notificationPreferences: updatedPrefs,
       });
     } catch (error) {
-      console.error('Error updating notification preferences:', error);
+      notificationLogger.error(
+        'Error updating notification preferences:',
+        error
+      );
     }
   }
 }

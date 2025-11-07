@@ -46,6 +46,7 @@ import {
   useUpdateShop,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
 import { Shop } from '@/types';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -261,14 +262,14 @@ export function AdminShopsPage({ locale }: { locale: string }) {
         updatedAt: Date.now(),
       };
 
-      console.log('Creating shop with ownerId:', shopData.ownerId); // Debug log
+      logger.log('Creating shop with ownerId:', shopData.ownerId); // Debug log
 
       await createShopMutation.mutateAsync(shopData);
       setShowCreateModal(false);
       resetFormData();
       toast.success(t('admin.shops.shopCreatedSuccessfully'));
     } catch (error) {
-      console.error('Failed to create shop:', error);
+      logger.error('Failed to create shop:', error);
       toast.error(t('admin.shops.failedToCreateShop'));
     }
   };
@@ -360,7 +361,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
       // Revert the optimistic update on error
       queryClient.setQueryData(['shops'], previousShops);
 
-      console.error('Failed to toggle shop status:', error);
+      logger.error('Failed to toggle shop status:', error);
       toast.error(
         t('admin.shops.failedToUpdateShopStatus') ||
           'Failed to update shop status. Please try again.'
@@ -589,7 +590,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
                             maxHeight: 1024,
                           }}
                           onUploadSuccess={url => {
-                            // console.log(
+                            // logger.log(
                             //   'from admin-shops Logo upload success:',
                             //   url
                             // );
@@ -598,7 +599,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
                                 ...prev,
                                 logoUrl: url,
                               };
-                              // console.log(
+                              // logger.log(
                               //   'Updated formData with logoUrl:',
                               //   updated
                               // );
@@ -629,7 +630,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
                             maxHeight: 1440,
                           }}
                           onUploadSuccess={url => {
-                            // console.log(
+                            // logger.log(
                             //   'from admin-shops Banner upload success:',
                             //   url
                             // );
@@ -638,7 +639,7 @@ export function AdminShopsPage({ locale }: { locale: string }) {
                                 ...prev,
                                 bannerUrl: url,
                               };
-                              // console.log(
+                              // logger.log(
                               //   'Updated formData with bannerUrl:',
                               //   updated
                               // );

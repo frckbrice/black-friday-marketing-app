@@ -1,6 +1,7 @@
 import { db } from '@/lib/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(
   _request: NextRequest,
@@ -33,7 +34,7 @@ export async function GET(
 
     return NextResponse.json(productData);
   } catch (error) {
-    console.error('Error fetching product:', error);
+    apiLogger.error('Error fetching product:', error);
     return NextResponse.json(
       { success: false, error: 'Internal server error' },
       { status: 500 }

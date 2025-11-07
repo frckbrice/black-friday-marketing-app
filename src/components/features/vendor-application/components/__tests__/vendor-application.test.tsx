@@ -5,6 +5,7 @@ import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { VendorApplicationPage } from '../vendor-application';
+import { logger } from '@/lib/utils/logger';
 
 // Mock external dependencies
 jest.mock('@/lib/contexts/AuthContext', () => ({
@@ -103,7 +104,7 @@ const mockTranslation = {
       'common.loading': 'Loading...',
       'common.back': 'Back',
       'vendor.application.title': 'Become a Vendor',
-      'vendor.application.subtitle': 'Create and manage your own lottery games',
+      'vendor.application.subtitle': 'Create and manage your own games',
       'vendor.application.shop': 'Company Information',
       'vendor.application.contactInfo': 'Contact Information',
       'vendor.application.businessDetails': 'Business Details',
@@ -190,7 +191,7 @@ describe('VendorApplicationPage', () => {
     (firestoreService as any).submitVendorApplication =
       mockSubmitVendorApplication;
 
-    // Mock console.error to avoid noise in tests
+    // Mock logger.error to avoid noise in tests
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 

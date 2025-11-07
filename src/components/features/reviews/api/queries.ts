@@ -1,8 +1,17 @@
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import { Review, ReviewStats } from '@/types';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { collection, limit as firestoreLimit, getDocs, orderBy, query, QueryConstraint, where } from 'firebase/firestore';
+import {
+  collection,
+  limit as firestoreLimit,
+  getDocs,
+  orderBy,
+  query,
+  QueryConstraint,
+  where,
+} from 'firebase/firestore';
 
 interface ReviewsResponse {
   data: Review[];
@@ -79,12 +88,15 @@ export function useReviews(params: ReviewsParams) {
 
       approvedConstraints.push(firestoreLimit(limitCount));
 
-      const approvedQuery = query(collection(db, 'reviews'), ...approvedConstraints);
+      const approvedQuery = query(
+        collection(db, 'reviews'),
+        ...approvedConstraints
+      );
       const approvedSnapshot = await getDocs(approvedQuery);
-      
+
       // Fetch replies for each review
       const approvedReviews: Review[] = await Promise.all(
-        approvedSnapshot.docs.map(async (doc) => {
+        approvedSnapshot.docs.map(async doc => {
           const reviewData = doc.data();
           const repliesQuery = query(
             collection(db, 'reviewReplies'),
@@ -98,7 +110,9 @@ export function useReviews(params: ReviewsParams) {
               id: replyDoc.id,
               ...replyData,
               // Ensure avatar fallback for replies
-              userAvatar: replyData.userAvatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(replyData.userName || 'User')}`,
+              userAvatar:
+                replyData.userAvatar ||
+                `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(replyData.userName || 'User')}`,
             };
           });
 
@@ -107,18 +121,20 @@ export function useReviews(params: ReviewsParams) {
             ...reviewData,
             replies,
             // Ensure avatar fallback for reviews
-            userAvatar: reviewData.userAvatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(reviewData.userName || 'User')}`,
+            userAvatar:
+              reviewData.userAvatar ||
+              `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(reviewData.userName || 'User')}`,
           } as Review;
         })
       );
 
       // Fetch user's OWN reviews (including pending ones) if authenticated
       let userReviews: Review[] = [];
-      
+
       // Fetch user reviews - use user.id if firebaseUser isn't available yet
       if ((firebaseUser || user) && pageParam === 1) {
         const userId = firebaseUser?.uid || user?.id;
-        
+
         if (!userId) {
           const allReviews = approvedReviews;
           const result = {
@@ -133,7 +149,7 @@ export function useReviews(params: ReviewsParams) {
           };
           return result as ReviewsResponse;
         }
-        
+
         // Simplified query - avoid composite index requirement (better performance!)
         // Fetch ALL user reviews, then filter in JavaScript
         const userQuery = query(
@@ -141,24 +157,26 @@ export function useReviews(params: ReviewsParams) {
           where('userId', '==', userId),
           orderBy('createdAt', 'desc')
         );
-        
+
         try {
           const userSnapshot = await getDocs(userQuery);
-          
+
           // Filter in JavaScript for this specific shop/product
           const relevantDocs = userSnapshot.docs.filter(doc => {
             const data = doc.data();
             if (params.shopId) {
               return data.shopId === params.shopId && data.type === 'SHOP';
             } else if (params.productId) {
-              return data.productId === params.productId && data.type === 'PRODUCT';
+              return (
+                data.productId === params.productId && data.type === 'PRODUCT'
+              );
             }
             return false;
           });
-          
+
           // Fetch replies for user's reviews too
           const userReviewsWithReplies = await Promise.all(
-            relevantDocs.map(async (doc) => {
+            relevantDocs.map(async doc => {
               const reviewData = doc.data();
               const repliesQuery = query(
                 collection(db, 'reviewReplies'),
@@ -172,7 +190,9 @@ export function useReviews(params: ReviewsParams) {
                   id: replyDoc.id,
                   ...replyData,
                   // Ensure avatar fallback for replies
-                  userAvatar: replyData.userAvatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(replyData.userName || 'User')}`,
+                  userAvatar:
+                    replyData.userAvatar ||
+                    `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(replyData.userName || 'User')}`,
                 };
               });
 
@@ -182,15 +202,17 @@ export function useReviews(params: ReviewsParams) {
                 replies,
                 isOwnReview: true,
                 // Ensure avatar fallback for user's reviews
-                userAvatar: reviewData.userAvatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(reviewData.userName || 'User')}`,
+                userAvatar:
+                  reviewData.userAvatar ||
+                  `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(reviewData.userName || 'User')}`,
               } as unknown as Review;
             })
           );
-          
+
           // Include ALL user reviews (don't filter out approved ones)
           userReviews = userReviewsWithReplies;
         } catch (error) {
-          console.error('Error fetching user reviews:', error);
+          apiLogger.error('Error fetching user reviews:', error);
           // Continue with approved reviews only
         }
       }
@@ -199,9 +221,9 @@ export function useReviews(params: ReviewsParams) {
       const approvedReviewsFiltered = approvedReviews.filter(
         approved => !userReviews.some(userRev => userRev.id === approved.id)
       );
-      
+
       const allReviews = [...userReviews, ...approvedReviewsFiltered];
-      
+
       const result = {
         data: allReviews,
         pagination: {
@@ -212,7 +234,7 @@ export function useReviews(params: ReviewsParams) {
           totalPages: 1,
         },
       };
-      
+
       return result as ReviewsResponse;
     },
     getNextPageParam: lastPage => {
@@ -230,7 +252,7 @@ export function useReviews(params: ReviewsParams) {
 // Fetch review statistics using Firebase directly for realtime counts
 export function useReviewStats(shopId?: string, productId?: string) {
   const { firebaseUser } = useAuth();
-  
+
   return useQuery({
     queryKey: ['reviewStats', shopId, productId, firebaseUser?.uid],
     queryFn: async () => {
@@ -265,23 +287,29 @@ export function useReviewStats(shopId?: string, productId?: string) {
         const userSnapshot = await getDocs(userQuery);
         userReviews = userSnapshot.docs
           .map(doc => doc.data())
-          .filter(review => 
-            // Only add if not already in approved reviews
-            !approvedReviews.some((approved: any) => 
-              approved.userId === review.userId && 
-              approved.createdAt === review.createdAt
-            )
+          .filter(
+            review =>
+              // Only add if not already in approved reviews
+              !approvedReviews.some(
+                (approved: any) =>
+                  approved.userId === review.userId &&
+                  approved.createdAt === review.createdAt
+              )
           );
       }
 
       // Combine all reviews for stats calculation
       const allReviews = [...approvedReviews, ...userReviews];
-      
+
       // Calculate stats
       const totalReviews = allReviews.length;
-      const averageRating = totalReviews > 0
-        ? allReviews.reduce((sum: number, review: any) => sum + review.rating, 0) / totalReviews
-        : 0;
+      const averageRating =
+        totalReviews > 0
+          ? allReviews.reduce(
+              (sum: number, review: any) => sum + review.rating,
+              0
+            ) / totalReviews
+          : 0;
 
       // Count ratings by star
       const ratingCounts = {

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { VendorApplicationStatus } from '../VendorApplicationStatus';
+import { logger } from '@/lib/utils/logger';
 
 // Mock next/navigation
 const mockPush = jest.fn();
@@ -218,7 +219,7 @@ describe('VendorApplicationStatus', () => {
         expect(screen.getByText('Approved')).toBeInTheDocument();
         expect(
           screen.getByText(
-            '🎉 Congratulations! Your vendor application has been approved. You can now create and manage lottery games.'
+            '🎉 Congratulations! Your vendor application has been approved. You can now create and manage games.'
           )
         ).toBeInTheDocument();
       });
@@ -580,7 +581,7 @@ describe('VendorApplicationStatus', () => {
     it('handles API errors gracefully', async () => {
       mockGetVendorApplication.mockRejectedValue(new Error('Network error'));
 
-      // Mock console.error to avoid noise in tests
+      // Mock logger.error to avoid noise in tests
       const consoleSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {});

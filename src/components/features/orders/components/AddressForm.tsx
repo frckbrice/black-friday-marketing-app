@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCreateAddress, useUpdateAddress } from '../api/mutations';
 import { useAddresses } from '../api/queries';
+import { logger } from '@/lib/utils/logger';
 
 const MAX_ADDRESSES = 2;
 
@@ -114,7 +115,7 @@ const AddressForm = React.memo<AddressFormProps>(
         onSuccess?.(savedAddress);
         onClose();
       } catch (error: any) {
-        console.error('Address save error:', error);
+        logger.error('Address save error:', error);
         setErrors({
           ...errors,
           form: error?.message || 'Failed to save address',

@@ -18,55 +18,126 @@ import { getMessaging, isSupported } from 'firebase/messaging';
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
 
 // ---- Firebase Config ----
+// Require all environment variables - no demo fallbacks
+const requiredEnvVars = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
+};
+
+// Validate required environment variables
+const missingVars = Object.entries(requiredEnvVars)
+  .filter(([_, value]) => !value)
+  .map(([key]) => key);
+
+// Check for placeholder values
+const placeholderValues = [
+  'your_project_id',
+  'demo-project',
+  'demo-api-key',
+  'demo-app-id',
+  '123456789',
+];
+const hasPlaceholders = Object.values(requiredEnvVars).some(
+  value =>
+    value && placeholderValues.some(placeholder => value.includes(placeholder))
+);
+
+if (missingVars.length > 0 || hasPlaceholders) {
+  const issues = [
+    ...missingVars.map(v => `Missing: ${v}`),
+    ...(hasPlaceholders
+      ? ['Placeholder values detected (please set real Firebase credentials)']
+      : []),
+  ];
+  const errorMessage = `Firebase configuration error: ${issues.join(', ')}. Please check your .env.local file and set real Firebase project credentials.`;
+
+  // Log warning but don't throw - allow app to run with graceful degradation
+  if (typeof window === 'undefined') {
+    // Server-side: log error but don't throw (prevents SSR crashes)
+    logger.error(errorMessage);
+    console.error(errorMessage);
+  } else {
+    // Client-side: log error
+    logger.error(errorMessage);
+    console.error(errorMessage);
+  }
+}
+
+// Export flag to check if Firebase is properly configured
+export const isFirebaseConfigured =
+  !hasPlaceholders && missingVars.length === 0;
+
 export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'demo-api-key',
-  authDomain:
-    process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
-    'demo-project.firebaseapp.com',
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'demo-project',
-  storageBucket:
-    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-    'demo-project.appspot.com',
-  messagingSenderId:
-    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '123456789',
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || 'demo-app-id',
-  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL!,
+  apiKey: requiredEnvVars.apiKey!,
+  authDomain: requiredEnvVars.authDomain!,
+  projectId: requiredEnvVars.projectId!,
+  storageBucket: requiredEnvVars.storageBucket!,
+  messagingSenderId: requiredEnvVars.messagingSenderId!,
+  appId: requiredEnvVars.appId!,
+  databaseURL: requiredEnvVars.databaseURL!,
 };
 
 // ---- Clear old service workers on app start (only conflicting ones) ----
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  // Clear any potentially conflicting service workers but keep Firebase messaging
-  navigator.serviceWorker.getRegistrations().then(regs => {
-    regs.forEach(reg => {
-      const scriptURL = reg.active?.scriptURL || '';
+// Wrap in a function to prevent execution during SSR
+const initializeClientSideServices = () => {
+  if (typeof window === 'undefined') return;
 
-      // Unregister old/conflicting service workers but keep the main Firebase one
-      if (
-        scriptURL.includes('/en/firebase-messaging-sw.js') ||
-        scriptURL.includes('/fr/firebase-messaging-sw.js') ||
-        (scriptURL.includes('sw.js') &&
-          !scriptURL.includes('firebase-messaging-sw.js'))
-      ) {
-        console.log('🧹 Unregistering conflicting service worker:', scriptURL);
-        reg.unregister();
-      }
-    });
-  });
+  try {
+    if ('serviceWorker' in navigator) {
+      // Clear any potentially conflicting service workers but keep Firebase messaging
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(reg => {
+          const scriptURL = reg.active?.scriptURL || '';
 
-  // Clear payment-related cache if there are persistent errors
-  import('@/lib/utils/cache-cleaner')
-    .then(({ clearPaymentCache }) => {
-      // Check for polling service errors in console
-      const hasPollingErrors = localStorage.getItem('payment-polling-errors');
-      if (hasPollingErrors) {
-        console.log('🧹 Detected payment polling errors, clearing cache...');
-        clearPaymentCache();
-        localStorage.removeItem('payment-polling-errors');
-      }
-    })
-    .catch(() => {
-      // Silently handle import errors
-    });
+          // Unregister old/conflicting service workers but keep the main Firebase one
+          if (
+            scriptURL.includes('/en/firebase-messaging-sw.js') ||
+            scriptURL.includes('/fr/firebase-messaging-sw.js') ||
+            (scriptURL.includes('sw.js') &&
+              !scriptURL.includes('firebase-messaging-sw.js'))
+          ) {
+            logger.log(
+              '🧹 Unregistering conflicting service worker:',
+              scriptURL
+            );
+            reg.unregister();
+          }
+        });
+      });
+
+      // Clear payment-related cache if there are persistent errors
+      import('@/lib/utils/cache-cleaner')
+        .then(({ clearPaymentCache }) => {
+          // Check for polling service errors in console
+          const hasPollingErrors = localStorage.getItem(
+            'payment-polling-errors'
+          );
+          if (hasPollingErrors) {
+            logger.log('🧹 Detected payment polling errors, clearing cache...');
+            clearPaymentCache();
+            localStorage.removeItem('payment-polling-errors');
+          }
+        })
+        .catch(() => {
+          // Silently handle import errors
+        });
+    }
+  } catch (error) {
+    // Silently handle any errors during initialization
+  }
+};
+
+// Only initialize on client side
+if (typeof window !== 'undefined') {
+  // Use setTimeout to ensure this runs after module evaluation
+  if (typeof setTimeout !== 'undefined') {
+    setTimeout(initializeClientSideServices, 0);
+  }
 }
 
 // ---- Simple cache clear function ----
@@ -88,23 +159,29 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 // ---- Services ----
 export const auth = getAuth(app);
 
-// Firestore with enhanced cache configuration
+// Initialize Firestore with error handling
 export const db = (() => {
   try {
-    // Only use persistent cache in browser environment with IndexedDB support
+    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+    // Client-side: use persistent cache for offline support
     if (typeof window !== 'undefined' && 'indexedDB' in window) {
-      return initializeFirestore(app, {
-        localCache: persistentLocalCache(),
-      });
+      try {
+        return initializeFirestore(app, {
+          localCache: persistentLocalCache(),
+        });
+      } catch (error) {
+        // If persistence fails, fall back to memory cache
+        logger.warn('Firestore persistence failed, using memory cache:', error);
+        return initializeFirestore(app, {});
+      }
     }
     // Server-side or no IndexedDB: use basic Firestore (memory cache)
     return initializeFirestore(app, {});
   } catch (error) {
-    console.warn(
-      '⚠️ Persistent cache unavailable, falling back to memory cache:',
-      error
-    );
-    // Fallback to basic Firestore without cache configuration
+    logger.error('Firestore initialization error:', error);
+    // Return a fallback Firestore instance
+    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     return initializeFirestore(app, {});
   }
 })();
@@ -120,7 +197,7 @@ try {
     database = getDatabase(app);
   }
 } catch (error) {
-  console.warn('⚠️ Firebase Realtime Database not available:', error);
+  logger.warn('⚠️ Firebase Realtime Database not available:', error);
 }
 
 export { database };
@@ -140,22 +217,50 @@ const initializeMessaging = async () => {
       firebaseConfig.apiKey === 'demo-api-key' ||
       firebaseConfig.messagingSenderId === '123456789'
     ) {
-      console.warn(
+      logger.warn(
         '⚠️ Firebase Messaging disabled: Using demo configuration. Please set up real Firebase project.'
       );
+      messagingInitialized = true;
       return;
     }
 
     const supported = await isSupported();
     if (!supported) {
-      console.warn('⚠️ Firebase Messaging not supported in this browser');
+      logger.warn('⚠️ Firebase Messaging not supported in this browser');
+      messagingInitialized = true; // Mark as initialized to prevent retries
       return;
     }
 
     // Initialize messaging first, then handle service worker separately
-    messaging = getMessaging(app);
-    messagingInitialized = true;
-    logger.database('✅ Firebase Messaging initialized (basic mode)');
+    try {
+      messaging = getMessaging(app);
+      messagingInitialized = true;
+      logger.database('✅ Firebase Messaging initialized (basic mode)');
+    } catch (error: any) {
+      // Handle all messaging initialization errors gracefully
+      const errorMessage = error?.message || String(error) || '';
+      if (
+        errorMessage.includes('not available') ||
+        errorMessage.includes('Service messaging') ||
+        errorMessage.includes('messaging') ||
+        error?.code === 'messaging/unsupported-browser'
+      ) {
+        logger.warn(
+          '⚠️ Firebase Messaging not available - service not supported or not initialized'
+        );
+        messagingInitialized = true; // Mark as initialized to prevent retries
+        messaging = null;
+        return; // Exit gracefully without throwing
+      }
+      // For other unexpected errors, log but don't crash
+      logger.warn(
+        '⚠️ Firebase Messaging initialization warning:',
+        errorMessage
+      );
+      messagingInitialized = true;
+      messaging = null;
+      return; // Exit gracefully - don't re-throw to prevent app crashes
+    }
 
     // Handle service worker registration asynchronously without blocking
     handleServiceWorkerRegistration().catch(error => {
@@ -165,13 +270,23 @@ const initializeMessaging = async () => {
       );
     });
   } catch (error) {
-    console.error('❌ Error initializing Firebase Messaging:', error);
-    // Don't throw, just log the error to prevent app crashes
+    // Outer catch - handle any unexpected errors gracefully
+    logger.warn(
+      '⚠️ Firebase Messaging initialization failed (non-critical):',
+      error instanceof Error ? error.message : error
+    );
+    messagingInitialized = true; // Mark as initialized to prevent infinite retries
+    messaging = null;
+    // Don't throw - allow app to continue without messaging
   }
 };
 
 // Separate function for service worker handling
 const handleServiceWorkerRegistration = async () => {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return;
+  }
+
   try {
     // Check if firebase-messaging-sw.js is already registered
     const registrations = await navigator.serviceWorker.getRegistrations();
@@ -250,34 +365,57 @@ const handleServiceWorkerRegistration = async () => {
 };
 
 // Initialize messaging when the window loads
-if (typeof window !== 'undefined') {
-  const initWhenReady = () => {
-    if (document.readyState === 'complete') {
-      setTimeout(initializeMessaging, 500);
-    } else {
-      window.addEventListener('load', () => {
-        setTimeout(initializeMessaging, 500);
-      });
-    }
-  };
+// Wrap in a function to prevent execution during SSR
+const initializeMessagingOnLoad = () => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
 
-  initWhenReady();
+  try {
+    const initWhenReady = () => {
+      if (document.readyState === 'complete') {
+        setTimeout(initializeMessaging, 500);
+      } else {
+        window.addEventListener('load', () => {
+          setTimeout(initializeMessaging, 500);
+        });
+      }
+    };
+
+    initWhenReady();
+  } catch (error) {
+    // Silently handle errors
+  }
+};
+
+// Only initialize on client side
+if (typeof window !== 'undefined') {
+  if (typeof setTimeout !== 'undefined') {
+    setTimeout(initializeMessagingOnLoad, 0);
+  }
 }
 
 // ---- Auth Persistence ----
 setPersistence(auth, browserLocalPersistence).catch(error => {
-  console.error('Error setting auth persistence:', error);
+  logger.error('Error setting auth persistence:', error);
 });
 
 // ---- TODO: Analytics Disabled (optional for PWA) ----
 export const analytics = null;
 
 // ---- Check if running locally ----
-const isLocalEnv =
-  typeof window !== 'undefined' &&
-  process.env.NODE_ENV === 'development' &&
-  (window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1');
+const isLocalEnv = (() => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return (
+      process.env.NODE_ENV === 'development' &&
+      (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1')
+    );
+  } catch {
+    return false;
+  }
+})();
 
 // Remove this section as it conflicts with Firebase messaging service worker
 
@@ -294,7 +432,7 @@ if (isLocalEnv && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === 'true') {
     connectStorageEmulator(storage, 'localhost', 9199);
     logger.database('✅ Firebase emulators connected');
   } catch (error) {
-    console.warn('⚠️ Could not connect to emulators:', error);
+    logger.warn('⚠️ Could not connect to emulators:', error);
   }
 }
 
@@ -384,7 +522,8 @@ export const setupOfflinePersistence = async () => {
 
 // Enhanced IndexedDB support detection
 const checkIndexedDBSupport = async (): Promise<boolean> => {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || typeof navigator === 'undefined')
+    return false;
 
   // Basic IndexedDB availability check
   if (!('indexedDB' in window) || window.indexedDB === null) {
@@ -392,7 +531,7 @@ const checkIndexedDBSupport = async (): Promise<boolean> => {
   }
 
   // Check for known problematic environments
-  const userAgent = navigator.userAgent.toLowerCase();
+  const userAgent = navigator.userAgent?.toLowerCase() || '';
   const isIncognito = await checkIncognitoMode();
 
   // Skip IndexedDB test in known problematic environments
@@ -433,6 +572,8 @@ const checkIndexedDBSupport = async (): Promise<boolean> => {
 
 // Check if running in incognito/private mode
 const checkIncognitoMode = async (): Promise<boolean> => {
+  if (typeof navigator === 'undefined') return false;
+
   try {
     // Test quota estimation to detect incognito mode
     if ('storage' in navigator && 'estimate' in navigator.storage) {
@@ -448,6 +589,10 @@ const checkIncognitoMode = async (): Promise<boolean> => {
 
 // Helper function to determine if this tab should enable persistence
 const checkIfPrimaryTab = async (): Promise<boolean> => {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+    return false;
+  }
+
   return new Promise(resolve => {
     // Check if another tab already has persistence enabled
     const existingPrimaryTab = localStorage.getItem('firebase-persistence-tab');
@@ -503,36 +648,62 @@ const checkIfPrimaryTab = async (): Promise<boolean> => {
 };
 
 // Listen for primary tab check messages
-if (typeof window !== 'undefined') {
-  // Check if BroadcastChannel is supported
-  if ('BroadcastChannel' in window) {
-    const channel = new BroadcastChannel('firebase-persistence-check');
+// Wrap in a function to prevent execution during SSR
+const initializeBroadcastChannel = () => {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+    return;
+  }
 
-    channel.addEventListener('message', event => {
-      if (event.data.type === 'ping') {
-        const currentPrimaryTab = localStorage.getItem(
-          'firebase-persistence-tab'
-        );
-        if (currentPrimaryTab === window.location.href) {
-          // This is the primary tab, respond to ping
-          channel.postMessage({ type: 'ping-response' });
+  try {
+    // Check if BroadcastChannel is supported
+    if ('BroadcastChannel' in window) {
+      const channel = new BroadcastChannel('firebase-persistence-check');
+
+      channel.addEventListener('message', event => {
+        if (event.data.type === 'ping') {
+          const currentPrimaryTab = localStorage.getItem(
+            'firebase-persistence-tab'
+          );
+          if (currentPrimaryTab === window.location.href) {
+            // This is the primary tab, respond to ping
+            channel.postMessage({ type: 'ping-response' });
+          }
         }
-      }
-    });
+      });
 
-    // Clean up on page unload
-    window.addEventListener('beforeunload', () => {
-      channel.close();
-    });
+      // Clean up on page unload
+      window.addEventListener('beforeunload', () => {
+        channel.close();
+      });
+    }
+  } catch (error) {
+    // Silently handle errors
+  }
+};
+
+// Only initialize on client side
+if (typeof window !== 'undefined') {
+  if (typeof setTimeout !== 'undefined') {
+    setTimeout(initializeBroadcastChannel, 0);
   }
 }
 
 // Initialize offline persistence on client side
-if (typeof window !== 'undefined') {
+// Wrap in a function to prevent execution during SSR
+const initializeOfflinePersistence = () => {
+  if (typeof window === 'undefined') return;
+
   setupOfflinePersistence().catch(() => {
     // Silently ignore persistence setup errors
     logger.database('ℹ️ Offline persistence setup completed with fallbacks');
   });
+};
+
+// Only initialize on client side
+if (typeof window !== 'undefined') {
+  if (typeof setTimeout !== 'undefined') {
+    setTimeout(initializeOfflinePersistence, 0);
+  }
 }
 
 // ---- Network Status Monitoring ----
@@ -586,7 +757,7 @@ export const safeWindowClosedCheck = (windowRef: Window | null): boolean => {
     return windowRef?.closed || false;
   } catch (error) {
     // If COOP policy blocks access, assume the window is closed
-    console.warn(
+    logger.warn(
       'COOP policy blocked window.closed access, assuming window is closed'
     );
     return true;
@@ -604,9 +775,19 @@ export const getMessagingInstance = async (): Promise<ReturnType<
     return null;
   }
 
-  const supported = await isSupported();
-  if (!supported) {
-    console.warn('Firebase Messaging not supported in this browser');
+  // If already initialized and failed, return null immediately
+  if (messagingInitialized && messaging === null) {
+    return null;
+  }
+
+  try {
+    const supported = await isSupported();
+    if (!supported) {
+      logger.warn('Firebase Messaging not supported in this browser');
+      return null;
+    }
+  } catch (error: any) {
+    logger.warn('Error checking messaging support:', error?.message || error);
     return null;
   }
 
@@ -619,25 +800,39 @@ export const getMessagingInstance = async (): Promise<ReturnType<
 };
 
 // ---- Debugging ----
-if (typeof window !== 'undefined') {
-  if (firebaseConfig.apiKey !== 'demo-api-key') {
-    logger.database('✅ Firebase configured with real credentials');
-    // Monitor Firestore connection state - removed top-level await
-    import('firebase/firestore')
-      .then(({ onSnapshotsInSync }) => {
-        onSnapshotsInSync(db, () => {
-          logger.database('🔄 All listeners are in-sync');
-        });
-      })
-      .catch(console.error);
-  } else {
-    logger.database(
-      'Firebase is using demo credentials. Please set up env vars for production.'
-    );
-  }
+// Wrap in a function to prevent execution during SSR
+const initializeDebugging = () => {
+  if (typeof window === 'undefined') return;
 
-  // Initialize network monitoring
-  initNetworkStatusMonitor();
+  try {
+    if (firebaseConfig.apiKey !== 'demo-api-key') {
+      logger.database('✅ Firebase configured with real credentials');
+      // Monitor Firestore connection state - removed top-level await
+      import('firebase/firestore')
+        .then(({ onSnapshotsInSync }) => {
+          onSnapshotsInSync(db, () => {
+            logger.database('🔄 All listeners are in-sync');
+          });
+        })
+        .catch(logger.error);
+    } else {
+      logger.database(
+        'Firebase is using demo credentials. Please set up env vars for production.'
+      );
+    }
+
+    // Initialize network monitoring
+    initNetworkStatusMonitor();
+  } catch (error) {
+    // Silently handle errors
+  }
+};
+
+// Only initialize on client side
+if (typeof window !== 'undefined') {
+  if (typeof setTimeout !== 'undefined') {
+    setTimeout(initializeDebugging, 0);
+  }
 }
 
 export default app;

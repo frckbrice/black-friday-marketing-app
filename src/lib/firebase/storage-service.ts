@@ -8,6 +8,7 @@ import {
   uploadBytesResumable,
 } from 'firebase/storage';
 import { storage, auth } from './config';
+import { logger } from '@/lib/utils/logger';
 
 export interface UploadProgress {
   bytesTransferred: number;
@@ -172,7 +173,7 @@ export class FirebaseStorageService {
                 }
               },
               async clientError => {
-                console.warn(
+                logger.warn(
                   'Client-side upload with progress failed, trying server-side:',
                   clientError
                 );
@@ -224,7 +225,7 @@ export class FirebaseStorageService {
               }
             );
           } catch (clientError) {
-            console.warn(
+            logger.warn(
               'Client-side upload initialization failed, trying server-side:',
               clientError
             );
@@ -339,7 +340,7 @@ export class FirebaseStorageService {
           metadata,
         };
       } catch (clientError) {
-        console.warn(
+        logger.warn(
           'Client-side upload failed, trying server-side:',
           clientError
         );
@@ -348,7 +349,7 @@ export class FirebaseStorageService {
         return await this.uploadViaAPI(file, directory, userId);
       }
     } catch (error) {
-      console.error('Upload error:', error);
+      logger.error('Upload error:', error);
       throw error;
     }
   }
@@ -361,7 +362,7 @@ export class FirebaseStorageService {
       const storageRef = ref(storage, filePath);
       await deleteObject(storageRef);
     } catch (error) {
-      console.error('Delete error:', error);
+      logger.error('Delete error:', error);
       throw error;
     }
   }
@@ -390,7 +391,7 @@ export class FirebaseStorageService {
         );
         results.push(result);
       } catch (error) {
-        console.error(`Error uploading file ${i}:`, error);
+        logger.error(`Error uploading file ${i}:`, error);
         throw error;
       }
     }
@@ -406,7 +407,7 @@ export class FirebaseStorageService {
       const storageRef = ref(storage, filePath);
       return await getMetadata(storageRef);
     } catch (error) {
-      console.error('Get metadata error:', error);
+      logger.error('Get metadata error:', error);
       throw error;
     }
   }

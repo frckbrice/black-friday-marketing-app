@@ -11,7 +11,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { useRevenueData, useRevenueMetrics } from '../api/queries';
+import { formatCurrency } from '@/lib/utils/currency';
+import { logger } from '@/lib/utils/logger';
 import {
   Activity,
   BarChart3,
@@ -28,6 +29,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useRevenueData, useRevenueMetrics } from '../api/queries';
 
 export function AdminAnalyticsRevenuePage() {
   const { t } = useTranslation();
@@ -71,6 +73,12 @@ export function AdminAnalyticsRevenuePage() {
   // Handle export functionality
   const handleExport = async () => {
     try {
+      // Check if we're in the browser environment
+      if (typeof window === 'undefined') {
+        logger.warn('Export functionality is only available in the browser');
+        return;
+      }
+
       // TODO: Implement export functionality
       const exportData = {
         metrics,
@@ -92,7 +100,7 @@ export function AdminAnalyticsRevenuePage() {
 
       toast.success(t('admin.exportStarted'));
     } catch (error) {
-      console.error('Export error:', error);
+      logger.error('Export error:', error);
       toast.error(t('admin.exportFailed'));
     }
   };
@@ -129,11 +137,9 @@ export function AdminAnalyticsRevenuePage() {
     return null;
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
+  // Use the utility function for consistent formatting
+  const formatCurrencyAmount = (amount: number) => {
+    return formatCurrency(amount, 'USD');
   };
 
   const formatNumber = (num: number) => {
@@ -183,7 +189,7 @@ export function AdminAnalyticsRevenuePage() {
                   {t('admin.totalRevenue')}
                 </p>
                 <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                  {metrics ? formatCurrency(metrics.totalRevenue) : '$0'}
+                  {metrics ? formatCurrencyAmount(metrics.totalRevenue) : '$0'}
                 </p>
               </div>
               <div className='p-2 bg-green-100 dark:bg-green-900 rounded-full'>
@@ -249,7 +255,9 @@ export function AdminAnalyticsRevenuePage() {
                   {t('admin.averageOrderValue')}
                 </p>
                 <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                  {metrics ? formatCurrency(metrics.averageOrderValue) : '$0'}
+                  {metrics
+                    ? formatCurrencyAmount(metrics.averageOrderValue)
+                    : '$0'}
                 </p>
               </div>
               <div className='p-2 bg-orange-100 dark:bg-orange-900 rounded-full'>
@@ -375,7 +383,7 @@ export function AdminAnalyticsRevenuePage() {
                         {new Date(row.date).toLocaleDateString()}
                       </td>
                       <td className='px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white'>
-                        {formatCurrency(row.revenue)}
+                        {formatCurrencyAmount(row.revenue)}
                       </td>
                       <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400'>
                         {formatNumber(row.transactions)}

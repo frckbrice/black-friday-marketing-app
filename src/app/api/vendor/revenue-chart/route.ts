@@ -1,5 +1,6 @@
 import { adminFirestore } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
       data: chartData,
     });
   } catch (error) {
-    console.error('Error fetching revenue chart data:', error);
+    apiLogger.error('Error fetching revenue chart data:', error);
     return NextResponse.json(
       { error: 'Failed to fetch revenue chart data' },
       { status: 500 }

@@ -10,6 +10,7 @@ import type {
   Payment,
   User,
 } from '@/types';
+import { apiLogger } from '@/lib/utils/logger';
 import {
   collection,
   deleteDoc,
@@ -200,7 +201,7 @@ class AdminService {
         topGames,
       };
     } catch (error) {
-      console.error('Error fetching admin stats:', error);
+      apiLogger.error('Error fetching admin stats:', error);
       return this.getMockStats();
     }
   }
@@ -295,7 +296,7 @@ class AdminService {
         hasPrevious: options.page > 1,
       };
     } catch (error) {
-      console.error('Error fetching users:', error);
+      apiLogger.error('Error fetching users:', error);
       return this.getMockUsers(options);
     }
   }
@@ -330,7 +331,7 @@ class AdminService {
         hasPrevious: options.page > 1,
       };
     } catch (error) {
-      console.error('Error fetching games:', error);
+      apiLogger.error('Error fetching games:', error);
       return this.getMockGames(options);
     }
   }
@@ -345,7 +346,7 @@ class AdminService {
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
-      console.error('Error updating user status:', error);
+      apiLogger.error('Error updating user status:', error);
       throw error;
     }
   }
@@ -360,7 +361,7 @@ class AdminService {
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
-      console.error('Error updating game status:', error);
+      apiLogger.error('Error updating game status:', error);
       throw error;
     }
   }
@@ -369,7 +370,7 @@ class AdminService {
     try {
       await deleteDoc(doc(db, 'games', gameId));
     } catch (error) {
-      console.error('Error deleting game:', error);
+      apiLogger.error('Error deleting game:', error);
       throw error;
     }
   }
@@ -384,7 +385,7 @@ class AdminService {
         ...doc.data(),
       })) as GameCategory[];
     } catch (error) {
-      console.error('Error fetching categories:', error);
+      apiLogger.error('Error fetching categories:', error);
       return [];
     }
   }

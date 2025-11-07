@@ -23,7 +23,6 @@ export function PhoneAuthForm({
   const { sendPhoneVerificationCode, verifyPhoneCode, loading } = useAuth();
   const [phoneNumber, setPhoneNumber] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
-  // const [codeSent, setCodeSent] = useState(false); // TODO: Use for UI feedback or remove
   const [step, setStep] = useState<'phone' | 'verification'>('phone');
   const normalizedPhone = phoneNumber.replace(/\D/g, '');
   const isValidPhone =
@@ -41,7 +40,6 @@ export function PhoneAuthForm({
 
     try {
       await sendPhoneVerificationCode(normalizedPhone);
-      // setCodeSent(true); // TODO: Use for UI feedback
       setStep('verification');
       toast.success('Verification code sent to your phone!');
     } catch (error) {
@@ -91,7 +89,6 @@ export function PhoneAuthForm({
   const handleBackToPhone = () => {
     setStep('phone');
     setVerificationCode('');
-    // setCodeSent(false); // TODO: Use for UI feedback
   };
 
   return (

@@ -10,8 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { currencyService } from '@/lib/api/currencyService';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
 import {
   Activity,
   AlertCircle,
@@ -26,7 +26,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Area,
@@ -43,6 +43,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { formatCurrency } from '../../../../lib/utils/currency';
 import { COLORS } from '../api/data';
 import { useAnalyticsData } from '../api/queries';
 
@@ -53,16 +54,13 @@ export default function AdminAnalyticsPage() {
   const [timeRange, setTimeRange] = useState('7d');
   const [refreshing, setRefreshing] = useState(false);
 
-  // Helper function to format currency with fallback
-  const formatCurrency = (amount: number, currency: string = 'XAF'): string => {
-    if (currencyService?.formatCurrency) {
-      return currencyService.formatCurrency(amount, currency);
-    }
-    // Fallback formatting
-    const symbol =
-      currency === 'XAF' ? 'FCFA' : currency === 'USD' ? 'USD' : currency;
-    return `${amount.toLocaleString()} ${symbol}`;
-  };
+  // Memoized currency formatter for performance
+  const memoizedFormatCurrency = useCallback(
+    (amount: number, currency: string = 'XAF') => {
+      return formatCurrency(amount, currency);
+    },
+    []
+  );
 
   // Use the admin analytics hook with time range parameter
   const {
@@ -71,12 +69,27 @@ export default function AdminAnalyticsPage() {
     refetch,
   } = useAnalyticsData(timeRange);
 
+  // Memoize expensive calculations
+  const memoizedAnalyticsData = useMemo(() => {
+    if (!analyticsData) return null;
+
+    return {
+      ...analyticsData,
+      // Pre-calculate formatted values for performance
+      formattedRevenue: memoizedFormatCurrency(
+        analyticsData.overview.totalRevenue,
+        'XAF'
+      ),
+      formattedUsers: analyticsData.overview.totalUsers.toLocaleString(),
+    };
+  }, [analyticsData, memoizedFormatCurrency]);
+
   const handleRefresh = useCallback(async () => {
     try {
       setRefreshing(true);
       await refetch();
     } catch (error) {
-      console.error('Error refreshing analytics:', error);
+      logger.error('Error refreshing analytics:', error);
     } finally {
       setRefreshing(false);
     }
@@ -129,10 +142,10 @@ export default function AdminAnalyticsPage() {
           <BarChart3 className='w-8 h-8 text-orange-500 mr-3' />
           <div>
             <h1 className='text-2xl font-bold text-gray-900 dark:text-white'>
-              Analytics & Reports
+              {t('admin.analytics.title')}
             </h1>
             <p className='text-sm text-gray-500 dark:text-gray-400'>
-              Detailed performance insights
+              {t('admin.analytics.description')}
             </p>
           </div>
         </div>
@@ -143,10 +156,18 @@ export default function AdminAnalyticsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='7d'>Last 7 days</SelectItem>
-              <SelectItem value='30d'>Last 30 days</SelectItem>
-              <SelectItem value='90d'>Last 90 days</SelectItem>
-              <SelectItem value='1y'>Last year</SelectItem>
+              <SelectItem value='7d'>
+                {t('admin.analytics.last7Days')}
+              </SelectItem>
+              <SelectItem value='30d'>
+                {t('admin.analytics.last30Days')}
+              </SelectItem>
+              <SelectItem value='90d'>
+                {t('admin.analytics.last90Days')}
+              </SelectItem>
+              <SelectItem value='1y'>
+                {t('admin.analytics.lastYear')}
+              </SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -158,11 +179,11 @@ export default function AdminAnalyticsPage() {
             <RefreshCw
               className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`}
             />
-            Refresh
+            {t('admin.analytics.refresh')}
           </Button>
           <Button variant='outline' size='sm'>
             <Download className='w-4 h-4 mr-2' />
-            Export
+            {t('admin.analytics.export')}
           </Button>
         </div>
       </div>
@@ -172,10 +193,10 @@ export default function AdminAnalyticsPage() {
           <div className='text-center py-12'>
             <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-4'></div>
             <p className='text-gray-600 dark:text-gray-300'>
-              Loading analytics...
+              {t('admin.analytics.loadingAnalytics')}
             </p>
           </div>
-        ) : analyticsData ? (
+        ) : memoizedAnalyticsData ? (
           <div className='space-y-8'>
             {/* Overview KPIs */}
             <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6'>
@@ -184,24 +205,24 @@ export default function AdminAnalyticsPage() {
                   <div className='flex items-center justify-between'>
                     <div>
                       <p className='text-sm font-medium text-gray-600 dark:text-gray-400'>
-                        Total Revenue
+                        {t('admin.analytics.totalRevenue')}
                       </p>
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                        {formatCurrency(
-                          analyticsData.overview.totalRevenue,
-                          'XAF'
-                        )}
+                        {memoizedAnalyticsData?.formattedRevenue || '0 FCFA'}
                       </p>
                       <div className='flex items-center mt-1'>
-                        {analyticsData.overview.revenueGrowth > 0 ? (
+                        {memoizedAnalyticsData?.overview.revenueGrowth > 0 ? (
                           <TrendingUp className='w-4 h-4 text-green-500 mr-1' />
                         ) : (
                           <TrendingDown className='w-4 h-4 text-red-500 mr-1' />
                         )}
                         <span
-                          className={`text-sm ${analyticsData.overview.revenueGrowth > 0 ? 'text-green-600' : 'text-red-600'}`}
+                          className={`text-sm ${memoizedAnalyticsData?.overview.revenueGrowth > 0 ? 'text-green-600' : 'text-red-600'}`}
                         >
-                          {Math.abs(analyticsData.overview.revenueGrowth)}%
+                          {Math.abs(
+                            memoizedAnalyticsData?.overview.revenueGrowth || 0
+                          )}
+                          % {t('admin.analytics.fromLastPeriod')}
                         </span>
                       </div>
                     </div>
@@ -217,15 +238,16 @@ export default function AdminAnalyticsPage() {
                   <div className='flex items-center justify-between'>
                     <div>
                       <p className='text-sm font-medium text-gray-600 dark:text-gray-400'>
-                        Total Users
+                        {t('admin.analytics.totalUsers')}
                       </p>
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                        {analyticsData.overview.totalUsers.toLocaleString()}
+                        {memoizedAnalyticsData?.formattedUsers || '0'}
                       </p>
                       <div className='flex items-center mt-1'>
                         <TrendingUp className='w-4 h-4 text-green-500 mr-1' />
                         <span className='text-sm text-green-600'>
-                          {analyticsData.overview.userGrowth}%
+                          {memoizedAnalyticsData?.overview.userGrowth}%{' '}
+                          {t('admin.analytics.fromLastPeriod')}
                         </span>
                       </div>
                     </div>
@@ -241,21 +263,21 @@ export default function AdminAnalyticsPage() {
                   <div className='flex items-center justify-between'>
                     <div>
                       <p className='text-sm font-medium text-gray-600 dark:text-gray-400'>
-                        Active Games
+                        {t('admin.analytics.activeGames')}
                       </p>
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                        {analyticsData.overview.totalGames}
+                        {memoizedAnalyticsData.overview.totalGames}
                       </p>
                       <div className='flex items-center mt-1'>
-                        {analyticsData.overview.gameGrowth > 0 ? (
+                        {memoizedAnalyticsData.overview.gameGrowth > 0 ? (
                           <TrendingUp className='w-4 h-4 text-green-500 mr-1' />
                         ) : (
                           <TrendingDown className='w-4 h-4 text-red-500 mr-1' />
                         )}
                         <span
-                          className={`text-sm ${analyticsData.overview.gameGrowth > 0 ? 'text-green-600' : 'text-red-600'}`}
+                          className={`text-sm ${memoizedAnalyticsData.overview.gameGrowth > 0 ? 'text-green-600' : 'text-red-600'}`}
                         >
-                          {Math.abs(analyticsData.overview.gameGrowth)}%
+                          {Math.abs(memoizedAnalyticsData.overview.gameGrowth)}%
                         </span>
                       </div>
                     </div>
@@ -271,15 +293,16 @@ export default function AdminAnalyticsPage() {
                   <div className='flex items-center justify-between'>
                     <div>
                       <p className='text-sm font-medium text-gray-600 dark:text-gray-400'>
-                        Conversion Rate
+                        {t('admin.analytics.conversionRate')}
                       </p>
                       <p className='text-2xl font-bold text-gray-900 dark:text-white'>
-                        {analyticsData.overview.conversionRate}%
+                        {memoizedAnalyticsData.overview.conversionRate || 0}%
                       </p>
                       <div className='flex items-center mt-1'>
                         <TrendingUp className='w-4 h-4 text-green-500 mr-1' />
                         <span className='text-sm text-green-600'>
-                          {analyticsData.overview.conversionGrowth}%
+                          {memoizedAnalyticsData.overview.conversionGrowth || 0}
+                          %
                         </span>
                       </div>
                     </div>
@@ -297,13 +320,15 @@ export default function AdminAnalyticsPage() {
                 <CardHeader>
                   <CardTitle className='flex items-center'>
                     <DollarSign className='w-5 h-5 mr-2' />
-                    Revenue & Tickets ({timeRange})
+                    {t('admin.analytics.revenueTrend')} ({timeRange})
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className='h-80'>
                     <ResponsiveContainer width='100%' height='100%'>
-                      <ComposedChart data={analyticsData.revenueByDay}>
+                      <ComposedChart
+                        data={memoizedAnalyticsData.revenueByDay || []}
+                      >
                         <CartesianGrid strokeDasharray='3 3' />
                         <XAxis
                           dataKey='date'
@@ -328,7 +353,7 @@ export default function AdminAnalyticsPage() {
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? formatCurrency(Number(value), 'USD')
+                              ? memoizedFormatCurrency(Number(value), 'USD')
                               : value,
                             name === 'revenue' ? 'Revenue' : 'Tickets',
                           ]}
@@ -361,13 +386,15 @@ export default function AdminAnalyticsPage() {
                 <CardHeader>
                   <CardTitle className='flex items-center'>
                     <Users className='w-5 h-5 mr-2' />
-                    User Growth & Retention ({timeRange})
+                    {t('admin.analytics.userGrowthRetention')} ({timeRange})
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className='h-80'>
                     <ResponsiveContainer width='100%' height='100%'>
-                      <ComposedChart data={analyticsData.usersByDay}>
+                      <ComposedChart
+                        data={memoizedAnalyticsData.usersByDay || []}
+                      >
                         <CartesianGrid strokeDasharray='3 3' />
                         <XAxis
                           dataKey='date'
@@ -425,20 +452,22 @@ export default function AdminAnalyticsPage() {
                 <CardHeader>
                   <CardTitle className='flex items-center'>
                     <BarChart3 className='w-5 h-5 mr-2' />
-                    Category Performance
+                    {t('admin.analytics.categoryPerformance')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className='h-80'>
                     <ResponsiveContainer width='100%' height='100%'>
-                      <BarChart data={analyticsData.categoryPerformance}>
+                      <BarChart
+                        data={memoizedAnalyticsData.categoryPerformance || []}
+                      >
                         <CartesianGrid strokeDasharray='3 3' />
                         <XAxis dataKey='name' tick={{ fontSize: 12 }} />
                         <YAxis tick={{ fontSize: 12 }} />
                         <Tooltip
                           formatter={(value, name) => [
                             name === 'revenue'
-                              ? formatCurrency(Number(value), 'USD')
+                              ? memoizedFormatCurrency(Number(value), 'USD')
                               : value,
                             name.toString().charAt(0).toUpperCase() +
                               name.toString().slice(1),
@@ -459,7 +488,7 @@ export default function AdminAnalyticsPage() {
                 <CardHeader>
                   <CardTitle className='flex items-center'>
                     <PieChartIcon className='w-5 h-5 mr-2' />
-                    User Demographics
+                    {t('admin.analytics.userDemographics')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -467,7 +496,7 @@ export default function AdminAnalyticsPage() {
                     <ResponsiveContainer width='100%' height='100%'>
                       <PieChart>
                         <Pie
-                          data={analyticsData.userDemographics}
+                          data={memoizedAnalyticsData.userDemographics}
                           cx='50%'
                           cy='50%'
                           labelLine={false}
@@ -476,7 +505,7 @@ export default function AdminAnalyticsPage() {
                           fill='#8884d8'
                           dataKey='value'
                         >
-                          {analyticsData.userDemographics.map(
+                          {memoizedAnalyticsData.userDemographics.map(
                             (entry, index) => (
                               <Cell key={`cell-${index}`} fill={entry.color} />
                             )
@@ -503,7 +532,7 @@ export default function AdminAnalyticsPage() {
                 </CardHeader>
                 <CardContent>
                   <div className='space-y-4'>
-                    {analyticsData.deviceStats.map((device, index) => (
+                    {memoizedAnalyticsData.deviceStats.map((device, index) => (
                       <div
                         key={device.device}
                         className='flex items-center justify-between'
@@ -530,16 +559,18 @@ export default function AdminAnalyticsPage() {
                   </div>
                   <div className='mt-6'>
                     <div className='flex rounded-full overflow-hidden h-2'>
-                      {analyticsData.deviceStats.map((device, index) => (
-                        <div
-                          key={device.device}
-                          className='h-full'
-                          style={{
-                            width: `${device.percentage}%`,
-                            backgroundColor: COLORS[index],
-                          }}
-                        />
-                      ))}
+                      {memoizedAnalyticsData.deviceStats.map(
+                        (device, index) => (
+                          <div
+                            key={device.device}
+                            className='h-full'
+                            style={{
+                              width: `${device.percentage}%`,
+                              backgroundColor: COLORS[index],
+                            }}
+                          />
+                        )
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -554,7 +585,7 @@ export default function AdminAnalyticsPage() {
                 </CardHeader>
                 <CardContent>
                   <div className='space-y-4'>
-                    {analyticsData.gamePerformance
+                    {memoizedAnalyticsData.gamePerformance
                       .slice(0, 5)
                       .map((game, index) => (
                         <div
@@ -587,7 +618,7 @@ export default function AdminAnalyticsPage() {
                           </div>
                           <div className='text-right'>
                             <p className='font-semibold text-gray-900 dark:text-white text-sm'>
-                              {formatCurrency(game.revenue, 'USD')}
+                              {memoizedFormatCurrency(game.revenue, 'USD')}
                             </p>
                           </div>
                         </div>
@@ -625,7 +656,7 @@ export default function AdminAnalyticsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {analyticsData.categoryPerformance.map(
+                      {memoizedAnalyticsData.categoryPerformance.map(
                         (category, index) => (
                           <tr
                             key={category.name}
@@ -644,7 +675,10 @@ export default function AdminAnalyticsPage() {
                             </td>
                             <td className='py-3 px-4'>
                               <span className='font-semibold text-gray-900 dark:text-white'>
-                                {formatCurrency(category.revenue, 'USD')}
+                                {memoizedFormatCurrency(
+                                  category.revenue,
+                                  'USD'
+                                )}
                               </span>
                             </td>
                             <td className='py-3 px-4'>
@@ -657,7 +691,7 @@ export default function AdminAnalyticsPage() {
                             </td>
                             <td className='py-3 px-4'>
                               <span className='text-gray-700 dark:text-gray-300'>
-                                {formatCurrency(
+                                {memoizedFormatCurrency(
                                   category.revenue / category.games,
                                   'USD'
                                 )}

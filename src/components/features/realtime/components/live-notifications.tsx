@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { realtimeService } from '@/lib/services/realtimeService';
+import { notificationLogger } from '@/lib/utils/logger';
 import { Bell, Check, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
@@ -55,7 +56,7 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (error) {
-      console.error('Error marking notification as read:', error);
+      notificationLogger.error('Error marking notification as read:', error);
     }
   };
 
@@ -68,7 +69,10 @@ export const LiveNotifications: React.FC<{ maxHeight?: string }> = ({
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
       setUnreadCount(0);
     } catch (error) {
-      console.error('Error marking all notifications as read:', error);
+      notificationLogger.error(
+        'Error marking all notifications as read:',
+        error
+      );
     }
   };
 

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { paymentQueryKeys } from './queries';
 import type { PaymentInitiationData } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Initiate payment mutation
 export const useInitiatePayment = () => {
@@ -21,7 +22,7 @@ export const useInitiatePayment = () => {
 
         return result;
       } catch (error) {
-        console.error('Error initiating payment:', error);
+        apiLogger.error('Error initiating payment:', error);
         throw error;
       }
     },
@@ -48,7 +49,7 @@ export const useInitiatePayment = () => {
       toast.success('Payment initiated successfully!');
     },
     onError: error => {
-      console.error('Payment initiation failed:', error);
+      apiLogger.error('Payment initiation failed:', error);
       toast.error('Failed to initiate payment. Please try again.');
     },
   });
@@ -72,7 +73,7 @@ export const useConfirmPayment = () => {
           await securePaymentService.checkTransactionStatus(transactionId);
         return result;
       } catch (error) {
-        console.error('Error confirming payment:', error);
+        apiLogger.error('Error confirming payment:', error);
         throw error;
       }
     },
@@ -91,7 +92,7 @@ export const useConfirmPayment = () => {
       toast.success('Payment confirmed successfully!');
     },
     onError: error => {
-      console.error('Payment confirmation failed:', error);
+      apiLogger.error('Payment confirmation failed:', error);
       toast.error('Failed to confirm payment. Please try again.');
     },
   });
@@ -119,7 +120,7 @@ export const useCancelPayment = () => {
 
         return result || { success: false, message: 'Payment not found' };
       } catch (error) {
-        console.error('Error canceling payment:', error);
+        apiLogger.error('Error canceling payment:', error);
         throw error;
       }
     },
@@ -138,7 +139,7 @@ export const useCancelPayment = () => {
       toast.success('Payment cancelled successfully.');
     },
     onError: error => {
-      console.error('Payment cancellation failed:', error);
+      apiLogger.error('Payment cancellation failed:', error);
       toast.error('Failed to cancel payment. Please try again.');
     },
   });
@@ -161,7 +162,7 @@ export const useRetryPayment = () => {
         }
         throw new Error('Transaction not found');
       } catch (error) {
-        console.error('Error retrying payment:', error);
+        apiLogger.error('Error retrying payment:', error);
         throw error;
       }
     },
@@ -180,7 +181,7 @@ export const useRetryPayment = () => {
       toast.success('Payment retry initiated successfully!');
     },
     onError: error => {
-      console.error('Payment retry failed:', error);
+      apiLogger.error('Payment retry failed:', error);
       toast.error('Failed to retry payment. Please try again.');
     },
   });
@@ -214,7 +215,7 @@ export const useRefundPayment = () => {
         }
         throw new Error('Cannot refund incomplete payment');
       } catch (error) {
-        console.error('Error processing refund:', error);
+        apiLogger.error('Error processing refund:', error);
         throw error;
       }
     },
@@ -227,7 +228,7 @@ export const useRefundPayment = () => {
       toast.success('Refund processed successfully!');
     },
     onError: error => {
-      console.error('Refund processing failed:', error);
+      apiLogger.error('Refund processing failed:', error);
       toast.error('Failed to process refund. Please try again.');
     },
   });

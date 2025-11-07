@@ -15,7 +15,7 @@ import {
   Ticket,
   TrendingUp,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -69,7 +69,7 @@ export const DiscountCoupons: React.FC = () => {
     }
   };
 
-  const fetchCoupons = async () => {
+  const fetchCoupons = useCallback(async () => {
     try {
       const token = await getAuthToken();
       if (!token) {
@@ -131,9 +131,9 @@ export const DiscountCoupons: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const token = await getAuthToken();
       if (!token) {
@@ -190,9 +190,9 @@ export const DiscountCoupons: React.FC = () => {
     } catch (error) {
       logger.error('Error fetching coupon stats:', error);
     }
-  };
+  }, []);
 
-  const copyCouponCode = async (code: string) => {
+  const copyCouponCode = useCallback(async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(code);
@@ -202,7 +202,7 @@ export const DiscountCoupons: React.FC = () => {
       logger.error('Failed to copy coupon code:', error);
       toast.error('Failed to copy coupon code');
     }
-  };
+  }, []);
 
   const getTimeRemaining = (expiresAt: number) => {
     const now = Date.now();
@@ -219,16 +219,24 @@ export const DiscountCoupons: React.FC = () => {
     return `${hours}h`;
   };
 
-  const isExpired = (expiresAt: number) => {
-    return Date.now() > expiresAt;
-  };
-
-  const activeCoupons = coupons.filter(
-    coupon => !coupon.isUsed && !isExpired(coupon.expiresAt)
+  const isExpired = useCallback(
+    (expiresAt: number) => Date.now() > expiresAt,
+    []
   );
-  const usedCoupons = coupons.filter(coupon => coupon.isUsed);
-  const expiredCoupons = coupons.filter(
-    coupon => !coupon.isUsed && isExpired(coupon.expiresAt)
+
+  const activeCoupons = useMemo(
+    () =>
+      coupons.filter(coupon => !coupon.isUsed && !isExpired(coupon.expiresAt)),
+    [coupons, isExpired]
+  );
+  const usedCoupons = useMemo(
+    () => coupons.filter(coupon => coupon.isUsed),
+    [coupons]
+  );
+  const expiredCoupons = useMemo(
+    () =>
+      coupons.filter(coupon => !coupon.isUsed && isExpired(coupon.expiresAt)),
+    [coupons, isExpired]
   );
 
   if (loading) {

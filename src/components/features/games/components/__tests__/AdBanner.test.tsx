@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AdBanner, AdBannerSkeleton } from '../AdBanner';
+import { logger } from '@/lib/utils/logger';
 
 // Mock Next.js Image component
 jest.mock('next/image', () => ({
@@ -9,14 +10,14 @@ jest.mock('next/image', () => ({
   },
 }));
 
-// Mock console.log to avoid noise in tests
-const originalConsoleLog = console.log;
+// Mock logger.log to avoid noise in tests
+const originalConsoleLog = logger.log;
 beforeAll(() => {
-  console.log = jest.fn();
+  logger.log = jest.fn();
 });
 
 afterAll(() => {
-  console.log = originalConsoleLog;
+  logger.log = originalConsoleLog;
 });
 
 describe('AdBanner', () => {
@@ -219,7 +220,7 @@ describe('AdBanner', () => {
       const banner = screen.getByRole('banner');
       fireEvent.click(banner);
 
-      expect(console.log).toHaveBeenCalledWith('Ad clicked:', {
+      expect(logger.log).toHaveBeenCalledWith('Ad clicked:', {
         company: 'Example Corp',
         title: 'Amazing Product',
         ctaUrl: 'https://example.com',
@@ -232,7 +233,7 @@ describe('AdBanner', () => {
       const cTAButton = screen.getByRole('button', { name: 'Learn More' });
       fireEvent.click(cTAButton);
 
-      expect(console.log).toHaveBeenCalledWith('Ad clicked:', {
+      expect(logger.log).toHaveBeenCalledWith('Ad clicked:', {
         company: 'Example Corp',
         title: 'Amazing Product',
         ctaUrl: 'https://example.com',

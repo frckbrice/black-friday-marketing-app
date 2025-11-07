@@ -11,31 +11,55 @@ export function sanitizeErrorMessage(error: unknown): string {
   const message = error.message.toLowerCase();
 
   // Authentication errors
-  if (message.includes('auth/user-not-found') || message.includes('user not found')) {
+  if (
+    message.includes('auth/user-not-found') ||
+    message.includes('user not found')
+  ) {
     return 'No account found with this email address.';
   }
-  if (message.includes('auth/wrong-password') || message.includes('wrong password')) {
+  if (
+    message.includes('auth/wrong-password') ||
+    message.includes('wrong password')
+  ) {
     return 'Incorrect password. Please try again.';
   }
-  if (message.includes('auth/email-already-in-use') || message.includes('email already in use')) {
+  if (
+    message.includes('auth/email-already-in-use') ||
+    message.includes('email already in use')
+  ) {
     return 'An account with this email already exists.';
   }
-  if (message.includes('auth/invalid-email') || message.includes('invalid email')) {
+  if (
+    message.includes('auth/invalid-email') ||
+    message.includes('invalid email')
+  ) {
     return 'Please enter a valid email address.';
   }
-  if (message.includes('auth/weak-password') || message.includes('weak password')) {
+  if (
+    message.includes('auth/weak-password') ||
+    message.includes('weak password')
+  ) {
     return 'Password is too weak. Please use at least 6 characters.';
   }
-  if (message.includes('auth/too-many-requests') || message.includes('too many requests')) {
+  if (
+    message.includes('auth/too-many-requests') ||
+    message.includes('too many requests')
+  ) {
     return 'Too many failed attempts. Please try again later.';
   }
-  if (message.includes('auth/network-request-failed') || message.includes('network')) {
+  if (
+    message.includes('auth/network-request-failed') ||
+    message.includes('network')
+  ) {
     return 'Network error. Please check your connection and try again.';
   }
   if (message.includes('auth/requires-recent-login')) {
     return 'For security reasons, please log in again to continue.';
   }
-  if (message.includes('auth/invalid-verification-code') || message.includes('invalid code')) {
+  if (
+    message.includes('auth/invalid-verification-code') ||
+    message.includes('invalid code')
+  ) {
     return 'Invalid verification code. Please try again.';
   }
   if (message.includes('auth/code-expired') || message.includes('expired')) {
@@ -45,7 +69,7 @@ export function sanitizeErrorMessage(error: unknown): string {
   // Firestore/Database errors
   if (message.includes('firestore') || message.includes('firebase')) {
     if (message.includes('permission') || message.includes('denied')) {
-      return 'You don\'t have permission to perform this action.';
+      return "You don't have permission to perform this action.";
     }
     if (message.includes('not found') || message.includes('does not exist')) {
       return 'The requested item could not be found.';
@@ -63,7 +87,7 @@ export function sanitizeErrorMessage(error: unknown): string {
   // Storage errors
   if (message.includes('storage') || message.includes('upload')) {
     if (message.includes('unauthorized') || message.includes('permission')) {
-      return 'You don\'t have permission to upload files.';
+      return "You don't have permission to upload files.";
     }
     if (message.includes('file too large') || message.includes('size')) {
       return 'File is too large. Please choose a smaller file.';
@@ -88,9 +112,9 @@ export function sanitizeErrorMessage(error: unknown): string {
     return 'Payment failed. Please try again or use a different method.';
   }
 
-  // Review/moderation errors  
+  // Review/moderation errors
   if (message.includes('moderation') || message.includes('inappropriate')) {
-    return 'Your content doesn\'t meet our community guidelines.';
+    return "Your content doesn't meet our community guidelines.";
   }
 
   // Generic fallback - strip any Firebase/technical details
@@ -133,4 +157,3 @@ export function sanitizeErrorForLogging(error: unknown): {
     stack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
   };
 }
-

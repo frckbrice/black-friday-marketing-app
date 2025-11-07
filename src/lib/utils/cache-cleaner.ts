@@ -5,6 +5,8 @@
  * to fix issues with old polling service code or other cached bugs
  */
 
+import { logger } from '@/lib/utils/logger';
+
 export interface ClearCacheOptions {
   clearServiceWorkers?: boolean;
   clearLocalStorage?: boolean;
@@ -29,12 +31,12 @@ export async function clearBrowserCache(
     reloadAfterClear = true,
   } = options;
 
-  console.log('🧹 Starting browser cache cleanup...');
+  logger.log('🧹 Starting browser cache cleanup...');
 
   try {
     // 1. Clear Service Workers (except Firebase Messaging)
     if (clearServiceWorkers && 'serviceWorker' in navigator) {
-      console.log('🔄 Clearing service workers...');
+      logger.log('🔄 Clearing service workers...');
       const registrations = await navigator.serviceWorker.getRegistrations();
 
       for (const registration of registrations) {
@@ -42,18 +44,18 @@ export async function clearBrowserCache(
         if (
           registration.active?.scriptURL?.includes('firebase-messaging-sw.js')
         ) {
-          console.log('✅ Keeping Firebase Messaging service worker');
+          logger.log('✅ Keeping Firebase Messaging service worker');
           continue;
         }
 
         await registration.unregister();
-        console.log('🗑️ Unregistered service worker:', registration.scope);
+        logger.log('🗑️ Unregistered service worker:', registration.scope);
       }
     }
 
     // 2. Clear Cache Storage
     if (clearCaches && 'caches' in window) {
-      console.log('🔄 Clearing cache storage...');
+      logger.log('🔄 Clearing cache storage...');
       const cacheNames = await caches.keys();
 
       for (const cacheName of cacheNames) {
@@ -62,42 +64,42 @@ export async function clearBrowserCache(
           cacheName.includes('firebase-messaging') ||
           cacheName.includes('next-offline-workbox')
         ) {
-          console.log('✅ Keeping cache:', cacheName);
+          logger.log('✅ Keeping cache:', cacheName);
           continue;
         }
 
         await caches.delete(cacheName);
-        console.log('🗑️ Deleted cache:', cacheName);
+        logger.log('🗑️ Deleted cache:', cacheName);
       }
     }
 
     // 3. Clear Local Storage (except Firebase Auth)
     if (clearLocalStorage && typeof localStorage !== 'undefined') {
-      console.log('🔄 Clearing localStorage...');
+      logger.log('🔄 Clearing localStorage...');
       const keysToKeep = ['firebase:authUser:', 'firebase:host:'];
 
       const keys = Object.keys(localStorage);
       for (const key of keys) {
         // Keep Firebase auth tokens
         if (keysToKeep.some(keepKey => key.includes(keepKey))) {
-          console.log('✅ Keeping localStorage key:', key);
+          logger.log('✅ Keeping localStorage key:', key);
           continue;
         }
 
         localStorage.removeItem(key);
-        console.log('🗑️ Removed localStorage key:', key);
+        logger.log('🗑️ Removed localStorage key:', key);
       }
     }
 
     // 4. Clear Session Storage
     if (clearSessionStorage && typeof sessionStorage !== 'undefined') {
-      console.log('🔄 Clearing sessionStorage...');
+      logger.log('🔄 Clearing sessionStorage...');
       sessionStorage.clear();
     }
 
     // 5. Clear IndexedDB (except Firebase)
     if (clearIndexedDB && 'indexedDB' in window) {
-      console.log('🔄 Clearing IndexedDB...');
+      logger.log('🔄 Clearing IndexedDB...');
       try {
         const databases = await indexedDB.databases();
 
@@ -106,7 +108,7 @@ export async function clearBrowserCache(
             db.name?.includes('firebase') ||
             db.name?.includes('firebaseLocalStorage')
           ) {
-            console.log('✅ Keeping Firebase database:', db.name);
+            logger.log('✅ Keeping Firebase database:', db.name);
             continue;
           }
 
@@ -116,25 +118,25 @@ export async function clearBrowserCache(
               deleteReq.onsuccess = () => resolve(void 0);
               deleteReq.onerror = () => reject(deleteReq.error);
             });
-            console.log('🗑️ Deleted IndexedDB:', db.name);
+            logger.log('🗑️ Deleted IndexedDB:', db.name);
           }
         }
       } catch (error) {
-        console.warn('⚠️ Could not clear IndexedDB:', error);
+        logger.warn('⚠️ Could not clear IndexedDB:', error);
       }
     }
 
-    console.log('✅ Cache cleanup completed successfully');
+    logger.log('✅ Cache cleanup completed successfully');
 
     // 6. Reload page if requested
     if (reloadAfterClear) {
-      console.log('🔄 Reloading page...');
+      logger.log('🔄 Reloading page...');
       setTimeout(() => {
         window.location.reload();
       }, 1000);
     }
   } catch (error) {
-    console.error('❌ Error during cache cleanup:', error);
+    logger.error('❌ Error during cache cleanup:', error);
     throw error;
   }
 }
@@ -177,7 +179,7 @@ export async function fullCacheClear(): Promise<void> {
  * Clear only payment-related cache (conservative)
  */
 export async function clearPaymentCache(): Promise<void> {
-  console.log('🧹 Clearing payment-related cache...');
+  logger.log('🧹 Clearing payment-related cache...');
 
   try {
     // Clear payment-related localStorage keys
@@ -191,7 +193,7 @@ export async function clearPaymentCache(): Promise<void> {
 
       paymentKeys.forEach(key => {
         localStorage.removeItem(key);
-        console.log('🗑️ Removed payment key:', key);
+        logger.log('🗑️ Removed payment key:', key);
       });
     }
 
@@ -206,7 +208,7 @@ export async function clearPaymentCache(): Promise<void> {
 
       paymentKeys.forEach(key => {
         sessionStorage.removeItem(key);
-        console.log('🗑️ Removed payment session key:', key);
+        logger.log('🗑️ Removed payment session key:', key);
       });
     }
 
@@ -219,13 +221,13 @@ export async function clearPaymentCache(): Promise<void> {
 
       for (const cacheName of paymentCaches) {
         await caches.delete(cacheName);
-        console.log('🗑️ Deleted payment cache:', cacheName);
+        logger.log('🗑️ Deleted payment cache:', cacheName);
       }
     }
 
-    console.log('✅ Payment cache cleared successfully');
+    logger.log('✅ Payment cache cleared successfully');
   } catch (error) {
-    console.error('❌ Error clearing payment cache:', error);
+    logger.error('❌ Error clearing payment cache:', error);
   }
 }
 
@@ -240,5 +242,5 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
     custom: clearBrowserCache,
   };
 
-  console.log('🛠️ Cache cleaner available: window.clearCache');
+  logger.log('🛠️ Cache cleaner available: window.clearCache');
 }

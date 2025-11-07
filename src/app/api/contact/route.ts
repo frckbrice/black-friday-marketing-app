@@ -1,5 +1,6 @@
 import { adminFirestore } from '@/lib/firebase/admin';
 import { EmailService } from '@/lib/services/emailService';
+import { apiLogger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 const emailService = EmailService.getInstance();
@@ -95,7 +96,7 @@ export async function POST(req: NextRequest) {
           `,
         });
       } catch (emailError) {
-        console.error('Failed to send admin notification email:', emailError);
+        apiLogger.error('Failed to send admin notification email:', emailError);
         // Continue even if email fails
       }
     }
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
         `,
       });
     } catch (confirmEmailError) {
-      console.error(
+      apiLogger.error(
         'Failed to send user confirmation email:',
         confirmEmailError
       );
@@ -161,7 +162,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error handling contact form:', error);
+    apiLogger.error('Error handling contact form:', error);
     return NextResponse.json(
       {
         success: false,

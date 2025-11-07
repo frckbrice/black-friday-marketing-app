@@ -6,6 +6,7 @@ import {
   WinnerAnnouncement,
 } from '@/components/features/realtime/api/types';
 import { database } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 import { ChatMessage } from '@/types';
 import { get, off, onValue, push, ref, set } from 'firebase/database';
 
@@ -31,7 +32,7 @@ class RealtimeService {
   // Game Counter Management
   async getGameCounter(gameId: string): Promise<GameCounter | null> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return null;
     }
     try {
@@ -39,7 +40,7 @@ class RealtimeService {
       const snapshot = await get(counterRef);
       return snapshot.exists() ? snapshot.val() : null;
     } catch (error) {
-      console.error('Error getting game counter:', error);
+      logger.error('Error getting game counter:', error);
       return null;
     }
   }
@@ -49,7 +50,7 @@ class RealtimeService {
     updates: Partial<GameCounter>
   ): Promise<void> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     try {
@@ -66,7 +67,7 @@ class RealtimeService {
         lastUpdate: Date.now(),
       });
     } catch (error) {
-      console.error('Error updating game counter:', error);
+      logger.error('Error updating game counter:', error);
       throw error;
     }
   }
@@ -76,7 +77,7 @@ class RealtimeService {
     callback: (counter: GameCounter | null) => void
   ): () => void {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return () => {};
     }
     const counterRef = ref(db, `gameCounters/${gameId}`);
@@ -104,7 +105,7 @@ class RealtimeService {
         });
       }
     } catch (error) {
-      console.error('Error incrementing game participants:', error);
+      logger.error('Error incrementing game participants:', error);
       throw error;
     }
   }
@@ -115,7 +116,7 @@ class RealtimeService {
     presence: Partial<UserPresence>
   ): Promise<void> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     try {
@@ -131,14 +132,14 @@ class RealtimeService {
         ...presence,
       });
     } catch (error) {
-      console.error('Error setting user presence:', error);
+      logger.error('Error setting user presence:', error);
       throw error;
     }
   }
 
   async getUserPresence(userId: string): Promise<UserPresence | null> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return null;
     }
     try {
@@ -146,7 +147,7 @@ class RealtimeService {
       const snapshot = await get(presenceRef);
       return snapshot.exists() ? snapshot.val() : null;
     } catch (error) {
-      console.error('Error getting user presence:', error);
+      logger.error('Error getting user presence:', error);
       return null;
     }
   }
@@ -156,7 +157,7 @@ class RealtimeService {
     callback: (presence: UserPresence | null) => void
   ): () => void {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return () => {};
     }
     const presenceRef = ref(db, `presence/${userId}`);
@@ -187,7 +188,7 @@ class RealtimeService {
     message: Omit<ChatMessage, 'id' | 'timestamp'>
   ): Promise<string> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       throw new Error('Realtime Database not available');
     }
     try {
@@ -215,7 +216,7 @@ class RealtimeService {
 
       return newMessageRef.key!;
     } catch (error) {
-      console.error('Error sending message:', error);
+      logger.error('Error sending message:', error);
       throw error;
     }
   }
@@ -225,7 +226,7 @@ class RealtimeService {
     callback: (messages: ChatMessage[]) => void
   ): () => void {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return () => {};
     }
     const messagesRef = ref(db, 'chats');
@@ -253,7 +254,7 @@ class RealtimeService {
 
   async markMessageAsRead(messageId: string): Promise<void> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     try {
@@ -267,7 +268,7 @@ class RealtimeService {
         });
       }
     } catch (error) {
-      console.error('Error marking message as read:', error);
+      logger.error('Error marking message as read:', error);
       throw error;
     }
   }
@@ -277,7 +278,7 @@ class RealtimeService {
     notification: Omit<LiveNotification, 'id' | 'timestamp' | 'read'>
   ): Promise<string> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       throw new Error('Realtime Database not available');
     }
     try {
@@ -294,7 +295,7 @@ class RealtimeService {
       await set(newNotificationRef, notificationData);
       return newNotificationRef.key!;
     } catch (error) {
-      console.error('Error creating live notification:', error);
+      logger.error('Error creating live notification:', error);
       throw error;
     }
   }
@@ -304,7 +305,7 @@ class RealtimeService {
     callback: (notifications: LiveNotification[]) => void
   ): () => void {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return () => {};
     }
     const notificationsRef = ref(db, 'liveNotifications');
@@ -334,7 +335,7 @@ class RealtimeService {
 
   async markNotificationAsRead(notificationId: string): Promise<void> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     try {
@@ -348,7 +349,7 @@ class RealtimeService {
         });
       }
     } catch (error) {
-      console.error('Error marking notification as read:', error);
+      logger.error('Error marking notification as read:', error);
       throw error;
     }
   }
@@ -361,7 +362,7 @@ class RealtimeService {
     prizeValue: number
   ): Promise<void> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     try {
@@ -398,7 +399,7 @@ class RealtimeService {
         timestamp: Date.now(),
       });
     } catch (error) {
-      console.error('Error announcing winner:', error);
+      logger.error('Error announcing winner:', error);
       throw error;
     }
   }
@@ -407,7 +408,7 @@ class RealtimeService {
     callback: (announcements: WinnerAnnouncement[]) => void
   ): () => void {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return () => {};
     }
     const announcementsRef = ref(db, 'winnerAnnouncements');
@@ -435,7 +436,7 @@ class RealtimeService {
   // System Status
   async getSystemStatus(): Promise<SystemStatus> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return {
         online: false,
         maintenanceMode: false,
@@ -455,7 +456,7 @@ class RealtimeService {
         lastUpdate: data?.lastUpdate || Date.now(),
       };
     } catch (error) {
-      console.error('Error getting system status:', error);
+      logger.error('Error getting system status:', error);
       return {
         online: false,
         maintenanceMode: false,
@@ -470,7 +471,7 @@ class RealtimeService {
     message?: string
   ): Promise<void> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     try {
@@ -481,7 +482,7 @@ class RealtimeService {
         lastUpdate: Date.now(),
       });
     } catch (error) {
-      console.error('Error updating system status:', error);
+      logger.error('Error updating system status:', error);
       throw error;
     }
   }
@@ -490,7 +491,7 @@ class RealtimeService {
     callback: (status: SystemStatus) => void
   ): () => void {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return () => {};
     }
     const systemRef = ref(db, 'systemStatus');
@@ -514,7 +515,7 @@ class RealtimeService {
   // Active Users Count
   async getActiveUsersCount(): Promise<number> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return 0;
     }
     try {
@@ -534,7 +535,7 @@ class RealtimeService {
       }
       return 0;
     } catch (error) {
-      console.error('Error getting active users count:', error);
+      logger.error('Error getting active users count:', error);
       return 0;
     }
   }
@@ -545,7 +546,7 @@ class RealtimeService {
     callback: (update: PaymentStatusUpdate) => void
   ): () => void {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return () => {};
     }
 
@@ -557,7 +558,7 @@ class RealtimeService {
       snapshot => {
         const data = snapshot.val();
         if (data) {
-          console.log('Real-time payment update received:', {
+          logger.log('Real-time payment update received:', {
             paymentId,
             status: data.status,
             timestamp: data.timestamp,
@@ -567,7 +568,7 @@ class RealtimeService {
         }
       },
       error => {
-        console.error('Error listening to payment status:', error);
+        logger.error('Error listening to payment status:', error);
       }
     );
 
@@ -584,7 +585,7 @@ class RealtimeService {
     statusData: PaymentStatusUpdate
   ): Promise<void> {
     if (!db) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
 
@@ -592,7 +593,7 @@ class RealtimeService {
       const paymentRef = ref(db, `payments/${paymentId}/status`);
       await set(paymentRef, statusData);
     } catch (error) {
-      console.error('Error updating payment status:', error);
+      logger.error('Error updating payment status:', error);
       throw error;
     }
   }

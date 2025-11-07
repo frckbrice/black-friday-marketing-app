@@ -1,7 +1,7 @@
 import { firestoreService } from '@/lib/firebase/client-services';
+import { isNetworkError, withRetry } from '@/lib/utils/firestore-retry';
 import { logger } from '@/lib/utils/logger';
 import { notificationService } from './notificationService';
-import { withRetry, isNetworkError } from '@/lib/utils/firestore-retry';
 
 export interface PaymentNotification {
   userId: string;
@@ -325,7 +325,7 @@ class PaymentNotificationService {
           title: 'Payment Successful! 🎉',
           body:
             notification.message ||
-            `Your payment of ${notification.amount} ${notification.currency} for ${notification.gameTitle || 'lottery ticket'} was successful.`,
+            `Your payment of ${notification.amount} ${notification.currency} for ${notification.gameTitle || 'game ticket'} was successful.`,
           icon: '/icons/success.png',
           badge: '/icons/badge.png',
           data: { ...baseData, status: 'success' },

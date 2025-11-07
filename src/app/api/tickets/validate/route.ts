@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // console.log(
+    // apiLogger.log(
     //   `Validating ticket: ${ticketIdentifier.substring(0, 10)}... via ${validationType}`
     // );
 
@@ -168,7 +169,7 @@ export async function POST(request: NextRequest) {
             : 'Ticket found but has been used',
     };
 
-    // console.log(
+    // apiLogger.log(
     //   `Ticket validation completed: ${ticketIdentifier} - ${response.valid ? 'VALID' : 'INVALID'}`
     // );
     return NextResponse.json({
@@ -177,7 +178,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const processingTime = Date.now() - startTime;
-    console.error('Ticket validation error:', error);
+    apiLogger.error('Ticket validation error:', error);
 
     return NextResponse.json(
       {

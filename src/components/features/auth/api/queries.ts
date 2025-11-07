@@ -2,6 +2,7 @@ import { useAuth } from '@/lib/contexts/AuthContext';
 import { firestoreService } from '@/lib/firebase/client-services';
 import type { User } from '@/types';
 import { useQuery } from '@tanstack/react-query';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Query keys
 export const authQueryKeys = {
@@ -25,7 +26,7 @@ export const useCurrentUser = () => {
         const userProfile = await firestoreService.getUser(user.id);
         return userProfile;
       } catch (error) {
-        console.error('Error fetching current user profile:', error);
+        apiLogger.error('Error fetching current user profile:', error);
         // Return the basic user info from auth context as fallback
         return user;
       }
@@ -48,7 +49,7 @@ export const useUserProfile = (userId: string) => {
         const userProfile = await firestoreService.getUser(userId);
         return userProfile;
       } catch (error) {
-        console.error('Error fetching user profile:', error);
+        apiLogger.error('Error fetching user profile:', error);
         return null;
       }
     },
@@ -72,7 +73,7 @@ export const useUserSettings = (userId: string) => {
         const settings = user?.preferences;
         return settings;
       } catch (error) {
-        console.error('Error fetching user settings:', error);
+        apiLogger.error('Error fetching user settings:', error);
         return null;
       }
     },
@@ -97,7 +98,7 @@ export const useUserSessions = (userId: string) => {
         const sessions: any[] = [];
         return sessions;
       } catch (error) {
-        console.error('Error fetching user sessions:', error);
+        apiLogger.error('Error fetching user sessions:', error);
         return [];
       }
     },
@@ -127,7 +128,7 @@ export const useUserPermissions = (userId: string, permission?: string) => {
         // Return all permissions
         return user?.role ? [user.role] : [];
       } catch (error) {
-        console.error('Error checking user permissions:', error);
+        apiLogger.error('Error checking user permissions:', error);
         return false;
       }
     },
@@ -149,7 +150,7 @@ export const useUserRole = (userId: string) => {
         const user = await firestoreService.getUser(userId);
         return user?.role || 'USER';
       } catch (error) {
-        console.error('Error fetching user role:', error);
+        apiLogger.error('Error fetching user role:', error);
         return 'USER'; // Default to USER role
       }
     },
@@ -176,7 +177,7 @@ export const useUserVerificationStatus = (userId: string) => {
           identityVerified: false,
         };
       } catch (error) {
-        console.error('Error fetching user verification status:', error);
+        apiLogger.error('Error fetching user verification status:', error);
         return {
           emailVerified: false,
           phoneVerified: false,
@@ -206,7 +207,7 @@ export const useEmailAvailability = (email: string) => {
         const emailExists = users.some(user => user.email === email);
         return !emailExists;
       } catch (error) {
-        console.error('Error checking email availability:', error);
+        apiLogger.error('Error checking email availability:', error);
         return false;
       }
     },

@@ -12,39 +12,51 @@ interface ProductPageProps {
   }>;
 }
 
-// Server-side product data fetching with Firebase and development fallback
+// Server-side product data fetching with Firebase Admin
 async function getProductData(productId: string) {
   try {
-    // Try to fetch from Firebase first
-    const { firestoreService } = await import('@/lib/firebase/client-services');
-    if (firestoreService.getProduct) {
-      const product = await firestoreService.getProduct(productId);
-      if (product) {
-        return product;
-      }
+    // Use server-side Firebase Admin for SEO metadata generation
+    const { adminFirestore } = await import('@/lib/firebase/admin');
+    const productDoc = await adminFirestore
+      .collection('products')
+      .doc(productId)
+      .get();
+
+    if (productDoc.exists) {
+      const data = productDoc.data();
+      return {
+        id: productDoc.id,
+        ...data,
+      };
     }
 
     return null;
-  } catch {
+  } catch (error) {
+    // Silently fail for SEO - return null to show not found metadata
     return null;
   }
 }
 
 // Server-side static params generation
 export async function generateStaticParams() {
-  const { firestoreService } = await import('@/lib/firebase/client-services');
-  if (firestoreService.getProducts) {
-    const products = await firestoreService.getProducts();
-    return products.map(product => ({ productId: product.id }));
+  try {
+    const { adminFirestore } = await import('@/lib/firebase/admin');
+    const productsSnapshot = await adminFirestore
+      .collection('products')
+      .limit(100)
+      .get();
+    return productsSnapshot.docs.map(doc => ({ productId: doc.id }));
+  } catch {
+    // Return empty array if fetch fails
+    return [];
   }
-  return [];
 }
 
 // Server-side metadata generation
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
-  const { productId } = await params;
+  const { productId, locale } = await params;
   const product = await getProductData(productId);
 
   if (!product) {
@@ -54,7 +66,7 @@ export async function generateMetadata({
     };
   }
 
-  return generateProductMetadata(product);
+  return generateProductMetadata(product, locale);
 }
 
 // Main component

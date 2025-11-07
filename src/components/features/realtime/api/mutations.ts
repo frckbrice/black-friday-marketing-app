@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { realtimeService } from '@/lib/services/realtimeService';
 import type { LiveNotification } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Mutation keys for realtime - renamed to avoid conflict with queries
 export const realtimeMutationKeys = {
@@ -21,7 +22,7 @@ export const useMarkNotificationAsRead = () => {
         await realtimeService.markNotificationAsRead(notificationId);
         return { success: true, notificationId };
       } catch (error) {
-        console.error('Error marking notification as read:', error);
+        apiLogger.error('Error marking notification as read:', error);
         throw error;
       }
     },
@@ -32,7 +33,7 @@ export const useMarkNotificationAsRead = () => {
       });
     },
     onError: error => {
-      console.error('Error in mark notification as read mutation:', error);
+      apiLogger.error('Error in mark notification as read mutation:', error);
     },
   });
 };
@@ -49,7 +50,7 @@ export const useMarkAllNotificationsAsRead = () => {
         );
         return { success: true, count: notificationIds.length };
       } catch (error) {
-        console.error('Error marking all notifications as read:', error);
+        apiLogger.error('Error marking all notifications as read:', error);
         throw error;
       }
     },
@@ -60,7 +61,10 @@ export const useMarkAllNotificationsAsRead = () => {
       });
     },
     onError: error => {
-      console.error('Error in mark all notifications as read mutation:', error);
+      apiLogger.error(
+        'Error in mark all notifications as read mutation:',
+        error
+      );
     },
   });
 };
@@ -74,10 +78,10 @@ export const useDeleteNotification = () => {
       try {
         // Assuming realtimeService has a delete method
         // await realtimeService.deleteNotification(notificationId);
-        // console.log('Deleting notification:', notificationId);
+        // apiLogger.log('Deleting notification:', notificationId);
         return { success: true, notificationId };
       } catch (error) {
-        console.error('Error deleting notification:', error);
+        apiLogger.error('Error deleting notification:', error);
         throw error;
       }
     },
@@ -88,7 +92,7 @@ export const useDeleteNotification = () => {
       });
     },
     onError: error => {
-      console.error('Error in delete notification mutation:', error);
+      apiLogger.error('Error in delete notification mutation:', error);
     },
   });
 };
@@ -116,10 +120,10 @@ export const useUpdateNotificationSettings = () => {
       try {
         // Assuming realtimeService has an updateSettings method
         // await realtimeService.updateNotificationSettings(settings);
-        // console.log('Updating notification settings:', settings);
+        // apiLogger.log('Updating notification settings:', settings);
         return { success: true, settings };
       } catch (error) {
-        console.error('Error updating notification settings:', error);
+        apiLogger.error('Error updating notification settings:', error);
         throw error;
       }
     },
@@ -130,7 +134,7 @@ export const useUpdateNotificationSettings = () => {
       });
     },
     onError: error => {
-      console.error('Error in update notification settings mutation:', error);
+      apiLogger.error('Error in update notification settings mutation:', error);
     },
   });
 };
@@ -148,10 +152,10 @@ export const useSendRealtimeEvent = () => {
       try {
         // Assuming realtimeService has a sendEvent method
         // await realtimeService.sendEvent(event);
-        // console.log('Sending realtime event:', event);
+        // apiLogger.log('Sending realtime event:', event);
         return { success: true, event };
       } catch (error) {
-        console.error('Error sending realtime event:', error);
+        apiLogger.error('Error sending realtime event:', error);
         throw error;
       }
     },
@@ -160,7 +164,7 @@ export const useSendRealtimeEvent = () => {
       queryClient.invalidateQueries({ queryKey: realtimeMutationKeys.all });
     },
     onError: error => {
-      console.error('Error in send realtime event mutation:', error);
+      apiLogger.error('Error in send realtime event mutation:', error);
     },
   });
 };
@@ -174,10 +178,10 @@ export const useConnectToRealtime = () => {
       try {
         // Assuming realtimeService has a connect method
         // await realtimeService.connect(userId);
-        // console.log('Connecting to realtime service for user:', userId);
+        // apiLogger.log('Connecting to realtime service for user:', userId);
         return { success: true, userId };
       } catch (error) {
-        console.error('Error connecting to realtime service:', error);
+        apiLogger.error('Error connecting to realtime service:', error);
         throw error;
       }
     },
@@ -188,7 +192,7 @@ export const useConnectToRealtime = () => {
       });
     },
     onError: error => {
-      console.error('Error in connect to realtime mutation:', error);
+      apiLogger.error('Error in connect to realtime mutation:', error);
     },
   });
 };
@@ -202,10 +206,10 @@ export const useDisconnectFromRealtime = () => {
       try {
         // Assuming realtimeService has a disconnect method
         // await realtimeService.disconnect(userId);
-        // console.log('Disconnecting from realtime service for user:', userId);
+        // apiLogger.log('Disconnecting from realtime service for user:', userId);
         return { success: true, userId };
       } catch (error) {
-        console.error('Error disconnecting from realtime service:', error);
+        apiLogger.error('Error disconnecting from realtime service:', error);
         throw error;
       }
     },
@@ -216,7 +220,7 @@ export const useDisconnectFromRealtime = () => {
       });
     },
     onError: error => {
-      console.error('Error in disconnect from realtime mutation:', error);
+      apiLogger.error('Error in disconnect from realtime mutation:', error);
     },
   });
 };

@@ -1,5 +1,6 @@
 import { MOCK_CATEGORIES, MOCK_GAMES } from '@/lib/constants/mockData';
 import { GameCategory, LotteryGame } from '@/types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Constants for game queries
 export const GAMES_PER_PAGE = 12;
@@ -195,7 +196,7 @@ export const invalidateGamesCache = (): void => {
     }
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
-    // console.log('🧹 Cleared games cache');
+    // apiLogger.log('🧹 Cleared games cache');
   }
 };
 
@@ -212,7 +213,7 @@ export const invalidateShopsCache = (): void => {
     }
     keysToRemove.forEach(key => localStorage.removeItem(key));
 
-    // console.log('🧹 Cleared shops cache');
+    // apiLogger.log('🧹 Cleared shops cache');
   }
 };
 

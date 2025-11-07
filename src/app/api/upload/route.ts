@@ -6,6 +6,7 @@ import {
   cert,
 } from 'firebase-admin/app';
 import { getStorage as getAdminStorage } from 'firebase-admin/storage';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Initialize Firebase Admin (server-side)
 let adminApp: unknown;
@@ -24,7 +25,7 @@ try {
     adminApp = getApps()[0];
   }
 } catch (error) {
-  console.error('Firebase Admin initialization error:', error);
+  apiLogger.error('Firebase Admin initialization error:', error);
 }
 
 export async function POST(request: NextRequest) {
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Upload error:', error);
+    apiLogger.error('Upload error:', error);
     return NextResponse.json(
       {
         error: 'Upload failed',

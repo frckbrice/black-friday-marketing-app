@@ -1,4 +1,5 @@
 import { vendorService } from '@/lib/api/vendorService';
+import { apiLogger } from '@/lib/utils/logger';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -91,7 +92,7 @@ export const useCreateGame = () => {
         queryClient.setQueryData(['vendor-games'], context.previousGames);
       }
 
-      console.error('Error creating game:', error);
+      apiLogger.error('Error creating game:', error);
       toast.error(t('vendor.gameCreatedError') || 'Failed to create game');
     },
     onSettled: () => {
@@ -163,7 +164,7 @@ export const useUpdateGame = () => {
         queryClient.setQueryData(['game', gameId], context.previousGame);
       }
 
-      console.error('Error updating game:', error);
+      apiLogger.error('Error updating game:', error);
       toast.error(t('vendor.gameUpdatedError') || 'Failed to update game');
     },
   });
@@ -219,7 +220,7 @@ export const useDeleteGame = () => {
         queryClient.setQueryData(['vendor-games'], context.previousGames);
       }
 
-      console.error('Error deleting game:', error);
+      apiLogger.error('Error deleting game:', error);
       toast.error(t('vendor.gameDeletedError') || 'Failed to delete game');
     },
   });
@@ -242,7 +243,7 @@ export const useSaveGameDraft = () => {
       );
     },
     onError: error => {
-      console.error('Error saving draft:', error);
+      apiLogger.error('Error saving draft:', error);
       toast.error(t('vendor.draftSavedError') || 'Failed to save draft');
     },
   });
@@ -282,7 +283,7 @@ export const useCreateVendorReport = () => {
       );
     },
     onError: error => {
-      console.error('Error creating report:', error);
+      apiLogger.error('Error creating report:', error);
       toast.error(t('vendor.reportCreatedError') || 'Failed to create report');
     },
   });

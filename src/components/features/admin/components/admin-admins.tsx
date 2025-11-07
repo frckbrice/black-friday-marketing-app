@@ -40,6 +40,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as z from 'zod';
 
+import { logger } from '@/lib/utils/logger';
 import { ADMIN_PERMISSIONS } from '../api/data';
 import {
   useCreateAdmin,
@@ -181,7 +182,7 @@ export function AdminAdminsPage() {
         }
       );
     } catch (error) {
-      console.error('Error creating admin:', error);
+      logger.error('Error creating admin:', error);
     }
   });
 
@@ -190,7 +191,7 @@ export function AdminAdminsPage() {
     // Validate permission ID to prevent injection
     const validPermissions = ADMIN_PERMISSIONS.map(p => p.id);
     if (!validPermissions.includes(permissionId)) {
-      console.warn('Invalid permission ID:', permissionId);
+      logger.warn('Invalid permission ID:', permissionId);
       return;
     }
 
@@ -274,6 +275,7 @@ export function AdminAdminsPage() {
     }
 
     if (
+      typeof window !== 'undefined' &&
       window.confirm(
         t(
           'admin.confirmDeleteAdmin',
@@ -881,10 +883,10 @@ export function AdminAdminsPage() {
                     {createAdmin.isPending ? (
                       <>
                         <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2'></div>
-                        Creating...
+                        {t('common.creating')}
                       </>
                     ) : (
-                      'Create Admin'
+                      `${t('common.create')} ${t('admin.admins', 'Admin')}`
                     )}
                   </Button>
                 </DialogFooter>

@@ -22,6 +22,7 @@ class Logger {
   private isDevelopment: boolean;
   private prefix: string;
   private timestamp: boolean;
+  private isLogging: boolean = false; // Guard flag to prevent recursion
 
   constructor(options: LoggerOptions = {}) {
     this.isDevelopment = process.env.NODE_ENV === 'development';
@@ -34,91 +35,169 @@ class Logger {
     message: string,
     ...args: any[]
   ): [string, ...any[]] {
-    const timestamp = this.timestamp ? `[${new Date().toISOString()}]` : '';
-    const prefix = this.prefix ? `[${this.prefix}]` : '';
-    const levelPrefix = `[${level.toUpperCase()}]`;
+    // Prevent infinite recursion
+    if (this.isLogging) {
+      return [message, ...args];
+    }
 
-    const formattedMessage = `${timestamp}${prefix}${levelPrefix} ${message}`;
-    return [formattedMessage, ...args];
+    try {
+      const timestamp = this.timestamp ? `[${new Date().toISOString()}]` : '';
+      const prefix = this.prefix ? `[${this.prefix}]` : '';
+      const levelPrefix = `[${level.toUpperCase()}]`;
+
+      const formattedMessage = `${timestamp}${prefix}${levelPrefix} ${message}`;
+      return [formattedMessage, ...args];
+    } catch (error) {
+      // If formatting fails, return original message
+      return [message, ...args];
+    }
   }
 
   log(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(...this.formatMessage('log', message, ...args));
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleLog = console.log.bind(console);
+        nativeConsoleLog(...this.formatMessage('log', message, ...args));
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   info(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.info(...this.formatMessage('info', message, ...args));
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleInfo = console.info.bind(console);
+        nativeConsoleInfo(...this.formatMessage('info', message, ...args));
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   warn(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.warn(...this.formatMessage('warn', message, ...args));
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleWarn = console.warn.bind(console);
+        nativeConsoleWarn(...this.formatMessage('warn', message, ...args));
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   error(message: string, ...args: any[]): void {
-    // Always log errors, even in production (for critical debugging)
-    // In production, consider sending to error tracking service
-    if (this.isDevelopment) {
-      console.error(...this.formatMessage('error', message, ...args));
-    } else {
-      // In production, still log errors to console for monitoring
-      console.error(`[ERROR] ${message}`, ...args);
+    // Only log errors in development
+    // In production, errors should be sent to error tracking service (Sentry, etc.)
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleError = console.error.bind(console);
+        nativeConsoleError(...this.formatMessage('error', message, ...args));
+      } finally {
+        this.isLogging = false;
+      }
     }
+    // No logging in production - errors should be handled by error tracking services
   }
 
   debug(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.debug(...this.formatMessage('debug', message, ...args));
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleDebug = console.debug.bind(console);
+        nativeConsoleDebug(...this.formatMessage('debug', message, ...args));
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   // Special methods for common use cases
   api(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(...this.formatMessage('info', `[API] ${message}`, ...args));
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleLog = console.log.bind(console);
+        nativeConsoleLog(
+          ...this.formatMessage('info', `[API] ${message}`, ...args)
+        );
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   auth(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(...this.formatMessage('info', `[AUTH] ${message}`, ...args));
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleLog = console.log.bind(console);
+        nativeConsoleLog(
+          ...this.formatMessage('info', `[AUTH] ${message}`, ...args)
+        );
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   payment(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(
-        ...this.formatMessage('info', `[PAYMENT] ${message}`, ...args)
-      );
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleLog = console.log.bind(console);
+        nativeConsoleLog(
+          ...this.formatMessage('info', `[PAYMENT] ${message}`, ...args)
+        );
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   notification(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(
-        ...this.formatMessage('info', `[NOTIFICATION] ${message}`, ...args)
-      );
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleLog = console.log.bind(console);
+        nativeConsoleLog(
+          ...this.formatMessage('info', `[NOTIFICATION] ${message}`, ...args)
+        );
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   performance(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(
-        ...this.formatMessage('info', `[PERFORMANCE] ${message}`, ...args)
-      );
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleLog = console.log.bind(console);
+        nativeConsoleLog(
+          ...this.formatMessage('info', `[PERFORMANCE] ${message}`, ...args)
+        );
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 
   database(message: string, ...args: any[]): void {
-    if (this.isDevelopment) {
-      console.log(
-        ...this.formatMessage('info', `[DATABASE] ${message}`, ...args)
-      );
+    if (this.isDevelopment && !this.isLogging) {
+      this.isLogging = true;
+      try {
+        const nativeConsoleLog = console.log.bind(console);
+        nativeConsoleLog(
+          ...this.formatMessage('info', `[DATABASE] ${message}`, ...args)
+        );
+      } finally {
+        this.isLogging = false;
+      }
     }
   }
 

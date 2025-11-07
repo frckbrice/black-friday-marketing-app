@@ -134,8 +134,12 @@ export const useGamificationQueries = (userId?: string) => {
     queryFn: (): Promise<LoyaltyProfileResponse> =>
       fetchWithAuth(`${API_BASE}/loyalty`),
     enabled: !!userId,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes
+    gcTime: 20 * 60 * 1000, // 20 minutes
     retry: 2,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
   });
 
   const referralQuery = useQuery({
@@ -143,8 +147,12 @@ export const useGamificationQueries = (userId?: string) => {
     queryFn: (): Promise<ReferralProfileResponse> =>
       fetchWithAuth(`${API_BASE}/referrals`),
     enabled: !!userId,
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: 15 * 60 * 1000, // 15 minutes
+    gcTime: 30 * 60 * 1000, // 30 minutes
     retry: 2,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
   });
 
   const streakQuery = useQuery({
@@ -170,8 +178,12 @@ export const useGamificationQueries = (userId?: string) => {
     queryKey: ['gamification', 'badges', userId],
     queryFn: (): Promise<BadgesResponse> => fetchWithAuth(`${API_BASE}/badges`),
     enabled: !!userId,
-    staleTime: 15 * 60 * 1000, // 15 minutes
+    staleTime: 20 * 60 * 1000, // 20 minutes
+    gcTime: 40 * 60 * 1000, // 40 minutes
     retry: 2,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
   });
 
   const notificationsQuery = useQuery({
@@ -179,8 +191,12 @@ export const useGamificationQueries = (userId?: string) => {
     queryFn: (): Promise<NotificationsResponse> =>
       fetchWithAuth(`${API_BASE}/notifications?limit=20`),
     enabled: !!userId,
-    staleTime: 1 * 60 * 1000, // 1 minute
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
     retry: 2,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
   });
 
   return {

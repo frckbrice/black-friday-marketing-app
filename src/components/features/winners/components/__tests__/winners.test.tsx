@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { WinnersPage } from '../winners';
+import { logger } from '@/lib/utils/logger';
 
 // Mock external dependencies
 jest.mock('next-themes', () => ({
@@ -206,7 +207,7 @@ describe('WinnersPage', () => {
     const { firestoreService } = jest.requireActual('@/lib/firebase/services');
     firestoreService.getWinners = mockGetWinners;
 
-    // Mock console.error to avoid noise in tests
+    // Mock logger.error to avoid noise in tests
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 

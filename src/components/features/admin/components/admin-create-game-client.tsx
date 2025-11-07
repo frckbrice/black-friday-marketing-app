@@ -8,7 +8,7 @@ import { Suspense } from 'react';
 // Lazy load the CreateGame component with loading state
 const CreateGamePage = dynamic(
   () =>
-    import('@/components/features/admin').then(mod => ({
+    import('./create-game').then(mod => ({
       default: mod.CreateGamePage,
     })),
   {

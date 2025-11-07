@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { logger } from '@/lib/utils/logger';
 
 export interface SitemapEntry {
   url: string;
@@ -90,41 +91,58 @@ export async function getDynamicSitemapEntries(): Promise<SitemapEntry[]> {
   const locales = ['en', 'fr'];
   const entries: SitemapEntry[] = [];
 
-  // Fetch real data from database
+  // Fetch real data from database using server-side Firebase Admin
   let shops: Array<{ id: string; name: string; updatedAt: Date }> = [];
   let products: Array<{ id: string; name: string; updatedAt: Date }> = [];
   let games: Array<{ id: string; title: string; updatedAt: Date }> = [];
 
   try {
-    // Import Firebase functions
-    const { collection, getDocs } = await import('firebase/firestore');
-    const { db } = await import('@/lib/firebase/config');
+    // Use server-side Firebase Admin for sitemap generation
+    const { adminFirestore } = await import('@/lib/firebase/admin');
 
     // Fetch shops
-    const shopsSnapshot = await getDocs(collection(db, 'shops'));
-    shops = shopsSnapshot.docs.map(doc => ({
-      id: doc.id,
-      name: doc.data().name || 'Unknown Shop',
-      updatedAt: doc.data().updatedAt?.toDate() || new Date(),
-    }));
+    const shopsSnapshot = await adminFirestore
+      .collection('shops')
+      .limit(1000)
+      .get();
+    shops = shopsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name || 'Unknown Shop',
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt || new Date(),
+      };
+    });
 
     // Fetch products
-    const productsSnapshot = await getDocs(collection(db, 'products'));
-    products = productsSnapshot.docs.map(doc => ({
-      id: doc.id,
-      name: doc.data().name || 'Unknown Product',
-      updatedAt: doc.data().updatedAt?.toDate() || new Date(),
-    }));
+    const productsSnapshot = await adminFirestore
+      .collection('products')
+      .limit(1000)
+      .get();
+    products = productsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name || 'Unknown Product',
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt || new Date(),
+      };
+    });
 
     // Fetch games
-    const gamesSnapshot = await getDocs(collection(db, 'games'));
-    games = gamesSnapshot.docs.map(doc => ({
-      id: doc.id,
-      title: doc.data().title || 'Unknown Game',
-      updatedAt: doc.data().updatedAt?.toDate() || new Date(),
-    }));
+    const gamesSnapshot = await adminFirestore
+      .collection('games')
+      .limit(1000)
+      .get();
+    games = gamesSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        title: data.title || 'Unknown Game',
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt || new Date(),
+      };
+    });
   } catch (error) {
-    console.error('Error fetching sitemap data:', error);
+    logger.error('Error fetching sitemap data:', error);
     // Fallback to empty arrays if database fetch fails
     shops = [];
     products = [];

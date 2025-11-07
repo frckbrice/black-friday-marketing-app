@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 import {
   addDoc,
   collection,
@@ -48,7 +49,7 @@ export class NewsletterService {
       });
       return docRef.id;
     } catch (error) {
-      console.error('Error adding newsletter subscription:', error);
+      logger.error('Error adding newsletter subscription:', error);
       throw error;
     }
   }
@@ -72,7 +73,7 @@ export class NewsletterService {
         ...doc.data(),
       };
     } catch (error) {
-      console.error('Error getting newsletter subscription:', error);
+      logger.error('Error getting newsletter subscription:', error);
       throw error;
     }
   }
@@ -92,7 +93,7 @@ export class NewsletterService {
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
-      console.error('Error updating newsletter subscription:', error);
+      logger.error('Error updating newsletter subscription:', error);
       throw error;
     }
   }
@@ -101,7 +102,7 @@ export class NewsletterService {
     try {
       await this.updateNewsletterSubscription(email, { isActive: false });
     } catch (error) {
-      console.error('Error unsubscribing from newsletter:', error);
+      logger.error('Error unsubscribing from newsletter:', error);
       throw error;
     }
   }
@@ -116,7 +117,7 @@ export class NewsletterService {
         ...doc.data(),
       }));
     } catch (error) {
-      console.error('Error getting all subscriptions:', error);
+      logger.error('Error getting all subscriptions:', error);
       throw error;
     }
   }
@@ -133,7 +134,7 @@ export class NewsletterService {
         ...doc.data(),
       }));
     } catch (error) {
-      console.error('Error getting active subscriptions:', error);
+      logger.error('Error getting active subscriptions:', error);
       throw error;
     }
   }

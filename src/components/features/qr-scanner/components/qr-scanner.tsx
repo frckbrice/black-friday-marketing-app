@@ -19,6 +19,7 @@ import {
   useScanQRCode,
 } from '../api/mutations';
 import type { ScanResult } from '../api/types';
+import { logger } from '@/lib/utils/logger';
 
 interface CouponDisplayProps {
   coupon: unknown;
@@ -93,7 +94,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         setError(null);
       }
     } catch (err) {
-      console.error('Camera initialization failed:', err);
+      logger.error('Camera initialization failed:', err);
       setError(t('qr.cameraError'));
       setHasCamera(false);
     }
@@ -134,7 +135,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         onScanResult(qrData);
       }
     } catch (error) {
-      console.error('Scan processing failed:', error);
+      logger.error('Scan processing failed:', error);
       setScanResult({
         success: false,
         result: 'INVALID',
@@ -226,7 +227,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         setError(t('qr.noQRFound'));
       }
     } catch (error) {
-      console.error('File upload QR extraction failed:', error);
+      logger.error('File upload QR extraction failed:', error);
       setError(t('qr.fileProcessError'));
     } finally {
       setIsProcessing(false);
@@ -271,7 +272,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         setManualInputValue('');
       }
     } catch (error) {
-      console.error('Manual ticket validation failed:', error);
+      logger.error('Manual ticket validation failed:', error);
       setScanResult({
         success: false,
         result: 'INVALID',

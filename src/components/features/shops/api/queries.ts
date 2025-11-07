@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import { useQuery } from '@tanstack/react-query';
 import {
   collection,
@@ -176,10 +177,10 @@ export const useShops = (params?: {
           filteredShops = filteredShops.slice(0, params.limit);
         }
 
-        // console.log('🎯 Final shops for shops page:', filteredShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
+        // apiLogger.log('🎯 Final shops for shops page:', filteredShops.map(s => ({ id: s.id, name: s.name, logoUrl: s.logoUrl, bannerUrl: s.bannerUrl })));
         return filteredShops;
       } catch (error) {
-        console.error('❌ Shops query error:', error);
+        apiLogger.error('❌ Shops query error:', error);
         // No mock fallback on shops page
         return [];
       }
@@ -198,7 +199,7 @@ export const useShop = (shopId: string) => {
       // if (isDev) {
       //   const mockShop = mockShops.find(shop => shop.id === shopId);
       //   if (mockShop) {
-      //     console.log('🏪 Using mock shop data:', mockShop);
+      //     apiLogger.log('🏪 Using mock shop data:', mockShop);
       //     return mockShop;
       //   }
       // }
@@ -512,7 +513,7 @@ export const useShopsProducts = (params?: {
 
         return filteredProducts.slice(0, params?.limit || 50);
       } catch (error) {
-        console.error('❌ Products query error:', error);
+        apiLogger.error('❌ Products query error:', error);
 
         // In production, return empty array when Firebase fails
         return [];
@@ -552,7 +553,7 @@ export const useProduct = (productId: string) => {
 
         return response.json();
       } catch (error) {
-        console.error('Error fetching product:', error);
+        apiLogger.error('Error fetching product:', error);
 
         // Final fallback to API call
         try {
@@ -563,7 +564,7 @@ export const useProduct = (productId: string) => {
           }
           return response.json();
         } catch (apiError) {
-          console.error('API fallback also failed:', apiError);
+          apiLogger.error('API fallback also failed:', apiError);
           return null;
         }
       }
@@ -593,7 +594,7 @@ export const useFeaturedProducts = (limit: number = 8) => {
           ...doc.data(),
         })) as Product[];
 
-        // console.log('📥 Fetched featured products from Firebase:', firebaseProducts.length);
+        // apiLogger.log('📥 Fetched featured products from Firebase:', firebaseProducts.length);
         // Use only Firebase data - no mock data
         const allProducts = firebaseProducts
           .filter(product => product.status === 'ACTIVE' && product.isAvailable)
@@ -613,7 +614,7 @@ export const useFeaturedProducts = (limit: number = 8) => {
 
         return allProducts;
       } catch (error) {
-        console.error('❌ Featured products query error:', error);
+        apiLogger.error('❌ Featured products query error:', error);
 
         // In production, return empty array when Firebase fails
         return [];
@@ -643,7 +644,7 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
           ...doc.data(),
         })) as Product[];
 
-        // console.log('📥 Fetched products for personalization:', firebaseProducts.length);
+        // apiLogger.log('📥 Fetched products for personalization:', firebaseProducts.length);
         // Use only Firebase data for production, combine with mock data for development
         const allProducts = (
           isDev
@@ -670,7 +671,7 @@ export const usePersonalizedProducts = (userId: string, limit: number = 8) => {
 
         return allProducts;
       } catch (error) {
-        console.error('❌ Personalized products query error:', error);
+        apiLogger.error('❌ Personalized products query error:', error);
 
         // Simple fallback: new + popular products
         return mockProducts
@@ -693,11 +694,21 @@ export const useAllProducts = (params?: {
   search?: string;
   sortBy?: 'newest' | 'popular' | 'priceLow' | 'priceHigh' | 'rating';
 }) => {
-  const { limit = 12, page = 1, category, search, sortBy = 'newest' } = params || {};
+  const {
+    limit = 12,
+    page = 1,
+    category,
+    search,
+    sortBy = 'newest',
+  } = params || {};
 
   return useQuery({
     queryKey: ['products', 'all', limit, page, category, search, sortBy],
-    queryFn: async (): Promise<{ data: Product[]; total: number; hasMore: boolean }> => {
+    queryFn: async (): Promise<{
+      data: Product[];
+      total: number;
+      hasMore: boolean;
+    }> => {
       try {
         // Build query constraints
         const constraints: any[] = [
@@ -726,10 +737,11 @@ export const useAllProducts = (params?: {
         // Apply search filter if specified
         if (search && search.trim()) {
           const searchLower = search.toLowerCase().trim();
-          firebaseProducts = firebaseProducts.filter(product =>
-            product.name?.toLowerCase().includes(searchLower) ||
-            product.description?.toLowerCase().includes(searchLower) ||
-            product.category?.toLowerCase().includes(searchLower)
+          firebaseProducts = firebaseProducts.filter(
+            product =>
+              product.name?.toLowerCase().includes(searchLower) ||
+              product.description?.toLowerCase().includes(searchLower) ||
+              product.category?.toLowerCase().includes(searchLower)
           );
         }
 
@@ -763,7 +775,7 @@ export const useAllProducts = (params?: {
           hasMore,
         };
       } catch (error) {
-        console.error('❌ All products query error:', error);
+        apiLogger.error('❌ All products query error:', error);
         return {
           data: [],
           total: 0,
@@ -799,16 +811,19 @@ export const useVendorBanners = (limit?: number) => {
         const result = await response.json();
 
         if (result.success && result.data && result.data.length > 0) {
-          console.log('✅ Vendor banners loaded from API:', result.data.length);
+          apiLogger.log(
+            '✅ Vendor banners loaded from API:',
+            result.data.length
+          );
           return result.data;
         } else {
           throw new Error('No banners returned from API');
         }
       } catch (error) {
-        console.error('❌ Vendor banners API error:', error);
+        apiLogger.error('❌ Vendor banners API error:', error);
 
         // Return empty array when API fails - no mock data fallback
-        console.warn('⚠️ No vendor banners available');
+        apiLogger.warn('⚠️ No vendor banners available');
         return [];
       }
     },
@@ -834,7 +849,6 @@ const generateMockMarketplaceStats = (): MarketplaceStats => ({
   activeShops: 98,
   pendingShopApplications: 23,
 });
-
 
 // Marketplace analytics queries
 export const useMarketplaceStats = () => {

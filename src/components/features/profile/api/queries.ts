@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import { Address, Order, User, UserNotificationPreferences } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -41,7 +42,7 @@ export const useUserOrders = (userId: string, enabled = true) => {
 
         return orders;
       } catch (error) {
-        console.error('Error fetching user orders:', error);
+        apiLogger.error('Error fetching user orders:', error);
         // Return mock data for development
         return [];
       }
@@ -80,7 +81,7 @@ export const useUserAddresses = (userId: string, enabled = true) => {
 
         return addresses;
       } catch (error) {
-        console.error('Error fetching user addresses:', error);
+        apiLogger.error('Error fetching user addresses:', error);
         // Return mock data for development
         return [
           {
@@ -149,7 +150,7 @@ export const useUserNotificationPreferences = (
 
         return getDefaultNotificationPreferences();
       } catch (error) {
-        console.error('Error fetching notification preferences:', error);
+        apiLogger.error('Error fetching notification preferences:', error);
         return getDefaultNotificationPreferences();
       }
     },
@@ -180,7 +181,7 @@ export const useEnhancedUserProfile = (userId: string, enabled = true) => {
 
         return null;
       } catch (error) {
-        console.error('Error fetching enhanced user profile:', error);
+        apiLogger.error('Error fetching enhanced user profile:', error);
         return null;
       }
     },
@@ -251,7 +252,7 @@ export const useUserOrderStats = (userId: string, enabled = true) => {
           averageOrderValue: totalOrders > 0 ? totalSpent / totalOrders : 0,
         };
       } catch (error) {
-        console.error('Error fetching user order stats:', error);
+        apiLogger.error('Error fetching user order stats:', error);
         // Return mock data for development
         return {
           totalOrders: 5,

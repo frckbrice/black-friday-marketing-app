@@ -1,4 +1,6 @@
+import { apiLogger } from '@/lib/utils/api-logger';
 import { NextRequest, NextResponse } from 'next/server';
+import { logger } from '../../../../lib/utils/logger';
 
 interface SMSRequest {
   phoneNumber: string;
@@ -246,11 +248,17 @@ async function sendViaLocalGateway(
 
 // Fallback mock implementation for development
 async function sendMockSMS(
-  phoneNumber: string,
-  message: string
+  _phoneNumber: string,
+  _message: string
 ): Promise<SMSResult> {
   // Simulate API delay
   await new Promise(resolve => setTimeout(resolve, 1000));
+
+  // Use parameters to avoid unused variable warnings
+  logger.info('Mock SMS sent to:', {
+    phoneNumber: _phoneNumber,
+    message: _message,
+  });
 
   return {
     success: true,
@@ -336,7 +344,7 @@ async function sendSMS(
           return await sendViaLocalGateway(phoneNumber, message);
       }
     } catch (error) {
-      console.error(`SMS provider ${provider} failed:`, error);
+      apiLogger.error(`SMS provider ${provider} failed:`, error);
       lastError = error as Error;
       continue;
     }
@@ -350,7 +358,7 @@ async function sendSMS(
   }
 
   // No providers configured, use mock even in production (with warning)
-  console.warn('No SMS providers configured for production, using mock');
+  apiLogger.warn('No SMS providers configured for production, using mock');
   return sendMockSMS(phoneNumber, message);
 }
 
@@ -423,7 +431,7 @@ export async function POST(request: NextRequest) {
     };
 
     if (process.env.NODE_ENV === 'development') {
-      // console.log('SMS Log:', smsLog);
+      // apiLogger.log('SMS Log:', smsLog);
     }
     // Determine SMS provider based on phone number and environment
     const smsResult = await sendSMS(cleanPhone, finalMessage, type);
@@ -436,7 +444,7 @@ export async function POST(request: NextRequest) {
       data: process.env.NODE_ENV === 'development' ? smsLog : undefined,
     });
   } catch (error) {
-    console.error('Error sending SMS:', error);
+    apiLogger.error('Error sending SMS:', error);
     return NextResponse.json(
       {
         success: false,

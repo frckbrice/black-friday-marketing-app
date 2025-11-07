@@ -1,4 +1,6 @@
 import { PrivacyPolicyPageClient } from '@/components/pages/privacy-policy/privacy-policy-page';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
 import { Metadata } from 'next';
 
 interface PrivacyPolicyPageProps {
@@ -7,13 +9,16 @@ interface PrivacyPolicyPageProps {
   }>;
 }
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy - BlackFriday App',
-  description:
-    'Learn how we collect, use, and protect your personal information in our privacy policy.',
-  keywords:
-    'privacy policy, data protection, personal information, BlackFriday app',
-};
+export async function generateMetadata({
+  params,
+}: PrivacyPolicyPageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const pageMeta = getPageMetadata('privacy', locale as 'en' | 'fr');
+  return generateSEOMetadata({
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
+  });
+}
 
 export default async function PrivacyPolicyPage({
   params,

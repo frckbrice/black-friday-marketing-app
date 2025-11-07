@@ -45,15 +45,19 @@ export function useCreateReview() {
       }
 
       // Create review data
-      const userName = user.firstName || user.email?.split('@')[0] || 'Anonymous';
-      const initials = user.firstName && user.lastName 
-        ? `${user.firstName} ${user.lastName}`
-        : userName;
-      
+      const userName =
+        user.firstName || user.email?.split('@')[0] || 'Anonymous';
+      const initials =
+        user.firstName && user.lastName
+          ? `${user.firstName} ${user.lastName}`
+          : userName;
+
       const reviewData = {
         userId: firebaseUser.uid,
         userName,
-        userAvatar: user.avatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(initials)}`,
+        userAvatar:
+          user.avatar ||
+          `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(initials)}`,
         rating: data.rating,
         comment: data.comment.trim(),
         type: data.type,
@@ -92,24 +96,27 @@ export function useCreateReview() {
       // Build query key to match all possible query variants
       // We'll update ALL matching queries to ensure optimistic update is visible
       const previousData: any[] = [];
-      
+
       // Get all queries that match this shop/product
-      const queries = queryClient.getQueriesData({ 
+      const queries = queryClient.getQueriesData({
         queryKey: ['reviews'],
-        exact: false 
+        exact: false,
       });
-      
+
       // Create optimistic review once (performance optimization)
       const userName = user?.firstName || 'You';
-      const initials = user?.firstName && user?.lastName 
-        ? `${user.firstName} ${user.lastName}`
-        : userName;
-      
+      const initials =
+        user?.firstName && user?.lastName
+          ? `${user.firstName} ${user.lastName}`
+          : userName;
+
       const optimisticReview = {
         id: `temp-${Date.now()}`,
         userId: firebaseUser?.uid,
         userName,
-        userAvatar: user?.avatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(initials)}`,
+        userAvatar:
+          user?.avatar ||
+          `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(initials)}`,
         rating: newReview.rating,
         comment: newReview.comment,
         images: newReview.images || [],
@@ -133,21 +140,31 @@ export function useCreateReview() {
       // Update ALL matching queries in one pass (performance optimization)
       queries.forEach(([queryKey, data]) => {
         previousData.push({ key: queryKey, data });
-        
+
         const key = queryKey as any[];
         const params = key[1];
-        const matchesShop = newReview.shopId && params?.shopId === newReview.shopId;
-        const matchesProduct = newReview.productId && params?.productId === newReview.productId;
-        
+        const matchesShop =
+          newReview.shopId && params?.shopId === newReview.shopId;
+        const matchesProduct =
+          newReview.productId && params?.productId === newReview.productId;
+
         if (!matchesShop && !matchesProduct) return;
-        
+
         queryClient.setQueryData(queryKey, (old: any) => {
           if (!old) {
             return {
-              pages: [{
-                data: [optimisticReview],
-                pagination: { page: 1, limit: 10, total: 1, hasMore: false, totalPages: 1 }
-              }],
+              pages: [
+                {
+                  data: [optimisticReview],
+                  pagination: {
+                    page: 1,
+                    limit: 10,
+                    total: 1,
+                    hasMore: false,
+                    totalPages: 1,
+                  },
+                },
+              ],
               pageParams: [1],
             };
           }
@@ -172,19 +189,21 @@ export function useCreateReview() {
     },
     onSuccess: (result, variables) => {
       // Replace optimistic review with real data in ALL matching queries (performance optimized)
-      const queries = queryClient.getQueriesData({ 
+      const queries = queryClient.getQueriesData({
         queryKey: ['reviews'],
-        exact: false 
+        exact: false,
       });
-      
+
       queries.forEach(([queryKey, data]) => {
         const key = queryKey as any[];
         const params = key[1];
-        const matchesShop = variables.shopId && params?.shopId === variables.shopId;
-        const matchesProduct = variables.productId && params?.productId === variables.productId;
-        
+        const matchesShop =
+          variables.shopId && params?.shopId === variables.shopId;
+        const matchesProduct =
+          variables.productId && params?.productId === variables.productId;
+
         if (!matchesShop && !matchesProduct) return;
-        
+
         queryClient.setQueryData(queryKey, (old: any) => {
           if (!old || !old.pages) return old;
 
@@ -192,8 +211,8 @@ export function useCreateReview() {
           const newPages = old.pages.map((page: any) => ({
             ...page,
             data: page.data.map((review: any) =>
-              review.isOptimistic 
-                ? { ...result.review, isOwnReview: true } 
+              review.isOptimistic
+                ? { ...result.review, isOwnReview: true }
                 : review
             ),
           }));
@@ -375,16 +394,20 @@ export function useReplyToReview() {
       }
 
       // Create reply data
-      const userName = user.firstName || user.email?.split('@')[0] || 'Anonymous';
-      const initials = user.firstName && user.lastName 
-        ? `${user.firstName} ${user.lastName}`
-        : userName;
-      
+      const userName =
+        user.firstName || user.email?.split('@')[0] || 'Anonymous';
+      const initials =
+        user.firstName && user.lastName
+          ? `${user.firstName} ${user.lastName}`
+          : userName;
+
       const replyData = {
         reviewId,
         userId: firebaseUser.uid,
         userName,
-        userAvatar: user.avatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(initials)}`,
+        userAvatar:
+          user.avatar ||
+          `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(initials)}`,
         comment: comment.trim(),
         createdAt: Date.now(),
         updatedAt: Date.now(),

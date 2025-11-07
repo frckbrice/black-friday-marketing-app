@@ -1,12 +1,11 @@
-import { db } from '@/lib/firebase/config';
-import { logger } from '@/lib/utils/logger';
+import { adminFirestore, serverTimestamp } from '@/lib/firebase/admin';
+import { logSecurityEvent } from '@/lib/security/middleware';
 import {
-  addDoc,
-  collection,
-  doc,
-  serverTimestamp,
-  updateDoc,
-} from 'firebase/firestore';
+  detectPaymentFraud,
+  validatePaymentData,
+} from '@/lib/security/payment-security';
+import { logger } from '@/lib/utils/logger';
+import { Timestamp } from 'firebase-admin/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -73,66 +72,70 @@ interface NokashPayinResponse {
 }
 
 /**
- * Validate payment request parameters
+ * Fetch user payment history for fraud detection
  */
-function validatePaymentRequest(body: PaymentInitiateRequest): string[] {
-  const errors: string[] = [];
+async function getUserPaymentHistory(userId: string): Promise<{
+  recentPayments: number;
+  totalSpent24h: number;
+  failedAttempts: number;
+  accountAge: number;
+}> {
+  try {
+    const now = Date.now();
+    const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000;
+    const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-  if (!body.userId || typeof body.userId !== 'string') {
-    errors.push('User ID is required');
+    // Get user document to calculate account age
+    const userDoc = await adminFirestore.collection('users').doc(userId).get();
+    const userData = userDoc.data();
+    const createdAt =
+      userData?.createdAt?.toMillis?.() || userData?.createdAt || now;
+    const accountAge = Math.floor((now - createdAt) / (24 * 60 * 60 * 1000)); // days
+
+    // Get recent payments (last 7 days)
+    const recentPaymentsSnapshot = await adminFirestore
+      .collection('payments')
+      .where('userId', '==', userId)
+      .where('createdAt', '>=', Timestamp.fromMillis(sevenDaysAgo))
+      .get();
+
+    const recentPayments = recentPaymentsSnapshot.size;
+
+    // Calculate total spent in last 24 hours
+    const payments24h = recentPaymentsSnapshot.docs.filter(doc => {
+      const data = doc.data();
+      const created = data.createdAt?.toMillis?.() || data.createdAt || 0;
+      return created >= twentyFourHoursAgo && data.status === 'SUCCESS';
+    });
+
+    const totalSpent24h = payments24h.reduce((sum, doc) => {
+      const data = doc.data();
+      return sum + (data.amount || 0);
+    }, 0);
+
+    // Get failed payment attempts (last 7 days)
+    const failedPayments = recentPaymentsSnapshot.docs.filter(
+      doc => doc.data().status === 'FAILED' || doc.data().status === 'CANCELLED'
+    );
+
+    const failedAttempts = failedPayments.length;
+
+    return {
+      recentPayments,
+      totalSpent24h,
+      failedAttempts,
+      accountAge: Math.max(0, accountAge), // Ensure non-negative
+    };
+  } catch (error) {
+    logger.error('Error fetching user payment history:', error);
+    // Return safe defaults on error
+    return {
+      recentPayments: 0,
+      totalSpent24h: 0,
+      failedAttempts: 0,
+      accountAge: 0,
+    };
   }
-
-  if (
-    !body.paymentType ||
-    !['GAME', 'PRODUCT', 'ORDER'].includes(body.paymentType)
-  ) {
-    errors.push('Payment type is required (GAME, PRODUCT, or ORDER)');
-  }
-
-  // Validate gameId for GAME payments
-  if (
-    body.paymentType === 'GAME' &&
-    (!body.gameId || typeof body.gameId !== 'string')
-  ) {
-    errors.push('Game ID is required for game payments');
-  }
-
-  // Validate productId for PRODUCT payments
-  if (
-    body.paymentType === 'PRODUCT' &&
-    (!body.productId || typeof body.productId !== 'string')
-  ) {
-    errors.push('Product ID is required for product payments');
-  }
-
-  // Validate orderId for ORDER payments
-  if (
-    body.paymentType === 'ORDER' &&
-    (!body.orderId || typeof body.orderId !== 'string')
-  ) {
-    errors.push('Order ID is required for order payments');
-  }
-
-  if (
-    !body.paymentMethod ||
-    !['MTN_MOMO', 'ORANGE_MONEY'].includes(body.paymentMethod)
-  ) {
-    errors.push('Valid payment method is required (MTN_MOMO or ORANGE_MONEY)');
-  }
-
-  if (!body.phoneNumber || typeof body.phoneNumber !== 'string') {
-    errors.push('Phone number is required');
-  }
-
-  if (!body.amount || typeof body.amount !== 'number' || body.amount <= 0) {
-    errors.push('Valid amount is required');
-  }
-
-  if (!body.currency || typeof body.currency !== 'string') {
-    errors.push('Currency is required');
-  }
-
-  return errors;
 }
 
 /**
@@ -183,36 +186,87 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Enhanced validation debugging
-    // console.log('Payment request received:', {
-    //   paymentType: body.paymentType,
-    //   gameId: body.gameId,
-    //   productId: body.productId,
-    //   paymentMethod: body.paymentMethod,
-    //   phoneNumber: body.phoneNumber
-    //     ? body.phoneNumber.substring(0, 6) + '***'
-    //     : undefined,
-    //   amount: body.amount,
-    //   currency: body.currency,
-    //   userId: body.userId,
-    // });
+    // Get user context for security validation
+    const userIp =
+      request.headers.get('x-forwarded-for') ||
+      request.headers.get('x-real-ip') ||
+      'unknown';
+    const userAgent = request.headers.get('user-agent') || 'unknown';
 
-    const validationErrors = validatePaymentRequest(body);
-    if (validationErrors.length > 0) {
-      // Log validation error for monitoring
+    // Enhanced security validation using payment-security module
+    const validationResult = validatePaymentData(body, body.userId || '');
+
+    if (!validationResult.isValid || !validationResult.sanitizedData) {
+      // Log validation failure
+      logSecurityEvent(
+        'payment_validation_failed',
+        {
+          userId: body.userId,
+          errors: validationResult.errors,
+          riskScore: validationResult.riskScore,
+          ip: userIp,
+        },
+        'warn'
+      );
 
       return NextResponse.json(
         {
           success: false,
           error: 'Payment validation failed',
           code: 'VALIDATION_ERROR',
-          details: validationErrors,
+          details: validationResult.errors,
+          riskScore: validationResult.riskScore,
         },
         { status: 400 }
       );
     }
 
-    const { paymentMethod, phoneNumber, amount, currency, userId } = body;
+    const sanitizedData = validationResult.sanitizedData;
+    const { paymentMethod, phoneNumber, amount, currency, userId } =
+      sanitizedData;
+
+    // Fetch user payment history for fraud detection
+    const userHistory = await getUserPaymentHistory(userId);
+
+    // Perform fraud detection
+    const fraudDetection = detectPaymentFraud(sanitizedData, userHistory);
+
+    // Log fraud detection results
+    if (fraudDetection.isFraudulent || fraudDetection.riskScore >= 50) {
+      logSecurityEvent(
+        'payment_fraud_detected',
+        {
+          userId,
+          riskScore: fraudDetection.riskScore,
+          riskFactors: fraudDetection.riskFactors,
+          amount: sanitizedData.amount,
+          paymentMethod: sanitizedData.paymentMethod,
+          ip: userIp,
+          userAgent,
+        },
+        fraudDetection.isFraudulent ? 'error' : 'warn'
+      );
+
+      // Log high-risk transactions but don't block in production
+      // Payments are never blocked - fraud detection is for monitoring only
+      // This ensures production stability while we collect fraud patterns
+      // Blocking can be enabled later via ENABLE_FRAUD_BLOCKING env var if needed
+      if (
+        fraudDetection.isFraudulent &&
+        process.env.ENABLE_FRAUD_BLOCKING === 'true'
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Payment request flagged for security review',
+            code: 'FRAUD_DETECTED',
+            riskScore: fraudDetection.riskScore,
+            riskFactors: fraudDetection.riskFactors,
+          },
+          { status: 403 }
+        );
+      }
+    }
 
     // Validate and format phone number
     const formattedPhone = formatPhoneNumber(phoneNumber, paymentMethod);
@@ -230,10 +284,10 @@ export async function POST(request: NextRequest) {
 
     // Create payment record in database
     const paymentRecord = await createPaymentRecord({
-      gameId: body.gameId,
-      productId: body.productId,
-      orderId: body.orderId,
-      paymentType: body.paymentType,
+      gameId: sanitizedData.gameId,
+      productId: sanitizedData.productId,
+      orderId: sanitizedData.orderId,
+      paymentType: sanitizedData.paymentType,
       userId,
       amount,
       currency,
@@ -255,9 +309,9 @@ export async function POST(request: NextRequest) {
         getCountryFromPhone(formattedPhone.phone!)
       ),
       callback_url:
-        body.paymentType === 'ORDER'
-          ? `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://your-lottery-app.vercel.app'}/api/payment/order-callback`
-          : `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://your-lottery-app.vercel.app'}/api/payment/callback/nokash`,
+        sanitizedData.paymentType === 'ORDER'
+          ? `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://megafriday-app-sooty.vercel.app'}/api/payment/order-callback`
+          : `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://megafriday-app-sooty.vercel.app'}/api/payment/callback/nokash`,
       user_data: {
         user_phone: formattedPhone.phone!,
       },
@@ -265,10 +319,10 @@ export async function POST(request: NextRequest) {
 
     // Log payment initiation for monitoring
     logger.payment('NOKASH Payment Request', {
-      paymentType: body.paymentType,
-      orderId: body.orderId,
-      gameId: body.gameId,
-      productId: body.productId,
+      paymentType: sanitizedData.paymentType,
+      orderId: sanitizedData.orderId,
+      gameId: sanitizedData.gameId,
+      productId: sanitizedData.productId,
       amount: amount,
       currency: currency,
       paymentMethod: paymentMethod,
@@ -302,15 +356,18 @@ export async function POST(request: NextRequest) {
       const { data } = nokashResponse;
 
       // Update payment record with NOKASH transaction details
-      await updateDoc(doc(db, 'payments', paymentRecord.id), {
-        nokashTransactionId: data.id,
-        nokashStatus: data.status,
-        nokashOrderId: data.orderId,
-        nokashPhone: data.phone,
-        status: mapNokashStatusToInternal(data.status),
-        updatedAt: serverTimestamp(),
-        processingTime: Date.now() - startTime,
-      });
+      await adminFirestore
+        .collection('payments')
+        .doc(paymentRecord.id)
+        .update({
+          nokashTransactionId: data.id,
+          nokashStatus: data.status,
+          nokashOrderId: data.orderId,
+          nokashPhone: data.phone,
+          status: mapNokashStatusToInternal(data.status),
+          updatedAt: serverTimestamp(),
+          processingTime: Date.now() - startTime,
+        });
 
       // Log successful payment initiation for monitoring
 
@@ -334,14 +391,17 @@ export async function POST(request: NextRequest) {
       const errorMessage =
         nokashResponse.message || 'Payment initiation failed';
 
-      await updateDoc(doc(db, 'payments', paymentRecord.id), {
-        status: 'FAILED',
-        errorMessage,
-        nokashResponse: nokashResponse,
-        failedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        processingTime: Date.now() - startTime,
-      });
+      await adminFirestore
+        .collection('payments')
+        .doc(paymentRecord.id)
+        .update({
+          status: 'FAILED',
+          errorMessage,
+          nokashResponse: nokashResponse,
+          failedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          processingTime: Date.now() - startTime,
+        });
 
       // Log NOKASH API error for monitoring
 
@@ -357,7 +417,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-  } catch (error) {
+  } catch {
     const processingTime = Date.now() - startTime;
     // Log payment initiation error for monitoring
 
@@ -455,7 +515,9 @@ async function createPaymentRecord(data: {
     {} as Record<string, any>
   );
 
-  const paymentRecord = await addDoc(collection(db, 'payments'), {
+  const paymentRef = adminFirestore.collection('payments').doc();
+
+  await paymentRef.set({
     ...cleanData,
     status: 'PENDING',
     createdAt: serverTimestamp(),
@@ -464,7 +526,7 @@ async function createPaymentRecord(data: {
     version: 'v407',
   });
 
-  return paymentRecord;
+  return { id: paymentRef.id };
 }
 
 /**

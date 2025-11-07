@@ -2,6 +2,7 @@ import { firestoreService } from '@/lib/firebase/services';
 import { requireRole } from '@/lib/utils/auth-helpers';
 import { LotteryGame, Order, Product, Shop } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching vendor shop stats:', error);
+    apiLogger.error('Error fetching vendor shop stats:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

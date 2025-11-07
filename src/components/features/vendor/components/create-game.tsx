@@ -14,6 +14,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useGameImageUpload } from '@/lib/hooks/useFirebaseStorage';
+import { logger } from '@/lib/utils/logger';
 import {
   ArrowLeft,
   Award,
@@ -235,7 +236,7 @@ export function CreateGame() {
 
       toast.success(t('vendor.imageUploadSuccess'));
     } catch (error) {
-      console.error('Error uploading image:', error);
+      logger.error('Error uploading image:', error);
       toast.error(t('vendor.imageUploadFailed'));
     } finally {
       setImageUploadLoading(false);
@@ -341,7 +342,7 @@ export function CreateGame() {
               {t('vendor.createGame')}
             </h1>
             <p className='text-gray-600 dark:text-gray-400'>
-              Design your lottery game and submit for admin approval
+              {t('vendor.createGameDescription')}
             </p>
           </div>
         </div>
@@ -352,13 +353,17 @@ export function CreateGame() {
             disabled={saveGameDraftMutation.isPending}
           >
             <Save className='w-4 h-4 mr-2' />
-            {saveGameDraftMutation.isPending ? 'Saving...' : 'Save Draft'}
+            {saveGameDraftMutation.isPending
+              ? t('vendor.saving')
+              : t('vendor.saveDraft')}
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={createGameMutation.isPending}
           >
-            {createGameMutation.isPending ? 'Creating...' : 'Submit for Review'}
+            {createGameMutation.isPending
+              ? t('vendor.creating')
+              : t('vendor.submitForReview')}
           </Button>
         </div>
       </div>

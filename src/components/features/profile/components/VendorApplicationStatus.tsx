@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export function VendorApplicationStatus() {
   const { user } = useAuth();
@@ -29,11 +30,11 @@ export function VendorApplicationStatus() {
   const checkApplicationStatus = async () => {
     try {
       setLoading(true);
-      // console.log('Checking application status for user:', user!.id);
+      // logger.log('Checking application status for user:', user!.id);
       const app = await (firestoreService as any).getVendorApplication(
         user!.id
       );
-      // console.log('Application result:', app);
+      // logger.log('Application result:', app);
       setApplication(app);
 
       // If application exists and status changed, show notification
@@ -47,7 +48,7 @@ export function VendorApplicationStatus() {
         }
       }
     } catch (error) {
-      console.error('Error checking application status:', error);
+      logger.error('Error checking application status:', error);
     } finally {
       setLoading(false);
     }

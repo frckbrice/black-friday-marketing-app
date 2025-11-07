@@ -1,6 +1,7 @@
 import { APP_URL } from '@/lib/constants';
 import { db } from '@/lib/firebase/config';
 import { withRetry } from '@/lib/utils/firestore-retry';
+import { logger } from '@/lib/utils/logger';
 import { generateTicketQRCodeDataURL } from '@/lib/utils/server-qr-utils';
 import { LotteryGame, LotteryTicket, Product, User } from '@/types';
 import {
@@ -80,7 +81,7 @@ export async function createTicketSafely(
 
     if (!existingTickets.empty) {
       const existingTicket = existingTickets.docs[0];
-      console.log('Ticket already exists for payment:', {
+      logger.log('Ticket already exists for payment:', {
         paymentId: ticketData.paymentId,
         ticketId: existingTicket.id,
         ticketNumber: existingTicket.data().ticketNumber,
@@ -105,7 +106,7 @@ export async function createTicketSafely(
 
       if (!nokashTickets.empty) {
         const existingTicket = nokashTickets.docs[0];
-        console.log('Ticket already exists for NOKASH transaction:', {
+        logger.log('Ticket already exists for NOKASH transaction:', {
           nokashTransactionId: ticketData.nokashTransactionId,
           ticketId: existingTicket.id,
           ticketNumber: existingTicket.data().ticketNumber,
@@ -182,7 +183,7 @@ export async function createTicketSafely(
       })
     );
 
-    console.log('New ticket created successfully:', {
+    logger.log('New ticket created successfully:', {
       paymentId: ticketData.paymentId,
       ticketId: ticketRef.id,
       ticketNumber,
@@ -193,12 +194,26 @@ export async function createTicketSafely(
     // Update real-time game counter if this is a game ticket
     if (ticketData.gameId) {
       updateGameParticipantsCounter(ticketData.gameId).catch(error => {
-        console.error('Failed to update game participants counter:', {
+        logger.error('Failed to update game participants counter:', {
           gameId: ticketData.gameId,
           ticketId: ticketRef.id,
           error: error instanceof Error ? error.message : 'Unknown error',
         });
       });
+
+      // Generate discount coupon for game participation
+      // Payment success = confirmed game participation = coupon reward
+      generateGameCouponForTicket(ticketData.gameId, ticketData.userId).catch(
+        error => {
+          // Log but don't fail ticket creation if coupon generation fails
+          logger.error('Failed to generate coupon for ticket:', {
+            gameId: ticketData.gameId,
+            ticketId: ticketRef.id,
+            userId: ticketData.userId,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      );
     }
 
     // Send notifications asynchronously (don't block response)
@@ -218,7 +233,7 @@ export async function createTicketSafely(
         phoneNumber: newTicketData.phoneNumber,
       }
     ).catch(error => {
-      console.error('Notification sending failed:', {
+      logger.error('Notification sending failed:', {
         paymentId: ticketData.paymentId,
         ticketId: ticketRef.id,
         error: error instanceof Error ? error.message : 'Unknown error',
@@ -232,7 +247,7 @@ export async function createTicketSafely(
       existing: false,
     };
   } catch (error) {
-    console.error('Error creating ticket:', {
+    logger.error('Error creating ticket:', {
       paymentId: ticketData.paymentId,
       error: error instanceof Error ? error.message : 'Unknown error',
       stack: error instanceof Error ? error.stack : undefined,
@@ -331,12 +346,12 @@ async function sendTicketEmail(
       throw new Error(`Email API error: ${response.status}`);
     }
 
-    console.log('Ticket email sent successfully:', {
+    logger.log('Ticket email sent successfully:', {
       ticketNumber: ticketData.ticketNumber,
       email: userData.email,
     });
   } catch (error) {
-    console.error('Error sending ticket email:', error);
+    logger.error('Error sending ticket email:', error);
     throw error;
   }
 }
@@ -352,7 +367,7 @@ async function sendTicketSMS(
   try {
     const smsData = {
       phoneNumber,
-      message: `Your lottery ticket for "${gameTitle}" has been confirmed. Ticket: ${ticketNumber}. Good luck!`,
+      message: `Your game ticket for "${gameTitle}" has been confirmed. Ticket: ${ticketNumber}. Good luck!`,
       ticketId: ticketNumber,
     };
 
@@ -366,13 +381,65 @@ async function sendTicketSMS(
       throw new Error(`SMS API error: ${response.status}`);
     }
 
-    console.log('Ticket SMS sent successfully:', {
+    logger.log('Ticket SMS sent successfully:', {
       ticketNumber,
       phone: phoneNumber.substring(0, 6) + '***',
     });
   } catch (error) {
-    console.error('Error sending ticket SMS:', error);
+    logger.error('Error sending ticket SMS:', error);
     throw error;
+  }
+}
+
+/**
+ * Generate discount coupon for game ticket
+ * Payment success = confirmed game participation = coupon reward
+ */
+async function generateGameCouponForTicket(
+  gameId: string,
+  userId: string
+): Promise<void> {
+  try {
+    // Get game data to extract shop info
+    const gameDoc = await withRetry(() => getDoc(doc(db, 'games', gameId)));
+
+    if (!gameDoc.exists()) {
+      logger.warn('Game not found for coupon generation:', { gameId });
+      return;
+    }
+
+    const gameData = gameDoc.data() as LotteryGame;
+    const shopId = gameData?.shop?.id || gameData?.createdBy || 'default-shop';
+    const shopName = gameData?.shop?.name || 'Game Shop';
+    const gameTitle = gameData?.title || 'Game';
+
+    // Import coupon service
+    const { discountCouponService } = await import(
+      '@/lib/services/discountCouponService'
+    );
+
+    // Generate coupon for game participation (payment = participation confirmed)
+    await discountCouponService.generateGameCoupon(
+      userId,
+      gameId,
+      shopId,
+      shopName,
+      gameTitle
+    );
+
+    logger.log('Coupon generated for game participation (payment confirmed):', {
+      gameId,
+      userId,
+      shopId,
+      shopName,
+    });
+  } catch (error) {
+    logger.error('Error generating coupon for ticket:', {
+      gameId,
+      userId,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
+    // Don't throw - coupon generation failure shouldn't break ticket creation
   }
 }
 
@@ -396,13 +463,13 @@ async function updateGameParticipantsCounter(gameId: string): Promise<void> {
       lastUpdate: Date.now(),
     });
 
-    console.log('Game participants counter updated:', {
+    logger.log('Game participants counter updated:', {
       gameId,
       newParticipants,
       previousCount: currentCounter?.participants || 0,
     });
   } catch (error) {
-    console.error('Error updating game participants counter:', {
+    logger.error('Error updating game participants counter:', {
       gameId,
       error: error instanceof Error ? error.message : 'Unknown error',
     });

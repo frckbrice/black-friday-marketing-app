@@ -1,4 +1,4 @@
-import { AdminWinnersClient } from '@/components/features/admin/components/admin-winners-client';
+import { AdminWinnersClientWrapper } from '@/components/features/admin/components/admin-winners-client-wrapper';
 import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
 export async function generateMetadata({
@@ -30,5 +30,5 @@ export default async function WinnersPageLayout({
 }) {
   const { locale } = await params;
 
-  return <AdminWinnersClient locale={locale} />;
+  return <AdminWinnersClientWrapper locale={locale} />;
 }

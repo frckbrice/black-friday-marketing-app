@@ -11,6 +11,7 @@ import {
 import { toast } from 'sonner';
 import { winnerQueryKeys } from './queries';
 import type { Winner, WinnerAnnouncement, WinnerVerification } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Winner claim mutation
 export const useClaimPrize = () => {
@@ -68,7 +69,7 @@ export const useClaimPrize = () => {
       );
     },
     onError: (error: Error) => {
-      console.error('Error claiming prize:', error);
+      apiLogger.error('Error claiming prize:', error);
       toast.error('Failed to claim prize. Please try again.');
     },
   });
@@ -131,7 +132,7 @@ export const useUpdateWinnerStatus = () => {
       queryClient.invalidateQueries({ queryKey: winnerQueryKeys.stats });
     },
     onError: (error: Error) => {
-      console.error('Error updating winner status:', error);
+      apiLogger.error('Error updating winner status:', error);
       toast.error('Failed to update winner status. Please try again.');
     },
   });
@@ -171,7 +172,7 @@ export const useCreateWinnerAnnouncement = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Error creating winner announcement:', error);
+      apiLogger.error('Error creating winner announcement:', error);
       toast.error('Failed to create announcement. Please try again.');
     },
   });
@@ -213,7 +214,7 @@ export const useUpdateWinnerAnnouncement = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Error updating winner announcement:', error);
+      apiLogger.error('Error updating winner announcement:', error);
       toast.error('Failed to update announcement. Please try again.');
     },
   });
@@ -240,7 +241,7 @@ export const useDeleteWinnerAnnouncement = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Error deleting winner announcement:', error);
+      apiLogger.error('Error deleting winner announcement:', error);
       toast.error('Failed to delete announcement. Please try again.');
     },
   });
@@ -300,7 +301,7 @@ export const useVerifyWinner = () => {
       queryClient.invalidateQueries({ queryKey: winnerQueryKeys.stats });
     },
     onError: (error: Error) => {
-      console.error('Error verifying winner:', error);
+      apiLogger.error('Error verifying winner:', error);
       toast.error('Failed to verify winner. Please try again.');
     },
   });
@@ -365,7 +366,7 @@ export const useDeliverPrize = () => {
       );
     },
     onError: (error: Error) => {
-      console.error('Error delivering prize:', error);
+      apiLogger.error('Error delivering prize:', error);
       toast.error('Failed to record prize delivery. Please try again.');
     },
   });
@@ -408,7 +409,7 @@ export const useCreateWinner = () => {
       );
     },
     onError: (error: Error) => {
-      console.error('Error creating winner:', error);
+      apiLogger.error('Error creating winner:', error);
       toast.error('Failed to create winner. Please try again.');
     },
   });
@@ -459,7 +460,7 @@ export const useBulkUpdateWinnerStatus = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Error bulk updating winner status:', error);
+      apiLogger.error('Error bulk updating winner status:', error);
       toast.error('Failed to update winners. Please try again.');
     },
   });
@@ -483,7 +484,7 @@ export const useRefreshLeaderboard = () => {
       toast.success(data.message);
     },
     onError: (error: Error) => {
-      console.error('Error refreshing leaderboard:', error);
+      apiLogger.error('Error refreshing leaderboard:', error);
       toast.error('Failed to refresh leaderboard. Please try again.');
     },
   });
@@ -513,7 +514,7 @@ export const useDeleteWinner = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Error deleting winner:', error);
+      apiLogger.error('Error deleting winner:', error);
       toast.error('Failed to delete winner. Please try again.');
     },
   });
@@ -561,7 +562,7 @@ export const useContactWinner = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Error contacting winner:', error);
+      apiLogger.error('Error contacting winner:', error);
       toast.error('Failed to contact winner. Please try again.');
     },
   });

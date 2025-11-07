@@ -94,5 +94,28 @@ service cloud.firestore {
       allow delete: if request.auth != null && 
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN';
     }
+    
+    // Discount Coupons collection (created via API with admin SDK)
+    match /discountCoupons/{couponId} {
+      allow read: if request.auth != null && 
+        (resource.data.userId == request.auth.uid || 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN');
+      allow create: if false; // Only created via API with admin SDK
+      allow update: if request.auth != null && 
+        (resource.data.userId == request.auth.uid || 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN');
+      allow delete: if false; // Coupons cannot be deleted
+    }
+    
+    // Coupon Usages collection (created via API with admin SDK)
+    // Usage records are for audit purposes - only admins can read them
+    // Users can see coupon usage status through the coupon itself (isUsed field)
+    match /couponUsages/{usageId} {
+      allow read: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN';
+      allow create: if false; // Only created via API with admin SDK
+      allow update: if false; // Usage records cannot be modified
+      allow delete: if false; // Usage records cannot be deleted
+    }
   }
 }

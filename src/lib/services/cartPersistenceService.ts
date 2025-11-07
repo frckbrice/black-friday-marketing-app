@@ -7,21 +7,15 @@
 
 import { db } from '@/lib/firebase/config';
 import { withRetry } from '@/lib/utils/firestore-retry';
+import { logger } from '@/lib/utils/logger';
 import {
-  addDoc,
-  collection,
-  deleteDoc,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
-  query,
   serverTimestamp,
   setDoc,
-  updateDoc,
-  where,
-  orderBy,
   Unsubscribe,
+  updateDoc,
 } from 'firebase/firestore';
 
 export interface CartItem {
@@ -81,7 +75,7 @@ class CartPersistenceService {
         lastSyncedAt: data.lastSyncedAt?.toMillis() || Date.now(),
       };
     } catch (error) {
-      console.error('Error getting cart:', error);
+      logger.error('Error getting cart:', error);
       return null;
     }
   }
@@ -116,7 +110,7 @@ class CartPersistenceService {
 
       return true;
     } catch (error) {
-      console.error('Error saving cart:', error);
+      logger.error('Error saving cart:', error);
       return false;
     }
   }
@@ -163,7 +157,7 @@ class CartPersistenceService {
 
       return await this.saveCart(userId, items);
     } catch (error) {
-      console.error('Error adding item to cart:', error);
+      logger.error('Error adding item to cart:', error);
       return false;
     }
   }
@@ -186,7 +180,7 @@ class CartPersistenceService {
 
       return await this.saveCart(userId, items);
     } catch (error) {
-      console.error('Error updating item quantity:', error);
+      logger.error('Error updating item quantity:', error);
       return false;
     }
   }
@@ -202,7 +196,7 @@ class CartPersistenceService {
       const items = currentCart.items.filter(item => item.id !== itemId);
       return await this.saveCart(userId, items);
     } catch (error) {
-      console.error('Error removing item from cart:', error);
+      logger.error('Error removing item from cart:', error);
       return false;
     }
   }
@@ -214,7 +208,7 @@ class CartPersistenceService {
     try {
       return await this.saveCart(userId, []);
     } catch (error) {
-      console.error('Error clearing cart:', error);
+      logger.error('Error clearing cart:', error);
       return false;
     }
   }
@@ -227,7 +221,7 @@ class CartPersistenceService {
       const cart = await this.getCart(userId);
       return cart?.items.reduce((sum, item) => sum + item.quantity, 0) || 0;
     } catch (error) {
-      console.error('Error getting cart item count:', error);
+      logger.error('Error getting cart item count:', error);
       return 0;
     }
   }
@@ -245,7 +239,7 @@ class CartPersistenceService {
         ) || 0
       );
     } catch (error) {
-      console.error('Error getting cart total:', error);
+      logger.error('Error getting cart total:', error);
       return 0;
     }
   }
@@ -282,7 +276,7 @@ class CartPersistenceService {
         }
       },
       error => {
-        console.error('Error subscribing to cart:', error);
+        logger.error('Error subscribing to cart:', error);
         callback(null);
       }
     );
@@ -346,7 +340,7 @@ class CartPersistenceService {
 
       return finalItems;
     } catch (error) {
-      console.error('Error syncing cart:', error);
+      logger.error('Error syncing cart:', error);
       return localItems; // Fallback to local items
     }
   }
@@ -369,14 +363,14 @@ class CartPersistenceService {
           const parsed = JSON.parse(sessionData);
           localItems = Array.isArray(parsed) ? parsed : [];
         } catch (e) {
-          console.warn('Failed to parse session cart data:', e);
+          logger.warn('Failed to parse session cart data:', e);
         }
       } else if (localData) {
         try {
           const parsed = JSON.parse(localData);
           localItems = Array.isArray(parsed) ? parsed : [];
         } catch (e) {
-          console.warn('Failed to parse local cart data:', e);
+          logger.warn('Failed to parse local cart data:', e);
         }
       }
 
@@ -397,13 +391,13 @@ class CartPersistenceService {
         sessionStorage.removeItem('cart');
         localStorage.removeItem('cart');
 
-        console.log('✅ Migrated local cart to Firestore');
+        logger.log('✅ Migrated local cart to Firestore');
         return true;
       }
 
       return false;
     } catch (error) {
-      console.error('Error migrating local cart:', error);
+      logger.error('Error migrating local cart:', error);
       return false;
     }
   }

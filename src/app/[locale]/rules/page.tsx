@@ -1,4 +1,6 @@
 import RulesPageComponent from '@/components/pages/rules/RulesPage';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 import { Metadata } from 'next';
 
 interface RulesPageProps {
@@ -7,15 +9,18 @@ interface RulesPageProps {
   }>;
 }
 
-export const metadata: Metadata = {
-  title: 'Contest Rules - BlackFriday Marketing App',
-  description:
-    'Read the official contest rules and regulations for participating in our games and promotional contests.',
-  keywords:
-    'contest rules, lottery rules, game regulations, participation guidelines',
-};
+export async function generateMetadata({
+  params,
+}: RulesPageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const pageMeta = getPageMetadata('rules', locale as 'en' | 'fr');
+  return generateSEOMetadata({
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
+  });
+}
 
 export default async function RulesPage({ params }: RulesPageProps) {
-  const { locale: _locale } = await params;
+  await params; // Acknowledge params but don't use locale
   return <RulesPageComponent />;
 }

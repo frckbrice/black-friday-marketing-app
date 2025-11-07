@@ -1,24 +1,34 @@
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { AdminAdminsPageClient } from '@/components/features/admin/components/admin-admins-client-wrapper';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-const DynamicAdminAdminsPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-admins').then(mod => ({
-      default: mod.AdminAdminsPage,
-    })),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-  }
-);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function AdminsPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <DynamicAdminAdminsPage />
-      </Suspense>
-    </AdminLayout>
-  );
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Admins - Admin'
+        : 'Admin Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les administrateurs de la plateforme et leurs permissions'
+        : 'Manage platform administrators and their permissions',
+    url: '/admin/admins',
+    locale,
+    section: 'Admin',
+  });
+}
+
+export default async function AdminsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminAdminsPageClient />;
 }

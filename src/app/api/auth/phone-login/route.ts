@@ -3,6 +3,8 @@ import {
   deleteVerificationCode,
   getVerificationCode,
 } from '@/lib/services/verificationCodeStore';
+import { apiLogger } from '@/lib/utils/api-logger';
+import { User } from '@/types';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
@@ -83,7 +85,10 @@ export async function POST(request: NextRequest) {
       if (!existingUsers.empty) {
         // User exists - this is a login
         const existingUserDoc = existingUsers.docs[0];
-        userData = { id: existingUserDoc.id, ...existingUserDoc.data() } as any;
+        userData = {
+          id: existingUserDoc.id,
+          ...existingUserDoc.data(),
+        } as User;
         isNewUser = false;
 
         return NextResponse.json({
@@ -113,7 +118,10 @@ export async function POST(request: NextRequest) {
           firebaseUser = userCredential.user;
           isNewUser = true;
         } catch (createError: unknown) {
-          if ((createError as any)?.code === 'auth/email-already-in-use') {
+          if (
+            (createError as { code?: string })?.code ===
+            'auth/email-already-in-use'
+          ) {
             // Unlikely but handle it
             return NextResponse.json(
               {
@@ -191,7 +199,7 @@ export async function POST(request: NextRequest) {
         });
       }
     } catch (firebaseError: unknown) {
-      console.error('Firebase error during phone auth:', firebaseError);
+      apiLogger.error('Firebase error during phone auth:', firebaseError);
       return NextResponse.json(
         {
           success: false,
@@ -205,7 +213,7 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Phone authentication error:', error);
+    apiLogger.error('Phone authentication error:', error);
     return NextResponse.json(
       { success: false, error: 'Internal server error' },
       { status: 500 }

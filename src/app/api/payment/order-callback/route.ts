@@ -1,6 +1,5 @@
-import { db } from '@/lib/firebase/config';
+import { adminFirestore, serverTimestamp } from '@/lib/firebase/admin';
 import { logger } from '@/lib/utils/logger';
-import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -12,13 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
  * - Maintains separation from game/product payment logic
  */
 
-interface OrderPaymentCallback {
-  orderId: string;
-  status: 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'PENDING';
-  transactionId?: string;
-  amount?: string;
-  phone?: string;
-}
+// Removed unused interface
 
 export async function GET(request: NextRequest) {
   try {
@@ -48,22 +41,25 @@ export async function GET(request: NextRequest) {
     }
 
     // Get order from database
-    const orderDoc = await getDoc(doc(db, 'orders', orderId));
+    const orderDoc = await adminFirestore
+      .collection('orders')
+      .doc(orderId)
+      .get();
 
-    if (!orderDoc.exists()) {
+    if (!orderDoc.exists) {
       logger.error('Order not found in callback', { orderId });
       return NextResponse.redirect(
         '/payment/success?status=failed&error=order_not_found'
       );
     }
 
-    const orderData = orderDoc.data();
+    // const orderData = orderDoc.data(); // Removed unused variable
 
     // Update order status based on payment result
     if (status === 'SUCCESS' || status === 'success') {
       try {
         // Update both order and payment records
-        await updateDoc(doc(db, 'orders', orderId), {
+        await adminFirestore.collection('orders').doc(orderId).update({
           status: 'CONFIRMED',
           paymentStatus: 'PAID',
           paymentTransactionId: transactionId,
@@ -73,13 +69,19 @@ export async function GET(request: NextRequest) {
 
         // Update payment record if transactionId exists
         if (transactionId) {
-          const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
-          if (paymentDoc.exists()) {
-            await updateDoc(doc(db, 'payments', transactionId), {
-              status: 'SUCCESS',
-              completedAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
+          const paymentDoc = await adminFirestore
+            .collection('payments')
+            .doc(transactionId)
+            .get();
+          if (paymentDoc.exists) {
+            await adminFirestore
+              .collection('payments')
+              .doc(transactionId)
+              .update({
+                status: 'SUCCESS',
+                completedAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
           }
         }
 
@@ -105,7 +107,7 @@ export async function GET(request: NextRequest) {
     } else {
       // Payment failed or cancelled
       try {
-        await updateDoc(doc(db, 'orders', orderId), {
+        await adminFirestore.collection('orders').doc(orderId).update({
           status: 'CANCELLED',
           paymentStatus: 'FAILED',
           updatedAt: serverTimestamp(),
@@ -113,13 +115,19 @@ export async function GET(request: NextRequest) {
 
         // Update payment record if transactionId exists
         if (transactionId) {
-          const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
-          if (paymentDoc.exists()) {
-            await updateDoc(doc(db, 'payments', transactionId), {
-              status: 'FAILED',
-              failedAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
+          const paymentDoc = await adminFirestore
+            .collection('payments')
+            .doc(transactionId)
+            .get();
+          if (paymentDoc.exists) {
+            await adminFirestore
+              .collection('payments')
+              .doc(transactionId)
+              .update({
+                status: 'FAILED',
+                failedAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
           }
         }
 
@@ -182,9 +190,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Get order from database
-    const orderDoc = await getDoc(doc(db, 'orders', orderId));
+    const orderDoc = await adminFirestore
+      .collection('orders')
+      .doc(orderId)
+      .get();
 
-    if (!orderDoc.exists()) {
+    if (!orderDoc.exists) {
       logger.error('Order not found in webhook', { orderId });
       return NextResponse.json(
         {
@@ -197,7 +208,7 @@ export async function POST(request: NextRequest) {
 
     // Update order status based on payment result
     if (status === 'SUCCESS' || status === 'success') {
-      await updateDoc(doc(db, 'orders', orderId), {
+      await adminFirestore.collection('orders').doc(orderId).update({
         status: 'CONFIRMED',
         paymentStatus: 'PAID',
         paymentTransactionId: transactionId,
@@ -207,13 +218,19 @@ export async function POST(request: NextRequest) {
 
       // Update payment record if transactionId exists
       if (transactionId) {
-        const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
-        if (paymentDoc.exists()) {
-          await updateDoc(doc(db, 'payments', transactionId), {
-            status: 'SUCCESS',
-            completedAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+        const paymentDoc = await adminFirestore
+          .collection('payments')
+          .doc(transactionId)
+          .get();
+        if (paymentDoc.exists) {
+          await adminFirestore
+            .collection('payments')
+            .doc(transactionId)
+            .update({
+              status: 'SUCCESS',
+              completedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
         }
       }
 
@@ -223,7 +240,7 @@ export async function POST(request: NextRequest) {
         amount,
       });
     } else {
-      await updateDoc(doc(db, 'orders', orderId), {
+      await adminFirestore.collection('orders').doc(orderId).update({
         status: 'CANCELLED',
         paymentStatus: 'FAILED',
         updatedAt: serverTimestamp(),
@@ -231,13 +248,19 @@ export async function POST(request: NextRequest) {
 
       // Update payment record if transactionId exists
       if (transactionId) {
-        const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
-        if (paymentDoc.exists()) {
-          await updateDoc(doc(db, 'payments', transactionId), {
-            status: 'FAILED',
-            failedAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+        const paymentDoc = await adminFirestore
+          .collection('payments')
+          .doc(transactionId)
+          .get();
+        if (paymentDoc.exists) {
+          await adminFirestore
+            .collection('payments')
+            .doc(transactionId)
+            .update({
+              status: 'FAILED',
+              failedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
         }
       }
 

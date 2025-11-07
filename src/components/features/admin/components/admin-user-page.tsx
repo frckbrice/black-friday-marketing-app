@@ -54,6 +54,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export function AdminUsersPage() {
   const { user, loading } = useAuth();
@@ -88,7 +89,7 @@ export function AdminUsersPage() {
       });
       setUsersData(data);
     } catch (error) {
-      console.error('Error fetching users:', error);
+      logger.error('Error fetching users:', error);
       toast.error('Failed to load users');
     } finally {
       setUsersLoading(false);
@@ -117,7 +118,7 @@ export function AdminUsersPage() {
       setSelectedUser(null);
       fetchUsers();
     } catch (error) {
-      console.error('Error updating user status:', error);
+      logger.error('Error updating user status:', error);
       toast.error('Failed to update user status');
     } finally {
       setProcessing(false);

@@ -3,6 +3,7 @@ import {
   adminFirestore as firestore,
 } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 // POST /api/reviews/[reviewId]/report - Report a review
 export async function POST(
@@ -60,7 +61,7 @@ export async function POST(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error reporting review:', error);
+    apiLogger.error('Error reporting review:', error);
     return NextResponse.json(
       { error: 'Failed to report review' },
       { status: 500 }

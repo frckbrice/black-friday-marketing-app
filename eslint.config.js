@@ -114,6 +114,7 @@ export default [
       'public/firebase-messaging-sw.js',
       'public/en/firebase-messaging-sw.js',
       'public/fr/firebase-messaging-sw.js',
+      'public/fallback-*.js',
       'dist/**',
       'build/**',
       'coverage/**',

@@ -1,5 +1,6 @@
 'use client';
 
+import { logger } from '@/lib/utils/logger';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,8 +16,7 @@ export default function Error({ error, reset }: Props) {
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
-      // eslint-disable-next-line no-console
-      console.error(error);
+      logger.error('Error boundary caught:', error);
       router.refresh();
     }
     // TODO: forward to a telemetry adapter in production (Sentry/OTEL/etc.)

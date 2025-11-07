@@ -81,7 +81,7 @@ export async function PUT(
       success: true,
       message: `Review ${status.toLowerCase()} successfully`,
     });
-  } catch (error) {
+  } catch {
     // Log error for monitoring
     return NextResponse.json(
       { error: 'Failed to moderate review' },
@@ -142,7 +142,7 @@ export async function DELETE(
       success: true,
       message: 'Review deleted successfully',
     });
-  } catch (error) {
+  } catch {
     // Log error for monitoring
     return NextResponse.json(
       { error: 'Failed to delete review' },
@@ -178,7 +178,7 @@ async function updateShopRating(shopId: string) {
       reviewsCount,
       updatedAt: Date.now(),
     });
-  } catch (error) {
+  } catch {
     // Log error for monitoring
   }
 }
@@ -210,7 +210,7 @@ async function updateProductRating(productId: string) {
       reviewsCount,
       updatedAt: Date.now(),
     });
-  } catch (error) {
+  } catch {
     // Log error for monitoring
   }
 }

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { cartPersistenceService } from '@/lib/services/cartPersistenceService';
 import { AddCartItemData, UpdateCartItemData, CartItem } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -91,7 +92,7 @@ export const useAddToCart = () => {
       toast.success('Added to cart!');
     },
     onError: error => {
-      console.error('Add to cart error:', error);
+      apiLogger.error('Add to cart error:', error);
       toast.error('Failed to add item to cart');
     },
   });
@@ -146,7 +147,7 @@ export const useUpdateCartItem = () => {
       queryClient.invalidateQueries({ queryKey: ['cart-summary', user?.id] });
     },
     onError: error => {
-      console.error('Update cart item error:', error);
+      apiLogger.error('Update cart item error:', error);
       toast.error('Failed to update cart item');
     },
   });
@@ -185,7 +186,7 @@ export const useRemoveFromCart = () => {
       toast.success('Removed from cart');
     },
     onError: error => {
-      console.error('Remove from cart error:', error);
+      apiLogger.error('Remove from cart error:', error);
       toast.error('Failed to remove item from cart');
     },
   });
@@ -220,7 +221,7 @@ export const useClearCart = () => {
       toast.success('Cart cleared');
     },
     onError: error => {
-      console.error('Clear cart error:', error);
+      apiLogger.error('Clear cart error:', error);
       toast.error('Failed to clear cart');
     },
   });
@@ -294,7 +295,7 @@ export const useSyncCart = () => {
 
           return mockCartItems;
         } catch (error) {
-          console.error('Error syncing cart in dev mode:', error);
+          apiLogger.error('Error syncing cart in dev mode:', error);
           return mockCartItems;
         }
       }
@@ -314,7 +315,7 @@ export const useSyncCart = () => {
       }
     },
     onError: error => {
-      console.error('Sync cart error:', error);
+      apiLogger.error('Sync cart error:', error);
       toast.error('Failed to sync cart');
     },
   });

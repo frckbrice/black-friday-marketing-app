@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { AdminNotificationsPage } from '../admin-notifications';
+import { notificationLogger } from '@/lib/utils/logger';
 
 // Mock dependencies
 jest.mock('@/lib/contexts/AuthContext');
@@ -224,7 +225,7 @@ describe('AdminNotificationsPage', () => {
           expect(screen.getByText('Notification Details')).toBeInTheDocument();
         } else {
           // If no view buttons found, skip this test
-          // console.log('No view buttons found, skipping view modal test');
+          // notificationLogger.log('No view buttons found, skipping view modal test');
         }
       });
     });
@@ -246,7 +247,7 @@ describe('AdminNotificationsPage', () => {
           expect(screen.getByText('Edit Notification')).toBeInTheDocument();
         } else {
           // If no edit buttons found, skip this test
-          // console.log('No edit buttons found, skipping edit modal test');
+          // notificationLogger.log('No edit buttons found, skipping edit modal test');
         }
       });
     });

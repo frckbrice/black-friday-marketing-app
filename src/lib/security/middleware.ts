@@ -1,5 +1,7 @@
 // Security middleware - server-side only
 
+import { verifyAuth } from '@/lib/utils/auth-helpers';
+import { logger } from '@/lib/utils/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit } from './client-utils';
 
@@ -11,7 +13,7 @@ const corsOptions = {
       : [
           process.env.APP_URL ||
             process.env.NEXT_PUBLIC_APP_URL ||
-            'https://your-domain.com',
+            'https://megafriday.com',
         ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
@@ -189,9 +191,40 @@ export function withSecurity(
           );
         }
 
-        // TODO: Validate JWT token with Firebase Admin
-        // const token = authHeader.slice(7);
-        // const decodedToken = await admin.auth().verifyIdToken(token);
+        try {
+          // Validate JWT token with Firebase Admin
+          const user = await verifyAuth(req);
+          if (!user) {
+            logger.warn('Authentication failed: Invalid token', {
+              ip: req.headers.get('x-forwarded-for') || 'unknown',
+              userAgent: req.headers.get('user-agent'),
+            });
+            return NextResponse.json(
+              { error: 'Invalid authentication token', code: 'INVALID_TOKEN' },
+              { status: 401 }
+            );
+          }
+
+          // Add user info to request headers for downstream handlers
+          req.headers.set('x-user-id', user.id);
+          req.headers.set('x-user-role', user.role);
+          req.headers.set('x-user-email', user.email);
+
+          logger.info('Authentication successful', {
+            userId: user.id,
+            userRole: user.role,
+            ip: req.headers.get('x-forwarded-for') || 'unknown',
+          });
+        } catch (error) {
+          logger.error('Authentication error', {
+            error,
+            ip: req.headers.get('x-forwarded-for') || 'unknown',
+          });
+          return NextResponse.json(
+            { error: 'Authentication failed', code: 'AUTH_ERROR' },
+            { status: 401 }
+          );
+        }
       }
 
       // Request body validation
@@ -219,7 +252,7 @@ export function withSecurity(
 
       return response;
     } catch (error) {
-      console.error('Security middleware error:', error);
+      logger.error('Security middleware error:', error);
       return NextResponse.json(
         { error: 'Internal server error', code: 'INTERNAL_ERROR' },
         { status: 500 }
@@ -266,10 +299,16 @@ export function logSecurityEvent(
   };
 
   if (process.env.NODE_ENV === 'production') {
-    // TODO: Send to logging service (e.g., Winston, Sentry)
-    console[level]('SECURITY_EVENT:', JSON.stringify(logEntry));
+    // Log to external service in production
+    logger[level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'info'](
+      'Security Event',
+      logEntry
+    );
   } else {
-    console[level]('🔒 Security Event:', logEntry);
+    logger[level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'info'](
+      '🔒 Security Event',
+      logEntry
+    );
   }
 }
 

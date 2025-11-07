@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/api-logger';
 
 // Default delivery methods - these are standard options available to all shops
 const defaultDeliveryMethods = [
@@ -53,7 +54,8 @@ const defaultDeliveryMethods = [
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const shopId = searchParams.get('shopId');
+    // Acknowledge shopId parameter but don't use it for now
+    void searchParams.get('shopId');
 
     // For now, return all available delivery methods
     // In the future, you could filter by shop or fetch from database
@@ -68,7 +70,7 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    console.error('Error fetching delivery methods:', error);
+    apiLogger.error('Error fetching delivery methods:', error);
     return NextResponse.json(
       { error: 'Failed to fetch delivery methods' },
       { status: 500 }

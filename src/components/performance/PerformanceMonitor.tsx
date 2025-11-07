@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface PerformanceMetric {
   name: string;
@@ -44,7 +45,7 @@ const PerformanceMonitor = () => {
             : metric.rating === 'needs-improvement'
               ? '🟡'
               : '🔴';
-        // console.log(
+        // logger.log(
         //   `${emoji} ${metric.name}: ${metric.value.toFixed(2)}ms (${metric.rating})`
         // );
       }
@@ -91,7 +92,7 @@ const PerformanceMonitor = () => {
       if ('connection' in navigator) {
         const connection = (navigator as any).connection;
         if (connection && process.env.NODE_ENV === 'development') {
-          // console.log('📱 Connection:', {
+          // logger.log('📱 Connection:', {
           //   effectiveType: connection.effectiveType,
           //   downlink: connection.downlink + 'Mbps',
           //   rtt: connection.rtt + 'ms',
@@ -129,24 +130,24 @@ const PerformanceMonitor = () => {
             100
           ).toFixed(1);
 
-          // console.log(
+          // logger.log(
           //   `💾 Memory: ${used}MB / ${total}MB (Limit: ${limit}MB, Usage: ${usagePercent}%)`
           // );
 
           // Enhanced memory warnings with different thresholds
           if (memoryInfo.usedJSHeapSize > 100 * 1024 * 1024) {
             // 100MB - Critical
-            console.error(
+            logger.error(
               '🔴 Critical memory usage - immediate optimization needed'
             );
           } else if (memoryInfo.usedJSHeapSize > 75 * 1024 * 1024) {
             // 75MB - High
-            console.warn(
+            logger.warn(
               '🟡 High memory usage - consider lazy loading and code splitting'
             );
           } else if (memoryInfo.usedJSHeapSize > 50 * 1024 * 1024) {
             // 50MB - Moderate
-            console.warn(
+            logger.warn(
               '⚠️ Moderate memory usage - optimize for mobile devices'
             );
           }
@@ -155,13 +156,13 @@ const PerformanceMonitor = () => {
           const usagePercentNumber =
             (memoryInfo.usedJSHeapSize / memoryInfo.jsHeapSizeLimit) * 100;
           if (usagePercentNumber > 70) {
-            console.warn(`🚨 Memory usage at ${usagePercent}% of heap limit`);
+            logger.warn(`🚨 Memory usage at ${usagePercent}% of heap limit`);
           }
 
           // Log admin component-specific guidance
           if (window.location.pathname.includes('/admin')) {
             if (memoryInfo.usedJSHeapSize > 60 * 1024 * 1024) {
-              // console.info(
+              // logger.info(
               //   '🔧 Admin pages detected - consider implementing more aggressive lazy loading'
               // );
             }
@@ -175,12 +176,12 @@ const PerformanceMonitor = () => {
         const isCreateGame = window.location.pathname.includes('/create-game');
 
         if (isAdminPage) {
-          console.info(
+          logger.info(
             '🏗️ Admin dashboard detected - monitoring for heavy component optimization'
           );
         }
         if (isCreateGame) {
-          console.info(
+          logger.info(
             '📝 Create game form detected - monitoring for form optimization'
           );
         }

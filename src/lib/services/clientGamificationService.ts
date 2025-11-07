@@ -5,6 +5,7 @@ import {
   LoyaltyProfileResponse,
   MarkNotificationReadRequest,
 } from '@/components/features/gamification/api/types';
+import { logger } from '@/lib/utils/logger';
 
 const API_BASE = '/api/gamification';
 
@@ -74,7 +75,7 @@ class ClientGamificationService {
       const data = await fetchWithAuth(`${API_BASE}/loyalty?userId=${userId}`);
       return data.profile;
     } catch (error) {
-      console.error('Error fetching client loyalty profile:', error);
+      logger.error('Error fetching client loyalty profile:', error);
       return null;
     }
   }
@@ -100,7 +101,7 @@ class ClientGamificationService {
       );
       return response.success;
     } catch (error) {
-      console.error('Error awarding points:', error);
+      logger.error('Error awarding points:', error);
       return false;
     }
   }
@@ -114,7 +115,7 @@ class ClientGamificationService {
       );
       return response.success;
     } catch (error) {
-      console.error('Error updating daily streak:', error);
+      logger.error('Error updating daily streak:', error);
       return false;
     }
   }
@@ -131,7 +132,7 @@ class ClientGamificationService {
       }
       return response.referralCode;
     } catch (error) {
-      console.error('Error generating referral code:', error);
+      logger.error('Error generating referral code:', error);
       throw error;
     }
   }
@@ -139,7 +140,7 @@ class ClientGamificationService {
   async processReferral(
     referralCode: string,
     newUserId: string
-  ): Promise<boolean> {
+  ): Promise<{ success: boolean; error?: string }> {
     try {
       const data: ApplyReferralRequest = {
         action: 'apply_referral',
@@ -150,25 +151,31 @@ class ClientGamificationService {
         data
       );
       if (!response.success) {
-        throw new Error('Failed to process referral');
+        // Extract error message from response if available
+        const errorMessage =
+          (response as any).error || 'Failed to process referral';
+        return { success: false, error: errorMessage };
       }
-      return response.success;
-    } catch (error) {
-      console.error('Error processing referral:', error);
-      return false;
+      return { success: true };
+    } catch (error: any) {
+      logger.error('Error processing referral:', error);
+      // Extract error message from API response
+      const errorMessage =
+        error?.message || error?.error || 'Failed to process referral';
+      return { success: false, error: errorMessage };
     }
   }
 
   async updateReferralProgress(
     userId: string,
-    gamesPlayed: number
+    gamesPlayed: number = 0
   ): Promise<boolean> {
     try {
       const data = { action: 'update_progress' as const, gamesPlayed };
       await postWithAuth(`${API_BASE}/referrals?userId=${userId}`, data);
       return true;
     } catch (error) {
-      console.error('Error updating referral progress:', error);
+      logger.error('Error updating referral progress:', error);
       return false;
     }
   }
@@ -182,7 +189,7 @@ class ClientGamificationService {
       );
       return response.success;
     } catch (error) {
-      console.error('Error checking and awarding badges:', error);
+      logger.error('Error checking and awarding badges:', error);
       return false;
     }
   }
@@ -199,7 +206,7 @@ class ClientGamificationService {
       );
       return response.success;
     } catch (error) {
-      console.error('Error marking notification as read:', error);
+      logger.error('Error marking notification as read:', error);
       return false;
     }
   }

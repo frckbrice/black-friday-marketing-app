@@ -1,6 +1,7 @@
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { firestoreService } from '@/lib/firebase/client-services';
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import { GameCategory, LotteryGame, Product, Shop } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -43,7 +44,7 @@ export const useCreateAdmin = () => {
         const docRef = await addDoc(collection(db, 'admins'), newAdmin);
         return { id: docRef.id, ...newAdmin };
       } catch (error) {
-        console.error('Error creating admin:', error);
+        apiLogger.error('Error creating admin:', error);
         throw error;
       }
     },
@@ -65,7 +66,7 @@ export const useUpdateAdmin = () => {
         await updateDoc(doc(db, 'admins', id), updateData);
         return { id, ...updateData };
       } catch (error) {
-        console.error('Error updating admin:', error);
+        apiLogger.error('Error updating admin:', error);
         throw error;
       }
     },
@@ -84,7 +85,7 @@ export const useDeleteAdmin = () => {
         await deleteDoc(doc(db, 'admins', adminId));
         return adminId;
       } catch (error) {
-        console.error('Error deleting admin:', error);
+        apiLogger.error('Error deleting admin:', error);
         throw error;
       }
     },
@@ -110,7 +111,7 @@ export const useUpdateVendor = () => {
         });
         return { id, ...updateData };
       } catch (error) {
-        console.error('Error updating vendor:', error);
+        apiLogger.error('Error updating vendor:', error);
         throw error;
       }
     },
@@ -134,7 +135,7 @@ export const useSuspendVendor = () => {
         });
         return id;
       } catch (error) {
-        console.error('Error suspending vendor:', error);
+        apiLogger.error('Error suspending vendor:', error);
         throw error;
       }
     },
@@ -158,7 +159,7 @@ export const useActivateVendor = () => {
         });
         return id;
       } catch (error) {
-        console.error('Error activating vendor:', error);
+        apiLogger.error('Error activating vendor:', error);
         throw error;
       }
     },
@@ -193,7 +194,7 @@ export const useCreateNotification = () => {
         );
         return { id: docRef.id, ...newNotification };
       } catch (error) {
-        console.error('Error creating notification:', error);
+        apiLogger.error('Error creating notification:', error);
         throw error;
       }
     },
@@ -245,7 +246,7 @@ export const useSendNotification = () => {
             }
 
             const result = await response.json();
-            // console.log('✅ Notification sent successfully:', result);
+            // apiLogger.log('✅ Notification sent successfully:', result);
             // Update notification with final delivery stats
             await updateDoc(doc(db, 'notifications', notificationId), {
               finalDeliveryStats: result.stats,
@@ -253,7 +254,7 @@ export const useSendNotification = () => {
             });
           }
         } catch (sendError) {
-          console.error('❌ Failed to send notification:', sendError);
+          apiLogger.error('❌ Failed to send notification:', sendError);
 
           // Update notification status to show sending failed
           await updateDoc(doc(db, 'notifications', notificationId), {
@@ -264,7 +265,10 @@ export const useSendNotification = () => {
                 : String(sendError),
             failedAt: new Date(),
           }).catch(updateError => {
-            console.error('Failed to update notification status:', updateError);
+            apiLogger.error(
+              'Failed to update notification status:',
+              updateError
+            );
           });
 
           // Re-throw error so the UI can show the failure
@@ -273,7 +277,7 @@ export const useSendNotification = () => {
 
         return notificationId;
       } catch (error) {
-        console.error('Error sending notification:', error);
+        apiLogger.error('Error sending notification:', error);
         throw error;
       }
     },
@@ -292,7 +296,7 @@ export const useDeleteNotification = () => {
         await deleteDoc(doc(db, 'notifications', notificationId));
         return notificationId;
       } catch (error) {
-        console.error('Error deleting notification:', error);
+        apiLogger.error('Error deleting notification:', error);
         throw error;
       }
     },
@@ -321,7 +325,7 @@ export const useCreateRole = () => {
         const docRef = await addDoc(collection(db, 'roles'), newRole);
         return { id: docRef.id, ...newRole };
       } catch (error) {
-        console.error('Error creating role:', error);
+        apiLogger.error('Error creating role:', error);
         throw error;
       }
     },
@@ -346,7 +350,7 @@ export const useUpdateRole = () => {
         });
         return { id, ...updateData };
       } catch (error) {
-        console.error('Error updating role:', error);
+        apiLogger.error('Error updating role:', error);
         throw error;
       }
     },
@@ -379,7 +383,7 @@ export const useDeleteRole = () => {
         await deleteDoc(doc(db, 'roles', roleId));
         return roleId;
       } catch (error) {
-        console.error('Error deleting role:', error);
+        apiLogger.error('Error deleting role:', error);
         throw error;
       }
     },
@@ -407,7 +411,7 @@ export const useUpdateAppSettings = () => {
 
         return updatedSettings;
       } catch (error) {
-        console.error('Error updating app settings:', error);
+        apiLogger.error('Error updating app settings:', error);
         throw error;
       }
     },
@@ -444,10 +448,10 @@ export const useCreateGameAdmin = () => {
         const docRef = await addDoc(collection(db, 'games'), newGame);
         const createdGame = { id: docRef.id, ...newGame };
 
-        // console.log('✅ Admin game created:', createdGame.id);
+        // apiLogger.log('✅ Admin game created:', createdGame.id);
         return createdGame;
       } catch (error) {
-        console.error('❌ Error creating game:', error);
+        apiLogger.error('❌ Error creating game:', error);
         throw error;
       }
     },
@@ -460,11 +464,11 @@ export const useCreateGameAdmin = () => {
             invalidateGamesCache();
           })
           .catch(error => {
-            console.warn('⚠️ Could not clear games cache:', error);
+            apiLogger.warn('⚠️ Could not clear games cache:', error);
             // Silently handle import errors
           });
       } catch (error) {
-        console.warn('⚠️ Could not clear games cache:', error);
+        apiLogger.warn('⚠️ Could not clear games cache:', error);
       }
 
       // Optimistic update for immediate UI feedback
@@ -504,7 +508,7 @@ export const useApproveGame = () => {
         });
         return gameId;
       } catch (error) {
-        console.error('Error approving game:', error);
+        apiLogger.error('Error approving game:', error);
         throw error;
       }
     },
@@ -534,7 +538,7 @@ export const useRejectGame = () => {
         });
         return gameId;
       } catch (error) {
-        console.error('Error rejecting game:', error);
+        apiLogger.error('Error rejecting game:', error);
         throw error;
       }
     },
@@ -571,7 +575,7 @@ export const useCreateReport = () => {
             try {
               await generateVisuallyAppealingReport(reportWithId);
             } catch (reportError) {
-              console.error('Report generation failed:', reportError);
+              apiLogger.error('Report generation failed:', reportError);
               // Update report status to indicate report generation failed
               await updateDoc(doc(db, 'reports', docRef.id), {
                 status: 'FAILED',
@@ -582,12 +586,15 @@ export const useCreateReport = () => {
 
           return reportWithId;
         } catch (firebaseError) {
-          console.warn('Firebase unavailable, using mock data:', firebaseError);
+          apiLogger.warn(
+            'Firebase unavailable, using mock data:',
+            firebaseError
+          );
           // Fallback to mock report if Firebase is unavailable
           return newReport;
         }
       } catch (error) {
-        console.error('Error creating report:', error);
+        apiLogger.error('Error creating report:', error);
         throw error;
       }
     },
@@ -675,7 +682,7 @@ const generateVisuallyAppealingReport = async (
       });
     }
   } catch (error) {
-    console.error(
+    apiLogger.error(
       `Failed to generate visually appealing ${report.format}:`,
       error
     );
@@ -697,7 +704,7 @@ export const useCreateCategory = () => {
         }
         throw new Error('Category service not available');
       } catch (error) {
-        console.error('Error creating category:', error);
+        apiLogger.error('Error creating category:', error);
         throw error;
       }
     },
@@ -721,7 +728,7 @@ export const useUpdateCategory = () => {
         }
         throw new Error('Category service not available');
       } catch (error) {
-        console.error('Error updating category:', error);
+        apiLogger.error('Error updating category:', error);
         throw error;
       }
     },
@@ -742,7 +749,7 @@ export const useDeleteCategory = () => {
         }
         throw new Error('Category service not available');
       } catch (error) {
-        console.error('Error deleting category:', error);
+        apiLogger.error('Error deleting category:', error);
         throw error;
       }
     },
@@ -764,7 +771,7 @@ export const useCreateShop = () => {
         }
         throw new Error('Shop service not available');
       } catch (error) {
-        console.error('Error creating shop:', error);
+        apiLogger.error('Error creating shop:', error);
         throw error;
       }
     },
@@ -788,7 +795,7 @@ export const useUpdateShop = () => {
         }
         throw new Error('Shop service not available');
       } catch (error) {
-        console.error('Error updating shop:', error);
+        apiLogger.error('Error updating shop:', error);
         throw error;
       }
     },
@@ -809,7 +816,7 @@ export const useDeleteShop = () => {
         }
         throw new Error('Shop service not available');
       } catch (error) {
-        console.error('Error deleting shop:', error);
+        apiLogger.error('Error deleting shop:', error);
         throw error;
       }
     },
@@ -831,7 +838,7 @@ export const useCreateProduct = () => {
         }
         throw new Error('Product service not available');
       } catch (error) {
-        console.error('Error creating product:', error);
+        apiLogger.error('Error creating product:', error);
         throw error;
       }
     },
@@ -856,7 +863,7 @@ export const useUpdateProduct = () => {
         }
         throw new Error('Product service not available');
       } catch (error) {
-        console.error('Error updating product:', error);
+        apiLogger.error('Error updating product:', error);
         throw error;
       }
     },
@@ -877,7 +884,7 @@ export const useDeleteProduct = () => {
         }
         throw new Error('Product service not available');
       } catch (error) {
-        console.error('Error deleting product:', error);
+        apiLogger.error('Error deleting product:', error);
         throw error;
       }
     },
@@ -902,7 +909,7 @@ export const useUpdateGame = () => {
         }
         throw new Error('Game service not available');
       } catch (error) {
-        console.error('Error updating game:', error);
+        apiLogger.error('Error updating game:', error);
         throw error;
       }
     },
@@ -923,7 +930,7 @@ export const useDeleteGame = () => {
         }
         throw new Error('Game service not available');
       } catch (error) {
-        console.error('Error deleting game:', error);
+        apiLogger.error('Error deleting game:', error);
         throw error;
       }
     },
@@ -952,7 +959,7 @@ export const useApproveVendorApplication = () => {
         }
         throw new Error('Vendor application service not available');
       } catch (error) {
-        console.error('Error approving vendor application:', error);
+        apiLogger.error('Error approving vendor application:', error);
         throw error;
       }
     },
@@ -988,7 +995,7 @@ export const useRejectVendorApplication = () => {
         }
         throw new Error('Vendor application service not available');
       } catch (error) {
-        console.error('Error rejecting vendor application:', error);
+        apiLogger.error('Error rejecting vendor application:', error);
         throw error;
       }
     },
@@ -1010,7 +1017,7 @@ export const useCreateUser = () => {
         }
         throw new Error('User service not available');
       } catch (error) {
-        console.error('Error creating user:', error);
+        apiLogger.error('Error creating user:', error);
         throw error;
       }
     },
@@ -1034,7 +1041,7 @@ export const useUpdateUser = () => {
         }
         throw new Error('User service not available');
       } catch (error) {
-        console.error('Error updating user:', error);
+        apiLogger.error('Error updating user:', error);
         throw error;
       }
     },
@@ -1055,7 +1062,7 @@ export const useDeleteUser = () => {
         }
         throw new Error('User service not available');
       } catch (error) {
-        console.error('Error deleting user:', error);
+        apiLogger.error('Error deleting user:', error);
         throw error;
       }
     },
@@ -1084,7 +1091,7 @@ export const useUpdateUserStatus = () => {
         }
         throw new Error('User service not available');
       } catch (error) {
-        console.error('Error updating user status:', error);
+        apiLogger.error('Error updating user status:', error);
         throw error;
       }
     },

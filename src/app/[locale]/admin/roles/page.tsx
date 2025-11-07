@@ -1,24 +1,34 @@
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { AdminRolesClientWrapper } from '@/components/features/admin/components/admin-roles-client-wrapper';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-const DynamicAdminRolesPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-roles').then(mod => ({
-      default: mod.AdminRolesPage,
-    })),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-  }
-);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function RolesPageLayout() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <DynamicAdminRolesPage />
-      </Suspense>
-    </AdminLayout>
-  );
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Gestion des Rôles - Admin'
+        : 'Roles Management - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les rôles et permissions de la plateforme'
+        : 'Manage platform roles and permissions',
+    url: '/admin/roles',
+    locale,
+    section: 'Admin',
+  });
+}
+
+export default async function RolesPageLayout({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminRolesClientWrapper />;
 }

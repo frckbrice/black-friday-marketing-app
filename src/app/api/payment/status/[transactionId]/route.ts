@@ -1,6 +1,6 @@
-import { db } from '@/lib/firebase/config';
+import { adminFirestore, serverTimestamp } from '@/lib/firebase/admin';
+import { withRetry } from '@/lib/utils/firestore-retry';
 import { logger } from '@/lib/utils/logger';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -126,10 +126,40 @@ export async function GET(
       );
     }
 
-    // Step 1: Get payment record from our DB to retrieve nokashTransactionId
-    const paymentDoc = await getDoc(doc(db, 'payments', transactionId));
+    // Step 1: Get payment record from our DB with retry logic for resilience
+    let paymentDoc;
+    try {
+      // Add timeout to Firebase operations to prevent hanging
+      const firestorePromise = withRetry(
+        () => adminFirestore.collection('payments').doc(transactionId).get(),
+        { maxAttempts: 2, baseDelay: 500, maxDelay: 2000 }
+      );
 
-    if (!paymentDoc.exists()) {
+      paymentDoc = (await Promise.race([
+        firestorePromise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Firebase timeout')), 5000)
+        ),
+      ])) as Awaited<typeof firestorePromise>;
+    } catch (error) {
+      logger.payment('Failed to fetch payment after retries', {
+        transactionId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        processingTime: Date.now() - startTime,
+      });
+
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Unable to fetch payment status. Please try again.',
+          code: 'FIREBASE_UNAVAILABLE',
+          processingTime: Date.now() - startTime,
+        },
+        { status: 503 }
+      );
+    }
+
+    if (!paymentDoc.exists) {
       return NextResponse.json(
         {
           success: false,
@@ -141,6 +171,16 @@ export async function GET(
     }
 
     const paymentData = paymentDoc.data();
+    if (!paymentData) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Payment data not found',
+          code: 'NO_DATA',
+        },
+        { status: 404 }
+      );
+    }
     const nokashTransactionId = paymentData.nokashTransactionId;
 
     if (!nokashTransactionId) {
@@ -171,26 +211,77 @@ export async function GET(
       dataStatus: nokashResponse.data?.status,
     });
 
-    // Step 3: Update our database with NOKASH response
+    // Step 3: Update our database with NOKASH response (using atomic transaction)
     if (nokashResponse.status === 'REQUEST_OK' && nokashResponse.data) {
       const { data } = nokashResponse;
       const mappedStatus = mapNokashStatusToInternal(data.status);
 
-      // Only update if status has changed
-      if (paymentData.status !== mappedStatus) {
-        await updateDoc(doc(db, 'payments', transactionId), {
-          status: mappedStatus,
-          nokashStatus: data.status,
-          updatedAt: serverTimestamp(),
-          lastStatusCheck: serverTimestamp(),
-          processingTime: Date.now() - startTime,
-        });
+      // Use Firestore transaction for atomic update (prevents race conditions)
+      try {
+        const updateResult = await withRetry(
+          async () => {
+            return await adminFirestore.runTransaction(async transaction => {
+              const paymentRef = adminFirestore
+                .collection('payments')
+                .doc(transactionId);
+              const freshDoc = await transaction.get(paymentRef);
 
-        logger.payment('Payment status updated from NOKASH', {
+              if (!freshDoc.exists) {
+                throw new Error('Payment document not found in transaction');
+              }
+
+              const freshData = freshDoc.data();
+
+              if (!freshData) {
+                throw new Error('Payment data is undefined');
+              }
+
+              // Atomic check: Only update if status actually changed
+              if (freshData.status !== mappedStatus) {
+                transaction.update(paymentRef, {
+                  status: mappedStatus,
+                  nokashStatus: data.status,
+                  updatedAt: serverTimestamp(),
+                  lastStatusCheck: serverTimestamp(),
+                  processingTime: Date.now() - startTime,
+                  lastUpdateSource: 'polling', // Track update source
+                  version: (freshData.version || 0) + 1, // Increment version for tracking
+                });
+
+                return { updated: true, oldStatus: freshData.status };
+              }
+
+              return { updated: false, oldStatus: freshData.status };
+            });
+          },
+          { maxAttempts: 2, baseDelay: 500, maxDelay: 2000 }
+        );
+
+        if (updateResult.updated) {
+          logger.payment('Payment status updated from NOKASH (atomic)', {
+            transactionId,
+            oldStatus: updateResult.oldStatus,
+            newStatus: mappedStatus,
+            nokashStatus: data.status,
+          });
+        } else {
+          logger.payment(
+            'Payment status unchanged (concurrent update detected)',
+            {
+              transactionId,
+              currentStatus: updateResult.oldStatus,
+              attemptedStatus: mappedStatus,
+            }
+          );
+        }
+      } catch (updateError) {
+        // Log but don't fail - we still return the status to client
+        logger.payment('Failed to update payment status in Firestore', {
           transactionId,
-          oldStatus: paymentData.status,
-          newStatus: mappedStatus,
-          nokashStatus: data.status,
+          error:
+            updateError instanceof Error
+              ? updateError.message
+              : 'Unknown error',
         });
       }
 

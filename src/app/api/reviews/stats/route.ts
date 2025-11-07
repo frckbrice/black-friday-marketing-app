@@ -1,6 +1,7 @@
 import { adminFirestore as firestore } from '@/lib/firebase/admin';
 import { Review, ReviewStats } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 // GET /api/reviews/stats - Get review statistics for a shop or product
 export async function GET(request: NextRequest) {
@@ -89,7 +90,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching review stats:', error);
+    apiLogger.error('Error fetching review stats:', error);
     return NextResponse.json(
       { error: 'Failed to fetch review statistics' },
       { status: 500 }

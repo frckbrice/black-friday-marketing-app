@@ -1,6 +1,7 @@
 import { db } from '@/lib/firebase/config';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
       ...doc.data(),
     })) as any[];
 
-    // console.log('shops', shops);
+    // apiLogger.log('shops', shops);
     // Extract banners from all shops and convert to vendor banner format
     const allBanners: any[] = [];
 
@@ -82,8 +83,8 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.priority - b.priority)
       .slice(0, limit);
 
-    // console.log('sortedBanners', sortedBanners);
-    // console.log('allBanners', allBanners);
+    // apiLogger.log('sortedBanners', sortedBanners);
+    // apiLogger.log('allBanners', allBanners);
     return NextResponse.json({
       success: true,
       data: sortedBanners,
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
       total: allBanners.length,
     });
   } catch (error) {
-    console.error('Error fetching vendor banners:', error);
+    apiLogger.error('Error fetching vendor banners:', error);
 
     return NextResponse.json(
       {

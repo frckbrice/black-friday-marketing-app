@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import CheckoutPage from '@/components/features/orders/components/CheckoutPage';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
 
 interface CheckoutItem {
   productId: string;
@@ -63,7 +64,7 @@ export function CheckoutPageClient({ locale }: CheckoutPageClientProps) {
         shopName: firstItem.shopName,
       });
     } catch (error) {
-      console.error('Error loading checkout data:', error);
+      logger.error('Error loading checkout data:', error);
       router.push('/cart');
     }
   }, [user, router]);

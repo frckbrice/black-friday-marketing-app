@@ -58,6 +58,7 @@ interface UserSegment {
   color: string;
 }
 
+import { logger } from '@/lib/utils/logger';
 import {
   MOCK_USER_BEHAVIOR_DATA,
   MOCK_USER_METRICS,
@@ -113,7 +114,7 @@ export function AdminAnalyticsUsersPage() {
           }
         }
       } catch (error) {
-        console.error('Error loading user analytics:', error);
+        logger.error('Error loading user analytics:', error);
         // Fallback to empty data on error in production
         if (process.env.NODE_ENV === 'development') {
           setBehaviorData([...MOCK_USER_BEHAVIOR_DATA]);

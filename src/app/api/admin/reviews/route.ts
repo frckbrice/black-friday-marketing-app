@@ -4,6 +4,7 @@ import {
 } from '@/lib/firebase/admin';
 import { Review } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/api-logger';
 
 // GET /api/admin/reviews - Get all reviews for moderation
 export async function GET(request: NextRequest) {
@@ -105,7 +106,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching reviews for moderation:', error);
+    apiLogger.error('Error fetching reviews for moderation:', error);
     return NextResponse.json(
       { error: 'Failed to fetch reviews' },
       { status: 500 }

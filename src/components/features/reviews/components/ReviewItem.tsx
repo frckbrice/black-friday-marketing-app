@@ -166,7 +166,10 @@ export const ReviewItem = memo(function ReviewItem({
       <div className='flex items-start justify-between mb-4'>
         <div className='flex items-start gap-3'>
           <OptimizedImage
-            src={review.userAvatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(review.userName || 'User')}`}
+            src={
+              review.userAvatar ||
+              `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(review.userName || 'User')}`
+            }
             alt={review.userName}
             width={48}
             height={48}
@@ -475,7 +478,10 @@ export const ReviewItem = memo(function ReviewItem({
                 >
                   <div className='flex items-start gap-3'>
                     <OptimizedImage
-                      src={reply.userAvatar || `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(reply.userName || 'User')}`}
+                      src={
+                        reply.userAvatar ||
+                        `https://api.dicebear.com/6.x/initials/svg?seed=${encodeURIComponent(reply.userName || 'User')}`
+                      }
                       alt={reply.userName}
                       width={32}
                       height={32}

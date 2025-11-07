@@ -3,6 +3,7 @@ import { securePaymentService } from '@/lib/services/securePaymentService';
 import { paymentPollingService } from '@/lib/services/paymentPollingService';
 import type { PaymentRecord, TransactionHistory } from './types';
 import type { PaymentStatus } from '@/lib/services/securePaymentService';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Query keys
 export const paymentQueryKeys = {
@@ -26,7 +27,7 @@ export const usePaymentStatus = (transactionId: string, userId?: string) => {
           await securePaymentService.checkTransactionStatus(transactionId);
         return response?.status || null;
       } catch (error) {
-        console.error('Error fetching payment status:', error);
+        apiLogger.error('Error fetching payment status:', error);
         return null;
       }
     },
@@ -58,7 +59,7 @@ export const usePaymentHistory = (userId: string, limit: number = 50) => {
         const history: TransactionHistory[] = [];
         return history;
       } catch (error) {
-        console.error('Error fetching payment history:', error);
+        apiLogger.error('Error fetching payment history:', error);
         return [];
       }
     },
@@ -82,7 +83,7 @@ export const usePaymentMethods = () => {
         ];
         return methods;
       } catch (error) {
-        console.error('Error fetching payment methods:', error);
+        apiLogger.error('Error fetching payment methods:', error);
         return [];
       }
     },
@@ -102,7 +103,7 @@ export const useExchangeRates = () => {
         const rates = { USD: 1, EUR: 0.85, XAF: 580 };
         return rates;
       } catch (error) {
-        console.error('Error fetching exchange rates:', error);
+        apiLogger.error('Error fetching exchange rates:', error);
         return {};
       }
     },
@@ -125,7 +126,7 @@ export const useUserPayments = (userId: string) => {
         const payments: PaymentRecord[] = [];
         return payments;
       } catch (error) {
-        console.error('Error fetching user payments:', error);
+        apiLogger.error('Error fetching user payments:', error);
         return [];
       }
     },

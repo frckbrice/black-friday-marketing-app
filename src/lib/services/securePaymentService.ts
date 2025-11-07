@@ -1,6 +1,7 @@
 'use client';
 
 import { auth } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 
 export type PaymentMethod = 'MTN_MOMO' | 'ORANGE_MONEY';
 
@@ -95,7 +96,7 @@ class SecurePaymentService {
         }));
 
         // Log detailed error for debugging
-        console.error('Payment API Error:', {
+        logger.error('Payment API Error:', {
           status: response.status,
           statusText: response.statusText,
           errorData,
@@ -113,7 +114,7 @@ class SecurePaymentService {
 
         // More specific error handling
         if (response.status === 400) {
-          console.error('400 Bad Request Details:', {
+          logger.error('400 Bad Request Details:', {
             validationErrors:
               errorData.details || 'No validation details provided',
             errorCode: errorData.code,
@@ -128,7 +129,7 @@ class SecurePaymentService {
 
       return await response.json();
     } catch (error) {
-      console.error('Payment initiation error:', error);
+      logger.error('Payment initiation error:', error);
 
       // Handle specific error types
       let errorMessage = 'Payment processing failed';
@@ -186,7 +187,7 @@ class SecurePaymentService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Status check failed:', errorData);
+        logger.error('Status check failed:', errorData);
 
         // Handle specific error types for better user experience and circuit breaking
         if (response.status === 503 && errorData.code === 'DATABASE_OFFLINE') {
@@ -209,7 +210,7 @@ class SecurePaymentService {
       }
 
       const result = await response.json();
-      console.log('Payment status check result:', {
+      logger.log('Payment status check result:', {
         transactionId,
         status: result.status,
         success: result.success,
@@ -219,7 +220,7 @@ class SecurePaymentService {
       return result;
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        console.error('Transaction status check timeout:', error);
+        logger.error('Transaction status check timeout:', error);
         throw new Error('TIMEOUT_ERROR:3000');
       }
 
@@ -228,7 +229,7 @@ class SecurePaymentService {
         throw error;
       }
 
-      console.error('Error checking transaction status:', error);
+      logger.error('Error checking transaction status:', error);
       throw new Error('NETWORK_ERROR:5000');
     }
   }

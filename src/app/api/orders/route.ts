@@ -3,6 +3,7 @@ import { db } from '@/lib/firebase/config';
 import { firestoreService } from '@/lib/firebase/services';
 import { emailService } from '@/lib/services/emailService';
 // Payment integration removed - using existing NOKASH system
+import { apiLogger } from '@/lib/utils/logger';
 import { generateOrderNumber } from '@/lib/utils/order-utils';
 import { Order, OrderItem } from '@/types';
 import {
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
 
     try {
       decodedToken = await adminAuth.verifyIdToken(token);
-    } catch (error) {
+    } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
@@ -251,7 +252,7 @@ export async function POST(request: NextRequest) {
         });
       }
     } catch (emailError) {
-      console.error('Failed to send order confirmation email:', emailError);
+      apiLogger.error('Failed to send order confirmation email:', emailError);
     }
 
     // Create notification for user (async)
@@ -264,7 +265,10 @@ export async function POST(request: NextRequest) {
         data: { orderId, orderNumber },
       });
     } catch (notificationError) {
-      console.error('Failed to create order notification:', notificationError);
+      apiLogger.error(
+        'Failed to create order notification:',
+        notificationError
+      );
     }
 
     return NextResponse.json(
@@ -277,7 +281,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error('Order creation error:', error);
+    apiLogger.error('Order creation error:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -315,7 +319,7 @@ export async function GET(request: NextRequest) {
 
     try {
       decodedToken = await adminAuth.verifyIdToken(token);
-    } catch (error) {
+    } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
@@ -415,7 +419,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Get orders error:', error);
+    apiLogger.error('Get orders error:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(

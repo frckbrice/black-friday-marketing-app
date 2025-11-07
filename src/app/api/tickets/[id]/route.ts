@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/utils/auth-helpers';
 import { LotteryTicket } from '@/types';
 import { logSecurityEvent } from '@/lib/security/middleware';
 import { FieldValue } from 'firebase-admin/firestore';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(
   request: NextRequest,
@@ -83,7 +84,7 @@ export async function GET(
         };
       }
     } catch (error) {
-      console.warn('Error fetching additional ticket details:', error);
+      apiLogger.warn('Error fetching additional ticket details:', error);
     }
 
     // Fetch scan history if user is admin or vendor
@@ -105,7 +106,7 @@ export async function GET(
           ...doc.data(),
         }));
       } catch (error) {
-        console.warn('Error fetching scan history:', error);
+        apiLogger.warn('Error fetching scan history:', error);
       }
     }
 
@@ -146,7 +147,7 @@ export async function GET(
       'error'
     );
 
-    console.error('Error fetching ticket details:', error);
+    apiLogger.error('Error fetching ticket details:', error);
 
     if (
       error instanceof Error &&
@@ -255,7 +256,10 @@ export async function DELETE(
           }
         }
       } catch (error) {
-        console.warn('Error checking game status for ticket deletion:', error);
+        apiLogger.warn(
+          'Error checking game status for ticket deletion:',
+          error
+        );
       }
     }
 
@@ -299,7 +303,7 @@ export async function DELETE(
       'error'
     );
 
-    console.error('Ticket deletion error:', error);
+    apiLogger.error('Ticket deletion error:', error);
 
     if (
       error instanceof Error &&

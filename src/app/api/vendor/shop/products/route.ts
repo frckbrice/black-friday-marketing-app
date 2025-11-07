@@ -2,6 +2,7 @@ import { firestoreService } from '@/lib/firebase/services';
 import { requireRole } from '@/lib/utils/auth-helpers';
 import { Product, Shop } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -84,7 +85,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching vendor products:', error);
+    apiLogger.error('Error fetching vendor products:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -163,7 +164,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ id: productId, ...newProduct });
   } catch (error) {
-    console.error('Error creating product:', error);
+    apiLogger.error('Error creating product:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

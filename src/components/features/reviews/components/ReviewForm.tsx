@@ -9,6 +9,7 @@ import { Star, Upload, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface ReviewFormProps {
   shopId?: string;
@@ -85,7 +86,7 @@ export function ReviewForm({
 
       setImages(prev => [...prev, ...uploadedImages]);
     } catch (error) {
-      console.error('Image upload error:', error);
+      logger.error('Image upload error:', error);
       toast.error(t('reviews.imageUploadError'));
     } finally {
       setIsUploading(false);

@@ -10,12 +10,21 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { db } from '@/lib/firebase/config';
 import { useGamification } from '@/lib/hooks/useGamification';
 import { realtimeService } from '@/lib/services/realtimeService';
 import { securePaymentService } from '@/lib/services/securePaymentService';
 import { formatCurrency } from '@/lib/utils/currency';
 import { generateAllTicketNumbers } from '@/lib/utils/ticket-utils';
 import { LotteryGame, Product, Ticket } from '@/types';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  addDoc,
+  collection,
+  doc,
+  increment,
+  updateDoc,
+} from 'firebase/firestore';
 import {
   AlertCircle,
   CheckCircle,
@@ -27,11 +36,13 @@ import {
   RefreshCw,
   Shield,
   Smartphone,
+  X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '../../../../lib/utils/logger';
 import { useSendTicketEmail, useSendTicketSMS } from '../api/mutations';
 
 interface PaymentModalProps {
@@ -56,6 +67,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     const router = useRouter();
     const { user } = useAuth();
     const { t } = useTranslation();
+    const queryClient = useQueryClient();
     const { awardGamePlayPoints, awardPurchasePoints } = useGamification();
 
     // API mutations
@@ -65,7 +77,6 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     // Determine what type of item we're processing
     const isGame = !!game;
     const isProduct = !!product;
-    const item = game || product;
     const itemTitle = game?.title || product?.name || '';
     // Use lottery price if it's a lottery play, otherwise use regular price
     const itemPrice =
@@ -100,7 +111,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
     // Handle payment status changes
     const handlePaymentStatusChange = useCallback(
-      (status: string) => {
+      async (status: string) => {
         const methodInfo =
           securePaymentService.getPaymentMethodInfo(selectedMethod);
 
@@ -112,6 +123,8 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                   ? generateTicket(game!)
                   : generateLotteryTicket(product!)
                 : generateProductReceipt(product!);
+
+            // Show success immediately for better UX
             setTicket(newTicket);
             setStep('success');
             setProcessing(false);
@@ -120,7 +133,116 @@ export const PaymentModal = React.memo<PaymentModalProps>(
               t('payment.notifications.successful', { method: methodInfo.name })
             );
 
-            // Send notifications in background
+            // Run all database operations in parallel for better performance
+            const gameId = isGame ? game!.id : product!.id;
+
+            Promise.all([
+              // 1. Save ticket to Firestore
+              (async () => {
+                try {
+                  const ticketData = {
+                    ...newTicket,
+                    userId: user?.id || 'anonymous',
+                    gameId,
+                    status: 'valid',
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                  };
+                  await addDoc(collection(db, 'tickets'), ticketData);
+                } catch (error) {
+                  logger.database('❌ Ticket save failed:', error);
+                  throw error;
+                }
+              })(),
+
+              // 2. Update game participant count (only for games)
+              isGame && game?.id
+                ? (async () => {
+                    try {
+                      const gameRef = doc(db, 'games', game.id);
+                      await updateDoc(gameRef, {
+                        currentParticipants: increment(1),
+                        updatedAt: Date.now(),
+                      });
+                    } catch (error) {
+                      logger.database('❌ Participants update failed:', error);
+                      throw error;
+                    }
+                  })()
+                : Promise.resolve(),
+
+              // 3. Update realtime counter (non-blocking)
+              isGame && game?.id
+                ? realtimeService
+                    .incrementGameParticipants(game.id)
+                    .then(() => {
+                      if (process.env.NODE_ENV === 'development') {
+                        logger.log('✅ Realtime counter updated');
+                      }
+                    })
+                    .catch(error => {
+                      // Non-critical, just log
+                      logger.warn('⚠️ Realtime update skipped:', error);
+                    })
+                : Promise.resolve(),
+            ])
+              .then(() => {
+                // 4. Invalidate queries only after all updates succeed
+                if (isGame && game?.id) {
+                  // Use setQueryData for instant update without refetch
+                  queryClient.setQueryData(['games'], (oldData: any) => {
+                    if (!oldData) return oldData;
+
+                    // Update the specific game in cache
+                    if (Array.isArray(oldData)) {
+                      return oldData.map((g: any) =>
+                        g.id === game.id
+                          ? {
+                              ...g,
+                              currentParticipants:
+                                (g.currentParticipants || 0) + 1,
+                            }
+                          : g
+                      );
+                    }
+
+                    if (oldData.pages) {
+                      return {
+                        ...oldData,
+                        pages: oldData.pages.map((page: any) => ({
+                          ...page,
+                          data: page.data?.map((g: any) =>
+                            g.id === game.id
+                              ? {
+                                  ...g,
+                                  currentParticipants:
+                                    (g.currentParticipants || 0) + 1,
+                                }
+                              : g
+                          ),
+                        })),
+                      };
+                    }
+
+                    return oldData;
+                  });
+
+                  // Invalidate realtime counter to force refetch
+                  queryClient.invalidateQueries({
+                    queryKey: ['realtime', 'game-counters', game.id],
+                    exact: true,
+                  });
+                }
+              })
+              .catch(error => {
+                // Only show error toast if critical operations fail
+                logger.error('❌ Database operations failed:', error);
+                toast.error(
+                  'Some data may not have synced. Please refresh if counts look incorrect.'
+                );
+              });
+
+            // Send notifications in background (non-blocking)
             Promise.all([
               sendTicketEmail(newTicket),
               sendTicketSMS(newTicket, phoneNumber),
@@ -128,19 +250,20 @@ export const PaymentModal = React.memo<PaymentModalProps>(
               toast.info(t('payment.notifications.emailDelayed'));
             });
 
-            // Award gamification points
+            // Award gamification points (non-blocking)
             if (user?.id && newTicket?.id) {
-              // Award points for game play
-              if (isGame || isLotteryPlay) {
-                awardGamePlayPoints(game?.id || product?.id || '', false); // false = not a win yet
-              }
-
-              // Award points for purchase
-              awardPurchasePoints(newTicket.id, convertedPrice);
+              Promise.all([
+                isGame || isLotteryPlay
+                  ? awardGamePlayPoints(game?.id || product?.id || '', false)
+                  : Promise.resolve(),
+                awardPurchasePoints(newTicket.id, convertedPrice),
+              ]).catch(error => {
+                logger.warn('⚠️ Gamification points failed:', error);
+              });
             }
 
             // Log payment success notification (service will be implemented later)
-            // console.log('Payment success notification needed:', {
+            // logger.log('Payment success notification needed:', {
             //   userId: user?.id || '',
             //   type: 'payment_success',
             //   transactionId: currentTransactionId || '',
@@ -167,7 +290,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
             toast.error(errorMessage);
 
             // Log failure notification data (notification service removed)
-            // console.log('Payment failure notification data:', {
+            // logger.log('Payment failure notification data:', {
             //   userId: user?.id || '',
             //   type:
             //     status === 'EXPIRED'
@@ -192,12 +315,18 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       [
         selectedMethod,
         game,
+        product,
+        isGame,
+        isLotteryPlay,
         convertedPrice,
         userCurrency,
         phoneNumber,
         user,
         currentTransactionId,
+        queryClient,
         t,
+        awardGamePlayPoints,
+        awardPurchasePoints,
       ]
     );
 
@@ -289,7 +418,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
             });
           }
         } catch (error) {
-          console.error('Polling error:', error);
+          logger.error('Polling error:', error);
           // Continue polling on error
         }
       }, 30000); // Poll every 30 seconds to reduce load
@@ -407,9 +536,15 @@ export const PaymentModal = React.memo<PaymentModalProps>(
     const convertPrice = useCallback(async () => {
       try {
         if (process.env.NODE_ENV === 'development') {
-          // TEMPORARY: Fixed amount for testing - REVERT AFTER TESTING
+          {
+            /*
+            // TEMPORARY: Fixed amount for testing - REVERT AFTER TESTING
           setConvertedPrice(50);
-          setUserCurrency('XAF');
+          */
+          }
+          // Use actual game price even in development
+          setConvertedPrice(itemPrice);
+          setUserCurrency(itemCurrency);
           return;
         }
 
@@ -420,20 +555,37 @@ export const PaymentModal = React.memo<PaymentModalProps>(
           return;
         }
 
-        // Use real currency conversion service in production
+        // Use real currency conversion service
         try {
-          // For now, we'll use the base price as converted price
-          // TODO: Implement proper currency conversion service
-          setConvertedPrice(itemPrice);
-          setUserCurrency(itemCurrency);
+          const response = await fetch('/api/currency/convert', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              amount: itemPrice,
+              fromCurrency: itemCurrency,
+              toCurrency: 'XAF', // Default to XAF for Cameroon
+            }),
+          });
+
+          if (response.ok) {
+            const result = await response.json();
+            setConvertedPrice(result.convertedAmount);
+            setUserCurrency('XAF');
+          } else {
+            // Fallback: use base price if currency service unavailable
+            setConvertedPrice(itemPrice);
+            setUserCurrency(itemCurrency);
+          }
         } catch (error) {
-          console.error('Currency conversion failed:', error);
+          logger.error('Currency conversion failed:', error);
           // Fallback: use base price if currency service unavailable
           setConvertedPrice(itemPrice);
           setUserCurrency(itemCurrency || 'XAF');
         }
       } catch (error) {
-        console.error('Currency conversion failed:', error);
+        logger.error('Currency conversion failed:', error);
         setConvertedPrice(itemPrice);
         setUserCurrency(itemCurrency || 'XAF');
       }
@@ -460,7 +612,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
       const handleStatusUpdate = (event: CustomEvent) => {
         const { transactionId, status } = event.detail;
         if (transactionId === currentTransactionId) {
-          // console.log('Payment status update:', status);
+          // logger.log('Payment status update:', status);
           setPaymentStatus(status);
           handlePaymentStatusChange(status);
         }
@@ -605,7 +757,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
           paymentData.productId = product.id;
         }
 
-        // console.log('Payment request payload:', {
+        // logger.log('Payment request payload:', {
         //   ...paymentData,
         //   phoneNumber: paymentData.phoneNumber
         //     ? paymentData.phoneNumber.substring(0, 6) + '***'
@@ -613,7 +765,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         // }); // Debug log with masked phone
 
         // Enhanced debugging
-        // console.log('Payment context:', {
+        // logger.log('Payment context:', {
         //   isGame,
         //   isProduct,
         //   gameId: game?.id,
@@ -640,13 +792,13 @@ export const PaymentModal = React.memo<PaymentModalProps>(
         );
 
         // 3. Payment initiated successfully - user can manually check status
-        // console.log(
+        // logger.log(
         //   'Payment initiated successfully. Transaction ID:',
         //   paymentResult.transactionId
         // );
-        // console.log('Use manual status check button to check payment status.');
+        // logger.log('Use manual status check button to check payment status.');
       } catch (error) {
-        console.error('Payment failed:', error);
+        logger.error('Payment failed:', error);
         setProcessing(false);
         setStep('failed');
 
@@ -742,7 +894,7 @@ export const PaymentModal = React.memo<PaymentModalProps>(
           );
         }
       } catch (error: any) {
-        console.error('Manual status check failed:', error);
+        logger.error('Manual status check failed:', error);
         recordFailure();
 
         setPaymentStatus(
@@ -951,16 +1103,28 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
     return (
       <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className='sm:max-w-md w-[calc(100vw-2rem)] max-h-[90dvh] p-0'>
-          <DialogHeader className='px-4 py-4 md:px-6 md:py-5 border-b'>
-            <DialogTitle className='text-center'>{getModalTitle()}</DialogTitle>
-            <DialogDescription className='text-center'>
+        <DialogContent className='sm:max-w-md w-[95vw] sm:w-[calc(100vw-2rem)] max-h-[95dvh] sm:max-h-[90dvh] p-0 overflow-hidden'>
+          <DialogHeader className='px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5 border-b relative flex-shrink-0'>
+            <DialogTitle className='text-center text-base sm:text-lg pr-8'>
+              {getModalTitle()}
+            </DialogTitle>
+            <DialogDescription className='text-center text-xs sm:text-sm'>
               {getModalSubtitle()}
             </DialogDescription>
+            {/* Close button - Enhanced visibility on mobile */}
+            {step === 'success' && (
+              <button
+                onClick={handleClose}
+                className='absolute right-2 top-2 sm:right-3 sm:top-3 p-2 sm:p-1.5 rounded-full bg-white/10 hover:bg-white/20 dark:bg-gray-800/50 dark:hover:bg-gray-700/50 transition-colors backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 shadow-lg active:scale-95 touch-manipulation z-10'
+                aria-label='Close'
+              >
+                <X className='w-5 h-5 sm:w-5 sm:h-5 text-gray-700 dark:text-gray-300' />
+              </button>
+            )}
           </DialogHeader>
 
-          <div className='flex flex-col max-h-[90dvh]'>
-            <div className='flex-1 overflow-y-auto px-4 py-4 md:p-6 space-y-6'>
+          <div className='flex flex-col max-h-[calc(95dvh-4rem)] sm:max-h-[calc(90dvh-5rem)]'>
+            <div className='flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4 sm:py-4 md:p-6 space-y-4 sm:space-y-6 -webkit-overflow-scrolling-touch'>
               {step === 'method' && (
                 <>
                   {/* Item Info */}
@@ -1242,52 +1406,52 @@ export const PaymentModal = React.memo<PaymentModalProps>(
 
               {step === 'success' && ticket && (
                 <>
-                  <div className='text-center mb-6'>
-                    <div className='w-16 h-16 mx-auto mb-4 bg-green-500 rounded-full flex items-center justify-center'>
-                      <CheckCircle className='w-8 h-8 text-white' />
+                  <div className='text-center mb-3 sm:mb-6'>
+                    <div className='w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 bg-green-500 rounded-full flex items-center justify-center'>
+                      <CheckCircle className='w-6 h-6 sm:w-8 sm:h-8 text-white' />
                     </div>
-                    <h3 className='text-lg font-semibold mb-2'>
+                    <h3 className='text-base sm:text-lg font-semibold mb-1 sm:mb-2'>
                       {t('payment.success')}
                     </h3>
-                    <p className='text-muted-foreground text-sm'>
+                    <p className='text-muted-foreground text-xs sm:text-sm'>
                       {t('payment.successSubtitle')}
                     </p>
                   </div>
 
-                  {/* Ticket Display */}
-                  <div className='bg-gradient-to-r from-orange-500 to-red-500 rounded-xl p-6 text-white'>
-                    <div className='text-center mb-4'>
-                      <h4 className='text-lg font-bold'>
+                  {/* Ticket Display - Fully Mobile Optimized */}
+                  <div className='bg-gradient-to-r from-orange-500 to-red-500 rounded-lg sm:rounded-xl p-4 sm:p-6 text-white shadow-xl'>
+                    <div className='text-center mb-4 sm:mb-4'>
+                      <h4 className='text-lg sm:text-xl font-bold'>
                         🎫 {t('payment.ticket.yourTicket')}
                       </h4>
-                      <div className='text-sm opacity-90'>
+                      <div className='text-sm sm:text-base opacity-90 mt-1.5 font-medium'>
                         {ticket.gameTitle}
                       </div>
                     </div>
 
-                    <div className='bg-white/20 rounded-lg p-4 mb-4'>
-                      <div className='grid grid-cols-2 gap-4 text-sm'>
+                    <div className='bg-white/20 backdrop-blur-sm rounded-lg p-4 sm:p-4 mb-4 sm:mb-4'>
+                      <div className='grid grid-cols-2 gap-3 sm:gap-4 text-sm sm:text-sm'>
                         <div>
-                          <div className='opacity-75'>
+                          <div className='opacity-75 mb-1.5 text-xs sm:text-sm'>
                             {t('payment.ticket.ticketNumber')}
                           </div>
-                          <div className='font-mono font-bold text-xs'>
+                          <div className='font-mono font-bold text-xs sm:text-sm break-all leading-tight'>
                             {ticket.ticketNumber}
                           </div>
                         </div>
                         <div>
-                          <div className='opacity-75'>
+                          <div className='opacity-75 mb-1.5 text-xs sm:text-sm'>
                             {t('payment.ticket.pricePaid')}
                           </div>
-                          <div className='font-bold'>
+                          <div className='font-bold text-sm sm:text-base'>
                             {formatCurrency(ticket.price, ticket.currency)}
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className='text-center'>
-                      <div className='scale-75 transform origin-center'>
+                    <div className='text-center bg-white/10 backdrop-blur-sm rounded-lg py-2 sm:py-3 px-2 sm:px-3'>
+                      <div className='scale-[0.65] sm:scale-75 md:scale-90 transform origin-center -my-3 sm:-my-2'>
                         <TicketQRDisplay
                           ticket={{
                             id: ticket.id || '',
@@ -1311,17 +1475,17 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
-                  <div className='space-y-4'>
-                    <div className='grid grid-cols-3 gap-2'>
+                  {/* Action Buttons - Mobile Responsive */}
+                  <div className='space-y-3 sm:space-y-4'>
+                    <div className='grid grid-cols-3 gap-1.5 sm:gap-2'>
                       <Button
                         variant='outline'
                         size='sm'
                         onClick={printTicket}
-                        className='flex flex-col items-center gap-1 h-auto py-3'
+                        className='flex flex-col items-center gap-0.5 sm:gap-1 h-auto py-2 sm:py-3 px-1 sm:px-3'
                       >
-                        <Printer className='w-4 h-4' />
-                        <span className='text-xs'>
+                        <Printer className='w-3.5 h-3.5 sm:w-4 sm:h-4' />
+                        <span className='text-[10px] sm:text-xs'>
                           {t('payment.ticket.print')}
                         </span>
                       </Button>
@@ -1332,10 +1496,10 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                         onClick={() =>
                           toast.success(t('payment.ticket.emailSent'))
                         }
-                        className='flex flex-col items-center gap-1 h-auto py-3'
+                        className='flex flex-col items-center gap-0.5 sm:gap-1 h-auto py-2 sm:py-3 px-1 sm:px-3'
                       >
-                        <Mail className='w-4 h-4' />
-                        <span className='text-xs'>
+                        <Mail className='w-3.5 h-3.5 sm:w-4 sm:h-4' />
+                        <span className='text-[10px] sm:text-xs'>
                           {t('payment.ticket.email')}
                         </span>
                       </Button>
@@ -1344,19 +1508,19 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                         variant='outline'
                         size='sm'
                         onClick={downloadTicket}
-                        className='flex flex-col items-center gap-1 h-auto py-3'
+                        className='flex flex-col items-center gap-0.5 sm:gap-1 h-auto py-2 sm:py-3 px-1 sm:px-3'
                       >
-                        <Download className='w-4 h-4' />
-                        <span className='text-xs'>
+                        <Download className='w-3.5 h-3.5 sm:w-4 sm:h-4' />
+                        <span className='text-[10px] sm:text-xs'>
                           {t('payment.ticket.save')}
                         </span>
                       </Button>
                     </div>
 
-                    <div className='grid grid-cols-2 gap-3'>
+                    <div className='grid grid-cols-2 gap-2 sm:gap-3'>
                       <Button
                         onClick={handlePlayAgain}
-                        className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600'
+                        className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-xs sm:text-sm py-2 sm:py-2.5'
                       >
                         {t('payment.ticket.playAgain')}
                       </Button>
@@ -1367,10 +1531,21 @@ export const PaymentModal = React.memo<PaymentModalProps>(
                           handleClose();
                           router.push('/profile');
                         }}
+                        className='text-xs sm:text-sm py-2 sm:py-2.5'
                       >
                         {t('payment.ticket.viewProfile')}
                       </Button>
                     </div>
+
+                    {/* Close Button - Large and prominent */}
+                    <Button
+                      onClick={handleClose}
+                      variant='ghost'
+                      className='w-full text-xs sm:text-sm py-2 sm:py-2.5 border border-gray-200 dark:border-gray-700'
+                    >
+                      <X className='w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2' />
+                      {t('common.close')}
+                    </Button>
                   </div>
                 </>
               )}

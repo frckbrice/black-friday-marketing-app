@@ -6,9 +6,9 @@ import { UserProfileDropdown } from '@/components/ui/UserProfileDropdown';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { ShoppingCart } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -64,10 +64,9 @@ export function DesktopHeader() {
                 src={`/${locale}/icons/lottery_logo.jpeg`}
                 alt='BlackFriday Marketing App Logo'
                 width={64}
-                height={60}
-                className='rounded-2xl w-full h-full object-cover'
+                height={40}
+                className='rounded-2xl object-contain'
                 priority
-                style={{ width: 'auto', height: 'auto' }}
               />
             </div>
             <span

@@ -6,6 +6,7 @@ import { LotteryTicket } from '@/types';
 import jsPDF from 'jspdf';
 import { NextRequest, NextResponse } from 'next/server';
 import QRCode from 'qrcode';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(
   request: NextRequest,
@@ -55,7 +56,7 @@ export async function GET(
           gameData = gameDoc.data();
         }
       } catch (error) {
-        console.warn('Error fetching game data for ticket download:', error);
+        apiLogger.warn('Error fetching game data for ticket download:', error);
       }
     }
 
@@ -275,7 +276,7 @@ export async function GET(
       'error'
     );
 
-    console.error('Ticket download error:', error);
+    apiLogger.error('Ticket download error:', error);
 
     if (
       error instanceof Error &&

@@ -2,6 +2,7 @@ import { adminAuth } from '@/lib/firebase/admin';
 import { db } from '@/lib/firebase/config';
 import { firestoreService } from '@/lib/firebase/services';
 import { emailService } from '@/lib/services/emailService';
+import { apiLogger } from '@/lib/utils/logger';
 import {
   collection,
   doc,
@@ -46,7 +47,7 @@ export async function GET(
 
     try {
       decodedToken = await adminAuth.verifyIdToken(token);
-    } catch (error) {
+    } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
@@ -99,7 +100,7 @@ export async function GET(
 
     return NextResponse.json({ success: true, order });
   } catch (error) {
-    console.error('Get order error:', error);
+    apiLogger.error('Get order error:', error);
     return NextResponse.json(
       {
         error: 'Failed to get order',
@@ -130,7 +131,7 @@ export async function PATCH(
 
     try {
       decodedToken = await adminAuth.verifyIdToken(token);
-    } catch (error) {
+    } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
@@ -190,7 +191,7 @@ export async function PATCH(
     // Admins can update any order (no additional checks needed)
 
     // Prepare update data
-    const updateData: any = {
+    const updateData: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
     };
 
@@ -270,7 +271,11 @@ export async function PATCH(
           await emailService.sendOrderStatusUpdateEmail(userEmail, {
             orderId: updatedOrder.id,
             customerName: currentOrder.deliveryAddress?.fullName || 'Customer',
-            status: validatedData.status.toLowerCase() as any,
+            status: validatedData.status.toLowerCase() as
+              | 'shipped'
+              | 'delivered'
+              | 'cancelled'
+              | 'processing',
             trackingNumber: validatedData.trackingNumber,
             estimatedDelivery: updatedOrder.estimatedDeliveryDate
               ? new Date(
@@ -280,7 +285,7 @@ export async function PATCH(
           });
         }
       } catch (notificationError) {
-        console.error(
+        apiLogger.error(
           'Failed to send order update notifications:',
           notificationError
         );
@@ -289,7 +294,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, order: updatedOrder });
   } catch (error) {
-    console.error('Update order error:', error);
+    apiLogger.error('Update order error:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -331,7 +336,7 @@ export async function DELETE(
 
     try {
       decodedToken = await adminAuth.verifyIdToken(token);
-    } catch (error) {
+    } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
@@ -367,7 +372,7 @@ export async function DELETE(
       message: 'Order deleted successfully',
     });
   } catch (error) {
-    console.error('Delete order error:', error);
+    apiLogger.error('Delete order error:', error);
     return NextResponse.json(
       {
         error: 'Failed to delete order',

@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Configure Cloudinary (Server-side variables)
 cloudinary.config({
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
       folder,
     });
   } catch (error) {
-    console.error('Cloudinary signature generation error:', error);
+    apiLogger.error('Cloudinary signature generation error:', error);
     return NextResponse.json(
       { error: 'Failed to generate signature' },
       { status: 500 }

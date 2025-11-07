@@ -2,6 +2,7 @@ import { useGamificationMutations } from '@/components/features/gamification/api
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { clientGamificationService } from '@/lib/services/clientGamificationService';
 import { useCallback, useEffect } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface UseGamificationOptions {
   enableAutoStreak?: boolean;
@@ -42,22 +43,15 @@ export const useGamification = (options: UseGamificationOptions = {}) => {
           'GAME'
         );
 
-        // Update referral progress
-        const loyaltyProfile =
-          await clientGamificationService.getUserLoyaltyProfile(user.id);
-        if (loyaltyProfile) {
-          await clientGamificationService.updateReferralProgress(
-            user.id,
-            loyaltyProfile.lifetimeGamesPlayed + 1
-          );
-        }
+        // Update referral progress (service will fetch fresh data to avoid race conditions)
+        await clientGamificationService.updateReferralProgress(user.id);
 
         // Check for new badges after game play
         if (enableAutoBadgeCheck && !checkBadges.isPending) {
           checkBadges.mutate();
         }
       } catch (error) {
-        console.error('Error awarding game play points:', error);
+        logger.error('Error awarding game play points:', error);
       }
     },
     [user?.id, enableAutoBadgeCheck, checkBadges]
@@ -84,7 +78,7 @@ export const useGamification = (options: UseGamificationOptions = {}) => {
           checkBadges.mutate();
         }
       } catch (error) {
-        console.error('Error awarding purchase points:', error);
+        logger.error('Error awarding purchase points:', error);
       }
     },
     [user?.id, enableAutoBadgeCheck, checkBadges]

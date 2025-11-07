@@ -3,6 +3,7 @@
  */
 
 import { FirebaseError } from 'firebase/app';
+import { databaseLogger } from '@/lib/utils/logger';
 
 interface RetryOptions {
   maxAttempts?: number;
@@ -71,7 +72,7 @@ export async function withRetry<T>(
         maxDelay
       );
 
-      console.warn(
+      databaseLogger.warn(
         `Firestore operation failed (attempt ${attempt}/${maxAttempts}), retrying in ${delay}ms:`,
         error instanceof Error ? error.message : String(error)
       );

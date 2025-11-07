@@ -1,24 +1,34 @@
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { AdminAnalyticsRevenueClientWrapper } from '@/components/features/admin/components/admin-analytics-revenue-client-wrapper';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-const DynamicAdminAnalyticsRevenuePage = dynamic(
-  () =>
-    import(
-      '@/components/features/admin/components/admin-analytics-revenue'
-    ).then(mod => ({ default: mod.AdminAnalyticsRevenuePage })),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-  }
-);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function AnalyticsRevenuePage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <DynamicAdminAnalyticsRevenuePage />
-      </Suspense>
-    </AdminLayout>
-  );
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Analytique des Revenus - Admin'
+        : 'Revenue Analytics - Admin',
+    description:
+      locale === 'fr'
+        ? 'Analysez les revenus et les performances financières de la plateforme'
+        : 'Analyze revenue and financial performance of the platform',
+    url: '/admin/analytics/revenue',
+    locale,
+    section: 'Admin',
+  });
+}
+
+export default async function AnalyticsRevenuePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminAnalyticsRevenueClientWrapper />;
 }

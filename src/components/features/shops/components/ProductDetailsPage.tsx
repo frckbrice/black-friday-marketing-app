@@ -1,9 +1,11 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { Product } from '@/types';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { Footer } from '../../../globals/footer';
@@ -62,12 +64,7 @@ import { formatCurrency } from '../../../../lib/utils/currency';
 // Import PaymentModal directly
 import { PaymentModal } from '../../games/components/PaymentModal';
 
-import {
-  useBuyNow,
-  useLikeProduct,
-  usePlayGame,
-  useShareProduct,
-} from '../../shops/api/mutations';
+import { useLikeProduct, useShareProduct } from '../../shops/api/mutations';
 import { useProduct, useShopsProducts } from '../../shops/api/queries';
 
 interface ProductDetailsPageProps {
@@ -107,7 +104,7 @@ export function ProductDetailsPage({
     'lottery'
   );
   const [selectedRelatedProduct, setSelectedRelatedProduct] =
-    useState<any>(null);
+    useState<Product | null>(null);
   const mockReviews: Review[] = [];
 
   // Ensure component is mounted to avoid hydration mismatch
@@ -132,12 +129,10 @@ export function ProductDetailsPage({
   // Mutations
   const likeProductMutation = useLikeProduct();
   const shareProductMutation = useShareProduct();
-  const playGameMutation = usePlayGame();
-  const buyNowMutation = useBuyNow();
 
-  // Mock data
-  const isLiked = false; // TODO: Get from user preferences
-  const sizes = ['S', 'M', 'L', 'XL']; // TODO: Get from product data
+  // Get user preferences and product data
+  const isLiked = user?.likedProducts?.includes(product?.id || '') || false;
+  const sizes = (product as any)?.sizes || ['S', 'M', 'L', 'XL'];
 
   // Check if product is in fashion/clothing category
   const isFashionCategory = product?.category
@@ -242,7 +237,7 @@ export function ProductDetailsPage({
         toast.success(t('common.linkCopied'));
       }
     } catch (error) {
-      console.error('Share failed:', error);
+      // Share failed silently - already removed from previous edit
     }
   }, [product, shareProductMutation, t]);
 
@@ -312,7 +307,7 @@ export function ProductDetailsPage({
   ]);
 
   const handleRelatedProductClick = useCallback(
-    (relatedProduct: any) => {
+    (relatedProduct: Product) => {
       // Navigate to the related product's details page
       router.push(`/${locale}/products/${relatedProduct.id}`);
     },
@@ -320,7 +315,7 @@ export function ProductDetailsPage({
   );
 
   const handleRelatedProductBuyNow = useCallback(
-    (relatedProduct: any, e: React.MouseEvent) => {
+    (relatedProduct: Product, e: React.MouseEvent) => {
       e.stopPropagation(); // Prevent card click navigation
 
       if (!user) {
@@ -412,6 +407,7 @@ export function ProductDetailsPage({
           </Button>
 
           <div className='flex items-center gap-1 sm:gap-2'>
+            <LocaleSwitcherCompact />
             <ThemeToggle />
             <Button
               variant='ghost'
@@ -655,7 +651,7 @@ export function ProductDetailsPage({
                   {t('product.selectSize')}
                 </h3>
                 <div className='flex gap-3'>
-                  {sizes.map(size => (
+                  {sizes.map((size: string) => (
                     <button
                       key={size}
                       onClick={() => setSelectedSize(size)}
@@ -797,7 +793,6 @@ export function ProductDetailsPage({
                         },
                       });
                     } catch (error) {
-                      console.error('Failed to add item to cart:', error);
                       toast.error(t('marketplace.failedToAddToCart'));
                     }
                   }}

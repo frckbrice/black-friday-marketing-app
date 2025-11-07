@@ -1,4 +1,6 @@
 import { HelpCenterPageClient } from '@/components/pages/help-center/help-center-page';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 import { Metadata } from 'next';
 
 interface HelpCenterPageProps {
@@ -7,12 +9,16 @@ interface HelpCenterPageProps {
   }>;
 }
 
-export const metadata: Metadata = {
-  title: 'Help Center - Marketing App',
-  description:
-    'Get help with your Marketing gaming experience. Find answers to common questions and contact our support team.',
-  keywords: 'help center, support, FAQ, contact, Marketing help',
-};
+export async function generateMetadata({
+  params,
+}: HelpCenterPageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const pageMeta = getPageMetadata('help', locale as 'en' | 'fr');
+  return generateSEOMetadata({
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
+  });
+}
 
 export default async function HelpCenterPage({ params }: HelpCenterPageProps) {
   const { locale } = await params;

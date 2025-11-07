@@ -17,7 +17,6 @@ export async function GET(request: NextRequest) {
   const rating = searchParams.get('rating'); // Filter by specific rating
 
   try {
-
     // Get userId from auth header if present (to show user's pending reviews)
     let currentUserId: string | null = null;
     try {
@@ -247,19 +246,19 @@ export async function POST(request: NextRequest) {
     }
 
     // disable multiple reviews
-  //   const existingReview = await firestore
-  //   .collection('reviews')
-  //   .where('userId', '==', userId)
-  //   .where(shopId ? 'shopId' : 'productId', '==', shopId || productId)
-  //   .where('type', '==', type)
-  //   .get();
+    //   const existingReview = await firestore
+    //   .collection('reviews')
+    //   .where('userId', '==', userId)
+    //   .where(shopId ? 'shopId' : 'productId', '==', shopId || productId)
+    //   .where('type', '==', type)
+    //   .get();
 
-  // if (!existingReview.empty) {
-  //   return NextResponse.json(
-  //     { error: 'You have already reviewed this item' },
-  //     { status: 400 }
-  //   );
-  // }
+    // if (!existingReview.empty) {
+    //   return NextResponse.json(
+    //     { error: 'You have already reviewed this item' },
+    //     { status: 400 }
+    //   );
+    // }
     // Note: Users can now submit multiple reviews for the same shop/product
     // This allows customers to review at different times/purchases
 
@@ -339,7 +338,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error('Error creating review:', error);
+    logger.error('Error creating review:', error);
     return NextResponse.json(
       { error: 'Failed to create review' },
       { status: 500 }
@@ -375,7 +374,7 @@ async function updateShopRating(shopId: string) {
       updatedAt: Date.now(),
     });
   } catch (error) {
-    console.error('Error updating shop rating:', error);
+    logger.error('Error updating shop rating:', error);
   }
 }
 
@@ -407,6 +406,6 @@ async function updateProductRating(productId: string) {
       updatedAt: Date.now(),
     });
   } catch (error) {
-    console.error('Error updating product rating:', error);
+    logger.error('Error updating product rating:', error);
   }
 }

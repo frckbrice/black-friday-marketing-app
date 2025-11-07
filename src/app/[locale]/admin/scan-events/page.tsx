@@ -1,30 +1,34 @@
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Metadata } from 'next';
-import { Suspense } from 'react';
+import { AdminScanEventsClientWrapper } from '@/components/features/admin/components/admin-scan-events-client-wrapper';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-export const metadata: Metadata = {
-  title: 'QR Scan Events - Admin Dashboard',
-  description: 'Monitor and manage QR code scanning activities',
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-const DynamicAdminScanEvents = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-scan-events').then(
-      mod => ({ default: mod.AdminScanEvents })
-    ),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-  }
-);
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Événements de Scan QR - Admin'
+        : 'QR Scan Events - Admin',
+    description:
+      locale === 'fr'
+        ? 'Surveillez et gérez les activités de scan de codes QR'
+        : 'Monitor and manage QR code scanning activities',
+    url: '/admin/scan-events',
+    locale,
+    section: 'Admin',
+  });
+}
 
-export default function ScanEventsPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <DynamicAdminScanEvents />
-      </Suspense>
-    </AdminLayout>
-  );
+export default async function ScanEventsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminScanEventsClientWrapper />;
 }

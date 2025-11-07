@@ -17,6 +17,7 @@ import {
 } from '../constants';
 import { db } from '../firebase/config';
 import i18n from '../i18n/config';
+import { apiLogger } from '@/lib/utils/logger';
 
 export class GameService {
   private static instance: GameService;
@@ -57,13 +58,13 @@ export class GameService {
   // Public method to clear cache (useful for testing or manual refresh)
   public clearCache(): void {
     this.cache.clear();
-    // console.log('Cache cleared');
+    // apiLogger.log('Cache cleared');
   }
 
   // Public method to refresh specific cache entry
   public refreshCache(key: string): void {
     this.cache.delete(key);
-    // console.log(`Cache entry '${key}' refreshed`);
+    // apiLogger.log(`Cache entry '${key}' refreshed`);
   }
 
   async getCategories(): Promise<GameCategory[]> {
@@ -72,13 +73,13 @@ export class GameService {
     const cachedData = this.getFromCache(cacheKey);
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
-      // console.log('Using cached categories data');
+      // apiLogger.log('Using cached categories data');
       return cachedData as GameCategory[];
     }
 
     try {
       // 2. Fetch from API
-      // console.log('Fetching categories from API...');
+      // apiLogger.log('Fetching categories from API...');
       const categoriesRef = collection(db, 'categories');
       const q = query(
         categoriesRef,
@@ -101,17 +102,19 @@ export class GameService {
 
       // 3. Fallback to mock data ONLY in development
       if (process.env.NODE_ENV === 'development') {
-        console.warn('No API data available, using mock data for development');
+        apiLogger.warn(
+          'No API data available, using mock data for development'
+        );
         return getMockCategories();
       }
 
       return [];
     } catch (error) {
-      console.error('Error fetching categories from Firebase:', error);
+      apiLogger.error('Error fetching categories from Firebase:', error);
 
       // 3. Fallback to mock data ONLY in development
       if (process.env.NODE_ENV === 'development') {
-        console.warn('API failed, using mock data for development');
+        apiLogger.warn('API failed, using mock data for development');
         return getMockCategories();
       }
 
@@ -125,13 +128,13 @@ export class GameService {
     const cachedData = this.getFromCache(cacheKey);
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
-      // console.log('Using cached games data');
+      // apiLogger.log('Using cached games data');
       return cachedData as LotteryGame[];
     }
 
     try {
       // 2. Fetch from API
-      // console.log('Fetching games from API...');
+      // apiLogger.log('Fetching games from API...');
       const gamesRef = collection(db, 'games');
       let q = query(gamesRef, where('isActive', '==', true));
 
@@ -167,17 +170,19 @@ export class GameService {
 
       // 3. Fallback to mock data ONLY in development
       if (process.env.NODE_ENV === 'development') {
-        console.warn('No API data available, using mock data for development');
+        apiLogger.warn(
+          'No API data available, using mock data for development'
+        );
         return getMockGamesWithCategories(categoryId);
       }
 
       return [];
     } catch (error) {
-      console.error('Error fetching games from Firebase:', error);
+      apiLogger.error('Error fetching games from Firebase:', error);
 
       // 3. Fallback to mock data ONLY in development
       if (process.env.NODE_ENV === 'development') {
-        console.warn('API failed, using mock data for development');
+        apiLogger.warn('API failed, using mock data for development');
         return getMockGames(categoryId);
       }
 
@@ -191,13 +196,13 @@ export class GameService {
     const cachedData = this.getFromCache(cacheKey);
 
     if (cachedData && !this.isCacheExpired(cacheKey)) {
-      // console.log('Using cached featured games data');
+      // apiLogger.log('Using cached featured games data');
       return cachedData as LotteryGame[];
     }
 
     try {
       // 2. Fetch from API
-      // console.log('Fetching featured games from API...');
+      // apiLogger.log('Fetching featured games from API...');
       const gamesRef = collection(db, 'games');
       const q = query(
         gamesRef,
@@ -228,17 +233,19 @@ export class GameService {
 
       // 3. Fallback to mock data ONLY in development
       if (process.env.NODE_ENV === 'development') {
-        console.warn('No API data available, using mock data for development');
+        apiLogger.warn(
+          'No API data available, using mock data for development'
+        );
         return getMockGamesWithCategories().slice(0, limitCount);
       }
 
       return [];
     } catch (error) {
-      console.error('Error fetching featured games from Firebase:', error);
+      apiLogger.error('Error fetching featured games from Firebase:', error);
 
       // 3. Fallback to mock data ONLY in development
       if (process.env.NODE_ENV === 'development') {
-        console.warn('API failed, using mock data for development');
+        apiLogger.warn('API failed, using mock data for development');
         return getMockGames().slice(0, limitCount);
       }
 
@@ -283,7 +290,7 @@ export class GameService {
             }
             // If createdBy is 'admin' or no vendor data found, sponsor remains undefined
           } catch (error) {
-            console.error(
+            apiLogger.error(
               'Error fetching sponsor data for game:',
               game.id,
               error
@@ -301,7 +308,7 @@ export class GameService {
 
       return enrichedGames;
     } catch (error) {
-      console.error('Error enriching games with categories:', error);
+      apiLogger.error('Error enriching games with categories:', error);
       return games;
     }
   }

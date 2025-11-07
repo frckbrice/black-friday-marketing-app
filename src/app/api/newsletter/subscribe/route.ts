@@ -1,5 +1,6 @@
 import { emailService } from '@/lib/services/emailService';
 import { newsletterService } from '@/lib/services/newsletterService';
+import { apiLogger } from '@/lib/utils/api-logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
     // Save subscription to Firestore
     const subscriptionId =
       await newsletterService.addNewsletterSubscription(subscriptionData);
-    // console.log(
+    // apiLogger.log(
     //   `Newsletter subscription created: ${subscriptionId} for ${normalizedEmail}`
     // );
     // Send welcome email
@@ -83,11 +84,11 @@ export async function POST(request: NextRequest) {
     try {
       welcomeEmailSent =
         await emailService.sendNewsletterWelcomeEmail(normalizedEmail);
-      // console.log(
+      // apiLogger.log(
       //   `Welcome email ${welcomeEmailSent ? 'sent successfully' : 'failed to send'} to ${normalizedEmail}`
       // );
     } catch (emailError) {
-      console.error('Failed to send welcome email:', emailError);
+      apiLogger.error('Failed to send welcome email:', emailError);
       // Don't fail the subscription if email fails
     }
 
@@ -102,7 +103,7 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Newsletter subscription error:', error);
+    apiLogger.error('Newsletter subscription error:', error);
 
     // Return appropriate error message based on error type
     if (error instanceof Error) {

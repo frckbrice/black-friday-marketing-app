@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { useGamificationQueries, useGamificationMutations } from '../api';
-import { Share2, Users, Gift, Copy, Check } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
+import { Check, Copy, Gift, Share2, Users } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useGamificationMutations, useGamificationQueries } from '../api';
 
-export const ReferralSystem: React.FC = () => {
+const ReferralSystemComponent: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { referral } = useGamificationQueries(user?.id);
@@ -20,25 +21,56 @@ export const ReferralSystem: React.FC = () => {
 
   const [referralCodeInput, setReferralCodeInput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const { data: referralResponse, isLoading } = referral;
-  const referralProfile = referralResponse?.profile;
+  const { data: referralResponse, isLoading, error: queryError } = referral;
+  const referralProfile = useMemo(
+    () => referralResponse?.profile,
+    [referralResponse]
+  );
+  const monthlyStats = useMemo(
+    () => referralResponse?.monthlyStats,
+    [referralResponse]
+  );
 
-  const handleGenerateCode = () => {
+  // Validate referral code format
+  const validateReferralCode = useCallback((code: string): boolean => {
+    // Referral codes are format: REF{6 chars}{4 digits}
+    const referralCodePattern = /^REF[A-Z0-9]{6}[0-9]{4}$/;
+    return referralCodePattern.test(code.trim().toUpperCase());
+  }, []);
+
+  const handleGenerateCode = useCallback(() => {
+    setError(null);
     generateReferralCode.mutate({ action: 'generate_code' });
-  };
+  }, [generateReferralCode]);
 
-  const handleApplyReferral = () => {
-    if (referralCodeInput.trim()) {
-      applyReferral.mutate({
-        action: 'apply_referral',
-        referralCode: referralCodeInput.trim(),
-      });
-      setReferralCodeInput('');
+  const handleApplyReferral = useCallback(() => {
+    const trimmedCode = referralCodeInput.trim();
+    setError(null);
+
+    if (!trimmedCode) {
+      setError(t('gamification.referral.codeRequired'));
+      return;
     }
-  };
 
-  const handleCopyCode = async () => {
+    // Validate referral code format using the validation function
+    if (!validateReferralCode(trimmedCode)) {
+      setError(t('gamification.referral.invalidCodeFormat'));
+      return;
+    }
+
+    // Sanitize input - only allow alphanumeric and uppercase
+    const sanitizedCode = trimmedCode.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    applyReferral.mutate({
+      action: 'apply_referral',
+      referralCode: sanitizedCode,
+    });
+    setReferralCodeInput('');
+  }, [referralCodeInput, applyReferral, validateReferralCode, t]);
+
+  const handleCopyCode = useCallback(async () => {
     if (referralProfile?.personalReferralCode) {
       try {
         await navigator.clipboard.writeText(
@@ -47,10 +79,10 @@ export const ReferralSystem: React.FC = () => {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       } catch (err) {
-        console.error('Failed to copy referral code:', err);
+        logger.error('Failed to copy referral code:', err);
       }
     }
-  };
+  }, [referralProfile?.personalReferralCode]);
 
   if (!user || isLoading) {
     return (
@@ -60,6 +92,23 @@ export const ReferralSystem: React.FC = () => {
             <div className='h-8 bg-gray-200 dark:bg-gray-700 rounded w-3/4'></div>
             <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-full'></div>
             <div className='h-4 bg-gray-200 dark:bg-gray-700 rounded w-5/6'></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (queryError) {
+    return (
+      <Card>
+        <CardContent className='p-6'>
+          <div className='text-center space-y-4'>
+            <p className='text-red-600 dark:text-red-400'>
+              {t('gamification.referral.errorLoading')}
+            </p>
+            <Button onClick={() => window.location.reload()}>
+              {t('common.retry')}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -153,6 +202,55 @@ export const ReferralSystem: React.FC = () => {
                 </div>
               )}
 
+              {/* Limit Warnings */}
+              {monthlyStats && (
+                <>
+                  {monthlyStats.isApproachingMonthlyLimit && (
+                    <div className='p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg'>
+                      <p className='text-sm text-yellow-800 dark:text-yellow-200'>
+                        ⚠️{' '}
+                        {t('gamification.referral.approachingMonthlyLimit', {
+                          count: monthlyStats.monthlyCount,
+                          limit: monthlyStats.monthlyLimit,
+                        })}
+                        {monthlyStats.monthlyCount >= monthlyStats.monthlyLimit
+                          ? ' ' + t('gamification.referral.monthlyLimitReached')
+                          : ' ' +
+                            t('gamification.referral.referralsRemaining', {
+                              remaining:
+                                monthlyStats.monthlyLimit -
+                                monthlyStats.monthlyCount,
+                            })}
+                      </p>
+                    </div>
+                  )}
+                  {monthlyStats.isApproachingLifetimeLimit && (
+                    <div className='p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg'>
+                      <p className='text-sm text-orange-800 dark:text-orange-200'>
+                        ⚠️{' '}
+                        {t('gamification.referral.approachingLifetimeLimit', {
+                          count: monthlyStats.lifetimeCount,
+                          limit: monthlyStats.lifetimeLimit,
+                        })}
+                        {monthlyStats.lifetimeCount >=
+                        monthlyStats.lifetimeLimit
+                          ? ' ' +
+                            t('gamification.referral.lifetimeLimitReached')
+                          : ' ' +
+                            t(
+                              'gamification.referral.lifetimeReferralsRemaining',
+                              {
+                                remaining:
+                                  monthlyStats.lifetimeLimit -
+                                  monthlyStats.lifetimeCount,
+                              }
+                            )}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
               {/* Stats Cards */}
               <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
                 <div className='text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg'>
@@ -167,6 +265,11 @@ export const ReferralSystem: React.FC = () => {
                 <div className='text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg'>
                   <div className='text-2xl font-bold text-green-600'>
                     {referralProfile.successfulReferrals}
+                    {monthlyStats && (
+                      <span className='text-xs block mt-1 text-gray-500'>
+                        /{monthlyStats.lifetimeLimit}
+                      </span>
+                    )}
                   </div>
                   <div className='text-sm text-green-600'>
                     {t('gamification.referral.successful')}
@@ -191,6 +294,37 @@ export const ReferralSystem: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {/* Monthly Referral Stats */}
+              {monthlyStats && (
+                <div className='p-4 bg-gray-50 dark:bg-gray-800 rounded-lg'>
+                  <h4 className='text-sm font-semibold mb-2'>
+                    {t('gamification.referral.monthlyReferrals')}
+                  </h4>
+                  <div className='flex items-center space-x-2'>
+                    <div className='flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2'>
+                      <div
+                        className={`h-2 rounded-full ${
+                          monthlyStats.monthlyCount >= monthlyStats.monthlyLimit
+                            ? 'bg-red-500'
+                            : monthlyStats.isApproachingMonthlyLimit
+                              ? 'bg-yellow-500'
+                              : 'bg-green-500'
+                        }`}
+                        style={{
+                          width: `${Math.min((monthlyStats.monthlyCount / monthlyStats.monthlyLimit) * 100, 100)}%`,
+                        }}
+                      />
+                    </div>
+                    <span className='text-sm font-medium'>
+                      {monthlyStats.monthlyCount}/{monthlyStats.monthlyLimit}
+                    </span>
+                  </div>
+                  <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                    {t('gamification.referral.resetsOnFirst')}
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             <div className='text-center space-y-4'>
@@ -231,21 +365,61 @@ export const ReferralSystem: React.FC = () => {
               {t('gamification.referral.applyCodeDescription')}
             </p>
 
-            <div className='flex space-x-2'>
-              <Input
-                placeholder={t('gamification.referral.enterCode')}
-                value={referralCodeInput}
-                onChange={e => setReferralCodeInput(e.target.value)}
-                className='flex-1'
-              />
-              <Button
-                onClick={handleApplyReferral}
-                disabled={!referralCodeInput.trim() || applyReferral.isPending}
-              >
-                {applyReferral.isPending
-                  ? t('common.applying')
-                  : t('common.apply')}
-              </Button>
+            <div className='space-y-2'>
+              <div className='flex space-x-2'>
+                <Input
+                  placeholder={t('gamification.referral.enterCode')}
+                  value={referralCodeInput}
+                  onChange={e => {
+                    setReferralCodeInput(e.target.value);
+                    setError(null);
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      handleApplyReferral();
+                    }
+                  }}
+                  maxLength={50}
+                  className='flex-1'
+                  aria-invalid={!!error}
+                />
+                <Button
+                  onClick={handleApplyReferral}
+                  disabled={
+                    !referralCodeInput.trim() || applyReferral.isPending
+                  }
+                >
+                  {applyReferral.isPending
+                    ? t('common.applying')
+                    : t('common.apply')}
+                </Button>
+              </div>
+              {error && (
+                <p
+                  className='text-sm text-red-600 dark:text-red-400'
+                  role='alert'
+                >
+                  {error}
+                </p>
+              )}
+              {applyReferral.error && (
+                <p
+                  className='text-sm text-red-600 dark:text-red-400'
+                  role='alert'
+                >
+                  {applyReferral.error.message ||
+                    t('gamification.referral.applyError')}
+                </p>
+              )}
+              {generateReferralCode.error && (
+                <p
+                  className='text-sm text-red-600 dark:text-red-400'
+                  role='alert'
+                >
+                  {generateReferralCode.error.message ||
+                    t('gamification.referral.generateError')}
+                </p>
+              )}
             </div>
           </div>
         </CardContent>
@@ -299,3 +473,7 @@ export const ReferralSystem: React.FC = () => {
     </div>
   );
 };
+
+ReferralSystemComponent.displayName = 'ReferralSystem';
+
+export const ReferralSystem = React.memo(ReferralSystemComponent);

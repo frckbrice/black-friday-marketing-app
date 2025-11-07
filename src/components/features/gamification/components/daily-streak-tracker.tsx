@@ -14,27 +14,12 @@ export const DailyStreakTracker: React.FC = () => {
   const { user } = useAuth();
   const { streak } = useGamificationQueries(user?.id);
   const { updateStreak } = useGamificationMutations(user?.id);
-  const hasAttemptedMutation = useRef(false);
 
-  const { data: streakResponse, isLoading } = streak;
+  const { data: streakResponse, isLoading, error: queryError } = streak;
   const streakData = streakResponse?.streak;
 
-  // Auto-update streak when component mounts (daily check-in) - with rate limiting
-  useEffect(() => {
-    if (user?.id && !hasAttemptedMutation.current && !updateStreak.isPending) {
-      // Check if we've already updated today
-      const lastUpdate = localStorage.getItem(
-        `streak_component_update_${user.id}`
-      );
-      const today = new Date().toDateString();
-
-      if (lastUpdate !== today) {
-        hasAttemptedMutation.current = true;
-        updateStreak.mutate();
-        localStorage.setItem(`streak_component_update_${user.id}`, today);
-      }
-    }
-  }, [user?.id, updateStreak.isPending]);
+  // Note: Streak update is handled by useGamification hook to avoid duplicates
+  // This component only shows manual check-in option if not already checked in today
 
   const handleManualCheckIn = () => {
     updateStreak.mutate();

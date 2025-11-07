@@ -50,6 +50,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 // Import API types and hooks
+import { logger } from '@/lib/utils/logger';
 import { REPORT_TEMPLATES as REPORT_TEMPLATES_DATA } from '../api/data';
 import { useCreateReport } from '../api/mutations';
 import { useReports } from '../api/queries';
@@ -331,7 +332,8 @@ export function AdminReportsPage() {
 
         // Create blob and download
         const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
+        const url =
+          typeof window !== 'undefined' ? window.URL.createObjectURL(blob) : '';
 
         const linkElement = document.createElement('a');
         linkElement.setAttribute('href', url);
@@ -339,9 +341,11 @@ export function AdminReportsPage() {
         linkElement.click();
 
         // Clean up
-        window.URL.revokeObjectURL(url);
+        if (typeof window !== 'undefined') {
+          window.URL.revokeObjectURL(url);
+        }
       } catch (downloadError) {
-        console.warn(
+        logger.warn(
           'Real download failed, using mock download:',
           downloadError
         );
@@ -371,7 +375,7 @@ export function AdminReportsPage() {
 
       toast.success(t('admin.reports.downloadStarted'));
     } catch (error) {
-      console.error('Error downloading report:', error);
+      logger.error('Error downloading report:', error);
       toast.error(t('admin.reports.downloadError'));
     }
   };

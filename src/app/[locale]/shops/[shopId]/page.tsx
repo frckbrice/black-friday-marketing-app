@@ -12,49 +12,28 @@ interface ShopPageProps {
   }>;
 }
 
-// Server-side shop data fetching with database integration
+// Server-side shop data fetching with Firebase Admin
 async function getShopData(shopId: string) {
   try {
-    // Try to fetch from database via API first
-    const baseUrl =
-      process.env.APP_URL ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      'http://localhost:3000';
+    // Use server-side Firebase Admin for SEO metadata generation
+    const { adminFirestore } = await import('@/lib/firebase/admin');
+    const shopDoc = await adminFirestore.collection('shops').doc(shopId).get();
 
-    const response = await fetch(`${baseUrl}/api/shops/${shopId}`, {
-      cache: 'no-store', // Ensure fresh data
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.success && data.data) {
-        return data.data;
-      }
+    if (shopDoc.exists) {
+      const data = shopDoc.data();
+      return {
+        id: shopDoc.id,
+        ...data,
+      };
     }
 
-    // Try Firebase client services as fallback
-    try {
-      const { firestoreService } = await import(
-        '@/lib/firebase/client-services'
-      );
-      if (firestoreService.getShop) {
-        const shop = await firestoreService.getShop(shopId);
-        if (shop) return shop;
-      }
-    } catch {
-      // Firebase fallback failed
-    }
-
-    // Development fallback to mock data only if other methods fail
+    // Development fallback to mock data only if database fetch fails
     if (process.env.NODE_ENV === 'development') {
       return getMockShopById(shopId);
     }
 
     return null;
-  } catch {
+  } catch (error) {
     // In development, try mock data as last resort
     if (process.env.NODE_ENV === 'development') {
       return getMockShopById(shopId);
@@ -65,12 +44,21 @@ async function getShopData(shopId: string) {
 }
 
 export async function generateStaticParams() {
-  // In production, this would fetch from your database
-  return [
-    { shopId: 'fashion-hub' },
-    { shopId: 'tech-store' },
-    { shopId: 'home-garden' },
-  ];
+  try {
+    const { adminFirestore } = await import('@/lib/firebase/admin');
+    const shopsSnapshot = await adminFirestore
+      .collection('shops')
+      .limit(100)
+      .get();
+    return shopsSnapshot.docs.map(doc => ({ shopId: doc.id }));
+  } catch {
+    // Fallback to mock shops for development
+    return [
+      { shopId: 'fashion-hub' },
+      { shopId: 'tech-store' },
+      { shopId: 'home-garden' },
+    ];
+  }
 }
 
 export async function generateMetadata({ params }: ShopPageProps) {

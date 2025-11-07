@@ -1,6 +1,7 @@
 import { firestoreService } from '@/lib/firebase/client-services';
 import { useQuery } from '@tanstack/react-query';
 import type { VendorApplication, VendorApplicationWithDetails } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Query keys
 export const vendorApplicationQueryKeys = {
@@ -37,7 +38,7 @@ export const useVendorApplications = (status?: string) => {
         }
         return applications;
       } catch (error) {
-        console.error('Error fetching vendor applications:', error);
+        apiLogger.error('Error fetching vendor applications:', error);
         throw error;
       }
     },
@@ -67,7 +68,7 @@ export const useVendorApplication = (id: string) => {
             }
           : null;
       } catch (error) {
-        console.error('Error fetching vendor application:', error);
+        apiLogger.error('Error fetching vendor application:', error);
         return null;
       }
     },
@@ -87,7 +88,7 @@ export const useUserVendorApplication = (userId: string) => {
       try {
         return await firestoreService.getVendorApplication(userId);
       } catch (error) {
-        console.error('Error fetching user vendor application:', error);
+        apiLogger.error('Error fetching user vendor application:', error);
         return null;
       }
     },
@@ -106,7 +107,7 @@ export const usePendingVendorApplications = () => {
         const applications = await firestoreService.getAllVendorApplications();
         return applications.filter(app => app.status === 'PENDING');
       } catch (error) {
-        console.error('Error fetching pending vendor applications:', error);
+        apiLogger.error('Error fetching pending vendor applications:', error);
         throw error;
       }
     },
@@ -125,7 +126,7 @@ export const useApprovedVendorApplications = () => {
         const applications = await firestoreService.getAllVendorApplications();
         return applications.filter(app => app.status === 'APPROVED');
       } catch (error) {
-        console.error('Error fetching approved vendor applications:', error);
+        apiLogger.error('Error fetching approved vendor applications:', error);
         throw error;
       }
     },
@@ -144,7 +145,7 @@ export const useRejectedVendorApplications = () => {
         const applications = await firestoreService.getAllVendorApplications();
         return applications.filter(app => app.status === 'REJECTED');
       } catch (error) {
-        console.error('Error fetching rejected vendor applications:', error);
+        apiLogger.error('Error fetching rejected vendor applications:', error);
         throw error;
       }
     },

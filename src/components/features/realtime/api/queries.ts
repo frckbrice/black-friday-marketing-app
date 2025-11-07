@@ -2,6 +2,7 @@ import { firestoreService } from '@/lib/firebase/client-services';
 import { realtimeService } from '@/lib/services/realtimeService';
 import { useQuery } from '@tanstack/react-query';
 import type { LiveNotification } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Query keys
 export const realtimeQueryKeys = {
@@ -39,7 +40,7 @@ export const useNotificationsHistory = (userId: string, limit: number = 50) => {
           category: notification.category || 'general',
         })) as LiveNotification[];
       } catch (error) {
-        console.error('Error fetching notifications history:', error);
+        apiLogger.error('Error fetching notifications history:', error);
         return [];
       }
     },
@@ -61,7 +62,7 @@ export const useGameCounter = (gameId: string) => {
         const counter = await realtimeService.getGameCounter(gameId);
         return counter;
       } catch (error) {
-        console.error('Error fetching game counter:', error);
+        apiLogger.error('Error fetching game counter:', error);
         return null;
       }
     },
@@ -82,7 +83,7 @@ export const useSystemStatus = () => {
         const status = await realtimeService.getSystemStatus();
         return status;
       } catch (error) {
-        console.error('Error fetching system status:', error);
+        apiLogger.error('Error fetching system status:', error);
         return {
           online: false,
           maintenanceMode: false,
@@ -107,7 +108,7 @@ export const useActiveUsers = () => {
         const activeUsers = await realtimeService.getActiveUsersCount();
         return activeUsers;
       } catch (error) {
-        console.error('Error fetching active users:', error);
+        apiLogger.error('Error fetching active users:', error);
         return 0;
       }
     },
@@ -130,7 +131,7 @@ export const useUnreadNotificationsCount = (userId: string) => {
           await firestoreService.getUnreadNotificationsCount(userId);
         return count;
       } catch (error) {
-        console.error('Error fetching unread notifications count:', error);
+        apiLogger.error('Error fetching unread notifications count:', error);
         return 0;
       }
     },

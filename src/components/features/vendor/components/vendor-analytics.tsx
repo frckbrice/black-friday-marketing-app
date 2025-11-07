@@ -47,6 +47,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { vendorService } from '@/lib/api/vendorService';
+import { logger } from '@/lib/utils/logger';
 
 interface AnalyticsData {
   overview: {
@@ -193,7 +194,7 @@ export function VendorAnalytics() {
 
       setAnalyticsData(mockData);
     } catch (error) {
-      console.error('Error loading analytics data:', error);
+      logger.error('Error loading analytics data:', error);
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/card';
+import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useCart } from '@/contexts/CartContext';
@@ -34,6 +35,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '../../../../lib/utils/logger';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
 import { ReviewList } from '../../reviews';
@@ -203,13 +205,6 @@ const ShopHeader = memo(
                       {t('marketplace.reviews')})
                     </span>
                   </div>
-                  {/* <div className='flex items-center gap-1'>
-                    <Eye className='w-4 h-4' />
-                    <span>
-                      {(shop?.viewsCount || 0).toLocaleString()}{' '}
-                      {t('marketplace.views')}
-                    </span>
-                  </div> */}
                 </div>
               </div>
             </div>
@@ -378,19 +373,12 @@ const BannerCarousel = memo(
                 src={getImageUrl(banner.imageUrl, 'banner')}
                 alt={banner.title}
                 className='w-full h-full object-cover'
-                onLoad={() =>
-                  console.log(
-                    '✅ Banner carousel image loaded successfully:',
-                    banner.title
-                  )
-                }
-                onError={error =>
-                  console.error(
-                    '❌ Banner carousel image failed to load:',
-                    banner.title,
-                    error
-                  )
-                }
+                onLoad={() => {
+                  // Banner loaded successfully
+                }}
+                onError={() => {
+                  // Banner failed to load
+                }}
               />
             </div>
 
@@ -573,7 +561,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
   // Debug shop data
   // useEffect(() => {
   //   if (shop) {
-  //     console.log('🏪 Shop data for logo:', {
+  //     logger.log('🏪 Shop data for logo:', {
   //       id: shop.id,
   //       name: shop.name,
   //       logoUrl: shop.logoUrl,
@@ -647,7 +635,8 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
         toast.success(t('common.linkCopied'));
       }
     } catch (error) {
-      console.error('Share failed:', error);
+      logger.error('Share failed:', error);
+      // Share failed silently
     }
   }, [shop, shareProductMutation, t]);
 
@@ -770,7 +759,8 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
           }, 1000);
         }
       } catch (error) {
-        console.error('Error creating review:', error);
+        logger.error('Error creating review:', error);
+        // Error creating review - mutation handles toast
       }
     },
     [createReviewMutation, shopId, refetchReviews]
@@ -909,7 +899,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
             </div>
           </div>
 
-          {/* Cart and Theme Toggle */}
+          {/* Cart, Language Switcher, and Theme Toggle */}
           <div className='flex items-center gap-1'>
             <Button
               variant='ghost'
@@ -925,6 +915,7 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 </span>
               )}
             </Button>
+            <LocaleSwitcherCompact />
             <ThemeToggle />
           </div>
         </div>
@@ -943,11 +934,9 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                 fill
                 alt={shop?.name || 'Shop banner'}
                 className='w-full h-full object-cover'
-                onLoad={() =>
-                  console.log('✅ Banner image loaded successfully')
-                }
+                onLoad={() => logger.log('✅ Banner image loaded successfully')}
                 onError={error =>
-                  console.error('❌ Banner image failed to load:', error)
+                  logger.error('❌ Banner image failed to load:', error)
                 }
               />
               <div className='absolute inset-0 bg-gradient-to-t from-black/40 via-black/15 to-transparent sm:from-black/70 sm:via-black/30' />
@@ -972,11 +961,11 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                         className='absolute inset-0 w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-500'
                         onLoad={() => {
                           if (process.env.NODE_ENV === 'development')
-                            console.log('✅ Logo image loaded successfully');
+                            logger.log('✅ Logo image loaded successfully');
                         }}
                         onError={error => {
                           if (process.env.NODE_ENV === 'development')
-                            console.error(
+                            logger.error(
                               '❌ Logo image failed to load:',
                               error
                             );
@@ -1044,13 +1033,13 @@ export function ShopPage({ shopId, locale }: ShopPageProps) {
                         className='absolute inset-0 w-full h-full object-contain object-center  group-hover:scale-110 transition-transform duration-500'
                         onLoad={() => {
                           if (process.env.NODE_ENV === 'development')
-                            console.log(
+                            logger.log(
                               '✅ Logo image (no banners) loaded successfully'
                             );
                         }}
                         onError={error => {
                           if (process.env.NODE_ENV === 'development')
-                            console.error(
+                            logger.error(
                               '❌ Logo image (no banners) failed to load:',
                               error
                             );

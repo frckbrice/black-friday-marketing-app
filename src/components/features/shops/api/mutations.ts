@@ -2,6 +2,7 @@ import { Product } from '@/types';
 import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Development environment check
 const isDev = process.env.NODE_ENV === 'development';
@@ -89,7 +90,7 @@ export const useFollowShop = () => {
         queryClient.setQueryData(['shops'], context.previousShops);
       }
 
-      console.error('Follow shop error:', error);
+      apiLogger.error('Follow shop error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
@@ -179,7 +180,7 @@ export const useLikeProduct = () => {
         queryClient.setQueryData(['products'], context.previousProducts);
       }
 
-      console.error('Like product error:', error);
+      apiLogger.error('Like product error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
@@ -207,7 +208,7 @@ export const useShareProduct = () => {
 
       if (isDev) {
         // Mock analytics tracking
-        console.log('Share analytics:', {
+        apiLogger.log('Share analytics:', {
           productId,
           method,
           timestamp: Date.now(),
@@ -236,7 +237,7 @@ export const useShareProduct = () => {
       }
     },
     onError: error => {
-      console.error('Share product error:', error);
+      apiLogger.error('Share product error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -291,11 +292,11 @@ export const usePlayGame = (options?: {
         options.onSuccess(data);
       } else {
         // Fallback message if no payment modal handler is provided
-        // console.log('Lottery play initiated for product:', data.productId);
+        // apiLogger.log('Lottery play initiated for product:', data.productId);
       }
     },
     onError: error => {
-      console.error('Play game validation error:', error);
+      apiLogger.error('Play game validation error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -357,14 +358,14 @@ export const useBuyNow = (options?: {
       queryClient.invalidateQueries({ queryKey: ['product', data.productId] });
 
       // Success message will be handled by the component that opens the payment modal
-      // console.log('Buy now initiated for product:', data.productId);
+      // apiLogger.log('Buy now initiated for product:', data.productId);
       // Call the custom onSuccess if provided
       if (options?.onSuccess) {
         options.onSuccess(data);
       }
     },
     onError: error => {
-      console.error('Buy now error:', error);
+      apiLogger.error('Buy now error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -378,7 +379,7 @@ export const useTrackBannerClick = () => {
 
       if (isDev) {
         // Mock analytics tracking
-        // console.log('Banner click tracked:', {
+        // apiLogger.log('Banner click tracked:', {
         //   bannerId,
         //   timestamp: Date.now()
         // });
@@ -398,7 +399,7 @@ export const useTrackBannerClick = () => {
       return response.json();
     },
     onError: error => {
-      console.error('Banner click tracking error:', error);
+      apiLogger.error('Banner click tracking error:', error);
       // Don't show error toast for analytics failures
     },
   });
@@ -489,7 +490,7 @@ export const useSendChatMessage = (shopId: string, userId: string) => {
         );
       }
 
-      console.error('Send message error:', error);
+      apiLogger.error('Send message error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {

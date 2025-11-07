@@ -1,6 +1,7 @@
 'use client';
 
 import app from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 import {
   ConfirmationResult,
   getAuth,
@@ -77,7 +78,7 @@ class FirebasePhoneAuthService {
           try {
             this.recaptchaVerifier.clear();
           } catch (error) {
-            console.warn('Error clearing existing recaptcha:', error);
+            logger.warn('Error clearing existing recaptcha:', error);
           }
         }
 
@@ -91,7 +92,7 @@ class FirebasePhoneAuthService {
             reject(new Error('reCAPTCHA expired. Please try again.'));
           },
           'error-callback': (error: unknown) => {
-            console.error('reCAPTCHA error:', error);
+            logger.error('reCAPTCHA error:', error);
             this.cleanup();
             reject(
               new Error('reCAPTCHA failed. Please refresh and try again.')
@@ -112,7 +113,7 @@ class FirebasePhoneAuthService {
           })
           .catch(error => {
             clearTimeout(renderTimeout);
-            console.error('reCAPTCHA render error:', error);
+            logger.error('reCAPTCHA render error:', error);
             reject(
               new Error(
                 'Failed to load reCAPTCHA. Please check your internet connection.'
@@ -120,7 +121,7 @@ class FirebasePhoneAuthService {
             );
           });
       } catch (error) {
-        console.error('reCAPTCHA initialization error:', error);
+        logger.error('reCAPTCHA initialization error:', error);
         reject(error);
       }
     });
@@ -170,7 +171,7 @@ class FirebasePhoneAuthService {
 
       return 'Verification code sent successfully';
     } catch (error: unknown) {
-      console.error('Error sending verification code:', error);
+      logger.error('Error sending verification code:', error);
       throw this.handleAuthError(error as PhoneAuthError, 'send');
     }
   }
@@ -239,7 +240,7 @@ class FirebasePhoneAuthService {
         user: result.user,
       };
     } catch (error: unknown) {
-      console.error('Error verifying code:', error);
+      logger.error('Error verifying code:', error);
       throw this.handleAuthError(error as PhoneAuthError, 'verify');
     }
   }
@@ -287,7 +288,7 @@ class FirebasePhoneAuthService {
       // Clear confirmation result after successful linking
       this.confirmationResult = null;
     } catch (error: unknown) {
-      console.error('Error linking phone to account:', error);
+      logger.error('Error linking phone to account:', error);
       throw this.handleAuthError(error as PhoneAuthError, 'link');
     }
   }
@@ -302,7 +303,7 @@ class FirebasePhoneAuthService {
         this.recaptchaVerifier = null;
       }
     } catch (error) {
-      console.warn('Error during recaptcha cleanup:', error);
+      logger.warn('Error during recaptcha cleanup:', error);
     }
 
     this.confirmationResult = null;
@@ -359,7 +360,7 @@ class FirebasePhoneAuthService {
       case 'auth/captcha-check-failed':
         return new Error('reCAPTCHA verification failed. Please try again.');
       default:
-        console.error(`Unhandled auth error during ${operation}:`, error);
+        logger.error(`Unhandled auth error during ${operation}:`, error);
         return new Error(
           `Failed to ${operation === 'send' ? 'send verification code' : operation === 'verify' ? 'verify code' : 'link phone number'}. Please try again.`
         );

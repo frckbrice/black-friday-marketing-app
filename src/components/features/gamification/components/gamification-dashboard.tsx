@@ -1,14 +1,15 @@
 'use client';
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Award, Bell, Calendar, Star, Ticket, Users } from 'lucide-react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { BadgesCollection } from './badges-collection';
+import { DailyStreakTracker } from './daily-streak-tracker';
+import { DiscountCoupons } from './discount-coupons';
+import { GamificationNotifications } from './gamification-notifications';
 import { LoyaltyPointsDisplay } from './loyalty-points-display';
 import { ReferralSystem } from './referral-system';
-import { DailyStreakTracker } from './daily-streak-tracker';
-import { BadgesCollection } from './badges-collection';
-import { GamificationNotifications } from './gamification-notifications';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Star, Users, Calendar, Award, Bell } from 'lucide-react';
 
 export const GamificationDashboard: React.FC = () => {
   const { t } = useTranslation();
@@ -26,7 +27,7 @@ export const GamificationDashboard: React.FC = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className='w-full'>
-        <TabsList className='grid w-full grid-cols-5'>
+        <TabsList className='grid w-full grid-cols-6'>
           <TabsTrigger value='loyalty' className='flex items-center space-x-2'>
             <Star className='w-4 h-4' />
             <span className='hidden sm:inline'>
@@ -54,6 +55,12 @@ export const GamificationDashboard: React.FC = () => {
               {t('gamification.tabs.badges')}
             </span>
           </TabsTrigger>
+          <TabsTrigger value='coupons' className='flex items-center space-x-2'>
+            <Ticket className='w-4 h-4' />
+            <span className='hidden sm:inline'>
+              {t('gamification.tabs.coupons')}
+            </span>
+          </TabsTrigger>
           <TabsTrigger
             value='notifications'
             className='flex items-center space-x-2'
@@ -79,6 +86,10 @@ export const GamificationDashboard: React.FC = () => {
 
         <TabsContent value='badges' className='space-y-6'>
           <BadgesCollection />
+        </TabsContent>
+
+        <TabsContent value='coupons' className='space-y-6'>
+          <DiscountCoupons />
         </TabsContent>
 
         <TabsContent value='notifications' className='space-y-6'>

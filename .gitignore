@@ -33,6 +33,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+.env.*
 
 # vercel
 .vercel
@@ -42,6 +43,7 @@ yarn-error.log*
 next-env.d.ts
 performance.ts
 
+docs/
 docs/PLANS/package-manager-cleanup.md
 /src/app/[[]locale[]]/test/
 CLAUDE.md
@@ -69,5 +71,13 @@ src/scripts/**
 src/features/**
 CREATE_BUCKET_MANUAL.md
 certificates
-docs/
+
 scripts/
+.vscode/
+.prettierignore
+test-shop-navigation*
+HELP_ARTICLES_INTEGRATION*
+vps-deploy*
+build-and-push*
+*.sh
+solution_technique_complete_tracabilite_certification_durable_mvp_→_prod.md

@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import {
   GameCategory,
   LotteryGame,
@@ -62,7 +63,7 @@ export const useAdminUsers = () => {
           };
         }) as AdminUser[];
       } catch (error) {
-        console.error('Error fetching admin users:', error);
+        apiLogger.error('Error fetching admin users:', error);
         // Development fallback data
         if (process.env.NODE_ENV === 'development') {
           return [
@@ -133,7 +134,7 @@ export const useVendors = () => {
           };
         }) as VendorData[];
       } catch (error) {
-        console.error('Error fetching vendors:', error);
+        apiLogger.error('Error fetching vendors:', error);
         throw error;
       }
     },
@@ -162,7 +163,7 @@ export const useNotifications = () => {
           scheduledFor: doc.data().scheduledFor?.toDate() || undefined,
         })) as Notification[];
       } catch (error) {
-        console.error('Error fetching notifications:', error);
+        apiLogger.error('Error fetching notifications:', error);
         // Development fallback
         if (process.env.NODE_ENV === 'development') {
           return [
@@ -275,7 +276,7 @@ export const useRoles = () => {
 
         return roles;
       } catch (error) {
-        console.error('Error fetching roles:', error);
+        apiLogger.error('Error fetching roles:', error);
         // Development fallback
         if (process.env.NODE_ENV === 'development') {
           return [
@@ -347,7 +348,7 @@ export const useAppSettings = () => {
         // Return default settings if none exist
         return {
           appName: 'BlackFriday  Marketing App',
-          appDescription: 'Interactive lottery marketing platform',
+          appDescription: 'Interactive gaming marketing platform',
           supportEmail: 'support@lottery.com',
           maintenanceMode: false,
           defaultTicketPrice: 5,
@@ -372,7 +373,7 @@ export const useAppSettings = () => {
           updatedBy: 'system',
         };
       } catch (error) {
-        console.error('Error fetching app settings:', error);
+        apiLogger.error('Error fetching app settings:', error);
         throw error;
       }
     },
@@ -677,7 +678,7 @@ export const useAnalyticsData = (timeRange: string = '30d') => {
           deviceStats,
         };
       } catch (error) {
-        console.error('Error fetching analytics:', error);
+        apiLogger.error('Error fetching analytics:', error);
         throw error;
       }
     },
@@ -804,7 +805,7 @@ export const useRevenueData = (timeRange: string) => {
 
         return Object.values(revenueByDate).reverse(); // Oldest first
       } catch (error) {
-        console.error('Error fetching revenue data:', error);
+        apiLogger.error('Error fetching revenue data:', error);
         throw error;
       }
     },
@@ -925,7 +926,7 @@ export const useRevenueMetrics = (timeRange: string) => {
           userGrowth,
         };
       } catch (error) {
-        console.error('Error calculating revenue metrics:', error);
+        apiLogger.error('Error calculating revenue metrics:', error);
         throw error;
       }
     },
@@ -1109,7 +1110,7 @@ export const useReports = (params: ReportsQueryParams) => {
 
         return filteredMockReports;
       } catch (error) {
-        console.error('Error fetching reports:', error);
+        apiLogger.error('Error fetching reports:', error);
         throw error;
       }
     },
@@ -1248,7 +1249,7 @@ export const useReportTemplates = () => {
 
         return mockTemplates;
       } catch (error) {
-        console.error('Error fetching report templates:', error);
+        apiLogger.error('Error fetching report templates:', error);
         throw error;
       }
     },

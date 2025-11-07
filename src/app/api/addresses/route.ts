@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/api-logger';
 import { Address } from '@/types';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { NextResponse } from 'next/server';
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(addresses, { status: 200 });
   } catch (error) {
-    console.error('Error fetching addresses:', error);
+    apiLogger.error('Error fetching addresses:', error);
     return NextResponse.json(
       { error: 'Failed to fetch addresses' },
       { status: 500 }
@@ -137,7 +138,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(newAddress, { status: 201 });
   } catch (error) {
-    console.error('Error creating address:', error);
+    apiLogger.error('Error creating address:', error);
     return NextResponse.json(
       { error: 'Failed to create address' },
       { status: 500 }
@@ -205,7 +206,7 @@ export async function PUT(request: Request) {
 
     return NextResponse.json(updatedAddresses[addressIndex], { status: 200 });
   } catch (error) {
-    console.error('Error updating address:', error);
+    apiLogger.error('Error updating address:', error);
     return NextResponse.json(
       { error: 'Failed to update address' },
       { status: 500 }
@@ -268,7 +269,7 @@ export async function DELETE(request: Request) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error deleting address:', error);
+    apiLogger.error('Error deleting address:', error);
     return NextResponse.json(
       { error: 'Failed to delete address' },
       { status: 500 }

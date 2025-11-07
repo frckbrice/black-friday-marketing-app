@@ -47,6 +47,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useCreateVendorReport } from '../api/mutations';
+import { logger } from '@/lib/utils/logger';
 
 // Vendor-specific report templates
 const VENDOR_REPORT_TEMPLATES = [
@@ -279,7 +280,7 @@ export function VendorReports() {
 
       setReports(mockReports);
     } catch (error) {
-      console.error('Error loading vendor reports:', error);
+      logger.error('Error loading vendor reports:', error);
       toast.error('Failed to load reports');
     } finally {
       setLoading(false);
@@ -320,7 +321,7 @@ export function VendorReports() {
       setReportParameters({});
       loadVendorReports();
     } catch (error) {
-      console.error('Error creating report:', error);
+      logger.error('Error creating report:', error);
       toast.error('Failed to create report');
     }
   };

@@ -35,8 +35,86 @@ const RulesPage: React.FC = () => {
   const isDark = mounted ? theme === 'dark' : false;
 
   const handleDownloadPDF = () => {
-    // TODO: Implement PDF download functionality
-    console.log('Download Contest Rules PDF');
+    // Create a simple PDF download using browser's print functionality
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Lottery Rules and Regulations</title>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              h1 { color: #333; }
+              h2 { color: #666; margin-top: 30px; }
+              p { line-height: 1.6; margin-bottom: 15px; }
+              .section { margin-bottom: 30px; }
+              ul { margin-left: 20px; }
+              li { margin-bottom: 8px; }
+            </style>
+          </head>
+          <body>
+            <h1>Lottery Rules and Regulations</h1>
+            <div class="section">
+              <h2>1. Eligibility</h2>
+              <p>To participate in our lottery games, you must:</p>
+              <ul>
+                <li>Be at least 18 years of age</li>
+                <li>Be a legal resident of Cameroon</li>
+                <li>Have a valid email address and phone number</li>
+                <li>Agree to our terms and conditions</li>
+              </ul>
+            </div>
+            <div class="section">
+              <h2>2. Game Rules</h2>
+              <p>Each lottery game has specific rules that must be followed:</p>
+              <ul>
+                <li>Only one entry per person per game</li>
+                <li>All entries must be submitted before the deadline</li>
+                <li>Entries cannot be modified after submission</li>
+                <li>Winners will be selected randomly using a certified random number generator</li>
+              </ul>
+            </div>
+            <div class="section">
+              <h2>3. Prize Distribution</h2>
+              <p>Prizes will be distributed according to the following guidelines:</p>
+              <ul>
+                <li>Winners will be notified within 24 hours of the draw</li>
+                <li>Prizes must be claimed within 30 days of notification</li>
+                <li>All prizes are subject to verification</li>
+                <li>Taxes on prizes are the responsibility of the winner</li>
+              </ul>
+            </div>
+            <div class="section">
+              <h2>4. Prohibited Activities</h2>
+              <p>The following activities are strictly prohibited:</p>
+              <ul>
+                <li>Creating multiple accounts</li>
+                <li>Using automated systems to enter</li>
+                <li>Attempting to manipulate the system</li>
+                <li>Sharing account credentials</li>
+              </ul>
+            </div>
+            <div class="section">
+              <h2>5. Dispute Resolution</h2>
+              <p>Any disputes regarding lottery results or prizes should be reported to our support team within 48 hours of the draw. All decisions made by our team are final.</p>
+            </div>
+            <div class="section">
+              <h2>6. Privacy and Security</h2>
+              <p>We are committed to protecting your privacy and ensuring the security of your personal information. All data is encrypted and stored securely.</p>
+            </div>
+            <script>
+              window.onload = function() {
+                window.print();
+                window.onafterprint = function() {
+                  window.close();
+                };
+              };
+            </script>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+    }
   };
 
   if (!mounted) {

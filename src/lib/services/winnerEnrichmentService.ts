@@ -1,5 +1,6 @@
 import { firestoreService } from '@/lib/firebase/client-services';
 import type { LotteryGame, LotteryTicket, User, Winner } from '@/types';
+import { logger } from '@/lib/utils/logger';
 
 // Enriched winner data for admin display
 export interface EnrichedWinner extends Winner {
@@ -128,7 +129,7 @@ const fetchUserData = async (userId: string): Promise<User | null> => {
       }
       return user;
     } catch (error) {
-      console.warn(`Failed to fetch user ${userId}:`, error);
+      logger.warn(`Failed to fetch user ${userId}:`, error);
       return null;
     } finally {
       pendingUserRequests.delete(userId);
@@ -159,7 +160,7 @@ const fetchGameData = async (gameId: string): Promise<LotteryGame | null> => {
       }
       return game;
     } catch (error) {
-      console.warn(`Failed to fetch game ${gameId}:`, error);
+      logger.warn(`Failed to fetch game ${gameId}:`, error);
       return null;
     } finally {
       pendingGameRequests.delete(gameId);
@@ -195,7 +196,7 @@ const fetchTicketData = async (
         return winningTicket;
       }
     } catch (error) {
-      console.warn(
+      logger.warn(
         `Failed to get ticket from pending request for user ${userId}:`,
         error
       );
@@ -213,7 +214,7 @@ const fetchTicketData = async (
       });
       return tickets;
     } catch (error) {
-      console.warn(`Failed to fetch tickets for user ${userId}:`, error);
+      logger.warn(`Failed to fetch tickets for user ${userId}:`, error);
       return [];
     } finally {
       pendingTicketRequests.delete(userId);
@@ -229,7 +230,7 @@ const fetchTicketData = async (
     );
     return winningTicket || null;
   } catch (error) {
-    console.warn(
+    logger.warn(
       `Failed to get ticket for user ${userId}, game ${gameId}:`,
       error
     );
@@ -306,7 +307,7 @@ export const enrichWinnerData = async (
 ): Promise<EnrichedWinner> => {
   // Input validation
   if (!validateWinner(winner)) {
-    console.warn('Invalid winner data provided:', winner);
+    logger.warn('Invalid winner data provided:', winner);
     return createFallbackEnrichedWinner(winner);
   }
 
@@ -326,19 +327,19 @@ export const enrichWinnerData = async (
 
     // Log failed requests for monitoring
     if (userResult.status === 'rejected') {
-      console.warn(
+      logger.warn(
         `User data fetch failed for ${winner.userId}:`,
         userResult.reason
       );
     }
     if (gameResult.status === 'rejected') {
-      console.warn(
+      logger.warn(
         `Game data fetch failed for ${winner.gameId}:`,
         gameResult.reason
       );
     }
     if (ticketResult.status === 'rejected') {
-      console.warn(
+      logger.warn(
         `Ticket data fetch failed for ${winner.userId}-${winner.gameId}:`,
         ticketResult.reason
       );
@@ -373,7 +374,7 @@ export const enrichWinnerData = async (
       drawNumber,
     };
   } catch (error) {
-    console.error('Error enriching winner data:', error);
+    logger.error('Error enriching winner data:', error);
     return createFallbackEnrichedWinner(winner);
   }
 };
@@ -395,7 +396,7 @@ export const enrichWinnersData = async (
   // Filter out invalid winners
   const validWinners = winners.filter(validateWinner);
   if (validWinners.length !== winners.length) {
-    console.warn(
+    logger.warn(
       `Filtered out ${winners.length - validWinners.length} invalid winners`
     );
   }
@@ -429,7 +430,7 @@ export const enrichWinnersData = async (
         await new Promise(resolve => setTimeout(resolve, 100));
       }
     } catch (error) {
-      console.error(
+      logger.error(
         `Batch processing failed for winners ${i}-${i + batchSize}:`,
         error
       );
@@ -438,7 +439,7 @@ export const enrichWinnersData = async (
   }
 
   if (errors.length > 0) {
-    console.warn(
+    logger.warn(
       `${errors.length} errors occurred during winner enrichment:`,
       errors
     );
@@ -476,12 +477,12 @@ export const preloadWinnerData = async (
         : 1;
 
     if (userFailures > 0 || gameFailures > 0) {
-      console.warn(
+      logger.warn(
         `Preload completed with ${userFailures} user failures and ${gameFailures} game failures`
       );
     }
   } catch (error) {
-    console.error('Error during data preload:', error);
+    logger.error('Error during data preload:', error);
   }
 };
 

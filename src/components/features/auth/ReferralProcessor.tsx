@@ -5,6 +5,7 @@ import { useReferralCode } from '@/lib/hooks/useReferralCode';
 import { clientGamificationService } from '@/lib/services/clientGamificationService';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export const ReferralProcessor = () => {
   const { user } = useAuth();
@@ -15,22 +16,27 @@ export const ReferralProcessor = () => {
       // Only process if user is logged in and we have a referral code
       if (user?.id && referralCode) {
         try {
-          const success = await clientGamificationService.processReferral(
+          const result = await clientGamificationService.processReferral(
             referralCode,
             user.id
           );
 
-          if (success) {
+          if (result.success) {
             toast.success('🎉 Referral code applied! You earned bonus points!');
             // Clear the referral code from session storage
             clearReferralCode();
           } else {
-            toast.error('Invalid or expired referral code');
+            // Show specific error message from the service
+            const errorMessage =
+              result.error || 'Invalid or expired referral code';
+            toast.error(errorMessage);
             clearReferralCode();
           }
-        } catch (error) {
-          console.error('Error processing referral code:', error);
-          toast.error('Failed to process referral code');
+        } catch (error: any) {
+          logger.error('Error processing referral code:', error);
+          const errorMessage =
+            error?.message || error?.error || 'Failed to process referral code';
+          toast.error(errorMessage);
           clearReferralCode();
         }
       }

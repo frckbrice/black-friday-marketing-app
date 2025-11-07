@@ -39,6 +39,7 @@ import { toast } from 'sonner';
 // Import API hooks
 import { useSendChatMessage } from '../api/mutations';
 import { useChatMessages, useShop } from '../api/queries';
+import { logger } from '@/lib/utils/logger';
 
 interface ShopChatProps {
   shopId: string;
@@ -254,7 +255,7 @@ function ShopChatInner({ shopId }: ShopChatProps): React.JSX.Element {
 
         setConnectionStatus('connected');
       } catch (error) {
-        console.error('Failed to setup real-time connection:', error);
+        logger.error('Failed to setup real-time connection:', error);
         setConnectionStatus('disconnected');
       }
     };
@@ -630,7 +631,7 @@ export function ShopChat({ shopId }: ShopChatProps) {
       level='page'
       onError={(error, errorInfo, errorId) => {
         // TODO: Send to error monitoring service
-        console.error('ShopChat Error:', { error, errorInfo, errorId });
+        logger.error('ShopChat Error:', { error, errorInfo, errorId });
       }}
     >
       <ShopChatInner shopId={shopId} />

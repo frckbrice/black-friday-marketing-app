@@ -1,14 +1,15 @@
-import { Product, Shop } from '@/types';
-import { formatCurrency } from '../../../../lib/utils/currency';
 import { db } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
+import { Product, Shop } from '@/types';
 import {
   collection,
-  query,
-  where,
-  getDocs,
   doc,
+  getDocs,
+  query,
   updateDoc,
+  where,
 } from 'firebase/firestore';
+import { formatCurrency } from '../../../../lib/utils/currency';
 
 /**
  * Calculate discount percentage
@@ -449,7 +450,7 @@ export const updateShopProductsCount = async (
       updatedAt: Date.now(),
     });
   } catch (error) {
-    console.error('Error updating shop products count:', error);
+    logger.error('Error updating shop products count:', error);
     throw error;
   }
 };
@@ -469,7 +470,7 @@ export const getShopProductsCount = async (shopId: string): Promise<number> => {
     const productsSnapshot = await getDocs(productsQuery);
     return productsSnapshot.size;
   } catch (error) {
-    console.error('Error getting shop products count:', error);
+    logger.error('Error getting shop products count:', error);
     return 0;
   }
 };
@@ -576,7 +577,7 @@ export const enhanceMultipleShopsData = async (
 
     return enhancedShopsData;
   } catch (error) {
-    console.error('Error enhancing multiple shops data:', error);
+    logger.error('Error enhancing multiple shops data:', error);
     return {};
   }
 };

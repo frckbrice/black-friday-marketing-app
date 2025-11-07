@@ -1,18 +1,19 @@
 import { db } from '@/lib/firebase/config';
 import {
-    STORAGE_DIRECTORIES,
-    storageService,
-    VALIDATION_RULES,
+  STORAGE_DIRECTORIES,
+  storageService,
+  VALIDATION_RULES,
 } from '@/lib/firebase/storage-service';
 import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
+import { apiLogger } from '@/lib/utils/logger';
 import { Address, User, UserNotificationPreferences } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-    addDoc,
-    collection,
-    deleteDoc,
-    doc,
-    updateDoc,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  updateDoc,
 } from 'firebase/firestore';
 import { toast } from 'sonner';
 
@@ -54,10 +55,10 @@ const uploadFile = async (
   try {
     // Try Cloudinary first
     const cloudinaryUrl = await uploadToCloudinary(file, folder);
-    console.log('✅ File uploaded to Cloudinary:', cloudinaryUrl);
+    apiLogger.log('✅ File uploaded to Cloudinary:', cloudinaryUrl);
     return cloudinaryUrl;
   } catch (cloudinaryError) {
-    console.warn(
+    apiLogger.warn(
       '⚠️ Cloudinary upload failed, trying Firebase storage:',
       cloudinaryError
     );
@@ -70,10 +71,13 @@ const uploadFile = async (
         userId || '',
         VALIDATION_RULES.AVATAR
       );
-      console.log('✅ File uploaded to Firebase storage:', firebaseResult.url);
+      apiLogger.log(
+        '✅ File uploaded to Firebase storage:',
+        firebaseResult.url
+      );
       return firebaseResult.url;
     } catch (firebaseError) {
-      console.error(
+      apiLogger.error(
         '❌ Both Cloudinary and Firebase storage failed:',
         firebaseError
       );
@@ -113,7 +117,7 @@ export const useUpdateUserProfile = () => {
           }
         );
       } catch (error) {
-        console.error('Error updating user profile:', error);
+        apiLogger.error('Error updating user profile:', error);
         throw new Error('Failed to update profile');
       }
     },
@@ -125,7 +129,7 @@ export const useUpdateUserProfile = () => {
       toast.success('Profile updated successfully');
     },
     onError: error => {
-      console.error('Profile update error:', error);
+      apiLogger.error('Profile update error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -157,7 +161,7 @@ export const useUpdateNotificationPreferences = () => {
           preferences
         );
       } catch (error) {
-        console.error('Error updating notification preferences:', error);
+        apiLogger.error('Error updating notification preferences:', error);
         throw new Error('Failed to update notification preferences');
       }
     },
@@ -171,7 +175,7 @@ export const useUpdateNotificationPreferences = () => {
       toast.success('Notification preferences updated successfully');
     },
     onError: error => {
-      console.error('Notification preferences update error:', error);
+      apiLogger.error('Notification preferences update error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -212,7 +216,7 @@ export const useAddAddress = () => {
 
         return docRef.id;
       } catch (error) {
-        console.error('Error adding address:', error);
+        apiLogger.error('Error adding address:', error);
         throw new Error('Failed to add address');
       }
     },
@@ -221,7 +225,7 @@ export const useAddAddress = () => {
       toast.success('Address added successfully');
     },
     onError: error => {
-      console.error('Add address error:', error);
+      apiLogger.error('Add address error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -262,7 +266,7 @@ export const useUpdateAddress = () => {
           }
         );
       } catch (error) {
-        console.error('Error updating address:', error);
+        apiLogger.error('Error updating address:', error);
         throw new Error('Failed to update address');
       }
     },
@@ -271,7 +275,7 @@ export const useUpdateAddress = () => {
       toast.success('Address updated successfully');
     },
     onError: error => {
-      console.error('Update address error:', error);
+      apiLogger.error('Update address error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -302,7 +306,7 @@ export const useDeleteAddress = () => {
           }
         );
       } catch (error) {
-        console.error('Error deleting address:', error);
+        apiLogger.error('Error deleting address:', error);
         throw new Error('Failed to delete address');
       }
     },
@@ -311,7 +315,7 @@ export const useDeleteAddress = () => {
       toast.success('Address deleted successfully');
     },
     onError: error => {
-      console.error('Delete address error:', error);
+      apiLogger.error('Delete address error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -364,7 +368,7 @@ export const useSetDefaultAddress = () => {
           }
         );
       } catch (error) {
-        console.error('Error setting default address:', error);
+        apiLogger.error('Error setting default address:', error);
         throw new Error('Failed to set default address');
       }
     },
@@ -373,7 +377,7 @@ export const useSetDefaultAddress = () => {
       toast.success('Default address updated successfully');
     },
     onError: error => {
-      console.error('Set default address error:', error);
+      apiLogger.error('Set default address error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -410,9 +414,9 @@ export const useUpdatePassword = () => {
         //   await updatePassword(user, newPassword);
         // }
 
-        // console.log('Password update simulated');
+        // apiLogger.log('Password update simulated');
       } catch (error) {
-        console.error('Error updating password:', error);
+        apiLogger.error('Error updating password:', error);
         throw error;
       }
     },
@@ -420,7 +424,7 @@ export const useUpdatePassword = () => {
       toast.success('Password updated successfully');
     },
     onError: (error: Error) => {
-      console.error('Password update error:', error);
+      apiLogger.error('Password update error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -469,7 +473,7 @@ export const useUpdateAvatar = () => {
 
         return avatarUrl;
       } catch (error) {
-        console.error('Error updating avatar:', error);
+        apiLogger.error('Error updating avatar:', error);
         throw new Error('Failed to update avatar');
       }
     },
@@ -489,7 +493,7 @@ export const useUpdateAvatar = () => {
       toast.success('Avatar updated successfully');
     },
     onError: error => {
-      console.error('Avatar update error:', error);
+      apiLogger.error('Avatar update error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -511,7 +515,7 @@ export const useDownloadTicket = () => {
 
         return response.blob();
       } catch (error) {
-        console.error('Error downloading ticket:', error);
+        apiLogger.error('Error downloading ticket:', error);
         throw new Error('Failed to download ticket');
       }
     },
@@ -529,7 +533,7 @@ export const useDownloadTicket = () => {
       toast.success('Ticket downloaded successfully');
     },
     onError: error => {
-      console.error('Download ticket error:', error);
+      apiLogger.error('Download ticket error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });
@@ -550,7 +554,7 @@ export const useDeleteTicket = () => {
           throw new Error('Failed to delete ticket');
         }
       } catch (error) {
-        console.error('Error deleting ticket:', error);
+        apiLogger.error('Error deleting ticket:', error);
         throw new Error('Failed to delete ticket');
       }
     },
@@ -561,7 +565,7 @@ export const useDeleteTicket = () => {
       toast.success('Ticket deleted successfully');
     },
     onError: error => {
-      console.error('Delete ticket error:', error);
+      apiLogger.error('Delete ticket error:', error);
       toast.error(sanitizeErrorMessage(error));
     },
   });

@@ -1,4 +1,6 @@
 import TermsPageComponent from '@/components/pages/terms/TermsPage';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 import { Metadata } from 'next';
 
 interface TermsPageProps {
@@ -7,14 +9,18 @@ interface TermsPageProps {
   }>;
 }
 
-export const metadata: Metadata = {
-  title: 'Terms of Service - BlackFriday Marketing App',
-  description:
-    'Read our terms of service and user agreement for participating in games and using our platform.',
-  keywords: 'terms of service, user agreement, legal, gaming rules',
-};
+export async function generateMetadata({
+  params,
+}: TermsPageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const pageMeta = getPageMetadata('terms', locale as 'en' | 'fr');
+  return generateSEOMetadata({
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
+  });
+}
 
 export default async function TermsPage({ params }: TermsPageProps) {
-  const { locale: _locale } = await params;
+  await params; // Acknowledge params but don't use locale
   return <TermsPageComponent />;
 }

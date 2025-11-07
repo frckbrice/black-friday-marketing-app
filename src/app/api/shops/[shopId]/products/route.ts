@@ -12,6 +12,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 /**
  * Optimized Shop Products API
@@ -66,7 +67,7 @@ export async function GET(
       page: parseInt(searchParams.get('page') || '1'),
     };
 
-    console.log(`🔍 Fetching products for shop ${shopId}:`, {
+    apiLogger.log(`🔍 Fetching products for shop ${shopId}:`, {
       queryParams,
       timestamp: new Date().toISOString(),
     });
@@ -102,7 +103,7 @@ export async function GET(
 
     const processingTime = Date.now() - startTime;
 
-    console.log(`✅ Shop products fetch completed:`, {
+    apiLogger.log(`✅ Shop products fetch completed:`, {
       shopId,
       shopName: shop.name,
       totalProducts: totalCount,
@@ -139,7 +140,7 @@ export async function GET(
   } catch (error: any) {
     const processingTime = Date.now() - startTime;
 
-    console.error('❌ Shop products API error:', {
+    apiLogger.error('❌ Shop products API error:', {
       error: error.message,
       stack: error.stack,
       processingTime,
@@ -208,7 +209,7 @@ async function getShopWithRetry(shopId: string) {
       }
     );
   } catch (error) {
-    console.error(`Error fetching shop ${shopId}:`, error);
+    apiLogger.error(`Error fetching shop ${shopId}:`, error);
     return null;
   }
 }
@@ -223,14 +224,14 @@ async function fetchShopProducts(shop: any, queryParams: ProductQueryParams) {
     Array.isArray(shop.productIds) &&
     shop.productIds.length > 0
   ) {
-    console.log(
+    apiLogger.log(
       `📦 Using productIds batch query: ${shop.productIds.length} products`
     );
     return await fetchProductsByIds(shop.productIds, queryParams);
   }
 
   // Method 2: Query products by shop.id field (less efficient but works)
-  console.log(`🔍 Using shop field query for shop: ${shop.id}`);
+  apiLogger.log(`🔍 Using shop field query for shop: ${shop.id}`);
   return await fetchProductsByShopField(shop.id, queryParams);
 }
 
@@ -249,7 +250,7 @@ async function fetchProductsByIds(
       batches.push(productIds.slice(i, i + MAX_IN_QUERY_SIZE));
     }
 
-    console.log(
+    apiLogger.log(
       `📊 Executing ${batches.length} batch queries for ${productIds.length} products`
     );
 
@@ -291,12 +292,12 @@ async function fetchProductsByIds(
       }))
     );
 
-    console.log(
+    apiLogger.log(
       `✅ Batch queries completed: ${allProducts.length} products found`
     );
     return allProducts;
   } catch (error) {
-    console.error('❌ Batch query error:', error);
+    apiLogger.error('❌ Batch query error:', error);
     throw error;
   }
 }
@@ -340,12 +341,12 @@ async function fetchProductsByShopField(
       ...doc.data(),
     }));
 
-    console.log(
+    apiLogger.log(
       `✅ Shop field query completed: ${products.length} products found`
     );
     return products;
   } catch (error) {
-    console.error('❌ Shop field query error:', error);
+    apiLogger.error('❌ Shop field query error:', error);
     throw error;
   }
 }

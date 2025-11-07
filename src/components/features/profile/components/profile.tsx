@@ -51,6 +51,7 @@ import {
   useUpdateUserProfile,
 } from '../api/mutations';
 import { useUserAddresses, useUserOrders } from '../api/queries';
+import { logger } from '@/lib/utils/logger';
 
 export const ProfilePage = () => {
   const { user, loading } = useAuth();
@@ -188,7 +189,7 @@ export const ProfilePage = () => {
   const handleAddressUpdate = async (addresses: Address[]) => {
     // This handler is for the UserProfileTabs component
     // Individual address operations are handled by separate mutations
-    // console.log('Address update requested:', addresses);
+    // logger.log('Address update requested:', addresses);
   };
 
   return (

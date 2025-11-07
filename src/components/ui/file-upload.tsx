@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import { File, FileText, Image, Upload, X } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface FileUploadProps {
   className?: string;
@@ -102,14 +103,14 @@ export function FileUpload({
       if (service === 'cloudinary') {
         const result = await cloudinaryUpload.uploadFile(file);
         // Handle success
-        // console.log(
+        // logger.log(
         //   'Cloudinary upload success - file:',
         //   file.name,
         //   'url:',
         //   result.secureUrl
         // );
         if (onUploadSuccess) {
-          // console.log(
+          // logger.log(
           //   'Calling onUploadSuccess callback with:',
           //   result.secureUrl,
           //   file.name
@@ -132,14 +133,14 @@ export function FileUpload({
       } else {
         const result = await firebaseUpload.uploadFile(file);
         // Handle success
-        // console.log(
+        // logger.log(
         //   'Firebase upload success - file:',
         //   file.name,
         //   'url:',
         //   result.url
         // );
         if (onUploadSuccess) {
-          // console.log(
+          // logger.log(
           //   'Calling onUploadSuccess callback with:',
           //   result.url,
           //   file.name
@@ -156,7 +157,7 @@ export function FileUpload({
         );
       }
     } catch (error) {
-      console.error(`Error uploading file with ${service}:`, error);
+      logger.error(`Error uploading file with ${service}:`, error);
       // Handle error
       if (onUploadError) {
         onUploadError(error as Error, file);
@@ -208,7 +209,7 @@ export function FileUpload({
       // Auto-upload if not disabled
       if (!disabled && limitedFiles.length > 0) {
         limitedFiles.forEach(async file => {
-          // console.log('Starting upload for file:', file.name);
+          // logger.log('Starting upload for file:', file.name);
           // Mark as uploading
           setFiles(prev =>
             prev.map(f => (f.file === file ? { ...f, uploading: true } : f))
@@ -224,7 +225,7 @@ export function FileUpload({
               try {
                 await uploadFileWithService(file, 'cloudinary');
               } catch (cloudinaryError) {
-                console.warn(
+                logger.warn(
                   'Cloudinary upload failed, trying Firebase fallback:',
                   cloudinaryError
                 );
@@ -235,7 +236,7 @@ export function FileUpload({
               await uploadFileWithService(file, serviceToUse);
             }
           } catch (error) {
-            console.error('Error uploading file:', error);
+            logger.error('Error uploading file:', error);
             // Error is handled in the uploadFileWithService function
           }
         });

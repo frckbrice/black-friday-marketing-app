@@ -1,7 +1,7 @@
 {
   "pwa": {
     "appName": "BlackFriday",
-    "tagline": "Plateforme de jeux de loterie en temps réel",
+    "tagline": "Plateforme d'achat participatif en temps réel",
     "loading": {
       "initializing": "Initialisation de l'app...",
       "loadingGames": "Chargement des jeux...",
@@ -163,6 +163,7 @@
     "notNow": "Pas Maintenant",
     "requesting": "Activation...",
     "enable": "Activer",
+    "dismissAriaLabel": "Fermer l'invite de notification",
     "live": {
       "title": "Notifications en Direct",
       "noNotifications": "Aucune notification pour le moment",
@@ -377,7 +378,7 @@
       "expired": "Expiré",
       "full": "Complet",
       "playNow": "Jouer Maintenant",
-      "lotteryGame": "Jeu de loterie",
+      "lotteryGame": "Achat participatif via des Jeux",
       "ticketsSold": "de billets vendus",
       "visitWebsite": "Visiter le site web de {company}",
       "playGame": "Jouer au jeu de loterie {title}",
@@ -895,8 +896,8 @@
       "reports": "rapports"
     },
     "analytics": {
-      "title": "Tableau de Bord Analytiques",
-      "description": "Voir les analytiques détaillées et les insights",
+      "title": "Analytics & Rapports",
+      "description": "Insights détaillés sur les performances",
       "overview": "Aperçu",
       "userAnalytics": "Analytiques Utilisateurs",
       "revenueAnalytics": "Analytiques Revenus",
@@ -904,7 +905,74 @@
       "vendorAnalytics": "Analytiques Vendeurs",
       "marketplaceAnalytics": "Analytiques Marché",
       "noAnalyticsData": "Aucune donnée analytique disponible",
-      "analytics": "analytiques"
+      "analytics": "analytiques",
+      "totalRevenue": "Revenus Totaux",
+      "totalTransactions": "Transactions Totales",
+      "totalUsers": "Utilisateurs Totaux",
+      "averageOrderValue": "Valeur Moyenne des Commandes",
+      "revenueGrowth": "Croissance des Revenus",
+      "transactionGrowth": "Croissance des Transactions",
+      "userGrowth": "Croissance des Utilisateurs",
+      "conversionRate": "Taux de Conversion",
+      "revenueTrend": "Tendance des Revenus",
+      "transactionVolume": "Volume des Transactions",
+      "userGrowthRetention": "Croissance & Rétention Utilisateurs",
+      "categoryPerformance": "Performance par Catégorie",
+      "userDemographics": "Démographie des Utilisateurs",
+      "deviceUsage": "Utilisation des Appareils",
+      "topPerformingGames": "Jeux les Plus Performants",
+      "categoryPerformanceBreakdown": "Répartition des Performances par Catégorie",
+      "revenue": "Revenus",
+      "transactions": "Transactions",
+      "users": "Utilisateurs",
+      "games": "Jeux",
+      "avgRevenuePerGame": "Revenus Moyens par Jeu",
+      "last7Days": "7 derniers jours",
+      "last30Days": "30 derniers jours",
+      "last90Days": "90 derniers jours",
+      "lastYear": "Dernière année",
+      "refresh": "Actualiser",
+      "export": "Exporter",
+      "loadingAnalytics": "Chargement des analytics...",
+      "fromLastPeriod": "de la période précédente",
+      "activeGames": "Jeux Actifs",
+      "newUsers": "Nouveaux Utilisateurs",
+      "retentionRate": "Taux de Rétention",
+      "participants": "participants",
+      "conversion": "conversion",
+      "percentage": "Pourcentage",
+      "pendingClaim": "Réclamation en Attente",
+      "claimed": "Réclamé",
+      "expired": "Expiré",
+      "unknown": "Inconnu",
+      "exportData": "Exporter les Données",
+      "search": "Rechercher",
+      "status": "Statut",
+      "allStatus": "Tous les Statuts",
+      "pending": "En Attente",
+      "fromDate": "Date de Début",
+      "toDate": "Date de Fin",
+      "notProvided": "Non fourni",
+      "download": "Télécharger",
+      "categoryName": "Nom de la Catégorie",
+      "description": "Description",
+      "editCategory": "Modifier la Catégorie",
+      "sortOrder": "Ordre de Tri",
+      "active": "Actif",
+      "allTypes": "Tous les Types",
+      "warning": "Avertissement",
+      "success": "Succès",
+      "allPriorities": "Toutes les Priorités",
+      "medium": "Moyen",
+      "urgent": "Urgent",
+      "allStatuses": "Tous les Statuts",
+      "scheduled": "Programmé",
+      "failed": "Échoué",
+      "allAudiences": "Tous les Audiences",
+      "vendors": "Vendeurs",
+      "admins": "Administrateurs",
+      "specific": "Spécifique",
+      "createNewNotification": "Créer une Nouvelle Notification"
     },
     "clearFilter": "Effacer les Filtres",
     "details": "Détails"
@@ -1184,7 +1252,7 @@
     "print": "Imprimer",
     "showData": "Afficher les Données",
     "securelyGenerated": "Code QR généré de manière sécurisée",
-    "lotteryTicket": "Ticket de Loterie",
+    "lotteryTicket": "Ticket de Jeu",
     "scanInstructions": "Présentez ce code QR au vendeur pour validation. Gardez ce ticket en sécurité jusqu'à la validation.",
     "primaryTicketNumber": "Votre Numéro de Ticket",
     "easyToRemember": "Facile à retenir et à saisir",
@@ -1904,6 +1972,11 @@
     "shop": "Magasin",
     "games": "Jeux",
     "createGame": "Créer un Jeu",
+    "createGameDescription": "Concevez votre jeu et soumettez-le pour approbation par l'administrateur",
+    "saving": "Enregistrement...",
+    "saveDraft": "Enregistrer le Brouillon",
+    "creating": "Création...",
+    "submitForReview": "Soumettre pour Examen",
     "addProduct": "Ajouter un Produit",
     "totalRevenue": "Revenus Totaux",
     "monthlyRevenue": "Revenus Mensuels",
@@ -2104,7 +2177,7 @@
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "noImageAvailable": "Aucune image disponible",
-    "lotteryNotEnabled": "La loterie n'est pas activée pour ce produit",
+    "lotteryNotEnabled": "Le l'achat participatif n'est pas activé pour ce produit",
     "selectQuantity": "Veuillez sélectionner une quantité valide",
     "insufficientStock": "Seulement {{available}} articles disponibles en stock",
     "productNotFound": "Produit introuvable"
@@ -2169,6 +2242,7 @@
     "delivery": "Livraison",
     "tax": "Taxe",
     "total": "Total",
+    "off": "DE RÉDUCTION",
     "selectMethod": "Sélectionner la Méthode de Paiement",
     "phonePlaceholder": "Entrez le numéro de téléphone (ex: 6XXXXXXXX)",
     "phoneNumber": "Numéro de Téléphone",
@@ -2219,12 +2293,17 @@
       "databaseOffline": "Service temporairement indisponible. Veuillez réessayer dans 30 secondes.",
       "paymentNotFound": "Enregistrement de paiement introuvable. Veuillez relancer le paiement.",
       "checkTimeout": "Vérification du statut expirée. Veuillez réessayer.",
-      "authError": "Erreur d'authentification. Veuillez actualiser la page et réessayer."
+      "authError": "Erreur d'authentification. Veuillez actualiser la page et réessayer.",
+      "tooManyFailures": "Trop de tentatives échouées. Veuillez attendre avant de réessayer."
     },
     "retry": "Réessayer",
     "checkStatus": "Vérifier le Statut",
     "manualCheck": "Vérification Manuelle du Statut",
-    "refreshStatus": "Actualiser le Statut du Paiement"
+    "refreshStatus": "Actualiser le Statut du Paiement",
+    "verificationFailed": "Impossible de vérifier le statut du paiement",
+    "checkOrdersPage": "Veuillez consulter votre page Mes Commandes pour le statut de votre commande",
+    "tooManyFailures": "Problèmes de connexion détectés",
+    "checkOrdersLater": "Veuillez consulter la page Mes Commandes dans quelques minutes"
   },
   "cart": {
     "title": "Panier",
@@ -2499,7 +2578,15 @@
       "step2Title": "Les amis rejoignent",
       "step2Description": "Vos amis s'inscrivent avec votre code et reçoivent un bonus de bienvenue",
       "step3Title": "Gagnez des récompenses",
-      "step3Description": "Obtenez des points quand vos amis jouent leurs 3 premiers jeux"
+      "step3Description": "Obtenez des points quand vos amis jouent leurs 3 premiers jeux",
+      "approachingMonthlyLimit": "Vous approchez de votre limite de parrainage mensuelle ({{count}}/{{limit}}).",
+      "monthlyLimitReached": "Limite mensuelle atteinte ! Les limites se réinitialisent le 1er du mois prochain.",
+      "referralsRemaining": "Il ne reste que {{remaining}} parrainages ce mois-ci.",
+      "approachingLifetimeLimit": "Vous approchez de votre limite de parrainage à vie ({{count}}/{{limit}} parrainages réussis).",
+      "lifetimeLimitReached": "Limite à vie atteinte ! Vous avez atteint le nombre maximum de parrainages réussis.",
+      "lifetimeReferralsRemaining": "Il ne reste que {{remaining}} parrainages réussis.",
+      "monthlyReferrals": "Parrainages Mensuels",
+      "resetsOnFirst": "Réinitialisation le 1er du mois prochain"
     },
     "badges": {
       "title": "Badges et Succès",
@@ -2526,6 +2613,23 @@
       "markAllRead": "Tout Marquer Comme Lu",
       "noNotifications": "Aucune Notification",
       "noNotificationsDescription": "Vos activités de gamification apparaîtront ici"
+    },
+    "coupons": {
+      "title": "Coupons de Réduction",
+      "noCouponsTitle": "Aucun Coupon Actif",
+      "noCouponsMessage": "Jouez aux jeux pour gagner des coupons de réduction !",
+      "findGames": "Trouver des Jeux",
+      "discountCoupon": "Coupon de Réduction",
+      "forGame": "Pour : {gameTitle}",
+      "validAt": "Valide chez",
+      "expires": "Expire",
+      "minPurchase": "Achat min.",
+      "useCoupon": "Utiliser le Coupon",
+      "status": {
+        "active": "Actif",
+        "used": "Utilisé",
+        "expired": "Expiré"
+      }
     }
   },
   "social": {
@@ -3036,6 +3140,51 @@
           "refunds": "Les remboursements ne sont disponibles que dans des circonstances spécifiques décrites dans notre politique de remboursement",
           "disputes": "Les litiges de paiement doivent être signalés dans les 30 jours suivant la transaction"
         }
+      },
+      "coupons": {
+        "title": "Coupons de Réduction et Récompenses",
+        "intro": "Dans le cadre de notre système de gamification, les utilisateurs peuvent recevoir des coupons de réduction en récompense pour avoir participé aux jeux. Veuillez lire attentivement les conditions suivantes :",
+        "generation": {
+          "title": "Génération de Coupons",
+          "description": "Les coupons de réduction sont automatiquement générés lorsque vous participez aux jeux sur notre plateforme. Chaque participation à un jeu vous récompense avec un coupon de réduction qui peut être utilisé pour des achats auprès de la boutique associée à ce jeu."
+        },
+        "usage": {
+          "title": "Politique d'Utilisation des Coupons",
+          "nonCumulative": {
+            "title": "Politique Non-Cumulative",
+            "description": "Les coupons sont NON-CUMULATIFS et NON-COMPOSABLES. Cela signifie :",
+            "points": {
+              "onePerOrder": "Un SEUL coupon peut être utilisé par commande",
+              "minimumPurchase": "Chaque coupon nécessite un achat minimum de 10 000 XAF pour être utilisé",
+              "separateOrders": "Plusieurs coupons nécessitent des commandes séparées (chaque commande doit répondre à l'exigence d'achat minimum)",
+              "cannotStack": "Vous ne pouvez pas combiner ou empiler plusieurs coupons sur une seule commande"
+            },
+            "example": "Exemple : Si vous avez 2 coupons d'une valeur de 1 000 XAF chacun, vous avez besoin de 2 commandes séparées (chacune ≥ 10 000 XAF) pour les utiliser. Vous ne pouvez pas utiliser les deux coupons sur une seule commande de 20 000 XAF."
+          },
+          "validity": {
+            "title": "Validité des Coupons",
+            "points": {
+              "expiration": "Les coupons expirent 7 jours après leur génération",
+              "oneTime": "Chaque coupon ne peut être utilisé qu'une seule fois",
+              "shopSpecific": "Les coupons sont liés à la boutique spécifique qui possède le jeu",
+              "nonTransferable": "Les coupons ne sont pas transférables et ne peuvent pas être partagés avec d'autres utilisateurs"
+            }
+          },
+          "restrictions": {
+            "title": "Restrictions et Limitations",
+            "points": {
+              "minimumAmount": "Chaque coupon nécessite un montant d'achat minimum de 10 000 XAF",
+              "discountAmount": "Chaque coupon offre une réduction de 1 000 XAF",
+              "cannotCombine": "Les coupons ne peuvent pas être combinés avec d'autres offres promotionnelles sauf indication explicite",
+              "noCashValue": "Les coupons n'ont aucune valeur monétaire et ne peuvent pas être échangés contre de l'argent",
+              "shopSpecific": "Les coupons ne peuvent être utilisés que pour des achats auprès de la boutique qui les a générés"
+            }
+          }
+        },
+        "disclaimer": {
+          "title": "Avis Important",
+          "description": "Nous nous réservons le droit de modifier les conditions, valeurs ou politiques des coupons à tout moment. Les coupons expirés ou utilisés ne peuvent pas être réactivés. La disponibilité des coupons est soumise à la disponibilité du système et peut varier."
+        }
       }
     },
     "contact": {
@@ -3134,5 +3283,122 @@
       "description": "Si vous avez des questions sur ces règles de concours ou avez besoin de clarifications sur un concours spécifique, veuillez nous contacter.",
       "contactUs": "Nous Contacter"
     }
+  },
+  "healthStatus": {
+    "checking": "Vérification...",
+    "allSystemsOperational": "Tous les Systèmes Opérationnels",
+    "someServicesDegraded": "Certains Services Dégradés",
+    "systemIssuesDetected": "Problèmes Système Détectés",
+    "lastChecked": "Dernière vérification",
+    "error": "Erreur",
+    "refresh": "Actualiser"
+  },
+  "cartButton": {
+    "ariaLabel": "Panier avec {{count}} articles",
+    "ariaLabelEmpty": "Panier"
+  },
+  "upload": {
+    "chooseBannerImage": "Choisir une Image de Bannière",
+    "recommended": "Recommandé : 800x400px, Max 5MB",
+    "uploading": "Téléchargement en cours",
+    "uploaded": "Téléchargé",
+    "placeholder": "Télécharger une image de bannière (recommandé : 800x400px)"
+  },
+  "winnerCard": {
+    "contest": "Concours",
+    "numbers": "Numéros"
+  },
+  "confirmation": {
+    "confirm": "Confirmer",
+    "cancel": "Annuler"
+  },
+  "diagnostics": {
+    "title": "Diagnostics du Système de Notifications",
+    "description": "Vérification complète de la configuration de votre système de notifications",
+    "runDiagnostics": "Lancer les Diagnostics",
+    "runningDiagnostics": "Diagnostics en cours...",
+    "completed": "Diagnostics terminés !",
+    "failed": "Échec du lancement des diagnostics",
+    "firebaseConfiguration": "Configuration Firebase",
+    "vapidKey": "Clé VAPID",
+    "browserSupport": "Support du Navigateur",
+    "fcmStatus": "Statut FCM",
+    "userStatus": "Statut Utilisateur",
+    "serviceWorker": "Service Worker",
+    "messagingInstance": "Instance de Messaging",
+    "notificationPermission": "Permission de Notification",
+    "note": "Note :",
+    "noteDescription": "Cet outil de diagnostic vérifie tous les aspects de la configuration de votre système de notifications.",
+    "noteFirebase": "Si vous voyez ❌ pour des éléments de configuration Firebase, assurez-vous que vos variables d'environnement sont correctement définies."
+  },
+  "errorBoundary": {
+    "title": "Une erreur s'est produite",
+    "defaultMessage": "Une erreur inattendue s'est produite. Veuillez réessayer.",
+    "tryAgain": "Réessayer",
+    "errorDetails": "Détails de l'Erreur (Développement)"
+  },
+  "connectionStatus": {
+    "offline": "Hors ligne",
+    "online": "En ligne",
+    "poorConnection": "Connexion Faible",
+    "slowConnection": "Connexion Lente",
+    "excellent": "Excellent",
+    "good": "Bon",
+    "fair": "Correct",
+    "poor": "Faible",
+    "veryPoor": "Très Faible",
+    "connectionDetails": "Détails de la Connexion",
+    "status": "Statut",
+    "quality": "Qualité",
+    "performanceMode": "Mode Performance",
+    "imageOptimizationEnabled": "Optimisation d'image activée",
+    "lazyLoadingEnabled": "Chargement différé activé",
+    "reducedAnimations": "Animations réduites",
+    "limitedConcurrentRequests": "Requêtes simultanées limitées",
+    "dataCompressionEnabled": "Compression de données activée"
+  },
+  "metadata": {
+    "about": {
+      "title": "À Propos - Application Marketing BlackFriday",
+      "description": "Découvrez notre mission, notre équipe et notre engagement à fournir la meilleure expérience de jeu.",
+      "keywords": "à propos, application marketing BlackFriday, équipe, mission, entreprise"
+    },
+    "cart": {
+      "title": "Panier d'Achat | Application Marketing BlackFriday",
+      "description": "Consultez les articles de votre panier et procédez au paiement"
+    },
+    "terms": {
+      "title": "Conditions d'Utilisation - Application Marketing BlackFriday",
+      "description": "Lisez nos conditions d'utilisation et notre accord utilisateur pour participer aux jeux et utiliser notre plateforme.",
+      "keywords": "conditions d'utilisation, accord utilisateur, légal, règles de jeu"
+    },
+    "rules": {
+      "title": "Règles du Concours - Application Marketing BlackFriday",
+      "description": "Lisez les règles et règlements officiels du concours pour participer à nos jeux et concours promotionnels.",
+      "keywords": "règles du concours, règles de loterie, règlements de jeu, directives de participation"
+    },
+    "privacy": {
+      "title": "Politique de Confidentialité - Application BlackFriday",
+      "description": "Découvrez comment nous collectons, utilisons et protégeons vos informations personnelles dans notre politique de confidentialité.",
+      "keywords": "politique de confidentialité, protection des données, informations personnelles, application BlackFriday"
+    },
+    "help": {
+      "title": "Centre d'Aide - Application Marketing",
+      "description": "Obtenez de l'aide pour votre expérience de jeu Marketing. Trouvez des réponses aux questions courantes et contactez notre équipe de support.",
+      "keywords": "centre d'aide, support, FAQ, contact, aide Marketing"
+    },
+    "licenses": {
+      "title": "Licences - Application Marketing BlackFriday",
+      "description": "Consultez les licences open source et les attributions de tiers utilisées sur notre plateforme.",
+      "keywords": "licences, open source, tiers, attributions, légal"
+    },
+    "products": {
+      "title": "Produits - BlackFriday",
+      "description": "Parcourez tous les produits disponibles sur le marché BlackFriday",
+      "keywords": "produits, marché, shopping, BlackFriday"
+    }
+  },
+  "accessibility": {
+    "skipToMainContent": "Aller au contenu principal"
   }
 }

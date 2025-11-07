@@ -1,5 +1,6 @@
 import { gameService } from '@/lib/api/gameService';
 import { useCallback, useEffect } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface BackgroundSyncOptions {
   syncInterval?: number; // milliseconds
@@ -34,7 +35,7 @@ export function useBackgroundSync(options: BackgroundSyncOptions = {}) {
         });
       });
     } catch (error) {
-      // console.log('Background sync failed:', error);
+      // logger.log('Background sync failed:', error);
     }
   }, []);
 

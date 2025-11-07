@@ -42,6 +42,7 @@ import type {
 } from '../../types';
 import { ROLE_CONFIG } from '../constants';
 import { auth, database, db } from './config';
+import { logger } from '@/lib/utils/logger';
 
 // Default user preferences and settings
 const DEFAULT_USER_PREFERENCES = {
@@ -165,7 +166,7 @@ const createBusinessProfile = (
 };
 
 const handleFirestoreError = (error: Error, operation: string) => {
-  console.error(`Error in ${operation}:`, error);
+  logger.error(`Error in ${operation}:`, error);
   throw error instanceof Error ? error : new Error(String(error));
 };
 
@@ -283,7 +284,7 @@ export const authService = {
         window.location.hostname === 'localhost';
 
       if (!supportsPopup) {
-        // console.log(
+        // logger.log(
         //   'Environment does not support popup, using redirect method'
         // );
         await signInWithRedirect(auth, provider);
@@ -307,10 +308,10 @@ export const authService = {
         if (!userDoc.exists()) {
           const userData = createGoogleUserData(user);
           await setDoc(doc(db, 'users', user.uid), userData);
-          // console.log('Created new user document for Google sign-in');
+          // logger.log('Created new user document for Google sign-in');
         }
       } catch (firestoreError) {
-        console.warn(
+        logger.warn(
           'Error handling user document, continuing with auth:',
           firestoreError
         );
@@ -319,7 +320,7 @@ export const authService = {
 
       return user;
     } catch (error: any) {
-      console.error('Google sign-in error:', error);
+      logger.error('Google sign-in error:', error);
 
       // Handle various popup-related errors
       if (
@@ -329,12 +330,12 @@ export const authService = {
         error.message === 'Popup timeout' ||
         error.message?.includes('popup')
       ) {
-        // console.log('Popup issue detected, falling back to redirect method');
+        // logger.log('Popup issue detected, falling back to redirect method');
         try {
           await signInWithRedirect(auth, provider);
           throw new Error('Redirecting to Google sign-in...');
         } catch (redirectError) {
-          console.error('Redirect also failed:', redirectError);
+          logger.error('Redirect also failed:', redirectError);
           throw new Error(
             'Google sign-in is not available. Please try again or use email/password.'
           );
@@ -373,7 +374,7 @@ export const authService = {
       }
       return null;
     } catch (error) {
-      console.error('Error getting redirect result:', error);
+      logger.error('Error getting redirect result:', error);
       return null;
     }
   },
@@ -421,7 +422,7 @@ export const authService = {
         throw new Error(result.error || 'Failed to send verification code');
       }
     } catch (error) {
-      console.error('Error sending phone verification:', error);
+      logger.error('Error sending phone verification:', error);
       throw new Error('Failed to send verification code. Please try again.');
     }
   },
@@ -454,7 +455,7 @@ export const authService = {
         throw new Error(result.error || 'Invalid verification code');
       }
     } catch (error) {
-      console.error('Error verifying phone code:', error);
+      logger.error('Error verifying phone code:', error);
       throw new Error('Invalid verification code. Please try again.');
     }
   },
@@ -523,7 +524,8 @@ export const firestoreService = {
       // Add games count to each category
       const categoriesWithGamesCount = categories.map(category => ({
         ...category,
-        gamesCount: games.filter(game => game.categoryId === category.id).length,
+        gamesCount: games.filter(game => game.categoryId === category.id)
+          .length,
       }));
 
       // If no categories exist, create default ones
@@ -534,9 +536,9 @@ export const firestoreService = {
       return categoriesWithGamesCount;
     } catch (error) {
       if (process.env.NODE_ENV === 'development') {
-        console.error('Error fetching categories:', error);
+        logger.error('Error fetching categories:', error);
         if (error instanceof Error) {
-          console.error('Error details:', {
+          logger.error('Error details:', {
             message: error.message,
             stack: error.stack,
           });
@@ -621,7 +623,10 @@ export const firestoreService = {
         const { gamesCount, ...categoryData } = category;
         await this.createCategory(categoryData);
       } catch (createError) {
-        console.error(`Failed to create category ${category.name}:`, createError);
+        logger.error(
+          `Failed to create category ${category.name}:`,
+          createError
+        );
       }
     }
 
@@ -801,7 +806,7 @@ export const firestoreService = {
       );
       return mapFirestoreDocs<any>(querySnapshot);
     } catch (error) {
-      console.error('Error fetching notifications:', error);
+      logger.error('Error fetching notifications:', error);
       return [];
     }
   },
@@ -821,7 +826,7 @@ export const firestoreService = {
       );
       return mapFirestoreDocs<any>(querySnapshot);
     } catch (error) {
-      console.error('Error fetching user notifications:', error);
+      logger.error('Error fetching user notifications:', error);
       return [];
     }
   },
@@ -837,7 +842,7 @@ export const firestoreService = {
       );
       return querySnapshot.size;
     } catch (error) {
-      console.error('Error fetching unread notifications count:', error);
+      logger.error('Error fetching unread notifications count:', error);
       return 0;
     }
   },
@@ -852,7 +857,7 @@ export const firestoreService = {
         updatedAt: createTimestamp(),
       });
     } catch (error) {
-      console.error('Error updating notification:', error);
+      logger.error('Error updating notification:', error);
       throw error;
     }
   },
@@ -861,7 +866,7 @@ export const firestoreService = {
     try {
       await deleteDoc(doc(db, 'notifications', id));
     } catch (error) {
-      console.error('Error deleting notification:', error);
+      logger.error('Error deleting notification:', error);
       throw error;
     }
   },
@@ -872,7 +877,7 @@ export const firestoreService = {
       const querySnapshot = await getDocs(collection(db, 'tickets'));
       return mapFirestoreDocs<LotteryTicket>(querySnapshot);
     } catch (error) {
-      console.warn('Error fetching all tickets:', error);
+      logger.warn('Error fetching all tickets:', error);
       return [];
     }
   },
@@ -882,7 +887,7 @@ export const firestoreService = {
       const querySnapshot = await getDocs(collection(db, 'payments'));
       return mapFirestoreDocs<Payment>(querySnapshot);
     } catch (error) {
-      console.warn('Error fetching all payments:', error);
+      logger.warn('Error fetching all payments:', error);
       return [];
     }
   },
@@ -964,7 +969,7 @@ export const firestoreService = {
         return defaultSettings;
       }
     } catch (error) {
-      console.error('Error fetching app settings:', error);
+      logger.error('Error fetching app settings:', error);
       throw error;
     }
   },
@@ -980,7 +985,7 @@ export const firestoreService = {
         { merge: true }
       );
     } catch (error) {
-      console.error('Error updating app settings:', error);
+      logger.error('Error updating app settings:', error);
       throw error;
     }
   },
@@ -1001,7 +1006,7 @@ export const firestoreService = {
       const querySnapshot = await getDocs(q);
       return mapFirestoreDocs(querySnapshot);
     } catch (error) {
-      console.error('Error fetching shops:', error);
+      logger.error('Error fetching shops:', error);
       return [];
     }
   },
@@ -1015,7 +1020,7 @@ export const firestoreService = {
       }
       return null;
     } catch (error) {
-      console.error('Error fetching shop:', error);
+      logger.error('Error fetching shop:', error);
       return null;
     }
   },
@@ -1049,7 +1054,7 @@ export const firestoreService = {
       );
       return mapFirestoreDocs<Shop>(querySnapshot);
     } catch (error) {
-      console.error('Error fetching top shops:', error);
+      logger.error('Error fetching top shops:', error);
       // Fallback to regular shops if orderBy fails
       const querySnapshot = await getDocs(
         query(
@@ -1101,7 +1106,7 @@ export const firestoreService = {
 
       return featured;
     } catch (error) {
-      console.error('Error fetching featured products:', error);
+      logger.error('Error fetching featured products:', error);
       // Fallback to regular products
       const querySnapshot = await getDocs(
         query(
@@ -1155,7 +1160,7 @@ export const firestoreService = {
 
       return trending;
     } catch (error) {
-      console.error('Error fetching recommended products:', error);
+      logger.error('Error fetching recommended products:', error);
       // Fallback to regular products
       const querySnapshot = await getDocs(
         query(
@@ -1191,7 +1196,7 @@ export const firestoreService = {
       const querySnapshot = await getDocs(q);
       return mapFirestoreDocs(querySnapshot);
     } catch (error) {
-      console.error('Error fetching products:', error);
+      logger.error('Error fetching products:', error);
       return [];
     }
   },
@@ -1219,7 +1224,7 @@ export const firestoreService = {
       const querySnapshot = await getDocs(q);
       return mapFirestoreDocs(querySnapshot);
     } catch (error) {
-      console.error('Error fetching orders:', error);
+      logger.error('Error fetching orders:', error);
       return [];
     }
   },
@@ -1267,7 +1272,7 @@ export const firestoreService = {
       }
       return null;
     } catch (error) {
-      console.error('Error getting vendor application:', error);
+      logger.error('Error getting vendor application:', error);
       return null;
     }
   },
@@ -1281,7 +1286,7 @@ export const firestoreService = {
       }
       return null;
     } catch (error) {
-      console.error('Error getting vendor application by ID:', error);
+      logger.error('Error getting vendor application by ID:', error);
       return null;
     }
   },
@@ -1296,7 +1301,7 @@ export const firestoreService = {
       const querySnapshot = await getDocs(q);
       return mapFirestoreDocs(querySnapshot);
     } catch (error) {
-      console.error('Error getting all vendor applications:', error);
+      logger.error('Error getting all vendor applications:', error);
       return [];
     }
   },
@@ -1477,7 +1482,7 @@ export const realtimeService = {
   // Game counter operations
   async getGameCounter(gameId: string) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return null;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1487,7 +1492,7 @@ export const realtimeService = {
 
   async updateGameCounter(gameId: string, data: Record<string, unknown>) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1502,7 +1507,7 @@ export const realtimeService = {
     callback: (data: Record<string, unknown> | null) => void
   ) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1513,7 +1518,7 @@ export const realtimeService = {
 
   offGameCounterChange(gameId: string) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const counterRef = ref(database, `gameCounters/${gameId}`);
@@ -1523,7 +1528,7 @@ export const realtimeService = {
   // User presence operations
   async setUserPresence(userId: string, status: 'online' | 'offline') {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const presenceRef = ref(database, `presence/${userId}`);
@@ -1535,7 +1540,7 @@ export const realtimeService = {
 
   onUserPresenceChange(userId: string, callback: (data: any) => void) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const presenceRef = ref(database, `presence/${userId}`);
@@ -1546,7 +1551,7 @@ export const realtimeService = {
 
   offUserPresenceChange(userId: string) {
     if (!database) {
-      console.warn('Realtime Database not available');
+      logger.warn('Realtime Database not available');
       return;
     }
     const presenceRef = ref(database, `presence/${userId}`);
@@ -1573,7 +1578,7 @@ export const realtimeService = {
       });
       return docRef.id;
     } catch (error) {
-      console.error('Error adding newsletter subscription:', error);
+      logger.error('Error adding newsletter subscription:', error);
       throw error;
     }
   },
@@ -1597,7 +1602,7 @@ export const realtimeService = {
         ...doc.data(),
       };
     } catch (error) {
-      console.error('Error getting newsletter subscription:', error);
+      logger.error('Error getting newsletter subscription:', error);
       throw error;
     }
   },
@@ -1614,7 +1619,7 @@ export const realtimeService = {
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
-      console.error('Error updating newsletter subscription:', error);
+      logger.error('Error updating newsletter subscription:', error);
       throw error;
     }
   },
@@ -1623,7 +1628,7 @@ export const realtimeService = {
     try {
       await this.updateNewsletterSubscription(email, { isActive: false });
     } catch (error) {
-      console.error('Error unsubscribing from newsletter:', error);
+      logger.error('Error unsubscribing from newsletter:', error);
       throw error;
     }
   },

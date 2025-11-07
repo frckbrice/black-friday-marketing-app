@@ -1,4 +1,9 @@
 import withPWA from "@ducanh2912/next-pwa";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const withPWAConfig = withPWA({
     dest: "public",
@@ -166,6 +171,8 @@ const withPWAConfig = withPWA({
 // const withNextIntl = require('next-intl/plugin')('./i18n.ts');
 
 const nextConfig = {
+    // Set the project root to avoid lockfile detection warnings
+    outputFileTracingRoot: __dirname,
     // Enable standalone output for Docker deployment
     output: 'standalone',
     
@@ -223,95 +230,9 @@ const nextConfig = {
     compiler: {
         removeConsole: process.env.NODE_ENV === "production",
     },
-    // Simplified webpack configuration for ES module compatibility
-    webpack: (config, { dev, isServer }) => {
-        // Performance optimizations
-        if (!dev && !isServer) {
-            // Optimize bundle size
-            config.optimization.splitChunks = {
-                chunks: "all",
-                cacheGroups: {
-                    vendor: {
-                        test: /[\\/]node_modules[\\/]/,
-                        name: "vendors",
-                        chunks: "all",
-                        priority: 10,
-                    },
-                    common: {
-                        name: "common",
-                        minChunks: 2,
-                        chunks: "all",
-                        enforce: true,
-                        priority: 5,
-                    },
-                    // Separate React and React DOM
-                    react: {
-                        test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
-                        name: "react",
-                        chunks: "all",
-                        priority: 30,
-                    },
-                    // Separate Firebase (large library)
-                    firebase: {
-                        test: /[\\/]node_modules[\\/](firebase|@firebase)[\\/]/,
-                        name: "firebase",
-                        chunks: "all",
-                        priority: 25,
-                    },
-                    // Separate UI libraries
-                    ui: {
-                        test: /[\\/]node_modules[\\/](@radix-ui|lucide-react|react-icons)[\\/]/,
-                        name: "ui",
-                        chunks: "all",
-                        priority: 20,
-                    },
-                    // Charts and data viz
-                    charts: {
-                        test: /[\\/]node_modules[\\/](recharts|d3)[\\/]/,
-                        name: "charts",
-                        chunks: "all",
-                        priority: 18,
-                    },
-                    // Separate admin components (heavy pages)
-                    admin: {
-                        test: /[\\/]src[\\/]components[\\/]features[\\/]admin[\\/]/,
-                        name: "admin",
-                        chunks: "all",
-                        priority: 22,
-                        minSize: 20000, // Only split if chunk is > 20kb
-                    },
-                    // Separate form libraries
-                    forms: {
-                        test: /[\\/]node_modules[\\/](react-hook-form|@hookform)[\\/]/,
-                        name: "forms",
-                        chunks: "all",
-                        priority: 17,
-                    },
-                    // Separate utility libraries
-                    utils: {
-                        test: /[\\/]node_modules[\\/](lodash|date-fns|clsx|zod)[\\/]/,
-                        name: "utils",
-                        chunks: "all",
-                        priority: 15,
-                    },
-                },
-            };
-
-            // Enable tree shaking
-            config.optimization.usedExports = true;
-            config.optimization.sideEffects = false;
-
-            // Optimize module resolution
-            config.resolve.modules = ["node_modules"];
-            config.resolve.extensions = [".js", ".jsx", ".ts", ".tsx"];
-
-            // Enable module concatenation
-            config.optimization.concatenateModules = true;
-
-            // Optimize chunk size
-            config.optimization.minimize = true;
-        }
-
+    // Minimal webpack configuration - let Next.js handle optimizations
+    // Custom webpack configs were causing build issues with client/server code separation
+    webpack: (config) => {
         return config;
     },
     // Enhanced headers for security and performance
@@ -378,7 +299,11 @@ const nextConfig = {
                     },
                     {
                         key: "Cross-Origin-Opener-Policy",
-                        value: "unsafe-none",
+                        // Use 'same-origin-allow-popups' to allow OAuth popup windows while maintaining security
+                        // This enables window.closed checks for cross-origin popups (like Google OAuth)
+                        // 'unsafe-none' allows all but is less secure
+                        // 'same-origin' blocks window.closed on cross-origin popups
+                        value: "same-origin-allow-popups",
                     },
                     {
                         key: "Cross-Origin-Embedder-Policy",
@@ -445,23 +370,9 @@ const nextConfig = {
         ];
     },
     // Redirects and rewrites for better UX
+    // Note: Service worker files in public/ are served directly, no rewrites needed
     async rewrites() {
-        return [
-            // Handle locale-specific Firebase service worker requests directly
-            {
-                source: '/en/firebase-messaging-sw.js',
-                destination: '/en/firebase-messaging-sw.js',
-            },
-            {
-                source: '/fr/firebase-messaging-sw.js', 
-                destination: '/fr/firebase-messaging-sw.js',
-            },
-            // Serve root-level Firebase service worker (fallback)
-            {
-                source: '/firebase-messaging-sw.js',
-                destination: '/firebase-messaging-sw.js',
-            }
-        ];
+        return [];
     },
 };
 

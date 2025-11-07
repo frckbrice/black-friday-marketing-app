@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { APP_URL } from '../constants';
 import { generateTicketQRCodeDataURL } from '../utils/server-qr-utils';
+import { logger } from '@/lib/utils/logger';
 
 export interface EmailData {
   to: string;
@@ -46,10 +47,10 @@ export class EmailService {
         html: emailData.html,
       });
 
-      // console.log('Email sent successfully:', info.messageId);
+      // logger.log('Email sent successfully:', info.messageId);
       return true;
     } catch (error) {
-      console.error('Error sending email:', error);
+      logger.error('Error sending email:', error);
       return false;
     }
   }
@@ -192,7 +193,7 @@ export class EmailService {
           errorCorrectionLevel: 'M',
         });
       } catch (error) {
-        console.error('Failed to generate secure QR code for email:', error);
+        logger.error('Failed to generate secure QR code for email:', error);
         // Fallback to provided QR code or placeholder
         secureQRCode =
           ticketData.qrCode ||

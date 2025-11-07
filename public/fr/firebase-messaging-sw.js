@@ -88,7 +88,7 @@ function setupBackgroundMessageHandler() {
         icon: '/icons/lottery_logo.jpeg',
         badge: '/icons/lottery_logo.jpeg',
         data: payload.data || {},
-        tag: payload.data?.tag || 'lottery-notification',
+        tag: payload.data?.tag || 'game-notification',
         requireInteraction: true,
         actions: [
           {

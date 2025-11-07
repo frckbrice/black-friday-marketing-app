@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface UseIntersectionObserverOptions {
   threshold?: number | number[];
@@ -41,7 +42,7 @@ export const useIntersectionObserver = ({
   // Force initial intersection for priority elements
   useEffect(() => {
     if (initialIsIntersecting && !isIntersecting) {
-      // // console.log('IntersectionObserver: Force setting initial intersection to true');
+      // // logger.log('IntersectionObserver: Force setting initial intersection to true');
       setIsIntersecting(true);
     }
   }, [initialIsIntersecting, isIntersecting]);

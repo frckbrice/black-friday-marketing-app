@@ -37,6 +37,7 @@ import {
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils/currency';
+import { logger } from '@/lib/utils/logger';
 import type { LotteryGame } from '@/types';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -70,7 +71,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -123,12 +124,74 @@ export function AdminGamesPage() {
   // Extract games array from response
   const games = gamesResponse?.data || [];
 
-  // console.log('games from admin game page', games);
+  // logger.log('games from admin game page', games);
   const { data: categories = [], isLoading: loadingCategories } =
     useCategories();
 
   const updateGameMutation = useUpdateGame();
   const deleteGameMutation = useDeleteGame();
+
+  const handleDeleteGame = useCallback(
+    async (gameId: string) => {
+      try {
+        await deleteGameMutation.mutateAsync(gameId);
+        // Toast is handled by the mutation's onSuccess callback
+      } catch {
+        // Toast is handled by the mutation's onError callback
+      }
+    },
+    [deleteGameMutation]
+  );
+
+  const queryClient = useQueryClient();
+
+  const handleToggleStatus = useCallback(
+    async (game: LotteryGame) => {
+      const newStatus = !game.isActive;
+      setLoadingGameId(game.id);
+
+      // Optimistic update
+      const previousData = gamesResponse;
+      const queryKey = ['games', undefined]; // Match the useGames query key structure
+
+      // Immediately update the UI
+      queryClient.setQueryData(queryKey, (old: any) => {
+        if (old?.data && Array.isArray(old.data)) {
+          return {
+            ...old,
+            data: old.data.map((g: LotteryGame) =>
+              g.id === game.id
+                ? { ...g, isActive: newStatus, updatedAt: Date.now() }
+                : g
+            ),
+          };
+        }
+        return old;
+      });
+
+      try {
+        // Make the actual API call
+        await updateGameMutation.mutateAsync({
+          id: game.id,
+          data: {
+            isActive: newStatus,
+            status: newStatus ? 'ACTIVE' : 'DRAFT',
+          },
+        });
+
+        toast.success(
+          `Game ${newStatus ? 'activated' : 'deactivated'} successfully`
+        );
+      } catch {
+        // Revert optimistic update on error
+        queryClient.setQueryData(queryKey, previousData);
+        toast.error('Failed to update game status');
+      } finally {
+        setLoadingGameId(null);
+      }
+    },
+    [updateGameMutation, queryClient, setLoadingGameId]
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -178,7 +241,7 @@ export function AdminGamesPage() {
       if (hours > 0) return `${hours}h ${minutes}m`;
       return `${minutes}m`;
     } catch (error) {
-      console.error(
+      logger.error(
         'Error calculating time remaining:',
         error,
         'endDate:',
@@ -421,7 +484,7 @@ export function AdminGamesPage() {
         },
       },
     ],
-    [t, loadingGameId]
+    [t, loadingGameId, handleDeleteGame, handleToggleStatus]
   );
 
   // Initialize table
@@ -501,62 +564,6 @@ export function AdminGamesPage() {
       toast.success('Game updated successfully');
     } catch (error) {
       toast.error('Failed to update game');
-    }
-  };
-
-  const handleDeleteGame = async (gameId: string) => {
-    try {
-      await deleteGameMutation.mutateAsync(gameId);
-      // Toast is handled by the mutation's onSuccess callback
-    } catch (error) {
-      // Toast is handled by the mutation's onError callback
-    }
-  };
-
-  const queryClient = useQueryClient();
-
-  const handleToggleStatus = async (game: LotteryGame) => {
-    const newStatus = !game.isActive;
-    setLoadingGameId(game.id);
-
-    // Optimistic update
-    const previousData = gamesResponse;
-    const queryKey = ['games', undefined]; // Match the useGames query key structure
-
-    // Immediately update the UI
-    queryClient.setQueryData(queryKey, (old: any) => {
-      if (old?.data && Array.isArray(old.data)) {
-        return {
-          ...old,
-          data: old.data.map((g: LotteryGame) =>
-            g.id === game.id
-              ? { ...g, isActive: newStatus, updatedAt: Date.now() }
-              : g
-          ),
-        };
-      }
-      return old;
-    });
-
-    try {
-      // Make the actual API call
-      await updateGameMutation.mutateAsync({
-        id: game.id,
-        data: {
-          isActive: newStatus,
-          status: newStatus ? 'ACTIVE' : 'DRAFT',
-        },
-      });
-
-      toast.success(
-        `Game ${newStatus ? 'activated' : 'deactivated'} successfully`
-      );
-    } catch (error) {
-      // Revert optimistic update on error
-      queryClient.setQueryData(queryKey, previousData);
-      toast.error('Failed to update game status');
-    } finally {
-      setLoadingGameId(null);
     }
   };
 

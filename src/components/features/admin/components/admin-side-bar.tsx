@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { DEFAULT_NAV_ITEMS } from '../api/data';
 import { AdminSidebarProps } from '../api/types';
+import { logger } from '@/lib/utils/logger';
 
 export function AdminSidebar({ className }: AdminSidebarProps) {
   const pathname = usePathname();
@@ -31,7 +32,7 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
     try {
       await logout();
     } catch (error) {
-      console.error('Logout failed:', error);
+      logger.error('Logout failed:', error);
     }
   };
 

@@ -1,5 +1,5 @@
-import { AdminReportsClient } from '@/components/features/admin/components/admin-reports-client';
 import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
+import { AdminReportsClientWrapper } from '@/components/features/admin/components/admin-reports-client-wrapper';
 
 export async function generateMetadata({
   params,
@@ -27,5 +27,5 @@ export default async function ReportsPage({
 }) {
   const { locale } = await params;
 
-  return <AdminReportsClient locale={locale} />;
+  return <AdminReportsClientWrapper locale={locale} />;
 }

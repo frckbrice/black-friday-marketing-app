@@ -7,6 +7,7 @@ import { Loader2, Phone, Shield } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { logger } from '@/lib/utils/logger';
 
 interface FirebasePhoneVerificationProps {
   onVerificationSuccess: (phoneNumber: string) => void;
@@ -35,7 +36,7 @@ export default function FirebasePhoneVerification({
         await phoneAuth.initializeRecaptcha('recaptcha-container');
         setRecaptchaInitialized(true);
       } catch (error) {
-        console.error('Failed to initialize reCAPTCHA:', error);
+        logger.error('Failed to initialize reCAPTCHA:', error);
         toast.error('Failed to initialize verification system');
       }
     };
@@ -65,7 +66,7 @@ export default function FirebasePhoneVerification({
       toast.success(message);
       setStep('code');
     } catch (error: unknown) {
-      console.error('Send code error:', error);
+      logger.error('Send code error:', error);
       const errorMessage =
         error instanceof Error
           ? error.message
@@ -93,7 +94,7 @@ export default function FirebasePhoneVerification({
         throw new Error('Verification failed');
       }
     } catch (error: unknown) {
-      console.error('Verify code error:', error);
+      logger.error('Verify code error:', error);
       const errorMessage =
         error instanceof Error ? error.message : 'Failed to verify code';
       toast.error(errorMessage);

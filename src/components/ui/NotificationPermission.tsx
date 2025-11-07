@@ -90,7 +90,7 @@ export const NotificationPermission: React.FC = () => {
           <button
             onClick={handleDismiss}
             className='absolute top-2 right-2 p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors'
-            aria-label='Dismiss notification prompt'
+            aria-label={t('notifications.dismissAriaLabel')}
           >
             <X className='h-4 w-4 text-gray-500' />
           </button>

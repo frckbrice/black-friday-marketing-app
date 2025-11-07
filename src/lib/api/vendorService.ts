@@ -1,6 +1,7 @@
 'use client';
 
 import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import type { LotteryGame, PaginatedResponse } from '@/types';
 import {
   addDoc,
@@ -127,7 +128,7 @@ class VendorService {
         pendingApprovals: pendingGames,
       };
     } catch (error) {
-      console.error('Error fetching vendor stats:', error);
+      apiLogger.error('Error fetching vendor stats:', error);
       throw error;
     }
   }
@@ -175,7 +176,7 @@ class VendorService {
         hasPrevious: page > 1,
       };
     } catch (error) {
-      console.error('Error fetching vendor games:', error);
+      apiLogger.error('Error fetching vendor games:', error);
       throw error;
     }
   }
@@ -199,7 +200,7 @@ class VendorService {
       const docRef = await addDoc(collection(db, 'games'), newGame);
       return docRef.id;
     } catch (error) {
-      console.error('Error creating game:', error);
+      apiLogger.error('Error creating game:', error);
       throw error;
     }
   }
@@ -230,7 +231,7 @@ class VendorService {
         status: 'PENDING', // Changes require admin approval
       });
     } catch (error) {
-      console.error('Error updating game:', error);
+      apiLogger.error('Error updating game:', error);
       throw error;
     }
   }
@@ -296,7 +297,7 @@ class VendorService {
 
       return revenueData;
     } catch (error) {
-      console.error('Error fetching revenue chart:', error);
+      apiLogger.error('Error fetching revenue chart:', error);
       // Return mock data for development
       return [
         { date: '2024-01-01', revenue: 1200 },
@@ -352,7 +353,7 @@ class VendorService {
 
       return categoryParticipation;
     } catch (error) {
-      console.error('Error fetching participation chart:', error);
+      apiLogger.error('Error fetching participation chart:', error);
       // Return mock data for development
       return [
         { name: 'Tech & Phones', value: 35 },
@@ -450,7 +451,7 @@ class VendorService {
         earningsHistory,
       };
     } catch (error) {
-      console.error('Error calculating vendor earnings:', error);
+      apiLogger.error('Error calculating vendor earnings:', error);
       return {
         totalEarnings: 0,
         monthlyEarnings: 0,

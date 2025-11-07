@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScanEvent } from '@/types';
 import { useScanEvents, useScanEventsStats } from '../api/queries';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
 
 export const AdminScanEvents: React.FC = () => {
   const { t } = useTranslation();
@@ -96,7 +97,7 @@ export const AdminScanEvents: React.FC = () => {
   const exportScanEvents = async () => {
     try {
       if (!authToken) {
-        console.error('No auth token available for export');
+        logger.error('No auth token available for export');
         return;
       }
 
@@ -125,7 +126,7 @@ export const AdminScanEvents: React.FC = () => {
         URL.revokeObjectURL(url);
       }
     } catch (error) {
-      console.error('Export failed:', error);
+      logger.error('Export failed:', error);
     }
   };
 

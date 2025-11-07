@@ -26,6 +26,7 @@ import { toast } from 'sonner';
 import { useUpdateAppSettings } from '../api/mutations';
 import { useAppSettings } from '../api/queries';
 import { AppSettings } from '../api/types';
+import { logger } from '@/lib/utils/logger';
 
 export function AdminSettingsPage() {
   const { t } = useTranslation();
@@ -105,7 +106,7 @@ export function AdminSettingsPage() {
           );
         },
         onError: (error: unknown) => {
-          console.error('Failed to save settings:', error);
+          logger.error('Failed to save settings:', error);
           toast.error(
             t(
               'admin.localSettings.saveError',
@@ -115,7 +116,7 @@ export function AdminSettingsPage() {
         },
       });
     } catch (error) {
-      console.error('Error in handleSaveSettings:', error);
+      logger.error('Error in handleSaveSettings:', error);
       toast.error(
         t(
           'admin.localSettings.saveError',

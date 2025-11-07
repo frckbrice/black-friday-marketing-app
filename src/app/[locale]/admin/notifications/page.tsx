@@ -1,24 +1,31 @@
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { AdminNotificationsPageClient } from '@/components/features/admin/components/admin-notifications-client-wrapper';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-const DynamicAdminNotificationsPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-notifications').then(
-      mod => ({ default: mod.AdminNotificationsPage })
-    ),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-  }
-);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function NotificationsPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <DynamicAdminNotificationsPage />
-      </Suspense>
-    </AdminLayout>
-  );
+  return generateSEOMetadata({
+    title: locale === 'fr' ? 'Notifications - Admin' : 'Notifications - Admin',
+    description:
+      locale === 'fr'
+        ? 'Gérez les notifications de la plateforme'
+        : 'Manage platform notifications',
+    url: '/admin/notifications',
+    locale,
+    section: 'Admin',
+  });
+}
+
+export default async function NotificationsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminNotificationsPageClient />;
 }
