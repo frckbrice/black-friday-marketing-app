@@ -1,30 +1,41 @@
+import type { User } from '@/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import React from 'react';
 
-// Mock user data
-export const mockUser = {
-  id: 'test-user-1',
-  email: 'test@example.com',
-  displayName: 'Test User',
-  role: 'USER' as const,
-  avatar: 'https://example.com/avatar.jpg',
-  isEmailVerified: true,
-  createdAt: new Date('2024-01-01'),
-  updatedAt: new Date('2024-01-01'),
-};
+/** Creates a User mock matching @/types User (required fields only for tests). */
+export function createMockUser(overrides?: Partial<User>): User {
+  return {
+    id: 'test-user-1',
+    email: 'test@example.com',
+    firstName: 'Test',
+    lastName: 'User',
+    role: 'USER',
+    status: 'ACTIVE',
+    emailVerified: true,
+    phoneVerified: false,
+    avatar: 'https://example.com/avatar.jpg',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    ...overrides,
+  };
+}
 
-// Mock auth context value
+// Mock user data (matches User type from @/types)
+export const mockUser: User = createMockUser();
+
+// Mock auth context value (matches AuthContextType from AuthContext.tsx)
 export const mockAuthContext = {
   user: mockUser,
-  loading: false,
   firebaseUser: null,
+  loading: false,
   login: jest.fn(),
   register: jest.fn(),
   logout: jest.fn(),
   signInWithGoogle: jest.fn(),
   sendPhoneVerificationCode: jest.fn(),
   verifyPhoneCode: jest.fn(),
+  authenticateWithPhone: jest.fn(),
   sendPasswordResetEmail: jest.fn(),
   updatePassword: jest.fn(),
   updateProfile: jest.fn(),

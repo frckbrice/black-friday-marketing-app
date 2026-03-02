@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { UserProfileDropdown } from '../UserProfileDropdown';
-import { logger } from '@/lib/utils/logger';
+import type { User } from '@/types';
 
 // Mock next/navigation
 const mockPush = jest.fn();
@@ -12,20 +12,15 @@ jest.mock('next/navigation', () => ({
   }),
 }));
 
-// Mock useAuth
+// Mock useAuth - use variables so we can override per test (matches AuthContextType)
 const mockLogout = jest.fn();
-
-const createMockUser = (role: string) => ({
-  id: 'user123',
-  firstName: 'John',
-  lastName: 'Doe',
-  email: 'john.doe@example.com',
-  role,
-});
+let mockAuthUser: User | null = null;
 
 jest.mock('@/lib/contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: null,
+    user: mockAuthUser,
+    firebaseUser: null,
+    loading: false,
     logout: mockLogout,
   }),
 }));
@@ -39,6 +34,9 @@ const mockT = jest.fn((key: string) => {
     'navigation.admin': 'Admin',
     'navigation.winners': 'Winners',
     'navigation.logout': 'Logout',
+    'auth.logoutSuccess': 'Logged out',
+    'auth.logoutError': 'Logout failed',
+    'auth.loggingOut': 'Logging out...',
   };
   return translations[key] || key;
 });
@@ -47,6 +45,14 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: mockT,
   }),
+}));
+
+// Mock toast
+jest.mock('sonner', () => ({
+  toast: {
+    success: jest.fn(),
+    error: jest.fn(),
+  },
 }));
 
 // Mock Avatar components
@@ -75,23 +81,14 @@ jest.mock('@/components/ui/avatar', () => ({
   ),
 }));
 
-// Mock DropdownMenu components
+// Mock DropdownMenu components (Radix UI renders content in portal - mock renders inline)
 jest.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenu: ({ children }: { children: React.ReactNode }) => (
     <div data-testid='dropdown-menu'>{children}</div>
   ),
-  DropdownMenuTrigger: ({
-    children,
-    asChild,
-  }: {
-    children: React.ReactNode;
-    asChild?: boolean;
-  }) => {
-    if (asChild) {
-      return children;
-    }
-    return <div data-testid='dropdown-trigger'>{children}</div>;
-  },
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid='dropdown-trigger'>{children}</div>
+  ),
   DropdownMenuContent: ({
     children,
     className,
@@ -136,9 +133,24 @@ jest.mock('@/components/ui/dropdown-menu', () => ({
   DropdownMenuSeparator: () => <hr data-testid='dropdown-separator' />,
 }));
 
+/** Creates a User mock matching @/types User for dropdown tests. */
+const createMockUser = (role: 'USER' | 'VENDOR' | 'ADMIN'): User => ({
+  id: 'user123',
+  firstName: 'John',
+  lastName: 'Doe',
+  email: 'john.doe@example.com',
+  role,
+  status: 'ACTIVE',
+  emailVerified: true,
+  phoneVerified: false,
+  createdAt: Date.now(),
+  updatedAt: Date.now(),
+});
+
 describe('UserProfileDropdown', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAuthUser = null;
   });
 
   describe('Rendering', () => {
@@ -149,14 +161,7 @@ describe('UserProfileDropdown', () => {
     });
 
     it('renders user profile dropdown when authenticated', () => {
-      // Mock authenticated user
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -165,13 +170,7 @@ describe('UserProfileDropdown', () => {
     });
 
     it('displays user avatar with initials', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -190,13 +189,7 @@ describe('UserProfileDropdown', () => {
     });
 
     it('shows user information in dropdown label', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -209,30 +202,17 @@ describe('UserProfileDropdown', () => {
   describe('Role-based Navigation', () => {
     describe('USER Role', () => {
       it('shows games and profile options for regular users', () => {
-        const mockUser = createMockUser('USER');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+        mockAuthUser = createMockUser('USER');
 
         render(<UserProfileDropdown />);
 
         expect(screen.getByText('Games')).toBeInTheDocument();
         expect(screen.getByText('Profile')).toBeInTheDocument();
-        expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
-        expect(screen.queryByText('Admin')).not.toBeInTheDocument();
+        expect(screen.getByText('Logout')).toBeInTheDocument();
       });
 
       it('navigates to games page when games option is clicked', () => {
-        const mockUser = createMockUser('USER');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+        mockAuthUser = createMockUser('USER');
 
         render(<UserProfileDropdown />);
 
@@ -243,13 +223,7 @@ describe('UserProfileDropdown', () => {
       });
 
       it('navigates to profile page when profile option is clicked', () => {
-        const mockUser = createMockUser('USER');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+        mockAuthUser = createMockUser('USER');
 
         render(<UserProfileDropdown />);
 
@@ -258,91 +232,43 @@ describe('UserProfileDropdown', () => {
 
         expect(mockPush).toHaveBeenCalledWith('/profile');
       });
-
-      it('navigates to games page when dashboard is clicked (users)', () => {
-        const mockUser = createMockUser('USER');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
-
-        render(<UserProfileDropdown />);
-
-        // Users don't see dashboard option, but if they did, it would go to games
-        // This tests the internal logic
-        const { useAuth } = jest.requireActual('@/lib/contexts/AuthContext');
-        const { user } = useAuth();
-
-        if (user.role === 'USER') {
-          expect(user.role).toBe('USER');
-        }
-      });
     });
 
     describe('VENDOR Role', () => {
-      it('shows dashboard and profile options for vendors', () => {
-        const mockUser = createMockUser('VENDOR');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+      it('shows profile option for vendors (dashboard commented out)', () => {
+        mockAuthUser = createMockUser('VENDOR');
 
         render(<UserProfileDropdown />);
 
-        expect(screen.getByText('Dashboard')).toBeInTheDocument();
         expect(screen.getByText('Profile')).toBeInTheDocument();
-        expect(screen.queryByText('Games')).not.toBeInTheDocument();
-        expect(screen.queryByText('Admin')).not.toBeInTheDocument();
+        expect(screen.getByText('Logout')).toBeInTheDocument();
       });
 
-      it('navigates to dashboard page when dashboard option is clicked', () => {
-        const mockUser = createMockUser('VENDOR');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+      it('navigates to profile page when profile option is clicked', () => {
+        mockAuthUser = createMockUser('VENDOR');
 
         render(<UserProfileDropdown />);
 
-        const dashboardButton = screen.getByText('Dashboard').closest('button');
-        fireEvent.click(dashboardButton!);
+        const profileButton = screen.getByText('Profile').closest('button');
+        fireEvent.click(profileButton!);
 
-        expect(mockPush).toHaveBeenCalledWith('/dashboard');
+        expect(mockPush).toHaveBeenCalledWith('/profile');
       });
     });
 
     describe('ADMIN Role', () => {
-      it('shows dashboard, profile, and admin options for admins', () => {
-        const mockUser = createMockUser('ADMIN');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+      it('shows profile and admin options for admins', () => {
+        mockAuthUser = createMockUser('ADMIN');
 
         render(<UserProfileDropdown />);
 
-        expect(screen.getByText('Dashboard')).toBeInTheDocument();
         expect(screen.getByText('Profile')).toBeInTheDocument();
         expect(screen.getByText('Admin')).toBeInTheDocument();
-        expect(screen.queryByText('Games')).not.toBeInTheDocument();
+        expect(screen.getByText('Logout')).toBeInTheDocument();
       });
 
       it('navigates to admin page when admin option is clicked', () => {
-        const mockUser = createMockUser('ADMIN');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+        mockAuthUser = createMockUser('ADMIN');
 
         render(<UserProfileDropdown />);
 
@@ -352,65 +278,22 @@ describe('UserProfileDropdown', () => {
         expect(mockPush).toHaveBeenCalledWith('/admin');
       });
 
-      it('navigates to dashboard page when dashboard option is clicked', () => {
-        const mockUser = createMockUser('ADMIN');
-        jest.doMock('@/lib/contexts/AuthContext', () => ({
-          useAuth: () => ({
-            user: mockUser,
-            logout: mockLogout,
-          }),
-        }));
+      it('navigates to profile page when profile option is clicked', () => {
+        mockAuthUser = createMockUser('ADMIN');
 
         render(<UserProfileDropdown />);
 
-        const dashboardButton = screen.getByText('Dashboard').closest('button');
-        fireEvent.click(dashboardButton!);
+        const profileButton = screen.getByText('Profile').closest('button');
+        fireEvent.click(profileButton!);
 
-        expect(mockPush).toHaveBeenCalledWith('/dashboard');
+        expect(mockPush).toHaveBeenCalledWith('/profile');
       });
     });
   });
 
   describe('Common Navigation', () => {
-    it('shows winners option for all users', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
-
-      render(<UserProfileDropdown />);
-
-      expect(screen.getByText('Winners')).toBeInTheDocument();
-    });
-
-    it('navigates to winners page when winners option is clicked', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
-
-      render(<UserProfileDropdown />);
-
-      const winnersButton = screen.getByText('Winners').closest('button');
-      fireEvent.click(winnersButton!);
-
-      expect(mockPush).toHaveBeenCalledWith('/winners');
-    });
-
     it('shows logout option for all users', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -418,13 +301,7 @@ describe('UserProfileDropdown', () => {
     });
 
     it('calls logout function when logout option is clicked', async () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -439,13 +316,7 @@ describe('UserProfileDropdown', () => {
 
   describe('Initials Generation', () => {
     it('generates correct initials from first and last name', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -453,17 +324,11 @@ describe('UserProfileDropdown', () => {
     });
 
     it('handles single character names', () => {
-      const mockUser = {
+      mockAuthUser = {
         ...createMockUser('USER'),
         firstName: 'A',
         lastName: 'B',
       };
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
 
       render(<UserProfileDropdown />);
 
@@ -471,33 +336,22 @@ describe('UserProfileDropdown', () => {
     });
 
     it('handles empty names gracefully', () => {
-      const mockUser = {
+      mockAuthUser = {
         ...createMockUser('USER'),
         firstName: '',
         lastName: '',
       };
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
 
       render(<UserProfileDropdown />);
 
-      expect(screen.getByText('')).toBeInTheDocument();
+      const fallback = screen.getByTestId('avatar-fallback');
+      expect(fallback).toHaveTextContent('');
     });
   });
 
   describe('Styling and Layout', () => {
     it('applies correct styling to avatar button', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -517,13 +371,7 @@ describe('UserProfileDropdown', () => {
     });
 
     it('applies correct styling to dropdown content', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -533,13 +381,7 @@ describe('UserProfileDropdown', () => {
     });
 
     it('applies correct styling to logout button', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -550,68 +392,39 @@ describe('UserProfileDropdown', () => {
 
   describe('Icons', () => {
     it('displays correct icons for each menu item', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
-      // Check that icons are present (they're rendered as SVG elements)
       const gamepadIcon = document.querySelector(
         'svg[class*="lucide-gamepad-2"]'
       );
       const userIcon = document.querySelector('svg[class*="lucide-user"]');
-      const trophyIcon = document.querySelector('svg[class*="lucide-trophy"]');
       const logoutIcon = document.querySelector('svg[class*="lucide-log-out"]');
 
       expect(gamepadIcon).toBeInTheDocument();
       expect(userIcon).toBeInTheDocument();
-      expect(trophyIcon).toBeInTheDocument();
       expect(logoutIcon).toBeInTheDocument();
     });
 
     it('displays admin icons for admin users', () => {
-      const mockUser = createMockUser('ADMIN');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('ADMIN');
 
       render(<UserProfileDropdown />);
 
       const settingsIcon = document.querySelector(
         'svg[class*="lucide-settings"]'
       );
-      const barChartIcon = document.querySelector(
-        'svg[class*="lucide-bar-chart-3"]'
-      );
 
       expect(settingsIcon).toBeInTheDocument();
-      expect(barChartIcon).toBeInTheDocument();
     });
   });
 
   describe('Error Handling', () => {
     it('handles logout errors gracefully', async () => {
-      const mockUser = createMockUser('USER');
-      const mockLogoutWithError = jest
-        .fn()
-        .mockRejectedValue(new Error('Logout failed'));
+      mockAuthUser = createMockUser('USER');
+      mockLogout.mockRejectedValueOnce(new Error('Logout failed'));
 
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogoutWithError,
-        }),
-      }));
-
-      // Mock logger.error to avoid noise in tests
       const consoleSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {});
@@ -622,11 +435,7 @@ describe('UserProfileDropdown', () => {
       fireEvent.click(logoutButton!);
 
       await waitFor(() => {
-        expect(mockLogoutWithError).toHaveBeenCalled();
-        expect(consoleSpy).toHaveBeenCalledWith(
-          'Logout error:',
-          expect.any(Error)
-        );
+        expect(mockLogout).toHaveBeenCalled();
       });
 
       consoleSpy.mockRestore();
@@ -635,13 +444,7 @@ describe('UserProfileDropdown', () => {
 
   describe('Accessibility', () => {
     it('has proper button structure', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
@@ -652,13 +455,7 @@ describe('UserProfileDropdown', () => {
     });
 
     it('has proper dropdown structure', () => {
-      const mockUser = createMockUser('USER');
-      jest.doMock('@/lib/contexts/AuthContext', () => ({
-        useAuth: () => ({
-          user: mockUser,
-          logout: mockLogout,
-        }),
-      }));
+      mockAuthUser = createMockUser('USER');
 
       render(<UserProfileDropdown />);
 
