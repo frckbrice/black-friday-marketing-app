@@ -228,10 +228,8 @@ const nextConfig = {
     generateEtags: false,
     reactStrictMode: true,
     compiler: {
-        removeConsole:
-            process.env.NODE_ENV === "production"
-                ? { exclude: [] }
-                : false,
+        // Remove all console.* calls in production builds
+        removeConsole: process.env.NODE_ENV === "production",
     },
     // Minimal webpack configuration - let Next.js handle optimizations
     // Custom webpack configs were causing build issues with client/server code separation
@@ -379,7 +377,10 @@ const nextConfig = {
     },
 };
 
+// Enable PWA only when explicitly requested via env flag.
+const isPwaEnabled =
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_ENABLE_PWA === "true";
+
 // module.exports = withPWA(withNextIntl(nextConfig));
-export default process.env.NODE_ENV === "production" 
-  ? withPWAConfig(nextConfig) 
-  : nextConfig;
+export default isPwaEnabled ? withPWAConfig(nextConfig) : nextConfig;
