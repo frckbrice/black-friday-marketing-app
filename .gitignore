@@ -43,7 +43,6 @@ yarn-error.log*
 next-env.d.ts
 performance.ts
 
-docs/
 docs/PLANS/package-manager-cleanup.md
 /src/app/[[]locale[]]/test/
 CLAUDE.md
