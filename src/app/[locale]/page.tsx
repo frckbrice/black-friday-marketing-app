@@ -21,22 +21,29 @@ export async function generateMetadata({
     title:
       locale === 'fr'
         ? 'Application de marketing - Gagnez des Prix Incroyables'
-        : 'Lottery App - Win Amazing Prizes',
+        : 'BlackFriday Marketing App - Win Amazing Prizes',
     description:
       locale === 'fr'
         ? 'Participez à des jeux de marketing passionnants et gagnez des prix incroyables. Rejoignez des milliers de joueurs sur notre plateforme de loterie sécurisée et équitable.'
-        : 'Participate in exciting lottery games and win incredible prizes. Join thousands of players in our secure and fair lottery platform.',
+        : 'Participate in exciting BlackFriday Marketing games and win incredible prizes. Join thousands of players in our secure and fair lottery platform.',
     keywords:
       locale === 'fr'
         ? [
             'marketing',
-            'jeux',
+            'Black Friday',
             'prix',
             'gagner',
             'divertissement',
             'jeu de hasard',
           ]
-        : ['marketing', 'games', 'prizes', 'win', 'gambling', 'entertainment'],
+        : [
+            'marketing',
+            'Black Friday',
+            'prizes',
+            'win',
+            'gambling',
+            'entertainment',
+          ],
   });
 }
 

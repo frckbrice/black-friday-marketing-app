@@ -1,15 +1,85 @@
 {
+  "pwa": {
+    "appName": "BlackFriday",
+    "tagline": "Plateforme d'achat participatif en temps réel",
+    "loading": {
+      "initializing": "Initialisation de l'app...",
+      "loadingGames": "Chargement des jeux...",
+      "preparingRewards": "Préparation des récompenses...",
+      "ready": "Prêt à jouer !"
+    },
+    "features": {
+      "realTime": "Jeux en temps réel",
+      "secure": "Paiements sécurisés",
+      "rewards": "Récompenses instantanées",
+      "instant": "Gains instantanés"
+    }
+  },
+  "adBanner": {
+    "ad": "PUB",
+    "sponsored": "Sponsorisé",
+    "failedToLoad": "Échec du chargement de la publicité",
+    "tryAgain": "Réessayer",
+    "closeAd": "Fermer la publicité"
+  },
+  "shops": {
+    "title": "Découvrez des Boutiques Incroyables",
+    "subtitle": "Explorez des boutiques vérifiées avec des produits de qualité et un excellent service",
+    "searchPlaceholder": "Rechercher des boutiques...",
+    "allCategories": "Toutes les Catégories",
+    "verified": "Vérifié",
+    "products": "Produits",
+    "rating": "Note",
+    "followers": "Abonnés",
+    "viewShop": "Voir la Boutique",
+    "followed": "Boutique suivie avec succès !",
+    "unfollowed": "Boutique non suivie",
+    "showingResults": "Affichage de {count} sur {total} boutiques",
+    "clearFilters": "Effacer les Filtres",
+    "noShops": {
+      "title": "Aucune boutique trouvée",
+      "description": "Essayez d'ajuster votre recherche ou vos filtres pour trouver plus de boutiques"
+    },
+    "error": {
+      "title": "Impossible de charger les boutiques",
+      "description": "Une erreur s'est produite lors du chargement des boutiques. Veuillez réessayer."
+    },
+    "meta": {
+      "title": "Boutiques - BlackFriday",
+      "description": "Découvrez des boutiques incroyables avec des produits de qualité et un excellent service sur la plateforme BlackFriday",
+      "keywords": "boutiques, marketplace, produits, boutiques vérifiées, BlackFriday"
+    }
+  },
+  "businessHours": "Horaires d'ouverture",
+  "visitWebsite": "Visiter le site web",
+  "closed": "Fermé",
+  "since": "Depuis",
+  "policies": "Politiques de la Boutique",
+  "contactInfo": " Contact",
+  "website": "Site web",
+  "contactShop": "Contacter la boutique",
   "common": {
+    "menu": "Menu",
+    "lightMode": "Thème Clair",
+    "darkMode": "Thème Sombre",
     "loading": "Chargement...",
     "error": "Une erreur s'est produite",
     "errorMessage": "Quelque chose s'est mal passé. Veuillez réessayer.",
+    "tryAgain": "Réessayer",
     "success": "Succès !",
     "cancel": "Annuler",
+    "adding": "Ajout...",
     "save": "Enregistrer",
     "delete": "Supprimer",
     "edit": "Modifier",
     "create": "Créer",
+    "creating": "Création...",
+    "updating": "Mise à jour...",
+    "like": "J'aime",
+    "buy": "Acheter",
+    "cart": "Panier",
     "back": "Retour",
+    "backToAdmin": "Retour à l'Admin",
     "next": "Suivant",
     "previous": "Précédent",
     "submit": "Soumettre",
@@ -68,7 +138,8 @@
     "unknown": "Inconnu",
     "refresh": "Actualiser",
     "export": "Exporter",
-    "reviews": "Avis"
+    "reviews": "Avis",
+    "swipeToSeeMore": "Glissez pour voir plus"
   },
   "notifications": {
     "title": "Notifications",
@@ -82,13 +153,23 @@
     "setupFailed": "Échec de la Configuration des Notifications",
     "enableNotifications": "Activer les Notifications",
     "enableDescription": "Recevez des notifications pour les mises à jour importantes, résultats de jeux, et plus",
-    "pushNotifications": "🔔 Notifications Push : Recevez des mises à jour instantanées dans votre navigateur",
-    "emailNotifications": "📧 Notifications par Email : Recevez des mises à jour détaillées par email",
-    "personalized": "🎯 Personnalisées : Seulement les notifications pertinentes pour vous",
+    "pushNotifications": "Recevez des mises à jour instantanées dans votre navigateur",
+    "emailNotifications": "Recevez des mises à jour détaillées par email",
+    "personalized": "Seulement les notifications pertinentes pour vous",
     "requestingPermission": "Demande d'Autorisation...",
     "enableNotificationsButton": "Activer les Notifications",
     "changeLater": "Vous pourrez modifier cela plus tard dans les paramètres de votre navigateur",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "notNow": "Pas Maintenant",
+    "requesting": "Activation...",
+    "enable": "Activer",
+    "dismissAriaLabel": "Fermer l'invite de notification",
+    "live": {
+      "title": "Notifications en Direct",
+      "noNotifications": "Aucune notification pour le moment",
+      "markAllRead": "Tout marquer comme lu",
+      "viewAll": "Voir toutes les notifications"
+    }
   },
   "emails": {
     "vendorApproved": {
@@ -124,7 +205,12 @@
       "submitNewApplication": "Soumettre une Nouvelle Demande",
       "encouragement": "Nous vous encourageons à faire une nouvelle demande une fois que vous aurez traité les commentaires.",
       "footer": "© 2024 Application de Loterie. Tous droits réservés."
-    }
+    },
+    "noDataFound": "Aucune donnée trouvée",
+    "noDataDescription": "Aucune donnée disponible à afficher",
+    "columns": "Colonnes",
+    "entries": "entrées",
+    "rowsPerPage": "Lignes par page"
   },
   "navigation": {
     "home": "Accueil",
@@ -188,7 +274,10 @@
       "loginRequired": "Veuillez vous connecter pour continuer"
     },
     "loginRequired": "Veuillez vous connecter pour continuer",
-    "pleaseLogin": "Veuillez vous connecter pour continuer"
+    "pleaseLogin": "Veuillez vous connecter pour continuer",
+    "logoutSuccess": "Déconnexion réussie",
+    "logoutError": "Erreur lors de la déconnexion. Veuillez réessayer.",
+    "loggingOut": "Déconnexion en cours..."
   },
   "dashboard": {
     "welcome": "Bon retour, {name} ! 👋",
@@ -208,6 +297,9 @@
     "viewTickets": "Voir les Billets"
   },
   "games": {
+    "vendorBanner": {
+      "loading": "Chargement des bannières vendeurs..."
+    },
     "title": "Jouez et Gagnez des Prix Incroyables",
     "subtitle": "Choisissez parmi des produits exclusifs quotidiens et rejoignez des milliers de gagnants",
     "searchPlaceholder": "Rechercher des produits, marques ou catégories...",
@@ -235,11 +327,6 @@
       "prizeValue": "Valeur des Prix",
       "liveNow": "En Direct"
     },
-    "vendor": {
-      "createYourOwn": "Créez Vos Propres Jeux de Loterie",
-      "joinPlatform": "Rejoignez notre plateforme en tant que vendeur et commencez à gagner en créant des jeux de loterie passionnants pour des milliers de joueurs dans le monde entier !",
-      "becomeVendorToday": "Devenez Vendeur Aujourd'hui"
-    },
     "empty": {
       "noGamesMatch": "Aucun jeu ne correspond à votre recherche",
       "noGamesFound": "Aucun jeu trouvé",
@@ -247,8 +334,12 @@
       "noGamesAvailable": "Aucun jeu n'est disponible dans cette catégorie pour le moment. Revenez bientôt pour de nouveaux prix passionnants !",
       "clearSearch": "Effacer la Recherche"
     },
+    "errors": {
+      "loadingGames": "Erreur de Chargement des Jeux",
+      "somethingWentWrong": "Quelque chose s'est mal passé"
+    },
     "vip": {
-      "joinVipClub": "Rejoignez Notre Club VIP",
+      "joinVipClub": "DEVENEZ UN VENDEUR",
       "exclusiveAccess": "Obtenez un accès exclusif aux jeux premium et aux bonus spéciaux !",
       "joinVip": "Rejoindre VIP"
     },
@@ -287,7 +378,7 @@
       "expired": "Expiré",
       "full": "Complet",
       "playNow": "Jouer Maintenant",
-      "lotteryGame": "Jeu de loterie",
+      "lotteryGame": "Achat participatif via des Jeux",
       "ticketsSold": "de billets vendus",
       "visitWebsite": "Visiter le site web de {company}",
       "playGame": "Jouer au jeu de loterie {title}",
@@ -313,6 +404,102 @@
   "admin": {
     "title": "Tableau de bord Admin",
     "subtitle": "Gérez votre plateforme de loterie",
+    "adminDashboard": "Tableau de bord Admin",
+    "welcomeMessage": "Bienvenue dans le panneau d'administration",
+    "accessDenied": "Accès refusé",
+    "adminOnly": "Cette zone est réservée aux administrateurs uniquement",
+    "makeUnavailable": "Rendre Indisponible",
+    "makeAvailable": "Rendre Disponible",
+    "noRecentActivity": "Aucune activité récente",
+    "contentManagement": "Gestion du Contenu",
+    "userManagement": "Gestion des Utilisateurs",
+    "systemSettings": "Paramètres Système",
+    "manageCategories": "Gérer les Catégories",
+    "manageGames": "Gérer les Jeux",
+    "manageShops": "Gérer les Boutiques",
+    "manageProducts": "Gérer les Produits",
+    "manageWinners": "Gérer les Gagnants",
+    "manageReviews": "Gérer les Avis",
+    "manageUsers": "Gérer les Utilisateurs",
+    "vendorApplications": "Candidatures Vendeurs",
+    "manageRoles": "Gérer les Rôles",
+    "generalSettings": "Paramètres Généraux",
+    "notificationSettings": "Paramètres de Notification",
+    "categoriesManagement": "Gestion des Catégories",
+    "manageCategoriesDescription": "Organiser et gérer les catégories de jeux",
+    "createCategory": "Créer une Catégorie",
+    "createNewCategory": "Créer une Nouvelle Catégorie",
+    "totalCategories": "Total des Catégories",
+    "activeCategories": "Catégories Actives",
+    "inactiveCategories": "Catégories Inactives",
+    "loadingCategories": "Chargement des catégories...",
+    "noDescription": "Aucune description",
+    "createdAt": "Créé le",
+    "toggleStatus": "Basculer le Statut",
+    "scanEvents": {
+      "title": "Événements de Scan",
+      "subtitle": "Surveillez et exportez l'activité de scan des billets",
+      "export": "Exporter",
+      "filters": "Filtres",
+      "searchPlaceholder": "Rechercher des scans...",
+      "allStatuses": "Tous les statuts",
+      "validated": "Validé",
+      "valid": "Valide",
+      "alreadyUsed": "Déjà utilisé",
+      "expired": "Expiré",
+      "invalid": "Invalide",
+      "allDevices": "Tous les appareils",
+      "web": "Web",
+      "mobile": "Mobile",
+      "allTypes": "Tous les types",
+      "playerScans": "Scans des joueurs",
+      "vendorScans": "Scans des vendeurs",
+      "last24Hours": "Dernières 24 heures",
+      "last7Days": "Derniers 7 jours",
+      "last30Days": "Derniers 30 jours",
+      "last90Days": "Derniers 90 jours",
+      "recentScans": "Scans récents",
+      "noScans": "Aucun scan trouvé",
+      "totalScans": "Total des Scans",
+      "validatedScans": "Scans Validés",
+      "invalidScans": "Scans Invalides",
+      "suspiciousActivity": "Activité Suspecte",
+      "timestamp": "Horodatage",
+      "ticketId": "ID du Billet",
+      "result": "Résultat",
+      "scannedBy": "Scanné Par",
+      "device": "Appareil",
+      "location": "Localisation",
+      "topVendors": "Meilleurs Vendeurs",
+      "scans": "scans"
+    },
+    "clearFilters": "Effacer les Filtres",
+    "showing": "Affichage",
+    "to": "à",
+    "of": "de",
+    "marketplace": {
+      "overview": "Aperçu du Marché",
+      "overviewDescription": "Surveiller les performances et l'activité du marché",
+      "viewDetailed": "Voir les Analytiques Détaillées",
+      "totalShops": "Total des Boutiques",
+      "totalProducts": "Total des Produits",
+      "totalOrders": "Total des Commandes",
+      "totalRevenue": "Revenus Totaux",
+      "addedToCart": "Ajouté au Panier",
+      "viewCart": "Voir le Panier",
+      "shopProducts": "Produits de la Boutique",
+      "allProducts": "Tous les Produits",
+      "browseProducts": "Parcourir tous les produits disponibles",
+      "loadMore": "Charger Plus de Produits",
+      "loading": "Chargement des produits...",
+      "noProductsFound": "Aucun Produit Trouvé",
+      "noProductsDescription": "Il n'y a aucun produit disponible pour le moment. Revenez plus tard !",
+      "filterBy": "Filtrer Par",
+      "clearFilters": "Effacer les Filtres",
+      "category": "Catégorie",
+      "priceRange": "Fourchette de Prix",
+      "showingResults": "Affichage de tous les produits"
+    },
     "stats": {
       "totalUsers": "Nombre total d'utilisateurs",
       "activeGames": "Jeux actifs",
@@ -349,6 +536,85 @@
     "activate": "Activer",
     "addNewAdmin": "Ajouter un Nouvel Administrateur",
     "adminFormPlaceholder": "Le formulaire de création d'administrateur sera implémenté ici.",
+    "shops": {
+      "title": "Gestion des Boutiques",
+      "description": "Gérer les boutiques et les vendeurs",
+      "createShop": "Créer une Boutique",
+      "createNewShop": "Créer une Nouvelle Boutique",
+      "shopName": "Nom de la Boutique",
+      "shopNamePlaceholder": "Entrez le nom de la boutique",
+      "descriptionPlaceholder": "Entrez la description de la boutique",
+      "contactEmail": "Email de Contact",
+      "contactEmailPlaceholder": "Entrez l'email de contact",
+      "contactPhone": "Téléphone de Contact",
+      "contactPhonePlaceholder": "Entrez le téléphone de contact",
+      "website": "Site Web",
+      "websitePlaceholder": "Entrez l'URL du site web",
+      "verifiedShop": "Boutique Vérifiée",
+      "searchPlaceholder": "Rechercher des boutiques...",
+      "shopInfo": "Informations de la Boutique",
+      "deleteShop": "Supprimer la Boutique",
+      "deleteShopConfirmation": "Êtes-vous sûr de vouloir supprimer cette boutique ? Cette action ne peut pas être annulée.",
+      "editShop": "Modifier la Boutique",
+      "updateShop": "Mettre à Jour la Boutique",
+      "shopLogoPreview": "Aperçu du Logo de la Boutique",
+      "shopBannerPreview": "Aperçu de la Bannière de la Boutique"
+    },
+    "specialOffers": {
+      "title": "Offres Spéciales",
+      "description": "Gérer les offres spéciales et les réductions pour cette boutique",
+      "addOffer": "Ajouter une Offre",
+      "createOffer": "Créer une Offre Spéciale",
+      "editOffer": "Modifier l'Offre Spéciale",
+      "noOffers": "Aucune offre spéciale pour le moment",
+      "noOffersDescription": "Créez des offres spéciales pour attirer plus de clients",
+      "titlePlaceholder": "Entrez le titre de l'offre",
+      "descriptionPlaceholder": "Entrez la description de l'offre",
+      "originalPrice": "Prix Original",
+      "offerPrice": "Prix de l'Offre",
+      "discountPercentage": "Réduction %",
+      "discountAmount": "Montant de la Réduction",
+      "startDate": "Date de Début",
+      "endDate": "Date de Fin",
+      "maxUses": "Utilisations Max",
+      "unlimited": "Illimité",
+      "order": "Ordre d'Affichage",
+      "conditions": "Conditions Générales",
+      "conditionsPlaceholder": "Entrez les conditions générales",
+      "image": "Image de l'Offre",
+      "imagePlaceholder": "Télécharger l'image de l'offre",
+      "isActive": "Actif",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "titleAndPriceRequired": "Le titre et le prix de l'offre sont requis",
+      "offerCreated": "Offre spéciale créée avec succès",
+      "offerUpdated": "Offre spéciale mise à jour avec succès",
+      "offerDeleted": "Offre spéciale supprimée avec succès"
+    },
+    "status": "Statut",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "suspended": "Suspendu",
+    "verification": "Vérification",
+    "allShops": "Toutes les Boutiques",
+    "verified": "Vérifié",
+    "unverified": "Non Vérifié",
+    "sortBy": {
+      "createdAt": "Date de Création",
+      "name": "Nom",
+      "rating": "Note",
+      "followers": "Abonnés",
+      "title": "Titre",
+      "participants": "Participants",
+      "revenue": "Revenus"
+    },
+    "allGames": "Tous les jeux",
+    "allCategories": "Toutes les catégories",
+    "ended": "Terminé",
+    "contact": "Contact",
+    "actions": "Actions",
+    "edit": "Modifier",
+    "delete": "Supprimer",
     "revenueAnalytics": "Analyses de Revenus",
     "trackRevenuePerformance": "Suivre les performances de revenus et les métriques financières",
     "last7Days": "7 derniers jours",
@@ -370,7 +636,6 @@
     "revenueData": "Données de Revenus",
     "revenue": "Revenus",
     "transactions": "Transactions",
-    "users": "Utilisateurs",
     "userBehaviorAnalytics": "Analytiques du Comportement Utilisateur",
     "trackUserEngagementAndBehavior": "Suivre l'engagement et les modèles de comportement des utilisateurs",
     "activeUsers": "Utilisateurs Actifs",
@@ -389,6 +654,373 @@
     "userBehaviorData": "Données de Comportement Utilisateur",
     "newUsers": "Nouveaux Utilisateurs",
     "gameParticipants": "Participants aux Jeux",
+    "dataStatus": "Statut des Données",
+    "basicInformation": "Informations de Base",
+    "gameTitle": "Titre du Jeu",
+    "gameTitlePlaceholder": "ex., Loterie Spéciale du Weekend",
+    "category": "Catégorie",
+    "selectCategory": "Sélectionner une catégorie",
+    "shop": "Boutique",
+    "selectShop": "Sélectionner une boutique",
+    "categoryNotInShop": "La catégorie sélectionnée n'est pas disponible dans la boutique choisie",
+    "addShop": "Ajouter une Boutique",
+    "addNewShop": "Ajouter une Nouvelle Boutique",
+    "shopName": "Nom de la Boutique",
+    "shopNamePlaceholder": "Entrer le nom de la boutique",
+    "description": "Description",
+    "shopDescriptionPlaceholder": "Brève description de la boutique",
+    "categoryPlaceholder": "ex., Électronique, Mode",
+    "currency": "Devise",
+    "selectCurrency": "Sélectionner une devise",
+    "descriptionPlaceholder": "Décrivez votre jeu de loterie et ce que les participants peuvent gagner...",
+    "descriptionHelper": "Fournissez une description claire et engageante de votre jeu",
+    "productSelection": "Sélection de Produits",
+    "selectProduct": "Sélectionner un Produit",
+    "addProduct": "Ajouter un Produit",
+    "addNewProduct": "Ajouter un Nouveau Produit",
+    "productName": "Nom du Produit",
+    "productNamePlaceholder": "Entrer le nom du produit",
+    "productDescriptionPlaceholder": "Décrire le produit",
+    "price": "Prix",
+    "imageURL": "URL de l'Image",
+    "imageURLPlaceholder": "https://exemple.com/image.jpg",
+    "gameConfiguration": "Configuration du Jeu",
+    "ticketPrice": "Prix du Ticket",
+    "maxParticipants": "Participants Maximum",
+    "totalPrizePool": "Cagnotte Totale",
+    "prizePoolHelper": "Basé sur prix du ticket × participants maximum",
+    "schedule": "Planning",
+    "startDate": "Date de Début",
+    "startDateHelper": "Quand le jeu commencera à accepter les participants",
+    "endDate": "Date de Fin",
+    "endDateHelper": "Quand le jeu se fermera et le tirage aura lieu",
+    "creatingGame": "Création du Jeu...",
+    "createGameDisabledMessage": "Veuillez vous assurer que des catégories, boutiques et produits sont disponibles avant de créer un jeu",
+    "selectCategories": "Sélectionner les Catégories",
+    "contactEmail": "Email de Contact",
+    "contactEmailPlaceholder": "boutique@example.com",
+    "contactPhone": "Téléphone de Contact",
+    "contactPhonePlaceholder": "+33-1-23-45-67-89",
+    "website": "Site Web",
+    "websitePlaceholder": "https://boutique.example.com",
+    "logoUrl": "URL du Logo",
+    "logoUrlPlaceholder": "https://example.com/logo.jpg",
+    "bannerUrl": "URL de la Bannière",
+    "bannerUrlPlaceholder": "https://example.com/banniere.jpg",
+    "bannerUrlDescription": "Image de bannière haute qualité pour la promotion de la boutique",
+    "tags": "Étiquettes",
+    "tagsPlaceholder": "électronique, premium, gadgets",
+    "tagsDescription": "Étiquettes séparées par des virgules pour catégoriser votre boutique",
+    "verifiedShop": "Boutique Vérifiée",
+    "categoryMovedToNewModal": "Sélection de catégorie déplacée vers la nouvelle modale",
+    "createGame": "Créer un Jeu",
+    "createNewGame": "Créer un Nouveau Jeu",
+    "launchNewMarketingLottery": "Lancer une nouvelle loterie marketing",
+
+    "noProductsForCategory": "Aucun produit trouvé pour cette catégorie",
+    "productImagesUploadPlaceholder": "Télécharger les images du produit",
+    "noProductsForSelectedShop": "Aucun produit trouvé pour la boutique sélectionnée",
+    "createGameDisabledNoProducts": "Veuillez vous assurer que des produits sont disponibles avant de créer un jeu",
+    "productImagesUploadDescription": "Télécharger les images du produit pour ce produit",
+    "noShopsForCategory": "Aucune boutique trouvée pour cette catégorie",
+    "productImagesUpload": "Télécharger les images du produit",
+    "selectShopFirst": "Veuillez sélectionner une boutique d'abord",
+    "selectCategoryFirst": "Veuillez sélectionner une catégorie d'abord",
+
+    "validation": {
+      "titleMinLength": "Le titre doit contenir au moins 3 caractères",
+      "titleMaxLength": "Le titre ne peut pas dépasser 100 caractères",
+      "titleInvalidChars": "Le titre contient des caractères invalides",
+      "descriptionMinLength": "La description doit contenir au moins 10 caractères",
+      "descriptionMaxLength": "La description ne peut pas dépasser 1000 caractères",
+      "selectProduct": "Veuillez sélectionner un produit",
+      "invalidProductId": "ID de produit invalide",
+      "selectCategory": "Veuillez sélectionner une catégorie",
+      "invalidCategoryId": "ID de catégorie invalide",
+      "selectShop": "Veuillez sélectionner une boutique",
+      "invalidShopId": "ID de boutique invalide",
+      "selectValidCurrency": "Veuillez sélectionner une devise valide",
+      "ticketPriceMin": "Le prix du billet doit être supérieur à 0",
+      "ticketPriceMax": "Le prix du billet ne peut pas dépasser 5 000 000 FCFA",
+      "invalidPriceFormat": "Format de prix invalide",
+      "mustBeWholeNumber": "Doit être un nombre entier",
+      "minParticipants": "Doit avoir au moins 1 participant",
+      "maxParticipants": "Ne peut pas dépasser 10 000 participants",
+      "selectStartDate": "Veuillez sélectionner une date de début",
+      "selectEndDate": "Veuillez sélectionner une date de fin",
+      "endDateAfterStart": "La date de fin doit être après la date de début et la date de début doit être dans le futur",
+      "minDuration": "Le jeu doit durer au moins 1 heure"
+    },
+    "categories": {
+      "title": "Gestion des Catégories",
+      "description": "Gérer et organiser les catégories de jeux",
+      "name": "Nom de la Catégorie",
+      "color": "Couleur",
+      "sortOrder": "Ordre de Tri",
+      "createdAt": "Créé le",
+      "searchPlaceholder": "Rechercher des catégories...",
+      "noCategoriesFound": "Aucune catégorie trouvée",
+      "createFirstCategory": "Créez votre première catégorie pour commencer",
+      "createCategory": "Créer une Catégorie",
+      "deleteCategory": "Supprimer la Catégorie",
+      "deleteCategoryConfirmation": "Êtes-vous sûr de vouloir supprimer cette catégorie ? Cette action ne peut pas être annulée.",
+      "toggleStatus": "Basculer le Statut"
+    },
+    "games": {
+      "title": "Gestion des Jeux",
+      "description": "Gérer et surveiller tous les jeux sur la plateforme",
+      "createGame": "Créer un Jeu",
+      "createNewGame": "Créer un Nouveau Jeu",
+      "editGame": "Modifier le Jeu",
+      "updateGame": "Mettre à jour le Jeu",
+      "deleteGame": "Supprimer le Jeu",
+      "deleteGameConfirmation": "Êtes-vous sûr de vouloir supprimer ce jeu ? Cette action ne peut pas être annulée.",
+      "gameTitle": "Titre du Jeu",
+      "gameTitlePlaceholder": "Entrez le titre du jeu",
+      "gameImage": "Image du Jeu",
+      "gameImagePlaceholder": "Télécharger l'image principale du jeu",
+      "gameThumbnail": "Miniature du Jeu",
+      "gameThumbnailPlaceholder": "Télécharger la miniature du jeu",
+      "descriptionPlaceholder": "Entrez la description du jeu",
+      "category": "Catégorie",
+      "categoryPlaceholder": "Entrez la catégorie du jeu",
+      "currency": "Devise",
+      "ticketPrice": "Prix du Billet",
+      "maxParticipants": "Participants Max",
+      "endDate": "Date de Fin",
+      "isActive": "Jeu Actif",
+      "gameInfo": "Informations du Jeu",
+      "participants": "Participants",
+      "revenue": "Revenus",
+      "timeRemaining": "Temps Restant",
+      "searchPlaceholder": "Rechercher des jeux...",
+      "noGamesFound": "Aucun jeu trouvé",
+      "games": "jeux"
+    },
+
+    "winners": {
+      "title": "Gestion des Gagnants",
+      "description": "Gérer et surveiller tous les gagnants de loterie",
+      "winnerInfo": "Informations du Gagnant",
+      "prizeAmount": "Montant du Prix",
+      "winDate": "Date de Gain",
+      "claimStatus": "Statut de Réclamation",
+      "claimed": "Réclamé",
+      "unclaimed": "Non Réclamé",
+      "pending": "En Attente",
+      "winnerDetails": "Détails du Gagnant",
+      "gameInfo": "Informations du Jeu",
+      "contactWinner": "Contacter le Gagnant",
+      "markAsClaimed": "Marquer comme Réclamé",
+      "markAsUnclaimed": "Marquer comme Non Réclamé",
+      "noWinnersFound": "Aucun gagnant trouvé",
+      "winners": "gagnants"
+    },
+    "users": {
+      "title": "Gestion des Utilisateurs",
+      "description": "Gérer et surveiller tous les utilisateurs de la plateforme",
+      "userInfo": "Informations Utilisateur",
+      "userDetails": "Détails Utilisateur",
+      "registrationDate": "Date d'Inscription",
+      "lastLogin": "Dernière Connexion",
+      "userStatus": "Statut Utilisateur",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "suspended": "Suspendu",
+      "banned": "Banni",
+      "userRole": "Rôle Utilisateur",
+      "admin": "Admin",
+      "user": "Utilisateur",
+      "vendor": "Vendeur",
+      "contactUser": "Contacter l'Utilisateur",
+      "suspendUser": "Suspendre l'Utilisateur",
+      "activateUser": "Activer l'Utilisateur",
+      "banUser": "Bannir l'Utilisateur",
+      "unbanUser": "Débannir l'Utilisateur",
+      "noUsersFound": "Aucun utilisateur trouvé",
+      "users": "utilisateurs"
+    },
+    "vendors": {
+      "title": "Gestion des Vendeurs",
+      "description": "Gérer et surveiller tous les vendeurs de la plateforme",
+      "vendorInfo": "Informations Vendeur",
+      "vendorDetails": "Détails Vendeur",
+      "applicationDate": "Date de Candidature",
+      "approvalStatus": "Statut d'Approval",
+      "approved": "Approuvé",
+      "pending": "En Attente",
+      "rejected": "Rejeté",
+      "vendorStatus": "Statut Vendeur",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "suspended": "Suspendu",
+      "banned": "Banni",
+      "approveVendor": "Approuver le Vendeur",
+      "rejectVendor": "Rejeter le Vendeur",
+      "suspend": "Suspendre",
+      "activate": "Activer",
+      "banVendor": "Bannir le Vendeur",
+      "unbanVendor": "Débannir le Vendeur",
+      "noVendorsFound": "Aucun vendeur trouvé",
+      "vendors": "vendeurs"
+    },
+    "settings": {
+      "title": "Paramètres Système",
+      "description": "Configurer les paramètres et préférences système",
+      "generalSettings": "Paramètres Généraux",
+      "notificationSettings": "Paramètres de Notification",
+      "securitySettings": "Paramètres de Sécurité",
+      "appearanceSettings": "Paramètres d'Apparence",
+      "saveSettings": "Sauvegarder les Paramètres",
+      "loadingSettings": "Chargement des paramètres...",
+      "settingsSaved": "Paramètres sauvegardés avec succès",
+      "settingsError": "Erreur lors de la sauvegarde des paramètres",
+      "noSettingsFound": "Aucun paramètre trouvé"
+    },
+    "reports": {
+      "title": "Rapports et Analytiques",
+      "description": "Générer et télécharger les rapports système",
+      "generateReport": "Générer un Rapport",
+      "downloadReport": "Télécharger le Rapport",
+      "reportType": "Type de Rapport",
+      "dateRange": "Plage de Dates",
+      "from": "De",
+      "to": "À",
+      "loadError": "Erreur de chargement des rapports",
+      "createSuccess": "Rapport créé avec succès",
+      "createError": "Erreur lors de la création du rapport",
+      "downloadNotAvailable": "Téléchargement non disponible pour ce type de rapport",
+      "downloadStarted": "Téléchargement démarré",
+      "downloadError": "Erreur lors du téléchargement du rapport",
+      "noReportsFound": "Aucun rapport trouvé",
+      "reports": "rapports"
+    },
+    "analytics": {
+      "title": "Analytics & Rapports",
+      "description": "Insights détaillés sur les performances",
+      "overview": "Aperçu",
+      "userAnalytics": "Analytiques Utilisateurs",
+      "revenueAnalytics": "Analytiques Revenus",
+      "gameAnalytics": "Analytiques Jeux",
+      "vendorAnalytics": "Analytiques Vendeurs",
+      "marketplaceAnalytics": "Analytiques Marché",
+      "noAnalyticsData": "Aucune donnée analytique disponible",
+      "analytics": "analytiques",
+      "totalRevenue": "Revenus Totaux",
+      "totalTransactions": "Transactions Totales",
+      "totalUsers": "Utilisateurs Totaux",
+      "averageOrderValue": "Valeur Moyenne des Commandes",
+      "revenueGrowth": "Croissance des Revenus",
+      "transactionGrowth": "Croissance des Transactions",
+      "userGrowth": "Croissance des Utilisateurs",
+      "conversionRate": "Taux de Conversion",
+      "revenueTrend": "Tendance des Revenus",
+      "transactionVolume": "Volume des Transactions",
+      "userGrowthRetention": "Croissance & Rétention Utilisateurs",
+      "categoryPerformance": "Performance par Catégorie",
+      "userDemographics": "Démographie des Utilisateurs",
+      "deviceUsage": "Utilisation des Appareils",
+      "topPerformingGames": "Jeux les Plus Performants",
+      "categoryPerformanceBreakdown": "Répartition des Performances par Catégorie",
+      "revenue": "Revenus",
+      "transactions": "Transactions",
+      "users": "Utilisateurs",
+      "games": "Jeux",
+      "avgRevenuePerGame": "Revenus Moyens par Jeu",
+      "last7Days": "7 derniers jours",
+      "last30Days": "30 derniers jours",
+      "last90Days": "90 derniers jours",
+      "lastYear": "Dernière année",
+      "refresh": "Actualiser",
+      "export": "Exporter",
+      "loadingAnalytics": "Chargement des analytics...",
+      "fromLastPeriod": "de la période précédente",
+      "activeGames": "Jeux Actifs",
+      "newUsers": "Nouveaux Utilisateurs",
+      "retentionRate": "Taux de Rétention",
+      "participants": "participants",
+      "conversion": "conversion",
+      "percentage": "Pourcentage",
+      "pendingClaim": "Réclamation en Attente",
+      "claimed": "Réclamé",
+      "expired": "Expiré",
+      "unknown": "Inconnu",
+      "exportData": "Exporter les Données",
+      "search": "Rechercher",
+      "status": "Statut",
+      "allStatus": "Tous les Statuts",
+      "pending": "En Attente",
+      "fromDate": "Date de Début",
+      "toDate": "Date de Fin",
+      "notProvided": "Non fourni",
+      "download": "Télécharger",
+      "categoryName": "Nom de la Catégorie",
+      "description": "Description",
+      "editCategory": "Modifier la Catégorie",
+      "sortOrder": "Ordre de Tri",
+      "active": "Actif",
+      "allTypes": "Tous les Types",
+      "warning": "Avertissement",
+      "success": "Succès",
+      "allPriorities": "Toutes les Priorités",
+      "medium": "Moyen",
+      "urgent": "Urgent",
+      "allStatuses": "Tous les Statuts",
+      "scheduled": "Programmé",
+      "failed": "Échoué",
+      "allAudiences": "Tous les Audiences",
+      "vendors": "Vendeurs",
+      "admins": "Administrateurs",
+      "specific": "Spécifique",
+      "createNewNotification": "Créer une Nouvelle Notification"
+    },
+    "clearFilter": "Effacer les Filtres",
+    "details": "Détails"
+  },
+  "error": {
+    "dataLoadingErrors": "Erreurs de Chargement des Données",
+    "failedToLoad": "Échec du chargement",
+    "refreshOrContactSupport": "Veuillez actualiser la page ou contacter le support si le problème persiste",
+    "userNotAuthenticated": "Utilisateur non authentifié",
+    "gameCreationFailed": "Échec de la création du jeu",
+    "productCreationFailed": "Échec de la création du produit",
+    "shopCreationFailed": "Échec de la création de la boutique",
+    "shopNotFound": "Boutique Introuvable",
+    "shopNotFoundDescription": "La boutique que vous recherchez n'existe pas ou a été supprimée.",
+    "productNotFound": "Produit Introuvable",
+    "productNotFoundDescription": "Le produit que vous recherchez n'existe pas ou a été supprimé.",
+    "somethingWentWrong": "Quelque chose s'est mal passé",
+    "unexpectedError": "Une erreur inattendue s'est produite. Veuillez réessayer.",
+    "pageError": "Erreur de Page",
+    "criticalError": "Erreur Critique",
+    "errorId": "ID d'Erreur",
+    "technicalDetails": "Détails Techniques",
+    "persistentIssue": "Si ce problème persiste, veuillez contacter notre équipe de support.",
+    "contactSupport": "Veuillez inclure cet ID d'erreur lorsque vous contactez le support : {{errorId}}"
+  },
+  "validation": {
+    "fillRequiredFields": "Veuillez remplir tous les champs obligatoires",
+    "selectShopFirst": "Veuillez d'abord sélectionner une boutique",
+    "selectCategoryFirst": "Veuillez d'abord sélectionner une catégorie",
+    "noCategoriesForShop": "Aucune catégorie disponible pour cette boutique",
+    "noProductsForCategory": "Aucun produit disponible pour cette catégorie",
+    "invalidSelections": "Sélections invalides détectées",
+    "invalidDates": "Format de date invalide",
+    "shopNameRequired": "Le nom de la boutique est obligatoire",
+    "shopCategoryRequired": "Au moins une catégorie est obligatoire",
+    "validEmailRequired": "Une adresse email valide est obligatoire"
+  },
+  "warning": {
+    "noCategoriesAvailable": "Aucune catégorie disponible. Veuillez ajouter des catégories avant de créer des jeux.",
+    "noShopsAvailable": "Aucune boutique disponible. Veuillez ajouter des boutiques avant de créer des jeux.",
+    "noProductsAvailable": "Aucun produit disponible. Veuillez ajouter des produits avant de créer des jeux."
+  },
+  "success": {
+    "productAdded": "Produit ajouté avec succès",
+    "shopAdded": "Boutique ajoutée avec succès",
+    "gameCreated": "Jeu créé avec succès"
+  },
+  "other": {
     "sessionDuration": "Durée de Session",
     "vendors": {
       "title": "Gestion des Vendeurs",
@@ -478,11 +1110,111 @@
       "playFor": "Jouer pour",
       "played": "Joué",
       "playNow": "Jouer Maintenant",
+      "manageShops": "Gérer les Boutiques",
       "buyNow": "Acheter Maintenant",
       "addToCart": "Ajouter au Panier",
+      "addedToCart": "Ajouté au panier avec succès",
+      "viewCart": "Voir le Panier",
       "outOfStock": "En Rupture",
       "lowStock": "Plus que {{count}}",
       "playedToday": "{{count}} personnes ont acheté aujourd'hui"
+    },
+    "shops": {
+      "title": "Gestion des Boutiques",
+      "description": "Gérer et surveiller toutes les boutiques de la plateforme",
+      "createShop": "Créer une Boutique",
+      "createNewShop": "Créer une Nouvelle Boutique",
+      "shopName": "Nom de la Boutique",
+      "shopNamePlaceholder": "Entrez le nom de la boutique",
+      "descriptionPlaceholder": "Entrez la description de la boutique",
+      "contactEmail": "Email de Contact",
+      "contactEmailPlaceholder": "Entrez l'email de contact",
+      "contactPhone": "Téléphone de Contact",
+      "contactPhonePlaceholder": "Entrez le téléphone de contact",
+      "website": "Site Web",
+      "websitePlaceholder": "Entrez l'URL du site web",
+      "verifiedShop": "Boutique Vérifiée",
+      "searchPlaceholder": "Rechercher des boutiques...",
+      "shopInfo": "Informations de la Boutique",
+      "deleteShop": "Supprimer la Boutique",
+      "deleteShopConfirmation": "Êtes-vous sûr de vouloir supprimer cette boutique ? Cette action ne peut pas être annulée.",
+      "editShop": "Modifier la Boutique",
+      "updateShop": "Mettre à Jour la Boutique",
+      "logoUpload": "Téléchargement du Logo",
+      "logoUploadPlaceholder": "Télécharger le logo de la boutique",
+      "bannerUpload": "Téléchargement de la Bannière",
+      "bannerUploadPlaceholder": "Télécharger la bannière de la boutique",
+      "noShopsFound": "Aucune boutique trouvée",
+      "shops": "boutiques"
+    },
+    "products": {
+      "title": "Gestion des Produits",
+      "description": "Gérer et surveiller tous les produits de la plateforme",
+      "createProduct": "Créer un Produit",
+      "createNewProduct": "Créer un Nouveau Produit",
+      "editProduct": "Modifier le Produit",
+      "updateProduct": "Mettre à Jour le Produit",
+      "deleteProduct": "Supprimer le Produit",
+      "deleteProductConfirmation": "Êtes-vous sûr de vouloir supprimer ce produit ? Cette action ne peut pas être annulée.",
+      "productName": "Nom du Produit",
+      "productNamePlaceholder": "Entrez le nom du produit",
+      "descriptionPlaceholder": "Entrez la description du produit",
+      "price": "Prix",
+      "currency": "Devise",
+      "stockQuantity": "Quantité en Stock",
+      "category": "Catégorie",
+      "categoryPlaceholder": "Entrez la catégorie du produit",
+      "tags": "Étiquettes",
+      "tagsPlaceholder": "électronique, premium, gadgets",
+      "imageUpload": "Image du Produit",
+      "imageUploadPlaceholder": "Télécharger l'image du produit",
+      "productImages": "Images du Produit",
+      "productImagesPlaceholder": "Télécharger les images du produit",
+      "originalPrice": "Prix Original",
+      "units": "unités",
+      "available": "Disponible",
+      "unavailable": "Indisponible",
+      "makeAvailable": "Rendre Disponible",
+      "makeUnavailable": "Rendre Indisponible",
+      "searchPlaceholder": "Rechercher des produits...",
+      "productInfo": "Informations du Produit",
+      "stock": "Stock",
+      "inStock": "en stock",
+      "outOfStock": "En Rupture de Stock",
+      "lowStock": "Stock Faible",
+      "noCategory": "Aucune Catégorie",
+      "noProductsFound": "Aucun produit trouvé",
+      "noCategoriesAvailable": "Aucune catégorie disponible",
+      "selectShopRequired": "Sélectionnez d'abord une boutique",
+      "selectCategoryRequired": "Sélectionnez une catégorie",
+      "categoryNotBelongToShop": "La catégorie sélectionnée n'appartient pas à la boutique sélectionnée",
+      "products": "produits",
+      "productCreatedSuccessfully": "Produit créé avec succès",
+      "failedToCreateProduct": "Échec de la création du produit",
+      "productUpdatedSuccessfully": "Produit mis à jour avec succès",
+      "failedToUpdateProduct": "Échec de la mise à jour du produit",
+      "failedToUpdateProductAvailability": "Échec de la mise à jour de la disponibilité du produit",
+      "productActivated": "Produit activé avec succès",
+      "productDeactivated": "Produit désactivé avec succès",
+      "failedToUpdateProductStatus": "Échec de la mise à jour du statut du produit",
+      "status": "Statut",
+      "selectStatus": "Sélectionner le statut",
+      "statusActive": "Actif",
+      "statusInactive": "Inactif",
+      "statusOutOfStock": "Rupture de Stock",
+      "lotterySettings": "Paramètres du Jeu",
+      "enableLottery": "Activer le Jeu",
+      "lotteryPrice": "Prix du Jeu",
+      "lotteryPriceHint": "Prix pour la participation au jeu",
+      "featured": "En Vedette",
+      "featuredHint": "Afficher dans les produits en vedette",
+      "new": "Nouveau",
+      "pricing": "Tarification",
+      "performance": "Performance",
+      "allShops": "Toutes les Boutiques",
+      "filterByShop": "Filtrer par Boutique",
+      "showingResults": "Affichage du total des produits ou boutiques",
+      "showingProductsFor": "Affichage de produits pour la boutique actuelle"
     }
   },
   "qr": {
@@ -520,7 +1252,7 @@
     "print": "Imprimer",
     "showData": "Afficher les Données",
     "securelyGenerated": "Code QR généré de manière sécurisée",
-    "lotteryTicket": "Ticket de Loterie",
+    "lotteryTicket": "Ticket de Jeu",
     "scanInstructions": "Présentez ce code QR au vendeur pour validation. Gardez ce ticket en sécurité jusqu'à la validation.",
     "primaryTicketNumber": "Votre Numéro de Ticket",
     "easyToRemember": "Facile à retenir et à saisir",
@@ -536,69 +1268,7 @@
     "formatNumbers": "Chiffres seulement",
     "validateTicket": "Valider le Ticket"
   },
-  "about": {
-    "heroTitle": "Innovation Marketing Éthique",
-    "heroSubtitle": "L'innovation marketing au service des commerçants et des consommateurs",
-    "notGambling": "Notre plateforme n'est PAS un site de jeux d'argent",
-    "ourVision": "Notre Vision",
-    "visionDesc": "Chez Black Friday Check, nous croyons qu'il est possible de créer un monde où les commerçants gagnent en visibilité, les clients découvrent des produits de qualité à des prix accessibles, et la technologie rend la communication commerciale plus attractive, interactive et équitable.",
-    "merchantsWin": "Commerçants Gagnent",
-    "merchantsWinDesc": "Gagnent en visibilité grâce à notre plateforme",
-    "customersDiscover": "Clients Découvrent",
-    "customersDiscoverDesc": "Trouvent des produits de qualité à prix accessibles",
-    "techMakes": "Technologie Améliore",
-    "techMakesDesc": "Rend la communication plus interactive et équitable",
-    "howItWorks": "Comment Ça Marche",
-    "step1Title": "Lancement de Campagne",
-    "step1Desc": "Lorsqu'une boutique souhaite faire connaître un produit, elle lance une campagne promotionnelle. Par exemple, un smartphone à 10.000 FCFA.",
-    "step2Title": "Vente des Tickets",
-    "step2Desc": "La campagne met à disposition 100 tickets maximum, à 200 FCFA chacun. Une fois les 100 tickets écoulés, un tirage au sort transparent désigne le gagnant du produit.",
-    "step3Title": "Tout le Monde Gagne",
-    "step3Desc": "Les 99 autres participants reçoivent un bon de réduction entre 1.000 et 1.500 FCFA, utilisable pour tout achat supérieur ou égal à 10.000 FCFA dans la boutique concernée.",
-    "noOneEmpty": "Personne ne repart les mains vides",
-    "everyoneWins": "Tout le monde gagne quelque chose",
-    "ourValues": "Nos Valeurs",
-    "transparency": "Transparence",
-    "transparencyDesc": "Toutes les règles des campagnes sont publiques et vérifiables",
-    "equity": "Équité",
-    "equityDesc": "Les tirages sont automatisés, sécurisés et contrôlés",
-    "responsibility": "Responsabilité",
-    "responsibilityDesc": "Nous refusons tout modèle qui pousse les utilisateurs à dépenser sans bénéfice réel",
-    "valueSharing": "Partage de Valeur",
-    "valueSharingDesc": "Le commerçant vend, le client profite, la plateforme se rémunère équitablement",
-    "benefitsForAll": "Bénéfices pour Tous",
-    "forMerchants": "Pour les Commerçants",
-    "increasedVisibility": "Visibilité Accrue",
-    "increasedVisibilityDesc": "Une visibilité accrue grâce à des campagnes interactives",
-    "newCustomers": "Nouveaux Clients",
-    "newCustomersDesc": "Une nouvelle clientèle attirée par la promotion",
-    "customerLoyalty": "Fidélisation Client",
-    "customerLoyaltyDesc": "Une fidélisation via les bons de réduction",
-    "forCustomers": "Pour les Clients",
-    "winChance": "Chance de Gagner",
-    "winChanceDesc": "La chance de gagner un produit à prix mini",
-    "guaranteedDiscount": "Réduction Garantie",
-    "guaranteedDiscountDesc": "Un bon de réduction garanti s'ils ne remportent pas le tirage",
-    "discoverShops": "Découvrir Nouvelles Boutiques",
-    "discoverShopsDesc": "La découverte de nouvelles boutiques et de nouveaux produits",
-    "whatWeDontDo": "Ce Que Nous Ne Faisons Pas",
-    "notLikeGambling": "Contrairement aux jeux d'argent ou aux sites de paris, nous :",
-    "noBetsWithLoss": "Ne proposons aucune mise avec risque de perte totale",
-    "noAddiction": "Ne jouons pas sur l'addiction ou l'illusion d'un gain rapide",
-    "noRevenueFromLoss": "Ne générons pas nos revenus sur la perte des utilisateurs",
-    "everyTicketIsParticipation": "Chez nous, chaque ticket est un achat participatif dans une campagne promotionnelle",
-    "ourCommitment": "Notre Engagement",
-    "commitmentDesc": "Black Friday Check n'est pas un casino, n'est pas un jeu d'argent, et ne le sera jamais.",
-    "missionDesc": "Notre mission est de créer un écosystème marketing sain, où chaque acteur sort gagnant et où la valeur créée profite à tous.",
-    "startShopping": "Commencer les Achats",
-    "becomePartner": "Devenir Partenaire",
-    "campaignExample": "Exemple de Campagne",
-    "participateInCampaign": "Participez à notre campagne promotionnelle !",
-    "campaignText1": "Pour seulement 200 FCFA, rejoignez notre achat participatif et tentez de remporter ce produit d'une valeur de 10.000 FCFA !",
-    "campaignText2": "Places limitées : seulement 100 tickets disponibles.",
-    "campaignText3": "Et bonne nouvelle : si vous ne gagnez pas au tirage, vous repartez quand même avec un bon de réduction de 2.000 FCFA valable sur tout achat ≥ 10.000 FCFA dans notre boutique.",
-    "campaignText4": "Rendez-vous en magasin pour profiter de votre réduction et découvrir nos produits !"
-  },
+
   "tickets": {
     "ticketTitle": "Ticket de Loterie",
     "shareTicket": "Partager le Ticket",
@@ -684,9 +1354,14 @@
     "games": "jeux"
   },
   "marketplace": {
+    "products": "Produits",
+    "customerReviews": "Avis Clients",
     "vendorPromotion": "Promo Vendeur",
     "featured": "En Vedette",
     "shopNow": "Acheter Maintenant",
+    "noProductsFound": "Aucun produit trouvé",
+    "shopHasNoProducts": "Cette boutique n'a aucun produit disponible",
+    "noProductsMatchSearch": "Aucun produit ne correspond à votre recherche",
     "previousBanner": "Bannière précédente",
     "nextBanner": "Bannière suivante",
     "goToSlide": "Aller à la diapositive",
@@ -694,7 +1369,6 @@
     "viewAll": "Voir Tout",
     "scrollLeft": "Défiler à gauche",
     "scrollRight": "Défiler à droite",
-    "products": "Produits",
     "following": "Suivi",
     "follow": "Suivre",
     "followShop": "Suivre la Boutique",
@@ -713,6 +1387,17 @@
     "featuredProducts": "Produits en Vedette",
     "hotPicksHighParticipation": "Sélections populaires avec la plus forte participation",
     "exploreAllProducts": "Explorer Tous les Produits",
+    "allProducts": "Tous les Produits",
+    "browseProducts": "Parcourir tous les produits disponibles",
+    "loadMore": "Charger Plus de Produits",
+    "loading": "Chargement des produits...",
+    "noProductsAvailable": "Aucun Produit Trouvé",
+    "noProductsDescription": "Il n'y a aucun produit disponible pour le moment. Revenez plus tard !",
+    "filterBy": "Filtrer Par",
+    "clearFilters": "Effacer les Filtres",
+    "category": "Catégorie",
+    "priceRange": "Fourchette de Prix",
+    "showingResults": "Affichage de {{showing}} sur {{total}} produits",
     "shopStats": {
       "products": "Produits",
       "followers": "Abonnés",
@@ -966,10 +1651,154 @@
         "secondaryButton": "Voir la Galerie des Gagnants",
         "trust": {
           "productsWon": "25,000+ Produits Gagnés",
-          "prizeValue": "10M$+ de Valeur de Prix Livrée",
+          "prizeValue": "5B+ FCFA de Valeur de Prix Livrée",
           "authenticProducts": "100% Produits Authentiques"
         }
       }
+    }
+  },
+  "about": {
+    "hero": {
+      "title": "À Propos de Nous",
+      "subtitle": "Transformer les rêves en réalité grâce à des jeux innovants"
+    },
+    "heroTitle": "Révolutionner les Achats par les Jeux",
+    "heroSubtitle": "Où chaque achat est une chance de gagner des prix incroyables",
+    "notGambling": "Ce n'est pas du jeu d'argent - c'est du shopping avec une chance de gagner !",
+    "ourVision": "Notre Vision",
+    "visionDesc": "Nous croyons que le shopping devrait être excitant et gratifiant pour tous. Notre plateforme crée une situation gagnant-gagnant où les commerçants gagnent en visibilité et les clients ont des chances de gagner des prix incroyables.",
+    "merchantsWin": "Les Commerçants Gagnent",
+    "merchantsWinDesc": "Visibilité accrue, nouveaux clients et fidélité de marque renforcée grâce à notre plateforme innovante.",
+    "customersDiscover": "Les Clients Découvrent",
+    "customersDiscoverDesc": "Nouveaux magasins, offres exclusives et chances excitantes de gagner des prix à chaque achat.",
+    "techMakes": "La Technologie Rend Tout Possible",
+    "techMakesDesc": "Des algorithmes avancés garantissent un jeu équitable et des résultats transparents pour tous les participants.",
+    "howItWorks": "Comment Ça Marche",
+    "step1Title": "Les Commerçants Créent des Jeux",
+    "step1Desc": "Les propriétaires de magasins créent des jeux excitants avec leurs produits comme prix, définissant les règles de participation et les pools de prix.",
+    "step2Title": "Les Clients Participent",
+    "step2Desc": "Les acheteurs effectuent des achats et entrent automatiquement dans les jeux, chaque achat leur donnant une chance de gagner.",
+    "step3Title": "Les Gagnants Sont Sélectionnés",
+    "step3Desc": "Notre système transparent sélectionne aléatoirement les gagnants, garantissant un jeu équitable et des résultats excitants pour tous.",
+    "noOneEmpty": "Personne Ne Repart les Mains Vides",
+    "everyoneWins": "Chaque participant obtient de la valeur, les gagnants obtiennent des prix !",
+    "ourValues": "Nos Valeurs",
+    "transparency": "Transparence",
+    "transparencyDesc": "Tous les jeux sont menés avec une transparence et une équité complètes.",
+    "equity": "Équité",
+    "equityDesc": "Chaque participant a une chance égale de gagner, quel que soit le montant de l'achat.",
+    "responsibility": "Responsabilité",
+    "responsibilityDesc": "Nous promouvons une participation responsable et nous assurons que personne ne perd d'argent.",
+    "valueSharing": "Partage de Valeur",
+    "valueSharingDesc": "Nous créons de la valeur pour les commerçants et les clients grâce à notre plateforme.",
+    "benefitsForAll": "Avantages pour Tous",
+    "forMerchants": "Pour les Commerçants",
+    "forCustomers": "Pour les Clients",
+    "increasedVisibility": "Visibilité Accrue",
+    "increasedVisibilityDesc": "Atteignez de nouveaux clients et augmentez la notoriété de votre marque grâce à des jeux excitants.",
+    "newCustomers": "Nouveaux Clients",
+    "newCustomersDesc": "Attirez des clients qui découvrent votre magasin grâce à notre plateforme.",
+    "customerLoyalty": "Fidélité Client",
+    "customerLoyaltyDesc": "Construisez des relations plus fortes avec les clients grâce à des expériences engageantes.",
+    "winChance": "Gagnez des Prix Incroyables",
+    "winChanceDesc": "Chaque achat vous donne une chance de gagner des produits et expériences précieux.",
+    "guaranteedDiscount": "Remises Garanties",
+    "guaranteedDiscountDesc": "Même si vous ne gagnez pas, vous obtenez toujours de bons produits à des prix compétitifs.",
+    "discoverShops": "Découvrez de Nouveaux Magasins",
+    "discoverShopsDesc": "Trouvez des entreprises locales incroyables et des produits uniques que vous ne connaissiez pas.",
+    "whatWeDontDo": "Ce Que Nous Ne Faisons Pas",
+    "notLikeGambling": "Nous ne sommes PAS une plateforme de jeu d'argent. Voici ce qui nous différencie :",
+    "noBetsWithLoss": "Pas de paris avec de l'argent que vous pouvez perdre",
+    "noAddiction": "Pas de comportements addictifs",
+    "noRevenueFromLoss": "Pas de revenus provenant des pertes des clients",
+    "everyTicketIsParticipation": "Chaque ticket est une participation à une expérience d'achat avec des prix bonus !",
+    "ourCommitment": "Notre Engagement",
+    "commitmentDesc": "Nous nous engageons à créer une plateforme qui profite à tous les participants.",
+    "missionDesc": "Notre mission est de révolutionner l'expérience d'achat en rendant chaque achat excitant et gratifiant.",
+    "startShopping": "Commencer à Acheter",
+    "becomePartner": "Devenir Partenaire",
+    "campaignExample": "Exemple de Campagne",
+    "participateInCampaign": "Participez à notre campagne BlackFriday !",
+    "campaignText1": "Achetez n'importe quel produit chez les commerçants participants et entrez automatiquement dans notre tirage au sort principal.",
+    "campaignText2": "La campagne dure 7 jours, donnant à tous une chance équitable de participer.",
+    "campaignText3": "Les gagnants seront annoncés en direct et les prix livrés directement à votre porte.",
+    "campaignText4": "Visitez les magasins participants ou achetez en ligne pour rejoindre l'excitation !",
+    "stats": {
+      "users": "Utilisateurs Actifs",
+      "winners": "Gagnants",
+      "prizes": "Prix Totaux",
+      "countries": "Pays"
+    },
+    "mission": {
+      "title": "Notre Mission",
+      "description": "Nous nous engageons à fournir une expérience de jeu de loterie sécurisée, transparente et passionnante qui apporte joie et opportunités de changement de vie à notre communauté.",
+      "point1": "Sécurité et chiffrement de niveau bancaire",
+      "point2": "Pratiques de jeu transparentes et équitables",
+      "point3": "Support client et assistance 24h/24 et 7j/7"
+    },
+    "values": {
+      "title": "Nos Valeurs",
+      "subtitle": "Les principes qui guident tout ce que nous faisons",
+      "security": {
+        "title": "Sécurité d'Abord",
+        "description": "Nous donnons la priorité à la sécurité des données et des transactions de nos utilisateurs avant tout."
+      },
+      "transparency": {
+        "title": "Transparence",
+        "description": "Nous croyons en une transparence complète dans nos processus de jeu et nos distributions de prix."
+      },
+      "community": {
+        "title": "Focus Communauté",
+        "description": "Nous construisons et entretenons une communauté forte de joueurs qui se soutiennent et se célèbrent mutuellement."
+      },
+      "innovation": {
+        "title": "Innovation",
+        "description": "Nous innovons continuellement pour offrir la meilleure expérience de jeu possible à nos utilisateurs."
+      }
+    },
+    "team": {
+      "title": "Rencontrez Notre Équipe",
+      "subtitle": "Les personnes passionnées derrière notre succès",
+      "ceo": "Directeur Général",
+      "cto": "Directeur Technique",
+      "cfo": "Directeur Financier",
+      "cmo": "Directeur Marketing",
+      "ceoDescription": "Leader visionnaire avec 15+ ans dans l'industrie du jeu",
+      "ctoDescription": "Expert technique passionné par les plateformes de jeu sécurisées",
+      "cfoDescription": "Stratège financier assurant une croissance durable",
+      "cmoDescription": "Innovateur marketing construisant une présence de marque mondiale"
+    },
+    "timeline": {
+      "title": "Notre Parcours",
+      "subtitle": "Étapes clés de la croissance de notre entreprise"
+    },
+    "milestones": {
+      "founded": {
+        "title": "Fondation de l'Entreprise",
+        "description": "Commencé avec une vision de révolutionner les jeux de loterie en Afrique"
+      },
+      "launch": {
+        "title": "Lancement de la Plateforme",
+        "description": "Lancé notre première plateforme de loterie avec 5 jeux"
+      },
+      "expansion": {
+        "title": "Expansion Régionale",
+        "description": "Étendu à 5 pays à travers l'Afrique de l'Ouest et Centrale"
+      },
+      "innovation": {
+        "title": "Phase d'Innovation",
+        "description": "Introduit PWA mobile-first et fonctionnalités de jeu en temps réel"
+      },
+      "global": {
+        "title": "Portée Mondiale",
+        "description": "Atteint 50,000+ utilisateurs dans 15+ pays"
+      }
+    },
+    "cta": {
+      "title": "Rejoignez Notre Communauté",
+      "subtitle": "Soyez partie de l'avenir des jeux de loterie",
+      "joinNow": "Commencer à Jouer",
+      "learnMore": "En Savoir Plus"
     }
   },
 
@@ -1055,10 +1884,121 @@
     "showing": "Affichage",
     "of": "sur",
     "accessDenied": "Accès Refusé",
-    "pleaseLogin": "Veuillez vous connecter pour accéder à votre profil"
+    "pleaseLogin": "Veuillez vous connecter pour accéder à votre profil",
+    "to": "à",
+    "dayStreak": "jours de série",
+    "thisMonth": "ce mois",
+    "avgPerTicket": "Moyenne par billet",
+    "winningTickets": "billets gagnants",
+    "winRate": "Taux de Victoire",
+    "successRate": "Taux de réussite",
+    "netResult": "Résultat Net",
+    "profit": "Profit",
+    "loss": "Perte",
+    "uniqueGames": "Jeux Uniques",
+    "favoriteCategory": "Catégorie favorite",
+    "myTickets": "Mes Billets",
+    "awards": "Récompenses",
+    "analytics": "Analyses",
+    "manageYourTickets": "Gérez vos billets et consultez l'historique détaillé",
+    "searchTickets": "Rechercher des billets...",
+    "noTicketsDescription": "Commencez à jouer pour construire votre collection de billets",
+    "browseGames": "Parcourir les Jeux",
+    "download": "Télécharger",
+    "delete": "Supprimer",
+    "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce billet?",
+    "downloadSuccess": "Billet téléchargé avec succès",
+    "downloadError": "Échec du téléchargement du billet",
+    "deleteSuccess": "Billet supprimé avec succès",
+    "deleteError": "Échec de la suppression du billet",
+    "errorLoadingTickets": "Erreur lors du chargement des billets",
+    "tryAgainLater": "Veuillez réessayer plus tard",
+    "retry": "Réessayer",
+    "myAwards": "Mes Récompenses",
+    "yourWinningsAndAchievements": "Vos gains et réalisations",
+    "noAwards": "Aucune récompense encore",
+    "keepPlayingToWin": "Continuez à jouer pour gagner des prix incroyables!",
+    "playNow": "Jouer Maintenant",
+    "prizeAmount": "Montant du Prix",
+    "claimed": "Réclamé",
+    "playingTrends": "Tendances de Jeu",
+    "bestMonth": "Meilleur mois",
+    "currentStreak": "Série actuelle",
+    "days": "jours",
+    "financialSummary": "Résumé Financier",
+    "ticketDetails": "Détails du Billet",
+    "detailedTicketInformation": "Informations détaillées du billet",
+    "applyToBeVendor": "Postuler pour Devenir Vendeur",
+    "applicationUnderReview": "Demande en Cours d'Examen",
+    "accessVendorDashboard": "Accéder au Tableau de Bord Vendeur",
+    "reapplyAsVendor": "Postuler à Nouveau comme Vendeur",
+    "myOrders": "Mes Commandes",
+    "orders": "Commandes",
+    "orderConfirmed": "Votre commande a été confirmée !",
+    "paymentSuccessful": "Paiement réussi ! Votre commande a été confirmée.",
+    "paymentFailed": "Le paiement a échoué. Veuillez réessayer.",
+    "paymentCancelled": "Le paiement a été annulé.",
+    "checkingPaymentStatus": "Vérification du statut du paiement...",
+    "loadingOrderDetails": "Chargement des détails de la commande...",
+    "paymentFailedTitle": "Paiement Échoué",
+    "orderNotFound": "Commande Non Trouvée",
+    "paymentFailedMessage": "Votre paiement n'a pas pu être traité. Veuillez réessayer ou contacter le support.",
+    "orderNotFoundMessage": "Nous n'avons pas trouvé les détails de la commande. Veuillez vérifier votre ID de commande ou contacter le support.",
+    "tryAgain": "Réessayer",
+    "continueShopping": "Continuer les Achats",
+    "paymentSuccessfulTitle": "Paiement Réussi !",
+    "orderConfirmedMessage": "Votre commande a été confirmée et le paiement a été traité.",
+    "viewMyOrders": "Voir Mes Commandes",
+    "tickets": "Billets",
+    "notifications": "Notifications",
+    "messages": "Messages",
+    "manageYourOrders": "Gérez vos commandes et suivez leur statut",
+    "yourNotifications": "Vos notifications et mises à jour",
+    "yourMessages": "Vos messages et conversations",
+    "noMessages": "Aucun message pour le moment",
+    "noMessagesDescription": "Commencez à magasiner pour recevoir des messages des vendeurs",
+    "browseShops": "Parcourir les Boutiques"
   },
 
   "vendor": {
+    "welcomeMessage": "Bienvenue sur le Tableau de Bord Vendeur",
+    "createYourOwn": "Créez Vos Propres Jeux de Loterie",
+    "joinPlatform": "Rejoignez notre plateforme en tant que vendeur et commencez à gagner en créant des jeux de loterie passionnants pour des milliers de joueurs dans le monde entier !",
+    "becomeVendorToday": "Devenez Vendeur Aujourd'hui",
+    "alreadyVendor": "Vous êtes déjà vendeur ! Accédez à votre tableau de bord vendeur pour gérer vos jeux.",
+    "adminNoNeed": "En tant qu'administrateur, vous avez déjà un accès complet à toutes les fonctionnalités, y compris les capacités de vendeur.",
+    "shopName": "Nom du Magasin",
+    "overview": "Aperçu",
+    "shop": "Magasin",
+    "games": "Jeux",
+    "createGame": "Créer un Jeu",
+    "createGameDescription": "Concevez votre jeu et soumettez-le pour approbation par l'administrateur",
+    "saving": "Enregistrement...",
+    "saveDraft": "Enregistrer le Brouillon",
+    "creating": "Création...",
+    "submitForReview": "Soumettre pour Examen",
+    "addProduct": "Ajouter un Produit",
+    "totalRevenue": "Revenus Totaux",
+    "monthlyRevenue": "Revenus Mensuels",
+    "totalItems": "Total des Articles",
+    "totalOrders": "Total des Commandes",
+    "shopRating": "Note du Magasin",
+    "followers": "Abonnés",
+    "totalViews": "Total des Vues",
+    "conversionRate": "Taux de Conversion",
+    "revenueChart": "Tendance des Revenus",
+    "ordersChart": "Tendance des Commandes",
+    "shopRevenue": "Revenus du Magasin",
+    "activeProducts": "Produits Actifs",
+    "totalLikes": "Total des J'aime",
+    "monthlyOrders": "Commandes Mensuelles",
+    "recentOrders": "Commandes Récentes",
+    "totalGames": "Total des Jeux",
+    "activeGames": "Jeux Actifs",
+    "gameRevenue": "Revenus des Jeux",
+    "totalParticipants": "Total des Participants",
+    "gameRevenueChart": "Tendance des Revenus des Jeux",
+    "analytics": "Analyses",
     "becomeAVendor": "Devenir Vendeur",
     "gameType": "Type de Jeu",
     "dailyGame": "Jeu Quotidien",
@@ -1069,7 +2009,6 @@
     "gamePreview": "Aperçu du Jeu",
     "quickStats": "Statistiques Rapides",
     "selectProduct": "Sélectionner un produit",
-    "shopName": "Nom du magasin",
     "shopDescription": "Description du magasin",
     "productName": "Nom du produit",
     "productDescription": "Description du produit",
@@ -1089,8 +2028,6 @@
     "ticketPrice": "Prix du Billet",
     "maxParticipants": "Participants Maximum",
     "prizeValue": "Valeur du Prix",
-    "gamePreview": "Aperçu du Jeu",
-    "quickStats": "Statistiques Rapides",
     "totalPrizeValue": "Valeur Totale des Prix",
     "estimatedRevenue": "Revenus Estimés",
     "profitMargin": "Marge Bénéficiaire",
@@ -1102,17 +2039,29 @@
       "multiplePrizes": "Ajoutez plusieurs prix pour augmenter l'excitation",
       "gameDuration": "Choisissez une durée de jeu appropriée (3-7 jours fonctionne le mieux)"
     },
+    "bannerDescription": "Rejoignez notre plateforme et commencez à créer des jeux de loterie passionnants pour des milliers de joueurs dans le monde entier !",
+    "benefit1": {
+      "title": "Configuration Facile",
+      "description": "Commencez en quelques minutes avec notre plateforme intuitive"
+    },
+    "benefit2": {
+      "title": "Portée Mondiale",
+      "description": "Accédez à des milliers de joueurs dans le monde entier"
+    },
+    "benefit3": {
+      "title": "Paiements Sécurisés",
+      "description": "Traitement des paiements sûr et fiable"
+    },
+    "activeUsers": "Utilisateurs Actifs",
+    "getStarted": "Commencer",
     "applicationPending": "EN ATTENTE",
     "applicationUnderReview": "Votre candidature est en cours d'examen",
     "accessVendorDashboard": "Accéder au Tableau de Bord Vendeur",
     "reapplyAsVendor": "Candidater à nouveau comme Vendeur",
     "dashboard": "Tableau de Bord Vendeur",
-    "welcomeMessage": "Bienvenue sur votre tableau de bord vendeur",
     "myGames": "Mes Jeux",
     "myGamesDescription": "Gérer et suivre vos jeux de loterie",
-    "createGame": "Créer un Jeu",
     "applications": "Candidatures",
-    "analytics": "Analyses",
     "earnings": "Revenus",
     "profile": "Profil Vendeur",
     "searchGames": "Rechercher des jeux...",
@@ -1123,7 +2072,6 @@
     "noGamesYet": "Aucun jeu pour le moment",
     "tryAdjustingFilters": "Essayez d'ajuster vos recherches ou filtres",
     "createFirstGame": "Créez votre premier jeu pour commencer à gagner des revenus.",
-    "games": "jeux",
     "status": {
       "active": "Actif",
       "pending": "En Attente",
@@ -1138,14 +2086,10 @@
     "creating": "Création en cours...",
     "submitForReview": "Soumettre pour Révision",
     "createGameDescription": "Concevez votre jeu de loterie et soumettez-le pour approbation administrative",
-    "basicInformation": "Informations de Base",
-    "gameTitle": "Titre du Jeu",
     "gameTitlePlaceholder": "par ex., Concours iPhone 15 Pro Max",
     "description": "Description",
     "descriptionPlaceholder": "Décrivez votre jeu de loterie et ce que les participants peuvent gagner...",
     "category": "Catégorie",
-    "selectCategory": "Sélectionner une catégorie",
-    "followers": "abonnés",
     "offers": "Offres",
     "reviews": "Avis",
     "chat": "Chat",
@@ -1161,6 +2105,8 @@
     "views": "vues",
     "chatWithShop": "Discuter avec la Boutique",
     "price": "Prix",
+    "unknownShop": "Boutique Inconnue",
+    "failedToAddToCart": "Échec de l'ajout au panier. Veuillez réessayer.",
     "sortBy": {
       "newest": "Plus Récents",
       "popular": "Plus Populaires",
@@ -1184,21 +2130,8 @@
     "startConversation": "Commencer une Conversation",
     "startConversationDescription": "Envoyez un message à {{shopName}} et obtenez une assistance personnalisée avec leurs produits et services."
   },
-  "error": {
-    "shopNotFound": "Boutique Introuvable",
-    "shopNotFoundDescription": "La boutique que vous recherchez n'existe pas ou a été supprimée.",
-    "productNotFound": "Produit Introuvable",
-    "productNotFoundDescription": "Le produit que vous recherchez n'existe pas ou a été supprimé.",
-    "somethingWentWrong": "Quelque chose s'est mal passé",
-    "unexpectedError": "Une erreur inattendue s'est produite. Veuillez réessayer.",
-    "pageError": "Erreur de Page",
-    "criticalError": "Erreur Critique",
-    "errorId": "ID d'Erreur",
-    "technicalDetails": "Détails Techniques",
-    "persistentIssue": "Si ce problème persiste, veuillez contacter notre équipe de support.",
-    "contactSupport": "Veuillez inclure cet ID d'erreur lorsque vous contactez le support : {{errorId}}"
-  },
   "loading": {
+    "authenticating": "Authentification...",
     "loading": "Chargement...",
     "pleaseWait": "Veuillez patienter pendant que nous chargeons votre contenu",
     "loadingShop": "Chargement de la Boutique",
@@ -1237,15 +2170,30 @@
     "customerReviews": "Avis des Clients",
     "writeReview": "Écrire un Avis",
     "verifiedPurchase": "Achat Vérifié",
+    "pendingApproval": "En Attente d'Approbation",
+    "rejected": "Rejeté",
     "report": "Signaler",
-    "relatedProducts": "Produits Similaires"
+    "relatedProducts": "Produits Similaires",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "noImageAvailable": "Aucune image disponible",
+    "lotteryNotEnabled": "Le l'achat participatif n'est pas activé pour ce produit",
+    "selectQuantity": "Veuillez sélectionner une quantité valide",
+    "insufficientStock": "Seulement {{available}} articles disponibles en stock",
+    "productNotFound": "Produit introuvable"
   },
   "payment": {
     "title": {
-      "purchase": "Acheter le Produit"
+      "purchase": "Acheter le Produit",
+      "processing": "Traitement du Paiement"
     },
     "description": {
-      "purchase": "Finalisez votre achat pour obtenir ce produit incroyable"
+      "purchase": "Finalisez votre achat pour obtenir ce produit incroyable",
+      "processing": "Veuillez patienter pendant que nous traitons votre paiement"
+    },
+    "processing": {
+      "title": "Traitement du Paiement",
+      "phonePrompt": "Veuillez vérifier votre téléphone pour la demande de paiement..."
     },
     "method": {
       "title": "Méthode de Paiement"
@@ -1255,13 +2203,13 @@
       "format": "Entrez votre numéro de téléphone au format : 6XXXXXXXX"
     },
     "button": {
-      "pay": "Payer Maintenant"
+      "pay": "Payer Maintenant",
+      "checkStatus": "Vérifier le Statut"
     },
     "chooseMethod": "Choisir la Méthode de Paiement",
     "selectMethodSubtitle": "Sélectionnez votre fournisseur de mobile money préféré",
     "enterPhone": "Entrer le Numéro de Téléphone",
     "enterPhoneSubtitle": "Entrez votre numéro de téléphone mobile money",
-    "processing": "Traitement du Paiement",
     "processingSubtitle": "Veuillez patienter pendant que nous traitons votre paiement",
     "success": "Paiement Réussi !",
     "successSubtitle": "Votre billet de loterie a été généré avec succès",
@@ -1282,6 +2230,21 @@
       "mtnMomo": "MTN Mobile Money",
       "mtnDescription": "Payez avec votre compte MTN Mobile Money"
     },
+    "mtnMomo": "MTN Mobile Money",
+    "mtnMomoDesc": "Payez avec votre compte MTN Mobile Money",
+    "orangeMoney": "Orange Money",
+    "orangeMoneyDesc": "Payez avec votre compte Orange Money",
+    "orderPayment": "Paiement de Commande",
+    "orderSummary": "Résumé de la Commande",
+    "quantity": "Quantité",
+    "free": "Gratuit",
+    "subtotal": "Sous-total",
+    "delivery": "Livraison",
+    "tax": "Taxe",
+    "total": "Total",
+    "off": "DE RÉDUCTION",
+    "selectMethod": "Sélectionner la Méthode de Paiement",
+    "phonePlaceholder": "Entrez le numéro de téléphone (ex: 6XXXXXXXX)",
     "phoneNumber": "Numéro de Téléphone",
     "enterPhonePrompt": "Entrez votre numéro {method}",
     "security": {
@@ -1290,7 +2253,17 @@
     },
     "continue": "Continuer",
     "payNow": "Payer Maintenant",
-    "checkPhone": "Veuillez vérifier votre téléphone pour la demande de paiement...",
+    "scanQRCode": "Scanner le Code QR pour Payer",
+    "scanQRDescription": "Utilisez votre application mobile money pour scanner ce code QR et compléter le paiement",
+    "redirectToPayment": "Compléter le Paiement",
+    "redirectDescription": "Vous serez redirigé pour compléter votre paiement en toute sécurité",
+    "openPaymentPage": "Ouvrir la Page de Paiement",
+    "loginRequired": "Veuillez vous connecter pour effectuer un paiement",
+    "phoneRequired": "Le numéro de téléphone est requis pour les paiements mobile money",
+    "failed": "Le paiement a échoué. Veuillez réessayer.",
+    "processingWarning": "Le paiement est en cours de traitement. Veuillez patienter...",
+    "initiated": "Paiement initié avec succès !",
+    "checkPhone": "Veuillez vérifier votre téléphone pour la confirmation de paiement.",
     "ticket": {
       "yourTicket": "Votre Billet",
       "ticketNumber": "Numéro de Billet",
@@ -1320,40 +2293,45 @@
       "databaseOffline": "Service temporairement indisponible. Veuillez réessayer dans 30 secondes.",
       "paymentNotFound": "Enregistrement de paiement introuvable. Veuillez relancer le paiement.",
       "checkTimeout": "Vérification du statut expirée. Veuillez réessayer.",
-      "authError": "Erreur d'authentification. Veuillez actualiser la page et réessayer."
-    },
-    "notifications": {
-      "emailSent": "Billet envoyé à votre téléphone et email !",
-      "emailDelayed": "Billet généré. La livraison par email peut être retardée.",
-      "statusUpdated": "Statut du paiement mis à jour avec succès",
-      "stillProcessing": "Le paiement est toujours en cours de traitement. Veuillez réessayer dans quelques instants.",
-      "longProcessing": "Le paiement prend plus de temps que prévu. Veuillez utiliser le bouton 'Vérifier le Statut' pour vérifier.",
-      "pleaseCheck": "Veuillez vérifier manuellement le statut de votre paiement en cliquant sur 'Vérifier le Statut'"
+      "authError": "Erreur d'authentification. Veuillez actualiser la page et réessayer.",
+      "tooManyFailures": "Trop de tentatives échouées. Veuillez attendre avant de réessayer."
     },
     "retry": "Réessayer",
     "checkStatus": "Vérifier le Statut",
     "manualCheck": "Vérification Manuelle du Statut",
-    "refreshStatus": "Actualiser le Statut du Paiement"
+    "refreshStatus": "Actualiser le Statut du Paiement",
+    "verificationFailed": "Impossible de vérifier le statut du paiement",
+    "checkOrdersPage": "Veuillez consulter votre page Mes Commandes pour le statut de votre commande",
+    "tooManyFailures": "Problèmes de connexion détectés",
+    "checkOrdersLater": "Veuillez consulter la page Mes Commandes dans quelques minutes"
   },
   "cart": {
-    "title": "Panier d'Achat",
+    "title": "Panier",
     "items": "articles",
+    "emptyCart": "Votre panier est vide",
+    "startShopping": "Commencer les Achats",
     "empty": {
       "title": "Votre panier est vide",
-      "description": "Ajoutez des produits pour commencer !",
+      "description": "Ajoutez quelques produits pour commencer!",
       "continueShopping": "Continuer les Achats"
     },
     "continueShopping": "Continuer les Achats",
+    "clearCart": "Vider le Panier",
     "size": "Taille",
     "orderSummary": "Résumé de la Commande",
     "subtotal": "Sous-total",
-    "estimatedTax": "Taxes Estimées",
+    "delivery": "Livraison",
+    "free": "Gratuit",
+    "estimatedTax": "Taxe Estimée",
+    "tax": "Taxe",
     "total": "Total",
-    "proceedToCheckout": "Procéder au Paiement",
+    "proceedToCheckout": "Passer à la Caisse",
     "processing": "Traitement...",
     "secureCheckout": "🔒 Paiement Sécurisé",
-    "deliveryInfo": "Infos Livraison",
-    "deliveryEstimate": "Livraison standard en 3-5 jours ouvrables"
+    "deliveryInfo": "Informations de Livraison",
+    "deliveryEstimate": "Livraison standard dans les 3-5 jours ouvrables",
+    "orderPlaced": "Commande placée avec succès!",
+    "emptyCartDescription": "Ajoutez quelques produits à votre panier pour commencer!"
   },
   "checkout": {
     "title": "Finaliser la Commande",
@@ -1531,6 +2509,7 @@
       "fullName": "Entrez votre nom complet",
       "streetAddress": "Entrez l'adresse",
       "city": "Entrez le nom de la ville",
+      "postalCode": "Entrez le code postal (si disponible)",
       "additionalInfo": "Point de repère, info bâtiment, etc."
     },
     "errors": {
@@ -1599,7 +2578,15 @@
       "step2Title": "Les amis rejoignent",
       "step2Description": "Vos amis s'inscrivent avec votre code et reçoivent un bonus de bienvenue",
       "step3Title": "Gagnez des récompenses",
-      "step3Description": "Obtenez des points quand vos amis jouent leurs 3 premiers jeux"
+      "step3Description": "Obtenez des points quand vos amis jouent leurs 3 premiers jeux",
+      "approachingMonthlyLimit": "Vous approchez de votre limite de parrainage mensuelle ({{count}}/{{limit}}).",
+      "monthlyLimitReached": "Limite mensuelle atteinte ! Les limites se réinitialisent le 1er du mois prochain.",
+      "referralsRemaining": "Il ne reste que {{remaining}} parrainages ce mois-ci.",
+      "approachingLifetimeLimit": "Vous approchez de votre limite de parrainage à vie ({{count}}/{{limit}} parrainages réussis).",
+      "lifetimeLimitReached": "Limite à vie atteinte ! Vous avez atteint le nombre maximum de parrainages réussis.",
+      "lifetimeReferralsRemaining": "Il ne reste que {{remaining}} parrainages réussis.",
+      "monthlyReferrals": "Parrainages Mensuels",
+      "resetsOnFirst": "Réinitialisation le 1er du mois prochain"
     },
     "badges": {
       "title": "Badges et Succès",
@@ -1626,6 +2613,23 @@
       "markAllRead": "Tout Marquer Comme Lu",
       "noNotifications": "Aucune Notification",
       "noNotificationsDescription": "Vos activités de gamification apparaîtront ici"
+    },
+    "coupons": {
+      "title": "Coupons de Réduction",
+      "noCouponsTitle": "Aucun Coupon Actif",
+      "noCouponsMessage": "Jouez aux jeux pour gagner des coupons de réduction !",
+      "findGames": "Trouver des Jeux",
+      "discountCoupon": "Coupon de Réduction",
+      "forGame": "Pour : {gameTitle}",
+      "validAt": "Valide chez",
+      "expires": "Expire",
+      "minPurchase": "Achat min.",
+      "useCoupon": "Utiliser le Coupon",
+      "status": {
+        "active": "Actif",
+        "used": "Utilisé",
+        "expired": "Expiré"
+      }
     }
   },
   "social": {
@@ -1654,5 +2658,747 @@
     "showLess": "Afficher moins",
     "readMore": "Lire plus",
     "vendorResponse": "Réponse du Vendeur"
+  },
+
+  "help": {
+    "hero": {
+      "title": "Centre d'Aide",
+      "subtitle": "Trouvez des réponses à vos questions et obtenez le support dont vous avez besoin"
+    },
+    "search": {
+      "placeholder": "Rechercher des articles d'aide, FAQ ou sujets..."
+    },
+    "categories": {
+      "title": "Parcourir par Catégorie",
+      "subtitle": "Trouvez de l'aide organisée par sujet",
+      "gettingStarted": {
+        "title": "Commencer",
+        "description": "Apprenez à créer un compte et commencer à jouer"
+      },
+      "payments": {
+        "title": "Paiements et Facturation",
+        "description": "Questions sur les dépôts, retraits et méthodes de paiement"
+      },
+      "prizes": {
+        "title": "Prix et Gains",
+        "description": "Informations sur la réclamation des prix et la distribution des prix"
+      },
+      "security": {
+        "title": "Sécurité et Confidentialité",
+        "description": "Gardez votre compte sécurisé et protégez vos informations personnelles"
+      },
+      "account": {
+        "title": "Gestion du Compte",
+        "description": "Gérez votre profil, paramètres et préférences de compte"
+      },
+      "technical": {
+        "title": "Support Technique",
+        "description": "Résoudre les problèmes techniques et les problèmes d'application"
+      }
+    },
+    "popular": {
+      "title": "Articles Populaires",
+      "subtitle": "Articles d'aide les plus consultés",
+      "howToRegister": {
+        "title": "Comment S'inscrire et Créer un Compte",
+        "description": "Guide étape par étape pour créer votre compte de loterie"
+      },
+      "paymentMethods": {
+        "title": "Méthodes de Paiement Acceptées",
+        "description": "Découvrez toutes les options de paiement disponibles"
+      },
+      "claimingPrizes": {
+        "title": "Comment Réclamer Vos Prix",
+        "description": "Guide complet pour réclamer vos gains"
+      },
+      "accountSecurity": {
+        "title": "Meilleures Pratiques de Sécurité du Compte",
+        "description": "Conseils pour garder votre compte sûr et sécurisé"
+      }
+    },
+    "faq": {
+      "title": "Questions Fréquemment Posées",
+      "subtitle": "Réponses rapides aux questions courantes",
+      "howToPlay": {
+        "question": "Comment jouer aux jeux de loterie ?",
+        "answer": "Pour jouer aux jeux de loterie, créez d'abord un compte, puis parcourez les jeux disponibles, sélectionnez vos numéros ou tickets, effectuez un paiement, et attendez les résultats du tirage. Les gagnants sont notifiés automatiquement."
+      },
+      "paymentMethods": {
+        "question": "Quelles méthodes de paiement acceptez-vous ?",
+        "answer": "Nous acceptons les paiements mobile money via MTN et Orange Money. Toutes les transactions sont sécurisées et chiffrées pour votre sécurité."
+      },
+      "prizeClaim": {
+        "question": "Comment réclamer mes prix ?",
+        "answer": "Les prix sont automatiquement crédités sur votre compte. Pour les gros prix, vous devrez peut-être vérifier votre identité. Contactez notre équipe de support pour obtenir de l'aide avec les réclamations de prix."
+      },
+      "accountSecurity": {
+        "question": "Mon compte est-il sécurisé ?",
+        "answer": "Votre compte est protégé par un chiffrement de niveau bancaire, une authentification à deux facteurs, et un traitement de paiement sécurisé. Nous ne partageons jamais vos informations personnelles avec des tiers."
+      },
+      "gameRules": {
+        "question": "Quelles sont les règles du jeu ?",
+        "answer": "Chaque jeu a des règles spécifiques affichées avant de jouer. Généralement, vous sélectionnez des numéros ou des tickets, payez les frais d'entrée, et gagnez si vos numéros correspondent aux numéros tirés."
+      },
+      "technicalIssues": {
+        "question": "Que faire si j'éprouve des problèmes techniques ?",
+        "answer": "Si vous rencontrez des problèmes techniques, essayez de rafraîchir la page, de vider le cache de votre navigateur, ou de mettre à jour votre application. Contactez notre support technique si les problèmes persistent."
+      },
+      "stillHaveQuestions": "Vous avez encore des questions ? Nous sommes là pour vous aider !",
+      "contactSupport": "Contacter le Support",
+      "viewHelpCenter": "Voir le Centre d'Aide"
+    },
+    "contact": {
+      "title": "Contacter le Support",
+      "subtitle": "Entrez en contact avec notre équipe de support",
+      "liveChat": {
+        "title": "Chat en Direct",
+        "description": "Chattez avec notre équipe de support en temps réel",
+        "availability": "Disponible 24h/24 et 7j/7",
+        "action": "Commencer le Chat"
+      },
+      "phone": {
+        "title": "Support Téléphonique",
+        "description": "Appelez-nous pour une assistance immédiate",
+        "availability": "Lun-Ven 8h-18h",
+        "action": "Appeler Maintenant"
+      },
+      "email": {
+        "title": "Support Email",
+        "description": "Envoyez-nous un email et nous répondrons rapidement",
+        "availability": "Réponse dans les 24 heures",
+        "action": "Envoyer un Email"
+      }
+    },
+    "cta": {
+      "title": "Besoin d'Aide ?",
+      "subtitle": "Notre équipe de support est là pour vous aider",
+      "contactSupport": "Contacter le Support",
+      "browseArticles": "Parcourir les Articles"
+    }
+  },
+  "contact": {
+    "hero": {
+      "title": "Nous Contacter",
+      "subtitle": "Nous sommes là pour vous aider ! Contactez notre équipe de support pour toute question ou préoccupation."
+    },
+    "info": {
+      "title": "Entrer en Contact",
+      "subtitle": "Choisissez votre méthode préférée pour nous joindre",
+      "phone": {
+        "title": "Support Téléphonique",
+        "details": "+237 6 58 52 79 73",
+        "description": "Appelez-nous pour une assistance immédiate"
+      },
+      "email": {
+        "title": "Support Email",
+        "details": "info@blackfridaycheck.com",
+        "description": "Envoyez-nous un email à tout moment"
+      },
+      "address": {
+        "title": "Adresse du Bureau",
+        "details": "Yaoundé, Cameroun",
+        "description": "Visitez notre bureau principal"
+      },
+      "hours": {
+        "title": "Heures de Support",
+        "details": "Disponible 24h/24",
+        "description": "Nous sommes toujours là pour vous aider"
+      }
+    },
+    "form": {
+      "title": "Envoyez-nous un Message",
+      "subtitle": "Remplissez le formulaire ci-dessous et nous vous répondrons dès que possible",
+      "name": "Nom Complet",
+      "namePlaceholder": "Entrez votre nom complet",
+      "email": "Adresse Email",
+      "emailPlaceholder": "Entrez votre adresse email",
+      "category": "Catégorie",
+      "subject": "Sujet",
+      "subjectPlaceholder": "Brève description de votre demande",
+      "message": "Message",
+      "messagePlaceholder": "Veuillez fournir des détails sur votre demande...",
+      "submit": "Envoyer le Message",
+      "submitting": "Envoi en cours...",
+      "successMessage": "Merci ! Votre message a été envoyé avec succès. Nous vous répondrons bientôt.",
+      "errorMessage": "Désolé, il y a eu une erreur lors de l'envoi de votre message. Veuillez réessayer.",
+      "categories": {
+        "general": "Demande Générale",
+        "technical": "Support Technique",
+        "billing": "Facturation et Paiements",
+        "account": "Problèmes de Compte",
+        "prizes": "Réclamations de Prix",
+        "other": "Autre"
+      }
+    },
+    "alternative": {
+      "title": "Autres Moyens de Nous Joindre",
+      "subtitle": "Préférez une méthode différente ? Nous avons plusieurs façons de vous contacter",
+      "liveChat": {
+        "title": "Chat en Direct",
+        "description": "Chattez avec notre équipe de support en temps réel",
+        "action": "Commencer le Chat"
+      },
+      "phone": {
+        "title": "Appel Téléphonique",
+        "description": "Parlez directement avec notre équipe de support",
+        "action": "Appeler Maintenant"
+      },
+      "support": {
+        "title": "Centre de Support",
+        "description": "Parcourez nos articles d'aide et FAQ",
+        "action": "Visiter le Centre d'Aide"
+      }
+    },
+    "cta": {
+      "title": "Prêt à Commencer à Jouer ?",
+      "subtitle": "Rejoignez des milliers de joueurs et commencez votre parcours gagnant aujourd'hui",
+      "startPlaying": "Commencer à Jouer",
+      "learnMore": "En Savoir Plus"
+    }
+  },
+  "privacy": {
+    "hero": {
+      "title": "Politique de Confidentialité",
+      "subtitle": "Votre confidentialité et la protection des données sont nos priorités absolues",
+      "lastUpdated": "Dernière mise à jour : Janvier 2025"
+    },
+    "introduction": {
+      "title": "Introduction",
+      "paragraph1": "Chez BlackFriday Marketing App, nous nous engageons à protéger votre confidentialité et à assurer la sécurité de vos informations personnelles. Cette Politique de Confidentialité explique comment nous collectons, utilisons, divulguons et protégeons vos informations lorsque vous utilisez notre plateforme de jeux de loterie.",
+      "paragraph2": "Nous comprenons l'importance de la confidentialité à l'ère numérique, en particulier lorsqu'il s'agit de transactions financières et de données personnelles. Cette politique décrit nos pratiques et vos droits concernant vos informations personnelles.",
+      "paragraph3": "En utilisant nos services, vous acceptez la collecte et l'utilisation d'informations conformément à cette politique. Si vous n'êtes pas d'accord avec nos politiques et pratiques, veuillez ne pas utiliser nos services."
+    },
+    "dataCollection": {
+      "title": "Informations que Nous Collectons",
+      "subtitle": "Nous collectons différents types d'informations pour fournir et améliorer nos services"
+    },
+    "dataTypes": {
+      "personal": {
+        "title": "Informations Personnelles",
+        "description": "Informations qui vous identifient personnellement",
+        "examples": {
+          "name": "Nom complet et coordonnées",
+          "email": "Adresse email pour la vérification du compte",
+          "phone": "Numéro de téléphone pour les notifications",
+          "address": "Adresse physique pour la livraison des prix"
+        }
+      },
+      "financial": {
+        "title": "Informations Financières",
+        "description": "Données liées aux paiements et aux transactions",
+        "examples": {
+          "payment": "Détails des méthodes de paiement",
+          "transaction": "Historique et enregistrements des transactions",
+          "bank": "Informations de compte bancaire",
+          "winnings": "Données des prix et gains"
+        }
+      },
+      "technical": {
+        "title": "Informations Techniques",
+        "description": "Données d'appareil et d'utilisation pour la sécurité",
+        "examples": {
+          "ip": "Adresse IP et données de localisation",
+          "device": "Type d'appareil et système d'exploitation",
+          "browser": "Type et version du navigateur",
+          "location": "Informations de localisation géographique"
+        }
+      },
+      "usage": {
+        "title": "Informations d'Utilisation",
+        "description": "Comment vous interagissez avec notre plateforme",
+        "examples": {
+          "games": "Jeux joués et préférences",
+          "preferences": "Paramètres et préférences utilisateur",
+          "interactions": "Interactions et comportement sur la plateforme",
+          "analytics": "Données de performance et d'analyse"
+        }
+      }
+    },
+    "dataUsage": {
+      "title": "Comment Nous Utilisons Vos Informations",
+      "service": {
+        "title": "Prestation de Service",
+        "description": "Pour fournir, maintenir et améliorer nos services de jeux de loterie, traiter les transactions et livrer les prix."
+      },
+      "communication": {
+        "title": "Communication",
+        "description": "Pour vous envoyer des mises à jour importantes, des notifications sur votre compte, les résultats des jeux et des offres promotionnelles."
+      },
+      "improvement": {
+        "title": "Amélioration du Service",
+        "description": "Pour analyser les modèles d'utilisation, améliorer notre plateforme, développer de nouvelles fonctionnalités et améliorer l'expérience utilisateur."
+      },
+      "legal": {
+        "title": "Conformité Légale",
+        "description": "Pour se conformer aux lois, réglementations et processus légaux applicables, et pour protéger nos droits et intérêts."
+      }
+    },
+    "rights": {
+      "title": "Vos Droits",
+      "subtitle": "Vous avez le contrôle sur vos informations personnelles",
+      "access": {
+        "title": "Droit d'Accès",
+        "description": "Vous pouvez demander l'accès aux informations personnelles que nous détenons sur vous."
+      },
+      "rectification": {
+        "title": "Droit de Rectification",
+        "description": "Vous pouvez demander la correction d'informations personnelles inexactes ou incomplètes."
+      },
+      "portability": {
+        "title": "Droit à la Portabilité des Données",
+        "description": "Vous pouvez demander une copie de vos données dans un format structuré et lisible par machine."
+      },
+      "erasure": {
+        "title": "Droit à l'Effacement",
+        "description": "Vous pouvez demander la suppression de vos informations personnelles dans certaines circonstances."
+      }
+    },
+    "security": {
+      "title": "Sécurité des Données",
+      "subtitle": "Nous mettons en place des mesures de sécurité robustes pour protéger vos informations",
+      "encryption": {
+        "title": "Chiffrement",
+        "description": "Toutes les données sont chiffrées en transit et au repos en utilisant des protocoles de chiffrement standard de l'industrie."
+      },
+      "access": {
+        "title": "Contrôles d'Accès",
+        "description": "Des contrôles d'accès stricts garantissent que seuls le personnel autorisé peut accéder à vos informations personnelles."
+      },
+      "storage": {
+        "title": "Stockage Sécurisé",
+        "description": "Vos données sont stockées dans des centres de données sécurisés et certifiés avec plusieurs couches de protection."
+      },
+      "breach": {
+        "title": "Notification de Violation",
+        "description": "Dans l'éventualité improbable d'une violation de données, nous notifierons les utilisateurs affectés dans les 72 heures."
+      }
+    },
+    "contact": {
+      "title": "Des Questions sur Cette Politique ?",
+      "description": "Si vous avez des questions sur cette Politique de Confidentialité ou nos pratiques de données, veuillez nous contacter.",
+      "contactUs": "Nous Contacter",
+      "download": "Télécharger PDF"
+    }
+  },
+  "reviews": {
+    "filtered": "Filtrer",
+    "noReviewsForRating": "Aucun avis pour la note {{rating}}",
+    "writeReview": "Écrire un Avis",
+    "writeFirstReview": "Écrire le Premier Avis",
+    "rating": "Note",
+    "comment": "Commentaire",
+    "commentPlaceholder": "Partagez votre expérience avec cette boutique...",
+    "images": "Images",
+    "optional": "optionnel",
+    "addImages": "Ajouter des Images",
+    "uploading": "Téléchargement...",
+    "imageGuidelines": "Jusqu'à 5 images, max 5MB chacune",
+    "maxImagesError": "Vous ne pouvez télécharger que 5 images maximum",
+    "invalidImageType": "Veuillez sélectionner des fichiers image valides",
+    "imageTooLarge": "La taille de l'image doit être inférieure à 5MB",
+    "imageUploadError": "Échec du téléchargement de l'image",
+    "submitting": "Soumission...",
+    "submitReview": "Soumettre l'Avis",
+    "loginToReview": "Veuillez vous connecter pour écrire un avis",
+    "ratingRequired": "Veuillez sélectionner une note",
+    "commentTooShort": "Le commentaire doit contenir au moins 10 caractères",
+    "loginRequired": "Veuillez vous connecter pour effectuer cette action",
+    "customerReviews": "Avis Clients",
+    "total": "total",
+    "filters": "Filtres",
+    "sortBy": {
+      "label": "Trier par",
+      "newest": "Plus Récents",
+      "oldest": "Plus Anciens",
+      "ratingHigh": "Note la Plus Élevée",
+      "ratingLow": "Note la Plus Basse",
+      "helpful": "Plus Utiles"
+    },
+    "filterByRating": "Filtrer par Note",
+    "allRatings": "Toutes les Notes",
+    "stars": "étoiles",
+    "star": "étoile",
+    "clearFilters": "Effacer les Filtres",
+    "noReviews": "Aucun Avis Pour l'Instant",
+    "noReviewsDescription": "Soyez le premier à partager votre expérience avec cette boutique !",
+    "loadMore": "Charger Plus d'Avis",
+    "edit": "Modifier l'Avis",
+    "delete": "Supprimer l'Avis",
+    "report": "Signaler l'Avis",
+    "save": "Sauvegarder",
+    "reply": "Répondre",
+    "replies": "réponses",
+    "replyPlaceholder": "Écrivez une réponse utile...",
+    "replyRequired": "Veuillez entrer une réponse",
+    "replyAdded": "Réponse ajoutée avec succès",
+    "replyError": "Échec de l'ajout de la réponse",
+    "showMore": "Voir Plus",
+    "showLess": "Voir Moins",
+    "verifiedPurchase": "Achat Vérifié",
+    "edited": "modifié",
+    "shopOwner": "Propriétaire de la Boutique",
+    "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet avis ?",
+    "confirmReport": "Êtes-vous sûr de vouloir signaler cet avis ?",
+    "reviewUpdated": "Avis mis à jour avec succès",
+    "reviewDeleted": "Avis supprimé avec succès",
+    "reviewReported": "Avis signalé avec succès",
+    "invalidData": "Veuillez vérifier votre note et commentaire",
+    "ratings": {
+      "poor": "Mauvais",
+      "fair": "Passable",
+      "good": "Bon",
+      "veryGood": "Très Bon",
+      "excellent": "Excellent"
+    },
+    "ratingDistribution": "Répartition des Notes",
+    "basedOn": "Basé sur",
+    "reviews": "avis",
+    "highlights": "Points Forts",
+    "totalReviews": "Total des Avis",
+    "fiveStarReviews": "Avis 5 Étoiles",
+    "recommendationRate": "Taux de Recommandation",
+    "mostHelpful": "Avis le Plus Utile"
+  },
+  "licenses": {
+    "hero": {
+      "title": "Licences Logicielles",
+      "subtitle": "Nous croyons en la transparence et donnons crédit à qui de droit. Voici les incroyables projets open source qui alimentent notre application.",
+      "badge": "Licences Open Source"
+    },
+    "attribution": {
+      "title": "Construit avec l'Open Source",
+      "description": "Notre application est construite sur les épaules de géants. Nous sommes reconnaissants envers la communauté open source pour avoir créé ces outils incroyables qui rendent le développement web moderne possible. Ci-dessous, vous trouverez une liste complète de toutes les bibliothèques open source et leurs licences respectives que nous utilisons dans notre projet."
+    },
+    "actions": {
+      "website": "Site Web",
+      "license": "Licence",
+      "viewLicense": "Voir la Licence"
+    },
+    "licenseTypes": {
+      "title": "Informations sur les Licences",
+      "mit": "Une licence permissive courte et simple avec des conditions exigeant uniquement la préservation des avis de copyright et de licence.",
+      "apache": "Une licence permissive dont les principales conditions exigent la préservation des avis de copyright et de licence. Les contributeurs accordent une concession expresse de droits de brevet.",
+      "isc": "Une licence permissive qui permet aux gens de faire ce qu'ils veulent avec votre code avec une attribution appropriée et sans garantie."
+    }
+  },
+  "terms": {
+    "hero": {
+      "title": "Conditions d'Utilisation",
+      "subtitle": "Veuillez lire attentivement ces conditions avant d'utiliser notre plateforme. En utilisant notre service, vous acceptez d'être lié par ces conditions.",
+      "badge": "Accord Légal"
+    },
+    "actions": {
+      "downloadPDF": "Télécharger PDF",
+      "contactUs": "Nous Contacter"
+    },
+    "sections": {
+      "effective": {
+        "title": "Date d'Entrée en Vigueur",
+        "content": "Ces Conditions d'Utilisation sont en vigueur depuis le 1er janvier 2025 et ont été mises à jour pour la dernière fois à cette date. Nous pouvons mettre à jour ces conditions de temps en temps, et tout changement sera publié sur cette page."
+      },
+      "acceptance": {
+        "title": "Acceptation des Conditions",
+        "intro": "En accédant et en utilisant notre plateforme de loterie, vous acceptez et convenez d'être lié par les termes et dispositions de cet accord. Si vous n'acceptez pas de respecter ce qui précède, veuillez ne pas utiliser ce service.",
+        "points": {
+          "eligibility": "Vous devez avoir au moins 18 ans pour utiliser nos services",
+          "compliance": "Vous acceptez de vous conformer à toutes les lois et réglementations applicables",
+          "updates": "Vous reconnaissez que les conditions peuvent être mises à jour et acceptez de les examiner périodiquement"
+        }
+      },
+      "eligibility": {
+        "title": "Éligibilité de l'Utilisateur",
+        "intro": "Pour participer à nos jeux de loterie et utiliser notre plateforme, vous devez répondre aux exigences suivantes :",
+        "requirements": {
+          "age": "Avoir au moins 18 ans ou l'âge légal du jeu dans votre juridiction",
+          "jurisdiction": "Être légalement autorisé à participer aux jeux de loterie dans votre région",
+          "capacity": "Avoir la capacité légale de conclure des accords contraignants",
+          "verification": "Fournir des informations précises et complètes pour la vérification d'identité"
+        }
+      },
+      "rules": {
+        "title": "Règles et Conduite de la Plateforme",
+        "intro": "Tous les utilisateurs doivent respecter nos directives communautaires et règles de plateforme :",
+        "prohibited": {
+          "title": "Activités Interdites",
+          "fraud": "Toute forme de fraude, de tricherie ou de pratiques trompeuses",
+          "multiple": "Créer plusieurs comptes pour obtenir un avantage déloyal",
+          "automation": "Utiliser des outils automatisés, des robots ou des scripts",
+          "manipulation": "Tenter de manipuler les résultats des jeux ou les systèmes",
+          "illegal": "Toute activité illégale ou violation des lois applicables"
+        },
+        "consequences": {
+          "title": "Conséquences des Violations",
+          "description": "Les violations peuvent entraîner la suspension du compte, la résiliation, la confiscation des gains et d'éventuelles poursuites judiciaires."
+        }
+      },
+      "payments": {
+        "title": "Paiements et Remboursements",
+        "intro": "Nos politiques de paiement et de remboursement sont conçues pour garantir des transactions équitables et sécurisées :",
+        "policies": {
+          "processing": "Tous les paiements sont traités de manière sécurisée par nos partenaires de paiement vérifiés",
+          "fees": "Des frais de transaction peuvent s'appliquer et seront clairement divulgués avant le paiement",
+          "refunds": "Les remboursements ne sont disponibles que dans des circonstances spécifiques décrites dans notre politique de remboursement",
+          "disputes": "Les litiges de paiement doivent être signalés dans les 30 jours suivant la transaction"
+        }
+      },
+      "coupons": {
+        "title": "Coupons de Réduction et Récompenses",
+        "intro": "Dans le cadre de notre système de gamification, les utilisateurs peuvent recevoir des coupons de réduction en récompense pour avoir participé aux jeux. Veuillez lire attentivement les conditions suivantes :",
+        "generation": {
+          "title": "Génération de Coupons",
+          "description": "Les coupons de réduction sont automatiquement générés lorsque vous participez aux jeux sur notre plateforme. Chaque participation à un jeu vous récompense avec un coupon de réduction qui peut être utilisé pour des achats auprès de la boutique associée à ce jeu."
+        },
+        "usage": {
+          "title": "Politique d'Utilisation des Coupons",
+          "nonCumulative": {
+            "title": "Politique Non-Cumulative",
+            "description": "Les coupons sont NON-CUMULATIFS et NON-COMPOSABLES. Cela signifie :",
+            "points": {
+              "onePerOrder": "Un SEUL coupon peut être utilisé par commande",
+              "minimumPurchase": "Chaque coupon nécessite un achat minimum de 10 000 XAF pour être utilisé",
+              "separateOrders": "Plusieurs coupons nécessitent des commandes séparées (chaque commande doit répondre à l'exigence d'achat minimum)",
+              "cannotStack": "Vous ne pouvez pas combiner ou empiler plusieurs coupons sur une seule commande"
+            },
+            "example": "Exemple : Si vous avez 2 coupons d'une valeur de 1 000 XAF chacun, vous avez besoin de 2 commandes séparées (chacune ≥ 10 000 XAF) pour les utiliser. Vous ne pouvez pas utiliser les deux coupons sur une seule commande de 20 000 XAF."
+          },
+          "validity": {
+            "title": "Validité des Coupons",
+            "points": {
+              "expiration": "Les coupons expirent 7 jours après leur génération",
+              "oneTime": "Chaque coupon ne peut être utilisé qu'une seule fois",
+              "shopSpecific": "Les coupons sont liés à la boutique spécifique qui possède le jeu",
+              "nonTransferable": "Les coupons ne sont pas transférables et ne peuvent pas être partagés avec d'autres utilisateurs"
+            }
+          },
+          "restrictions": {
+            "title": "Restrictions et Limitations",
+            "points": {
+              "minimumAmount": "Chaque coupon nécessite un montant d'achat minimum de 10 000 XAF",
+              "discountAmount": "Chaque coupon offre une réduction de 1 000 XAF",
+              "cannotCombine": "Les coupons ne peuvent pas être combinés avec d'autres offres promotionnelles sauf indication explicite",
+              "noCashValue": "Les coupons n'ont aucune valeur monétaire et ne peuvent pas être échangés contre de l'argent",
+              "shopSpecific": "Les coupons ne peuvent être utilisés que pour des achats auprès de la boutique qui les a générés"
+            }
+          }
+        },
+        "disclaimer": {
+          "title": "Avis Important",
+          "description": "Nous nous réservons le droit de modifier les conditions, valeurs ou politiques des coupons à tout moment. Les coupons expirés ou utilisés ne peuvent pas être réactivés. La disponibilité des coupons est soumise à la disponibilité du système et peut varier."
+        }
+      }
+    },
+    "contact": {
+      "title": "Questions sur ces Conditions ?",
+      "description": "Si vous avez des questions sur ces Conditions d'Utilisation ou avez besoin de clarifications sur certaines dispositions, veuillez nous contacter.",
+      "contactUs": "Nous Contacter"
+    }
+  },
+  "rules": {
+    "hero": {
+      "title": "Règlement du Concours",
+      "subtitle": "Règles et réglementations officielles pour participer à nos jeux de loterie et concours promotionnels. Veuillez lire attentivement avant de participer.",
+      "badge": "Règles Officielles"
+    },
+    "actions": {
+      "downloadPDF": "Télécharger PDF",
+      "contactUs": "Nous Contacter"
+    },
+    "sections": {
+      "general": {
+        "title": "Règles Générales du Concours",
+        "intro": "Voici les règles générales qui s'appliquent à tous les concours et jeux de loterie sur notre plateforme :",
+        "points": {
+          "participation": "La participation à tout concours constitue l'acceptation de ces règles",
+          "oneEntry": "Une seule participation par personne par concours sauf indication contraire",
+          "verification": "Toutes les participations sont soumises à vérification et validation",
+          "compliance": "Les participants doivent se conformer à toutes les lois et réglementations applicables"
+        }
+      },
+      "eligibility": {
+        "title": "Conditions d'Éligibilité",
+        "intro": "Pour participer à nos concours, vous devez répondre à tous les critères suivants :",
+        "requirements": {
+          "age": "Avoir au moins 18 ans ou l'âge légal du jeu dans votre juridiction",
+          "location": "Être un résident légal d'une juridiction où de tels concours sont autorisés",
+          "account": "Maintenir un compte valide et actif sur notre plateforme",
+          "verification": "Compléter la vérification d'identité lorsque demandée"
+        },
+        "excluded": {
+          "title": "Participants Exclus",
+          "employees": "Employés de notre entreprise et des entreprises affiliées",
+          "family": "Membres de la famille immédiate des employés et les membres de leur foyer",
+          "restricted": "Résidents de juridictions où les concours sont interdits par la loi"
+        }
+      },
+      "timing": {
+        "title": "Périodes et Horaires du Concours",
+        "intro": "Tous les concours ont des heures de début et de fin spécifiques qui doivent être respectées :",
+        "points": {
+          "duration": "La durée du concours est clairement indiquée pour chaque concours individuel",
+          "cutoff": "Les participations reçues après l'heure limite ne seront pas acceptées",
+          "timezone": "Toutes les heures sont affichées dans le fuseau horaire local du participant",
+          "extension": "Nous nous réservons le droit de prolonger les concours en cas de problèmes techniques"
+        }
+      },
+      "prizes": {
+        "title": "Prix et Récompenses",
+        "intro": "Informations sur les prix, la distribution et les procédures de réclamation :",
+        "distribution": {
+          "title": "Distribution des Prix",
+          "drawing": "Les gagnants sont sélectionnés par un processus de tirage au sort",
+          "notification": "Les gagnants seront notifiés dans les 48 heures suivant la fin du concours",
+          "claim": "Les prix doivent être réclamés dans les 30 jours suivant la notification",
+          "delivery": "Les prix physiques ne seront expédiés qu'aux adresses vérifiées"
+        },
+        "conditions": {
+          "title": "Conditions des Prix",
+          "taxes": "Les gagnants sont responsables de toutes les taxes applicables",
+          "transfer": "Les prix ne sont pas transférables et n'ont aucune valeur en espèces",
+          "substitution": "Nous nous réservons le droit de substituer des prix de valeur égale"
+        }
+      },
+      "selection": {
+        "title": "Processus de Sélection des Gagnants",
+        "intro": "Notre processus de sélection des gagnants est conçu pour être équitable et transparent :",
+        "process": {
+          "random": "Les gagnants sont sélectionnés à l'aide d'un générateur de nombres aléatoires certifié",
+          "automated": "Le processus de sélection est entièrement automatisé pour garantir l'équité",
+          "transparent": "Les critères et méthodes de sélection sont disponibles sur demande",
+          "final": "Toutes les sélections de gagnants sont finales et contraignantes"
+        }
+      },
+      "disclaimers": {
+        "title": "Avertissements et Limitations",
+        "intro": "Avertissements et limitations importants qui s'appliquent à tous les concours :",
+        "points": {
+          "modification": "Nous nous réservons le droit de modifier les règles du concours avec préavis",
+          "cancellation": "Les concours peuvent être annulés ou suspendus pour toute raison",
+          "liability": "Nous ne sommes pas responsables des pannes ou interruptions techniques",
+          "disputes": "Tous les litiges seront résolus par arbitrage contraignant"
+        }
+      }
+    },
+    "contact": {
+      "title": "Questions sur les Règles du Concours ?",
+      "description": "Si vous avez des questions sur ces règles de concours ou avez besoin de clarifications sur un concours spécifique, veuillez nous contacter.",
+      "contactUs": "Nous Contacter"
+    }
+  },
+  "healthStatus": {
+    "checking": "Vérification...",
+    "allSystemsOperational": "Tous les Systèmes Opérationnels",
+    "someServicesDegraded": "Certains Services Dégradés",
+    "systemIssuesDetected": "Problèmes Système Détectés",
+    "lastChecked": "Dernière vérification",
+    "error": "Erreur",
+    "refresh": "Actualiser"
+  },
+  "cartButton": {
+    "ariaLabel": "Panier avec {{count}} articles",
+    "ariaLabelEmpty": "Panier"
+  },
+  "upload": {
+    "chooseBannerImage": "Choisir une Image de Bannière",
+    "recommended": "Recommandé : 800x400px, Max 5MB",
+    "uploading": "Téléchargement en cours",
+    "uploaded": "Téléchargé",
+    "placeholder": "Télécharger une image de bannière (recommandé : 800x400px)"
+  },
+  "winnerCard": {
+    "contest": "Concours",
+    "numbers": "Numéros"
+  },
+  "confirmation": {
+    "confirm": "Confirmer",
+    "cancel": "Annuler"
+  },
+  "diagnostics": {
+    "title": "Diagnostics du Système de Notifications",
+    "description": "Vérification complète de la configuration de votre système de notifications",
+    "runDiagnostics": "Lancer les Diagnostics",
+    "runningDiagnostics": "Diagnostics en cours...",
+    "completed": "Diagnostics terminés !",
+    "failed": "Échec du lancement des diagnostics",
+    "firebaseConfiguration": "Configuration Firebase",
+    "vapidKey": "Clé VAPID",
+    "browserSupport": "Support du Navigateur",
+    "fcmStatus": "Statut FCM",
+    "userStatus": "Statut Utilisateur",
+    "serviceWorker": "Service Worker",
+    "messagingInstance": "Instance de Messaging",
+    "notificationPermission": "Permission de Notification",
+    "note": "Note :",
+    "noteDescription": "Cet outil de diagnostic vérifie tous les aspects de la configuration de votre système de notifications.",
+    "noteFirebase": "Si vous voyez ❌ pour des éléments de configuration Firebase, assurez-vous que vos variables d'environnement sont correctement définies."
+  },
+  "errorBoundary": {
+    "title": "Une erreur s'est produite",
+    "defaultMessage": "Une erreur inattendue s'est produite. Veuillez réessayer.",
+    "tryAgain": "Réessayer",
+    "errorDetails": "Détails de l'Erreur (Développement)"
+  },
+  "connectionStatus": {
+    "offline": "Hors ligne",
+    "online": "En ligne",
+    "poorConnection": "Connexion Faible",
+    "slowConnection": "Connexion Lente",
+    "excellent": "Excellent",
+    "good": "Bon",
+    "fair": "Correct",
+    "poor": "Faible",
+    "veryPoor": "Très Faible",
+    "connectionDetails": "Détails de la Connexion",
+    "status": "Statut",
+    "quality": "Qualité",
+    "performanceMode": "Mode Performance",
+    "imageOptimizationEnabled": "Optimisation d'image activée",
+    "lazyLoadingEnabled": "Chargement différé activé",
+    "reducedAnimations": "Animations réduites",
+    "limitedConcurrentRequests": "Requêtes simultanées limitées",
+    "dataCompressionEnabled": "Compression de données activée"
+  },
+  "metadata": {
+    "about": {
+      "title": "À Propos - Application Marketing BlackFriday",
+      "description": "Découvrez notre mission, notre équipe et notre engagement à fournir la meilleure expérience de jeu.",
+      "keywords": "à propos, application marketing BlackFriday, équipe, mission, entreprise"
+    },
+    "cart": {
+      "title": "Panier d'Achat | Application Marketing BlackFriday",
+      "description": "Consultez les articles de votre panier et procédez au paiement"
+    },
+    "terms": {
+      "title": "Conditions d'Utilisation - Application Marketing BlackFriday",
+      "description": "Lisez nos conditions d'utilisation et notre accord utilisateur pour participer aux jeux et utiliser notre plateforme.",
+      "keywords": "conditions d'utilisation, accord utilisateur, légal, règles de jeu"
+    },
+    "rules": {
+      "title": "Règles du Concours - Application Marketing BlackFriday",
+      "description": "Lisez les règles et règlements officiels du concours pour participer à nos jeux et concours promotionnels.",
+      "keywords": "règles du concours, règles de loterie, règlements de jeu, directives de participation"
+    },
+    "privacy": {
+      "title": "Politique de Confidentialité - Application BlackFriday",
+      "description": "Découvrez comment nous collectons, utilisons et protégeons vos informations personnelles dans notre politique de confidentialité.",
+      "keywords": "politique de confidentialité, protection des données, informations personnelles, application BlackFriday"
+    },
+    "help": {
+      "title": "Centre d'Aide - Application Marketing",
+      "description": "Obtenez de l'aide pour votre expérience de jeu Marketing. Trouvez des réponses aux questions courantes et contactez notre équipe de support.",
+      "keywords": "centre d'aide, support, FAQ, contact, aide Marketing"
+    },
+    "licenses": {
+      "title": "Licences - Application Marketing BlackFriday",
+      "description": "Consultez les licences open source et les attributions de tiers utilisées sur notre plateforme.",
+      "keywords": "licences, open source, tiers, attributions, légal"
+    },
+    "products": {
+      "title": "Produits - BlackFriday",
+      "description": "Parcourez tous les produits disponibles sur le marché BlackFriday",
+      "keywords": "produits, marché, shopping, BlackFriday"
+    }
+  },
+  "accessibility": {
+    "skipToMainContent": "Aller au contenu principal"
   }
 }

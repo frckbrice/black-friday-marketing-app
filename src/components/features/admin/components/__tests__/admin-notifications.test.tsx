@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { AdminNotificationsPage } from '../admin-notifications';
+import { notificationLogger } from '@/lib/utils/logger';
 
 // Mock dependencies
 jest.mock('@/lib/contexts/AuthContext');
@@ -59,7 +60,11 @@ const defaultUser = {
 
 describe('AdminNotificationsPage', () => {
   beforeEach(() => {
-    mockUseAuth.mockReturnValue({
+    // Reset all mocks
+    jest.clearAllMocks();
+
+    // Setup auth mock
+    (useAuth as jest.Mock).mockReturnValue({
       user: defaultUser,
       loading: false,
       firebaseUser: null,
@@ -74,10 +79,22 @@ describe('AdminNotificationsPage', () => {
       updateProfile: jest.fn(),
       deleteAccount: jest.fn(),
     });
-    mockUseTranslation.mockReturnValue({
+
+    // Setup translation mock
+    (useTranslation as jest.Mock).mockReturnValue({
       t: (key: string, defaultValue?: string) => defaultValue || key,
       i18n: { language: 'en' },
-    } as any);
+    });
+
+    // Setup router mock
+    (useRouter as jest.Mock).mockReturnValue({
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      forward: jest.fn(),
+      refresh: jest.fn(),
+      prefetch: jest.fn(),
+    });
   });
 
   afterEach(() => {
@@ -208,7 +225,7 @@ describe('AdminNotificationsPage', () => {
           expect(screen.getByText('Notification Details')).toBeInTheDocument();
         } else {
           // If no view buttons found, skip this test
-          console.log('No view buttons found, skipping view modal test');
+          // notificationLogger.log('No view buttons found, skipping view modal test');
         }
       });
     });
@@ -230,7 +247,7 @@ describe('AdminNotificationsPage', () => {
           expect(screen.getByText('Edit Notification')).toBeInTheDocument();
         } else {
           // If no edit buttons found, skip this test
-          console.log('No edit buttons found, skipping edit modal test');
+          // notificationLogger.log('No edit buttons found, skipping edit modal test');
         }
       });
     });

@@ -1,7 +1,8 @@
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { firestoreService } from '@/lib/firebase/client-services';
-import { notificationService } from '@/lib/services/notificationService';
+import { notificationServiceClient } from '@/lib/services/notificationServiceClient';
 import { useCallback, useEffect, useState } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 export const useFCM = () => {
   const [fcmToken, setFcmToken] = useState<string | null>(null);
@@ -13,7 +14,7 @@ export const useFCM = () => {
   const initializeFCM = useCallback(async () => {
     try {
       setError(null);
-      const token = await notificationService.initializeFCM();
+      const token = await notificationServiceClient.initializeFCM();
 
       if (token) {
         setFcmToken(token);
@@ -24,15 +25,32 @@ export const useFCM = () => {
         }
 
         setIsInitialized(true);
-        console.log('FCM initialized successfully');
+        // logger.log('FCM initialized successfully');
       } else {
         setError('Failed to get FCM token');
         setIsInitialized(true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to initialize FCM');
+      const errorMessage =
+        err instanceof Error ? err.message : 'Failed to initialize FCM';
+
+      // Check if it's a demo configuration issue
+      if (
+        errorMessage.includes('not supported or not initialized') ||
+        errorMessage.includes('demo configuration')
+      ) {
+        logger.warn(
+          '⚠️ FCM not available: Using demo Firebase configuration. Please set up a real Firebase project for push notifications.'
+        );
+        setError(
+          'Push notifications require a real Firebase project configuration'
+        );
+      } else {
+        setError(errorMessage);
+      }
+
       setIsInitialized(true);
-      console.error('FCM initialization error:', err);
+      logger.error('FCM initialization error:', err);
     }
   }, [user?.id]);
 
@@ -40,7 +58,7 @@ export const useFCM = () => {
   const updateFCMToken = useCallback(async () => {
     try {
       setError(null);
-      const token = await notificationService.updateFCMToken();
+      const token = await notificationServiceClient.initializeFCM();
 
       if (token) {
         setFcmToken(token);
@@ -50,20 +68,20 @@ export const useFCM = () => {
           await firestoreService.updateUserFCMToken(user.id, token);
         }
 
-        console.log('FCM token updated successfully');
+        // logger.log('FCM token updated successfully');
       }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Failed to update FCM token'
       );
-      console.error('FCM token update error:', err);
+      logger.error('FCM token update error:', err);
     }
   }, [user?.id]);
 
   // Request notification permission
   const requestPermission = useCallback(async () => {
     try {
-      const granted = await notificationService.requestPermission();
+      const granted = await notificationServiceClient.requestPermission();
       if (granted) {
         await initializeFCM();
       } else {
@@ -81,23 +99,53 @@ export const useFCM = () => {
   // Initialize FCM when component mounts
   useEffect(() => {
     if (user && !isInitialized) {
-      initializeFCM();
+      // Add timeout to prevent hanging
+      const initTimer = setTimeout(() => {
+        if (!isInitialized) {
+          logger.warn(
+            'FCM initialization taking too long, setting as initialized'
+          );
+          setIsInitialized(true);
+          setError('FCM initialization timeout - notifications may not work');
+        }
+      }, 10000); // 10 second timeout
+
+      initializeFCM().finally(() => {
+        clearTimeout(initTimer);
+      });
+
+      return () => clearTimeout(initTimer);
     }
   }, [user, isInitialized, initializeFCM]);
+
+  // Initialize even without user for basic functionality
+  useEffect(() => {
+    if (!user && !isInitialized) {
+      // For non-logged in users, still try to initialize basic functionality
+      const initTimer = setTimeout(() => {
+        if (!isInitialized) {
+          logger.log('Setting initialized for non-logged in user');
+          setIsInitialized(true);
+        }
+      }, 3000); // Shorter timeout for non-logged users
+
+      return () => clearTimeout(initTimer);
+    }
+  }, [user, isInitialized]);
 
   // Update FCM token when user changes
   useEffect(() => {
     if (user && fcmToken) {
       firestoreService
         .updateUserFCMToken(user.id, fcmToken)
-        .catch(console.error);
+        .catch(logger.error);
     }
   }, [user, fcmToken]);
 
   // Listen for FCM notifications
   useEffect(() => {
     const handleFCMNotification = (event: CustomEvent) => {
-      console.log('FCM notification received:', event.detail);
+      // logger.log('FCM notification received:', event.detail);
       // TODO: You can handle the notification here (e.g., show toast, update state)
     };
 
@@ -114,6 +162,31 @@ export const useFCM = () => {
     };
   }, []);
 
+  // Test FCM functionality
+  const testFCM = useCallback(async () => {
+    try {
+      setError(null);
+      const result = await notificationServiceClient.testFCM();
+
+      if (result.success && result.token) {
+        setFcmToken(result.token);
+        setIsInitialized(true);
+        logger.log('🎉 FCM test successful:', result.message);
+        return result;
+      } else {
+        setError(result.message);
+        logger.error('❌ FCM test failed:', result.message);
+        return result;
+      }
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : 'FCM test failed';
+      setError(errorMessage);
+      logger.error('❌ FCM test error:', err);
+      return { success: false, message: errorMessage };
+    }
+  }, []);
+
   return {
     fcmToken,
     isInitialized,
@@ -121,5 +194,6 @@ export const useFCM = () => {
     initializeFCM,
     updateFCMToken,
     requestPermission,
+    testFCM,
   };
 };

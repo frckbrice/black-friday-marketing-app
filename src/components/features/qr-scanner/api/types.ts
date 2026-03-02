@@ -12,7 +12,7 @@ export type ScanResult = {
   result: 'VALIDATED' | 'VALID' | 'ALREADY_USED' | 'INVALID' | 'EXPIRED';
   message: string;
   ticketId?: string;
-  coupon?: any;
+  coupon?: unknown;
   shopName?: string;
 };
 

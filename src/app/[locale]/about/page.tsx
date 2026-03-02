@@ -1,49 +1,26 @@
-import AboutPage from '@/components/pages/about/AboutPage';
+import AboutPageClient from '@/components/pages/about/AboutPageClient';
 import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
+import { getPageMetadata } from '@/lib/seo/metadata-translations';
+import { Metadata } from 'next';
+
+interface AboutPageProps {
+  params: Promise<{
+    locale: string;
+  }>;
+}
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+}: AboutPageProps): Promise<Metadata> {
   const { locale } = await params;
-
+  const pageMeta = getPageMetadata('about', locale as 'en' | 'fr');
   return generateSEOMetadata({
-    title:
-      locale === 'fr'
-        ? 'À Propos - Application de Loterie'
-        : 'About Us - Lottery App',
-    description:
-      locale === 'fr'
-        ? 'Découvrez notre plateforme de loterie sécurisée et équitable. Nous offrons des jeux passionnants avec des prix incroyables pour tous les joueurs.'
-        : 'Learn about our secure and fair lottery platform. We offer exciting games with incredible prizes for all players.',
-    keywords:
-      locale === 'fr'
-        ? [
-            'à propos',
-            'loterie',
-            'plateforme',
-            'jeux',
-            'prix',
-            'sécurisé',
-            'équitable',
-          ]
-        : [
-            'about us',
-            'lottery',
-            'platform',
-            'games',
-            'prizes',
-            'secure',
-            'fair',
-          ],
-    url: '/about',
-    locale,
-    section: 'About',
-    type: 'website',
+    ...pageMeta,
+    locale: locale as 'en' | 'fr',
   });
 }
 
-export default function About() {
-  return <AboutPage />;
+export default async function AboutPage({ params }: AboutPageProps) {
+  await params; // Acknowledge params but don't use locale
+  return <AboutPageClient />;
 }

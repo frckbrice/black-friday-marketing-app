@@ -1,4 +1,4 @@
-import type { GameCategory, LotteryGame, Product, Review, Shop } from '@/types';
+import type { GameCategory, LotteryGame, Product, Shop } from '@/types';
 
 // =============================================================================
 // MOCK CATEGORIES
@@ -69,7 +69,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'tech',
     category: MOCK_CATEGORIES[0],
     ticketPrice: 25,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 400,
     currentParticipants: 287,
     totalTickets: 400,
@@ -77,17 +77,20 @@ export const MOCK_GAMES: LotteryGame[] = [
     totalPrizePool: 10000,
     prizes: [],
     rules: [],
-    images: [
-      {
-        id: '1',
-        url: '/en/images/iphone15promax.webp',
-        alt: 'iPhone 15 Pro Max 256GB',
-        order: 1,
-        isPrimary: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-    ],
+    productId: 'product-1',
+    product: {
+      id: 'product-1',
+      name: 'iPhone 15 Pro Max 256GB',
+      description:
+        'Latest Apple iPhone with advanced camera system and titanium design. Featuring A17 Pro chip, 48MP camera, and Action Button.',
+      price: 599000,
+      images: [
+        '/en/images/iphone15promax.webp',
+        '/en/images/iphone15promax.jpg',
+      ],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    },
     shop: {
       id: 'admin',
       name: 'Tech Hub',
@@ -111,7 +114,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'fashion',
     category: MOCK_CATEGORIES[1],
     ticketPrice: 50,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 300,
     currentParticipants: 189,
     totalTickets: 300,
@@ -119,17 +122,16 @@ export const MOCK_GAMES: LotteryGame[] = [
     totalPrizePool: 4500,
     prizes: [],
     rules: [],
-    images: [
-      {
-        id: '1',
-        url: '/en/images/nikeairretro.webp',
-        alt: 'Nike Air Jordan 1 Retro High',
-        order: 1,
-        isPrimary: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-    ],
+    productId: 'product-2',
+    product: {
+      id: 'product-2',
+      name: 'Nike Air Jordan 1 Retro High',
+      description: 'Authentic Nike Air Jordan sneakers in classic design',
+      price: 89000,
+      images: ['/en/images/nikeairretro.webp', '/en/images/nikeAirMax.webp'],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    },
     shop: {
       id: 'admin',
       name: 'Tech Hub',
@@ -153,7 +155,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'home',
     category: MOCK_CATEGORIES[2],
     ticketPrice: 50,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 250,
     totalTickets: 300,
     totalTicketsSold: 189,
@@ -161,17 +163,6 @@ export const MOCK_GAMES: LotteryGame[] = [
     totalPrizePool: 5000,
     prizes: [],
     rules: [],
-    images: [
-      {
-        id: '1',
-        url: '/en/images/kitchenretromixer.webp',
-        alt: 'KitchenAid Stand Mixer',
-        order: 1,
-        isPrimary: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-    ],
     shop: {
       id: 'admin',
       name: 'Tech Hub',
@@ -195,7 +186,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'computers',
     category: MOCK_CATEGORIES[3],
     ticketPrice: 45,
-    currency: 'USD',
+    currency: 'XAF',
     totalTickets: 300,
     totalTicketsSold: 189,
     maxParticipants: 200,
@@ -203,18 +194,6 @@ export const MOCK_GAMES: LotteryGame[] = [
     totalPrizePool: 9000,
     prizes: [],
     rules: [],
-    images: [
-      {
-        id: '1',
-        url: '/en/images/macbookpro.jpg',
-        alt: 'MacBook Pro M3 14"',
-        type: 'thumbnail',
-        order: 1,
-        isPrimary: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-    ],
     shop: {
       id: 'admin',
       name: 'Tech Hub',
@@ -238,24 +217,12 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'tech',
     category: MOCK_CATEGORIES[0],
     ticketPrice: 35,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 180,
     currentParticipants: 98,
     totalPrizePool: 6300,
     prizes: [],
     rules: [],
-    images: [
-      {
-        id: '1',
-        url: '/en/images/samsungTV4K.avif',
-        alt: 'Samsung 65" QLED 4K TV',
-        type: 'thumbnail',
-        order: 1,
-        isPrimary: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-    ],
     shop: {
       id: 'admin',
       name: 'Tech Hub',
@@ -282,7 +249,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'home',
     category: MOCK_CATEGORIES[4],
     ticketPrice: 30,
-    currency: 'USD',
+    currency: 'XAF',
     totalTickets: 300,
     totalTicketsSold: 189,
     maxParticipants: 150,
@@ -290,18 +257,6 @@ export const MOCK_GAMES: LotteryGame[] = [
     totalPrizePool: 4500,
     prizes: [],
     rules: [],
-    images: [
-      {
-        id: '1',
-        url: '/en/images/vacum.jpeg',
-        alt: 'Dyson V15 Detect Absolute Cordless Vacuum',
-        type: 'thumbnail',
-        order: 1,
-        isPrimary: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-    ],
     shop: {
       id: 'admin',
       name: 'Tech Hub',
@@ -327,7 +282,7 @@ export const MOCK_GAMES: LotteryGame[] = [
     categoryId: 'computers',
     category: MOCK_CATEGORIES[3],
     ticketPrice: 35,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 200,
     currentParticipants: 45,
     totalTickets: 200,
@@ -335,18 +290,6 @@ export const MOCK_GAMES: LotteryGame[] = [
     totalPrizePool: 7000,
     prizes: [],
     rules: [],
-    images: [
-      {
-        id: '1',
-        url: '/en/images/headset.jpg', // Using existing image as placeholder
-        alt: 'Premium Gaming Headset',
-        type: 'thumbnail',
-        order: 1,
-        isPrimary: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-    ],
     shop: {
       id: 'vendor-123',
       name: 'Tech Hub',
@@ -376,7 +319,7 @@ export const generateMockGamesForAdmin = (
   return Array.from({ length: count }, (_, i) => ({
     id: `game-${i}`,
     title: `Amazing Product ${i}`,
-    description: `Win this incredible product worth $${(Math.random() * 1000 + 100).toFixed(2)}`,
+    description: `Win this incredible product worth ${(Math.random() * 500000 + 50000).toFixed(0)} FCFA`,
     type: 'daily',
     categoryId: `cat-${i % 4}`,
     category: {
@@ -396,7 +339,7 @@ export const generateMockGamesForAdmin = (
       updatedAt: Date.now(),
     },
     ticketPrice: Math.floor(Math.random() * 50) + 5,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: Math.floor(Math.random() * 500) + 100,
     currentParticipants: Math.floor(Math.random() * 300),
     totalTickets: 0,
@@ -404,7 +347,6 @@ export const generateMockGamesForAdmin = (
     totalPrizePool: 0,
     prizes: [],
     rules: [],
-    images: [],
     startDate: Date.now(),
     endDate: Date.now() + 7 * 24 * 60 * 60 * 1000,
     drawDate: Date.now() + 7 * 24 * 60 * 60 * 1000,
@@ -505,41 +447,12 @@ export const HOME_WINNERS: HomeWinner[] = [
 ];
 
 export const HOME_STATS = [
-  { number: '25K+', labelKey: 'home.hero.stats.productsWon' },
-  { number: '$10M+', labelKey: 'home.hero.stats.prizeValue' },
+  { number: '700+', labelKey: 'home.hero.stats.productsWon' },
+  { number: '2.5M+ XAF', labelKey: 'home.hero.stats.prizeValue' },
   { number: '99.8%', labelKey: 'home.hero.stats.deliveryRate' },
 ];
 
-// reviews
-
-export const mocksReviews = (productId: string): Review[] => [
-  {
-    id: 'review-1',
-    userId: 'user-1',
-    userName: 'John Doe',
-    userAvatar: '/en/images/winner1.png',
-    rating: 5,
-    comment: 'Excellent product! Exactly as described and fast delivery.',
-    createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
-    updatedAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
-    isVerified: true,
-    likes: 15,
-    productId: productId,
-  },
-  {
-    id: 'review-2',
-    userId: 'user-2',
-    userName: 'Marie Dubois',
-    userAvatar: '/en/images/winner2.png',
-    rating: 4,
-    comment: 'Good quality product. Would recommend to others.',
-    createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
-    updatedAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
-    isVerified: true,
-    likes: 8,
-    productId: productId,
-  },
-];
+// Reviews are now handled by real API endpoints - no mock data needed
 
 // =============================================================================
 // MOCK SHOPS
@@ -551,8 +464,7 @@ export const MOCK_SHOPS: Shop[] = [
     name: 'Tech Store',
     description:
       'Your one-stop shop for the latest technology and gadgets. From smartphones to laptops, we bring you cutting-edge technology at unbeatable prices.',
-    logoUrl:
-      'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=200&q=80',
+    logoUrl: '/fr/icons/lottery_logo.jpeg',
     bannerUrl: '/en/images/iphone15promax.webp',
     status: 'active',
     isVerified: true,
@@ -564,18 +476,18 @@ export const MOCK_SHOPS: Shop[] = [
     tags: ['technology', 'electronics', 'gadgets'],
     ownerId: 'owner-tech-store',
     contactInfo: {
-      email: 'contact@techstore.example.com',
-      phone: '+1-555-0123',
-      website: 'https://techstore.example.com',
+      email: 'contact@techstore.com',
+      phone: '+237-699-012-012',
+      website: 'https://techstore.com',
     },
     banners: [
       {
         id: 'banner-tech-1',
         imageUrl: '/en/images/iphone15promax.webp',
-        title: 'Latest Tech Arrivals',
-        subtitle: 'Up to 50% off on premium gadgets',
+        title: 'Latest Arrivals',
+        subtitle: 'Up to 50% off on premium products',
         ctaText: 'Shop Now',
-        ctaLink: '/shops/tech-store?category=electronics',
+        ctaLink: '/shops/tech-store',
         isActive: true,
         order: 1,
       },
@@ -585,7 +497,7 @@ export const MOCK_SHOPS: Shop[] = [
         title: 'Gaming Setup Sale',
         subtitle: 'Build your dream gaming rig',
         ctaText: 'Explore',
-        ctaLink: '/shops/tech-store?category=gaming',
+        ctaLink: '/shops/tech-store',
         isActive: true,
         order: 2,
       },
@@ -610,9 +522,9 @@ export const MOCK_SHOPS: Shop[] = [
     tags: ['fashion', 'clothing', 'style'],
     ownerId: 'owner-fashion-hub',
     contactInfo: {
-      email: 'contact@fashionhub.example.com',
-      phone: '+1-555-0124',
-      website: 'https://fashionhub.example.com',
+      email: 'contact@fashionhub.com',
+      phone: '+237-699-012-012',
+      website: 'https://fashionhub.com',
     },
     banners: [
       {
@@ -621,7 +533,7 @@ export const MOCK_SHOPS: Shop[] = [
         title: 'Spring Collection 2024',
         subtitle: 'Fresh styles for the new season',
         ctaText: 'Shop Collection',
-        ctaLink: '/shops/fashion-hub?collection=spring',
+        ctaLink: '/shops/fashion-hub',
         isActive: true,
         order: 1,
       },
@@ -631,7 +543,7 @@ export const MOCK_SHOPS: Shop[] = [
         title: 'Sneaker Drop',
         subtitle: 'Limited edition releases',
         ctaText: 'Get Yours',
-        ctaLink: '/shops/fashion-hub?category=sneakers',
+        ctaLink: '/shops/fashion-hub',
         isActive: true,
         order: 2,
       },
@@ -658,9 +570,9 @@ export const MOCK_SHOPS: Shop[] = [
     tags: ['home', 'essentials', 'decor'],
     ownerId: 'owner-home-essentials',
     contactInfo: {
-      email: 'contact@homeessentials.example.com',
-      phone: '+1-555-0125',
-      website: 'https://homeessentials.example.com',
+      email: 'contact@homeessentials.com',
+      phone: '+237-555-075-987',
+      website: 'https://homeessentials.com',
     },
     banners: [
       {
@@ -670,7 +582,7 @@ export const MOCK_SHOPS: Shop[] = [
         title: 'Home Makeover Sale',
         subtitle: 'Transform your space with 40% off',
         ctaText: 'Shop Home',
-        ctaLink: '/shops/home-essentials?category=decor',
+        ctaLink: '/shops/home-essentials',
         isActive: true,
         order: 1,
       },
@@ -680,7 +592,7 @@ export const MOCK_SHOPS: Shop[] = [
         title: 'Kitchen Essentials',
         subtitle: 'Upgrade your cooking experience',
         ctaText: 'Discover',
-        ctaLink: '/shops/home-essentials?category=kitchen',
+        ctaLink: '/shops/home-essentials',
         isActive: true,
         order: 2,
       },
@@ -705,10 +617,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 699000,
     discountPercentage: 14,
-    images: [
-      '/en/images/iphone15promax.webp',
-      '/en/images/iphone15promax.jpg',
-    ],
+    images: ['/en/images/iphone15promax.webp', '/en/images/iphone15promax.jpg'],
     category: 'Electronics',
     tags: ['smartphone', 'apple', 'premium', 'iphone'],
     rating: 4.8,
@@ -740,10 +649,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 649000,
     discountPercentage: 15,
-    images: [
-      '/en/images/samsungTV4k.avif',
-      '/en/images/iphone15promax.webp',
-    ],
+    images: ['/en/images/samsungTV4k.avif', '/en/images/iphone15promax.webp'],
     category: 'Electronics',
     tags: ['smartphone', 'samsung', 'android', 'galaxy'],
     rating: 4.7,
@@ -775,10 +681,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 999000,
     discountPercentage: 10,
-    images: [
-      '/en/images/macbookpro.jpg',
-      '/en/images/macbookpro.jpg',
-    ],
+    images: ['/en/images/macbookpro.jpg', '/en/images/macbookpro.jpg'],
     category: 'Electronics',
     tags: ['laptop', 'apple', 'macbook', 'computer'],
     rating: 4.9,
@@ -812,10 +715,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 105000,
     discountPercentage: 15,
-    images: [
-      '/en/images/nikeairretro.webp',
-      '/en/images/nikeAirMax.webp',
-    ],
+    images: ['/en/images/nikeairretro.webp', '/en/images/nikeAirMax.webp'],
     category: 'Fashion',
     tags: ['sneakers', 'nike', 'basketball', 'shoes'],
     rating: 4.9,
@@ -847,10 +747,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 55000,
     discountPercentage: 18,
-    images: [
-      '/en/images/nikeairretro.webp',
-      '/en/images/nikeAirMax.webp',
-    ],
+    images: ['/en/images/nikeairretro.webp', '/en/images/nikeAirMax.webp'],
     category: 'Fashion',
     tags: ['dress', 'summer', 'floral', 'cotton'],
     rating: 4.6,
@@ -951,12 +848,10 @@ export const MOCK_PRODUCTS: Product[] = [
     description:
       'Industry-leading noise cancellation, 30-hour battery life, and touch controls. A favorite among audiophiles.',
     price: 49.99,
-    currency: 'USD',
+    currency: 'XAF',
     originalPrice: 69.99,
     discountPercentage: 29,
-    images: [
-      '/en/images/headset.jpg',
-    ],
+    images: ['/en/images/headset.jpg'],
     category: 'Electronics',
     tags: ['headphones', 'wireless', 'noise-cancellation', 'audio'],
     rating: 4.3,
@@ -985,13 +880,10 @@ export const MOCK_PRODUCTS: Product[] = [
     description:
       'Ultra-thin laptop with M3 chip for incredible performance and battery life',
     price: 49.99,
-    currency: 'USD',
+    currency: 'XAF',
     originalPrice: 69.99,
     discountPercentage: 29,
-    images: [
-      '/en/images/macbookpro.jpg',
-      '/en/images/iphone15promax.webp',
-    ],
+    images: ['/en/images/macbookpro.jpg', '/en/images/iphone15promax.webp'],
     category: 'Computers',
     tags: ['laptop', 'computer', 'macbook', 'air'],
     rating: 4.3,
@@ -1025,10 +917,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 399000,
     discountPercentage: 25,
-    images: [
-      '/en/images/samsungTV4k.avif',
-      '/en/images/iphone15promax.webp',
-    ],
+    images: ['/en/images/samsungTV4k.avif', '/en/images/iphone15promax.webp'],
     category: 'Electronics',
     tags: ['tv', '4k', 'smart', 'samsung', 'entertainment'],
     rating: 4.6,
@@ -1060,10 +949,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 85000,
     discountPercentage: 24,
-    images: [
-      '/en/images/nikeAirMax.webp',
-      '/en/images/nikeairretro.webp',
-    ],
+    images: ['/en/images/nikeAirMax.webp', '/en/images/nikeairretro.webp'],
     category: 'Fashion',
     tags: ['sneakers', 'nike', 'running', 'comfort', 'athletic'],
     rating: 4.4,
@@ -1095,10 +981,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 155000,
     discountPercentage: 19,
-    images: [
-      '/en/images/vacum.jpeg',
-      '/en/images/refrigerator.jpeg',
-    ],
+    images: ['/en/images/vacum.jpeg', '/en/images/refrigerator.jpeg'],
     category: 'Home & Kitchen',
     tags: ['vacuum', 'cleaning', 'cordless', 'hepa', 'home'],
     rating: 4.5,
@@ -1130,10 +1013,7 @@ export const MOCK_PRODUCTS: Product[] = [
     currency: 'XAF',
     originalPrice: 105000,
     discountPercentage: 19,
-    images: [
-      '/en/images/headset.jpg',
-      '/en/images/iphone15promax.webp',
-    ],
+    images: ['/en/images/headset.jpg', '/en/images/iphone15promax.webp'],
     category: 'Electronics',
     tags: ['gaming', 'headset', 'wireless', 'surround-sound', 'rgb'],
     rating: 4.7,

@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export function VendorApplicationStatus() {
   const { user } = useAuth();
@@ -29,11 +30,11 @@ export function VendorApplicationStatus() {
   const checkApplicationStatus = async () => {
     try {
       setLoading(true);
-      console.log('Checking application status for user:', user!.id);
+      // logger.log('Checking application status for user:', user!.id);
       const app = await (firestoreService as any).getVendorApplication(
         user!.id
       );
-      console.log('Application result:', app);
+      // logger.log('Application result:', app);
       setApplication(app);
 
       // If application exists and status changed, show notification
@@ -47,7 +48,7 @@ export function VendorApplicationStatus() {
         }
       }
     } catch (error) {
-      console.error('Error checking application status:', error);
+      logger.error('Error checking application status:', error);
     } finally {
       setLoading(false);
     }
@@ -60,6 +61,36 @@ export function VendorApplicationStatus() {
       return () => clearInterval(interval);
     }
   }, [user, application?.status]);
+
+  // Listen for real-time updates using optimistic approach
+  useEffect(() => {
+    if (user && application?.status === 'PENDING') {
+      // Set up optimistic polling that reduces frequency over time
+      let attempts = 0;
+      const maxAttempts = 20; // Total attempts before stopping
+
+      const optimisticCheck = () => {
+        attempts++;
+
+        // Exponential backoff: start with 15s, then 30s, then 60s
+        const delay = Math.min(
+          15000 * Math.pow(1.5, Math.floor(attempts / 3)),
+          60000
+        );
+
+        if (attempts <= maxAttempts) {
+          setTimeout(checkApplicationStatus, delay);
+        }
+      };
+
+      // Start optimistic checking after 15 seconds
+      const initialTimeout = setTimeout(optimisticCheck, 15000);
+
+      return () => {
+        clearTimeout(initialTimeout);
+      };
+    }
+  }, [user, application?.id]); // Depend on application.id to restart when application changes
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -156,7 +187,7 @@ export function VendorApplicationStatus() {
           <div className='bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4'>
             <p className='text-green-800 dark:text-green-200 text-sm'>
               🎉 Congratulations! Your vendor application has been approved. You
-              can now create and manage lottery games.
+              can now create and manage new games.
             </p>
             <button
               onClick={() => router.push('/dashboard')}

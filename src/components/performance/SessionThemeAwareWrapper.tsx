@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { SessionManager, SessionWarning, useSession } from './SessionManager';
-import { ThemeManager, ThemeToggle, useTheme } from './ThemeManager';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { SessionManager, SessionWarning, useSession } from './SessionManager';
+import { ThemeManager, ThemeToggle, useTheme } from './ThemeManager';
 
 interface SessionThemeAwareWrapperProps {
   children: React.ReactNode;
@@ -147,7 +148,7 @@ const SessionThemeProvider: React.FC<{
 
       // Track theme usage analytics (development only)
       if (process.env.NODE_ENV === 'development') {
-        console.log('User activity:', {
+        logger.log('User activity:', {
           sessionId: session.sessionId,
           theme: theme.resolvedTheme,
           colorScheme: theme.colorScheme,
@@ -222,7 +223,7 @@ const ThemePerformanceMonitor: React.FC = () => {
 
     const timeoutId = setTimeout(() => {
       const endTime = performance.now();
-      console.log(
+      logger.log(
         `Theme switch to ${theme.resolvedTheme} took ${endTime - startTime}ms`
       );
     }, 0);
@@ -234,16 +235,18 @@ const ThemePerformanceMonitor: React.FC = () => {
     // Log session and theme state for debugging
     const interval = setInterval(() => {
       if (session.isActive) {
+        // eslint-disable-next-line no-console
         console.group('🎨 Theme & Session Status');
-        console.log('Session ID:', session.sessionId);
-        console.log('User ID:', session.userId);
-        console.log('Theme:', theme.theme, '→', theme.resolvedTheme);
-        console.log('Color Scheme:', theme.colorScheme);
-        console.log('Minutes until expiry:', session.minutesUntilExpiry);
-        console.log(
+        // logger.log('Session ID:', session.sessionId);
+        // logger.log('User ID:', session.userId);
+        // logger.log('Theme:', theme.theme, '→', theme.resolvedTheme);
+        // logger.log('Color Scheme:', theme.colorScheme);
+        // logger.log('Minutes until expiry:', session.minutesUntilExpiry);
+        logger.log(
           'Last activity:',
           new Date(session.lastActivity).toLocaleTimeString()
         );
+        // eslint-disable-next-line no-console
         console.groupEnd();
       }
     }, 60000); // Log every minute

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminFirestore } from '@/lib/firebase/admin';
 import { requireRole } from '@/lib/utils/auth-helpers';
+import { logger } from '@/lib/utils/logger';
 import { ScanEvent } from '@/types';
+import { Query } from 'firebase-admin/firestore';
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,7 +24,7 @@ export async function POST(request: NextRequest) {
     const startDate = new Date();
     startDate.setDate(endDate.getDate() - days);
 
-    let query = adminFirestore
+    let query: Query = adminFirestore
       .collection('scanEvents')
       .where('createdAt', '>=', startDate.getTime())
       .where('createdAt', '<=', endDate.getTime())
@@ -30,15 +32,15 @@ export async function POST(request: NextRequest) {
 
     // Apply filters
     if (status !== 'all') {
-      query = query.where('result', '==', status) as any;
+      query = query.where('result', '==', status);
     }
 
     if (device !== 'all') {
-      query = query.where('device', '==', device) as any;
+      query = query.where('device', '==', device);
     }
 
     if (scannedBy !== 'all') {
-      query = query.where('scannedBy', '==', scannedBy) as any;
+      query = query.where('scannedBy', '==', scannedBy);
     }
 
     const snapshot = await query.limit(5000).get(); // Increased limit for export
@@ -99,7 +101,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error exporting scan events:', error);
+    logger.error('Error exporting scan events:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

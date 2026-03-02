@@ -4,7 +4,8 @@ import {
   useVendorApplication,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { renderWithProviders } from '@/test-utils/test-providers';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -138,7 +139,7 @@ const mockUserGames = [
 const mockVendorApplication = {
   id: 'app1',
   userId: 'user1',
-  status: 'PENDING_VERIFICATION',
+  status: 'PENDING',
   submittedAt: new Date('2024-01-01').getTime(),
 };
 
@@ -221,7 +222,7 @@ describe('ProfilePage', () => {
   });
 
   it('renders the profile page with header and navigation', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       expect(screen.getByTestId('desktop-header')).toBeInTheDocument();
@@ -231,7 +232,7 @@ describe('ProfilePage', () => {
   });
 
   it('displays user profile information', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       expect(screen.getByText('John Doe')).toBeInTheDocument();
@@ -241,7 +242,7 @@ describe('ProfilePage', () => {
   });
 
   it('shows user avatar with initials', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       expect(screen.getByText('JD')).toBeInTheDocument();
@@ -249,7 +250,7 @@ describe('ProfilePage', () => {
   });
 
   it('displays statistics cards with correct information', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       // Use getAllByText for elements that appear multiple times
@@ -261,7 +262,7 @@ describe('ProfilePage', () => {
   });
 
   it('shows game history table with tickets', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       expect(screen.getByText('Tech Lottery 2024')).toBeInTheDocument();
@@ -274,7 +275,7 @@ describe('ProfilePage', () => {
   });
 
   it('shows back button and handles navigation', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       const backButton = screen.getByText('Back');
@@ -288,7 +289,7 @@ describe('ProfilePage', () => {
   });
 
   it('shows vendor application button for USER role', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       expect(screen.getByText('Application Under Review')).toBeInTheDocument();
@@ -296,7 +297,7 @@ describe('ProfilePage', () => {
   });
 
   it('handles theme toggle from header', async () => {
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       const themeToggle = screen.getByTestId('theme-toggle');
@@ -315,7 +316,7 @@ describe('ProfilePage', () => {
       loading: true,
     });
 
-    render(<ProfilePage />);
+    renderWithProviders(<ProfilePage />);
 
     await waitFor(() => {
       expect(screen.getByText('Loading...')).toBeInTheDocument();

@@ -49,16 +49,8 @@ import {
   useTopShopsPerformance,
   useTopProductsPerformance,
   useMarketplaceTrends,
-} from '../api/marketplace-queries';
-
-const COLORS = [
-  '#FF6B6B',
-  '#4ECDC4',
-  '#45B7D1',
-  '#96CEB4',
-  '#FFEAA7',
-  '#DDA0DD',
-];
+} from '../../shops/api/queries';
+import { MARKETPLACE_COLORS } from '../api/data';
 
 export const AdminMarketplaceAnalytics: React.FC = () => {
   const { t } = useTranslation();

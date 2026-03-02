@@ -79,6 +79,7 @@ export { Textarea } from './textarea';
 
 // Custom Components
 export { DataTable } from './data-table';
+export { default as EnhancedImageZoom } from './enhanced-image-zoom';
 export { Skeleton } from './skeleton';
 export { TableSkeleton } from './table-skeleton';
 export { ThemeToggle } from './ThemeToggle';

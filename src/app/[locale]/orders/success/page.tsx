@@ -1,15 +1,24 @@
-'use client';
+import OrderSuccessClient from '@/components/features/orders/components/OrderSuccessClient';
+import { Metadata } from 'next';
 
-import { useEffect } from 'react';
-import OrderConfirmationPage from '@/components/features/orders/components/OrderConfirmationPage';
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: 'Order Success | BlackFriday  Marketing App',
+    description: 'Your order has been processed successfully',
+  };
+}
 
-export default function OrderSuccess() {
-  useEffect(() => {
-    // Clear checkout data after successful order
-    sessionStorage.removeItem('checkoutItems');
-    // Clear cart
-    localStorage.removeItem('cart');
-  }, []);
+interface PageProps {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{
+    status?: string;
+    orderId?: string;
+    transactionId?: string;
+  }>;
+}
 
-  return <OrderConfirmationPage />;
+export default async function OrderSuccessPage({ searchParams }: PageProps) {
+  const resolvedSearchParams = await searchParams;
+
+  return <OrderSuccessClient searchParams={resolvedSearchParams} />;
 }

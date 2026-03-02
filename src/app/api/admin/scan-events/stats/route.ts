@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminFirestore } from '@/lib/firebase/admin';
 import { requireRole } from '@/lib/utils/auth-helpers';
+import { logger } from '@/lib/utils/logger';
 import { ScanEvent } from '@/types';
 
 interface ScanEventsStats {
@@ -101,7 +102,7 @@ export async function GET(request: NextRequest) {
             scanCount: vendorScanCounts[vendorId],
           };
         } catch (error) {
-          console.warn(`Failed to fetch vendor ${vendorId}:`, error);
+          logger.warn(`Failed to fetch vendor ${vendorId}:`, error);
           return {
             vendorId,
             vendorName: 'Unknown Vendor',
@@ -121,7 +122,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching scan event stats:', error);
+    logger.error('Error fetching scan event stats:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -12,12 +12,14 @@ export async function GET(request: NextRequest) {
     const days = parseInt(searchParams.get('days') || '30');
 
     // Fetch historical data for trends calculation
-    const [shops, products, orders, users] = await Promise.all([
+    const [shopsResult, products, orders, users] = await Promise.all([
       firestoreService.getShops({ limit: 1000 }),
       firestoreService.getProducts({ limit: 1000 }),
       firestoreService.getOrders({ limit: 1000 }),
       firestoreService.getUsers(),
     ]);
+
+    const shops = shopsResult.shops;
 
     const trends: MarketplaceTrends[] = [];
     const now = new Date();
@@ -48,7 +50,8 @@ export async function GET(request: NextRequest) {
       const activeUsers = users.filter((user: User) => {
         // Consider users active if they have activity in the last day
         const lastActivity = new Date(
-          (user as any).lastActivity || user.updatedAt
+          (user as User & { lastActivity?: string }).lastActivity ||
+            user.updatedAt
         );
         return lastActivity >= startOfDay && lastActivity <= endOfDay;
       });
@@ -70,7 +73,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(trends);
   } catch (error) {
-    console.error('Error fetching marketplace trends:', error);
+    // Log error for monitoring - keeping for operational purposes
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

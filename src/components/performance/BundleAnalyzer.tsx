@@ -1,5 +1,6 @@
 'use client';
 
+import { logger } from '@/lib/utils/logger';
 import { useEffect } from 'react';
 
 interface BundleMetrics {
@@ -43,12 +44,12 @@ const BundleAnalyzer = () => {
       });
 
       // Log bundle analysis
+      // eslint-disable-next-line no-console
       console.group('📦 Bundle Analysis');
-      console.log(`Total estimated JS: ${totalScriptSize}KB`);
-      console.log(`Total estimated CSS: ${totalStyleSize}KB`);
-      console.log(`Scripts loaded: ${scripts.length}`);
-      console.log(`Stylesheets loaded: ${styles.length}`);
-
+      // logger.log(`Total estimated JS: ${totalScriptSize}KB`);
+      // logger.log(`Total estimated CSS: ${totalStyleSize}KB`);
+      // logger.log(`Scripts loaded: ${scripts.length}`);
+      // logger.log(`Stylesheets loaded: ${styles.length}`);
       // Performance timing
       if (performance.timing) {
         const timing = performance.timing;
@@ -57,22 +58,23 @@ const BundleAnalyzer = () => {
           timing.domContentLoadedEventEnd - timing.navigationStart;
         const ttfb = timing.responseStart - timing.navigationStart;
 
-        console.log(`Load time: ${loadTime}ms`);
-        console.log(`DOM ready: ${domReady}ms`);
-        console.log(`TTFB: ${ttfb}ms`);
+        // logger.log(`Load time: ${loadTime}ms`);
+        // logger.log(`DOM ready: ${domReady}ms`);
+        // logger.log(`TTFB: ${ttfb}ms`);
       }
 
       // Memory usage
       if ('memory' in performance) {
         const memory = (performance as any).memory;
-        console.log(
+        logger.log(
           `Memory usage: ${(memory.usedJSHeapSize / 1024 / 1024).toFixed(2)}MB`
         );
-        console.log(
+        logger.log(
           `Memory limit: ${(memory.jsHeapSizeLimit / 1024 / 1024).toFixed(2)}MB`
         );
       }
 
+      // eslint-disable-next-line no-console
       console.groupEnd();
 
       //TODO: Send to analytics in production

@@ -914,3 +914,5 @@ curl -X POST "https://your-app.vercel.app/api/orders" \
 ---
 
 _This API reference is automatically updated with each release. For the latest version, refer to the API documentation at `/api/docs`._
+
+**Last Updated:** February 2026

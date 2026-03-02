@@ -1,21 +1,20 @@
-import React, { useState, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import {
+  ArrowRight,
+  Calendar,
+  CheckCircle,
+  Clock,
+  Filter,
   Package,
   Search,
-  Filter,
-  Calendar,
-  ArrowRight,
   Truck,
-  CheckCircle,
   XCircle,
-  Clock,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { useRouter } from 'next/navigation';
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useOrders } from '../api/queries';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { Order } from '@/types';
 
 const OrderHistory = React.memo(() => {
   const { t } = useTranslation();

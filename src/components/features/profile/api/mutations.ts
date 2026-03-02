@@ -1,15 +1,90 @@
+import { db } from '@/lib/firebase/config';
+import {
+  STORAGE_DIRECTORIES,
+  storageService,
+  VALIDATION_RULES,
+} from '@/lib/firebase/storage-service';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
+import { apiLogger } from '@/lib/utils/logger';
+import { Address, User, UserNotificationPreferences } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  addDoc,
+  collection,
+  deleteDoc,
   doc,
   updateDoc,
-  collection,
-  addDoc,
-  deleteDoc,
-  setDoc,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase/config';
-import { User, Address, UserNotificationPreferences } from '@/types';
 import { toast } from 'sonner';
+
+// Cloudinary upload function
+const uploadToCloudinary = async (
+  file: File,
+  folder: string
+): Promise<string> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append(
+    'upload_preset',
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'lottery-app'
+  );
+  formData.append('folder', folder);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Cloudinary upload failed');
+  }
+
+  const result = await response.json();
+  return result.secure_url;
+};
+
+// Upload file with Cloudinary first, Firebase storage as fallback
+const uploadFile = async (
+  file: File,
+  folder: string,
+  userId?: string
+): Promise<string> => {
+  try {
+    // Try Cloudinary first
+    const cloudinaryUrl = await uploadToCloudinary(file, folder);
+    apiLogger.log('✅ File uploaded to Cloudinary:', cloudinaryUrl);
+    return cloudinaryUrl;
+  } catch (cloudinaryError) {
+    apiLogger.warn(
+      '⚠️ Cloudinary upload failed, trying Firebase storage:',
+      cloudinaryError
+    );
+
+    try {
+      // Fallback to Firebase storage
+      const firebaseResult = await storageService.upload(
+        file,
+        STORAGE_DIRECTORIES.AVATARS,
+        userId || '',
+        VALIDATION_RULES.AVATAR
+      );
+      apiLogger.log(
+        '✅ File uploaded to Firebase storage:',
+        firebaseResult.url
+      );
+      return firebaseResult.url;
+    } catch (firebaseError) {
+      apiLogger.error(
+        '❌ Both Cloudinary and Firebase storage failed:',
+        firebaseError
+      );
+      throw new Error('File upload failed. Please try again.');
+    }
+  }
+};
 
 // Update user profile
 export const useUpdateUserProfile = () => {
@@ -42,7 +117,7 @@ export const useUpdateUserProfile = () => {
           }
         );
       } catch (error) {
-        console.error('Error updating user profile:', error);
+        apiLogger.error('Error updating user profile:', error);
         throw new Error('Failed to update profile');
       }
     },
@@ -54,8 +129,8 @@ export const useUpdateUserProfile = () => {
       toast.success('Profile updated successfully');
     },
     onError: error => {
-      console.error('Profile update error:', error);
-      toast.error('Failed to update profile');
+      apiLogger.error('Profile update error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -86,7 +161,7 @@ export const useUpdateNotificationPreferences = () => {
           preferences
         );
       } catch (error) {
-        console.error('Error updating notification preferences:', error);
+        apiLogger.error('Error updating notification preferences:', error);
         throw new Error('Failed to update notification preferences');
       }
     },
@@ -100,8 +175,8 @@ export const useUpdateNotificationPreferences = () => {
       toast.success('Notification preferences updated successfully');
     },
     onError: error => {
-      console.error('Notification preferences update error:', error);
-      toast.error('Failed to update notification preferences');
+      apiLogger.error('Notification preferences update error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -141,7 +216,7 @@ export const useAddAddress = () => {
 
         return docRef.id;
       } catch (error) {
-        console.error('Error adding address:', error);
+        apiLogger.error('Error adding address:', error);
         throw new Error('Failed to add address');
       }
     },
@@ -150,8 +225,8 @@ export const useAddAddress = () => {
       toast.success('Address added successfully');
     },
     onError: error => {
-      console.error('Add address error:', error);
-      toast.error('Failed to add address');
+      apiLogger.error('Add address error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -191,7 +266,7 @@ export const useUpdateAddress = () => {
           }
         );
       } catch (error) {
-        console.error('Error updating address:', error);
+        apiLogger.error('Error updating address:', error);
         throw new Error('Failed to update address');
       }
     },
@@ -200,8 +275,8 @@ export const useUpdateAddress = () => {
       toast.success('Address updated successfully');
     },
     onError: error => {
-      console.error('Update address error:', error);
-      toast.error('Failed to update address');
+      apiLogger.error('Update address error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -231,7 +306,7 @@ export const useDeleteAddress = () => {
           }
         );
       } catch (error) {
-        console.error('Error deleting address:', error);
+        apiLogger.error('Error deleting address:', error);
         throw new Error('Failed to delete address');
       }
     },
@@ -240,8 +315,8 @@ export const useDeleteAddress = () => {
       toast.success('Address deleted successfully');
     },
     onError: error => {
-      console.error('Delete address error:', error);
-      toast.error('Failed to delete address');
+      apiLogger.error('Delete address error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -293,7 +368,7 @@ export const useSetDefaultAddress = () => {
           }
         );
       } catch (error) {
-        console.error('Error setting default address:', error);
+        apiLogger.error('Error setting default address:', error);
         throw new Error('Failed to set default address');
       }
     },
@@ -302,8 +377,8 @@ export const useSetDefaultAddress = () => {
       toast.success('Default address updated successfully');
     },
     onError: error => {
-      console.error('Set default address error:', error);
-      toast.error('Failed to set default address');
+      apiLogger.error('Set default address error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -339,9 +414,9 @@ export const useUpdatePassword = () => {
         //   await updatePassword(user, newPassword);
         // }
 
-        console.log('Password update simulated');
+        // apiLogger.log('Password update simulated');
       } catch (error) {
-        console.error('Error updating password:', error);
+        apiLogger.error('Error updating password:', error);
         throw error;
       }
     },
@@ -349,8 +424,8 @@ export const useUpdatePassword = () => {
       toast.success('Password updated successfully');
     },
     onError: (error: Error) => {
-      console.error('Password update error:', error);
-      toast.error(error.message || 'Failed to update password');
+      apiLogger.error('Password update error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -368,31 +443,37 @@ export const useUpdateAvatar = () => {
       avatarFile: File;
     }): Promise<string> => {
       try {
-        // Note: This would typically upload to Firebase Storage
-        // For now, we'll simulate the upload and return a mock URL
+        // Validate file before upload
+        const allowedTypes = [
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+          'image/gif',
+        ];
+        if (!allowedTypes.includes(avatarFile.type)) {
+          throw new Error(
+            'Invalid file type. Please upload a PNG, JPG, WebP, or GIF image.'
+          );
+        }
 
-        // Simulate upload delay
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        if (avatarFile.size > 5 * 1024 * 1024) {
+          // 5MB
+          throw new Error('File size too large. Maximum size is 5MB.');
+        }
 
-        // In real implementation:
-        // import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-        // import { storage } from '@/lib/firebase/config';
-        // const avatarRef = ref(storage, `avatars/${userId}`);
-        // const snapshot = await uploadBytes(avatarRef, avatarFile);
-        // const avatarUrl = await getDownloadURL(snapshot.ref);
-
-        const mockAvatarUrl = `https://api.dicebear.com/7.x/initials/svg?seed=${userId}&backgroundColor=f97316`;
+        // Upload to Cloudinary first, Firebase storage as fallback
+        const avatarUrl = await uploadFile(avatarFile, 'user-avatars', userId);
 
         // Update user document with new avatar URL
         const userRef = doc(db, 'users', userId);
         await updateDoc(userRef, {
-          avatar: mockAvatarUrl,
+          avatar: avatarUrl,
           updatedAt: Date.now(),
         });
 
-        return mockAvatarUrl;
+        return avatarUrl;
       } catch (error) {
-        console.error('Error updating avatar:', error);
+        apiLogger.error('Error updating avatar:', error);
         throw new Error('Failed to update avatar');
       }
     },
@@ -412,8 +493,80 @@ export const useUpdateAvatar = () => {
       toast.success('Avatar updated successfully');
     },
     onError: error => {
-      console.error('Avatar update error:', error);
-      toast.error('Failed to update avatar');
+      apiLogger.error('Avatar update error:', error);
+      toast.error(sanitizeErrorMessage(error));
+    },
+  });
+};
+
+// Download ticket as PDF
+export const useDownloadTicket = () => {
+  return useMutation({
+    mutationFn: async (ticketId: string): Promise<Blob> => {
+      try {
+        const response = await fetch(`/api/tickets/${ticketId}/download`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to download ticket');
+        }
+
+        return response.blob();
+      } catch (error) {
+        apiLogger.error('Error downloading ticket:', error);
+        throw new Error('Failed to download ticket');
+      }
+    },
+    onSuccess: (blob, ticketId) => {
+      // Create download link and trigger download
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ticket-${ticketId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Ticket downloaded successfully');
+    },
+    onError: error => {
+      apiLogger.error('Download ticket error:', error);
+      toast.error(sanitizeErrorMessage(error));
+    },
+  });
+};
+
+// Delete ticket
+export const useDeleteTicket = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (ticketId: string): Promise<void> => {
+      try {
+        const response = await fetch(`/api/tickets/${ticketId}`, {
+          method: 'DELETE',
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to delete ticket');
+        }
+      } catch (error) {
+        apiLogger.error('Error deleting ticket:', error);
+        throw new Error('Failed to delete ticket');
+      }
+    },
+    onSuccess: (_, ticketId) => {
+      // Invalidate user tickets query to refresh the list
+      queryClient.invalidateQueries({ queryKey: ['user-tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['enhanced-user-profile'] });
+      toast.success('Ticket deleted successfully');
+    },
+    onError: error => {
+      apiLogger.error('Delete ticket error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };

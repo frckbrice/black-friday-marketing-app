@@ -2,6 +2,7 @@ import { firestoreService } from '@/lib/firebase/services';
 import { requireRole } from '@/lib/utils/auth-helpers';
 import { Order, Product, Shop } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,8 +10,10 @@ export async function GET(request: NextRequest) {
     const user = await requireRole(request, 'VENDOR');
 
     // Find the vendor's shop
-    const shops = await firestoreService.getShops({ limit: 1000 });
-    const vendorShop = shops.find((shop: Shop) => shop.ownerId === user.id);
+    const shopsResult = await firestoreService.getShops({ limit: 1000 });
+    const vendorShop = shopsResult.shops.find(
+      (shop: Shop) => shop.ownerId === user.id
+    );
 
     if (!vendorShop) {
       return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
@@ -139,7 +142,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error fetching vendor analytics:', error);
+    apiLogger.error('Error fetching vendor analytics:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

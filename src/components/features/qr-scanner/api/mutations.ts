@@ -1,6 +1,7 @@
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ScanRequest, ScanResponse } from './types';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Query keys for QR scanner
 export const qrScannerQueryKeys = {
@@ -37,7 +38,7 @@ export const useScanQRCode = () => {
         const result: ScanResponse = await response.json();
         return result;
       } catch (error) {
-        console.error('QR scan failed:', error);
+        apiLogger.error('QR scan failed:', error);
         return {
           success: false,
           error: error instanceof Error ? error.message : 'Scan failed',
@@ -53,7 +54,7 @@ export const useScanQRCode = () => {
       queryClient.invalidateQueries({ queryKey: qrScannerQueryKeys.analytics });
     },
     onError: error => {
-      console.error('Error in QR scan mutation:', error);
+      apiLogger.error('Error in QR scan mutation:', error);
     },
   });
 };
@@ -93,7 +94,7 @@ export const useManualQREntry = () => {
         const result: ScanResponse = await response.json();
         return result;
       } catch (error) {
-        console.error('Manual QR entry failed:', error);
+        apiLogger.error('Manual QR entry failed:', error);
         return {
           success: false,
           error: error instanceof Error ? error.message : 'Manual entry failed',
@@ -109,7 +110,7 @@ export const useManualQREntry = () => {
       queryClient.invalidateQueries({ queryKey: qrScannerQueryKeys.analytics });
     },
     onError: error => {
-      console.error('Error in manual QR entry mutation:', error);
+      apiLogger.error('Error in manual QR entry mutation:', error);
     },
   });
 };
@@ -157,7 +158,7 @@ export const useManualTicketValidation = () => {
         const result: ScanResponse = await response.json();
         return result;
       } catch (error) {
-        console.error('Manual ticket validation failed:', error);
+        apiLogger.error('Manual ticket validation failed:', error);
         return {
           success: false,
           error:
@@ -174,7 +175,7 @@ export const useManualTicketValidation = () => {
       queryClient.invalidateQueries({ queryKey: qrScannerQueryKeys.analytics });
     },
     onError: error => {
-      console.error('Error in manual ticket validation mutation:', error);
+      apiLogger.error('Error in manual ticket validation mutation:', error);
     },
   });
 };
@@ -216,7 +217,7 @@ export const useValidateQRCode = () => {
         const result: ScanResponse = await response.json();
         return result;
       } catch (error) {
-        console.error('QR validation failed:', error);
+        apiLogger.error('QR validation failed:', error);
         return {
           success: false,
           error: error instanceof Error ? error.message : 'Validation failed',
@@ -232,7 +233,7 @@ export const useValidateQRCode = () => {
       queryClient.invalidateQueries({ queryKey: qrScannerQueryKeys.analytics });
     },
     onError: error => {
-      console.error('Error in QR validation mutation:', error);
+      apiLogger.error('Error in QR validation mutation:', error);
     },
   });
 };
@@ -273,7 +274,7 @@ export const useUpdateQRScannerSettings = () => {
         const result = await response.json();
         return result;
       } catch (error) {
-        console.error('QR scanner settings update failed:', error);
+        apiLogger.error('QR scanner settings update failed:', error);
         throw error;
       }
     },
@@ -282,7 +283,7 @@ export const useUpdateQRScannerSettings = () => {
       queryClient.invalidateQueries({ queryKey: qrScannerQueryKeys.settings });
     },
     onError: error => {
-      console.error('Error in QR scanner settings update mutation:', error);
+      apiLogger.error('Error in QR scanner settings update mutation:', error);
     },
   });
 };
@@ -319,7 +320,7 @@ export const useGenerateQRCode = () => {
         const result = await response.json();
         return result;
       } catch (error) {
-        console.error('QR generation failed:', error);
+        apiLogger.error('QR generation failed:', error);
         throw error;
       }
     },
@@ -328,7 +329,7 @@ export const useGenerateQRCode = () => {
       queryClient.invalidateQueries({ queryKey: qrScannerQueryKeys.all });
     },
     onError: error => {
-      console.error('Error in QR generation mutation:', error);
+      apiLogger.error('Error in QR generation mutation:', error);
     },
   });
 };

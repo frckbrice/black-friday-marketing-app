@@ -1,544 +1,484 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { GameDetailModal } from '../GameDetailModal';
-import { currencyService } from '@/lib/api/currencyService';
-import { useTranslation } from 'react-i18next';
-
-// Mock currencyService
-jest.mock('@/lib/api/currencyService', () => ({
-  currencyService: {
-    formatCurrency: jest.fn((amount, currency) => `${currency}${amount}`),
-  },
-}));
-
-// Mock react-i18next
-const mockT = jest.fn((key: string, defaultValue?: string) => {
-  // Return default values for common keys
-  const translations: Record<string, string> = {
-    'games.gameCard.new': 'NEW',
-    'games.gameCard.hot': 'HOT',
-    'games.gameCard.description': 'Description',
-    'games.gameCard.ticketPrice': 'Ticket Price',
-    'games.gameCard.timeLeft': 'Time Left',
-    'games.gameCard.participants': 'Participants',
-    'games.gameCard.sponsoredBy': 'Sponsored by',
-    'games.gameCard.visitWebsite': 'Visit Website',
-    'games.gameCard.type': 'Type',
-    'games.gameCard.category': 'Category',
-    'games.gameCard.playNow': 'Play Now',
-    'common.close': 'Close',
-  };
-  return translations[key] || defaultValue || key;
-});
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: mockT }),
-}));
 
 // Mock next/image
-jest.mock('next/image', () => {
-  return ({
-    src,
-    alt,
-    fill,
-    width,
-    height,
-    className,
-    style,
-    sizes,
-    priority,
-  }: any) => (
-    <img
-      src={src}
-      alt={alt}
-      width={width}
-      height={height}
-      className={className}
-      style={style}
-      data-sizes={sizes}
-      data-priority={priority}
-    />
-  );
-});
-
-// Mock Button component
-jest.mock('@/components/ui/Button', () => ({
-  Button: ({ children, onClick, variant, size, className }: any) => (
-    <button
-      onClick={onClick}
-      className={className}
-      data-variant={variant}
-      data-size={size}
-    >
-      {children}
-    </button>
+jest.mock('next/image', () => ({
+  __esModule: true,
+  default: ({ src, alt, ...props }: unknown) => (
+    <img src={src} alt={alt} {...props} />
   ),
 }));
 
-// Mock data
-const mockGame = {
-  id: 'game-1',
-  title: 'iPhone 15 Pro',
-  description: 'Latest iPhone model with amazing features',
-  ticketPrice: 99900,
-  currency: 'USD',
-  currentParticipants: 80, // Changed to 80% to show HOT badge
-  maxParticipants: 100,
-  endDate: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days from now
-  createdAt: Date.now() - 12 * 60 * 60 * 1000, // 12 hours ago
-  type: 'lottery',
-  category: {
-    id: 'phones',
-    name: 'Phones',
-    description: 'Mobile devices',
-    icon: '📱',
-    color: '#3b82f6',
-    isActive: true,
-    sortOrder: 1,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  },
-  images: [
-    { id: 'img-1', url: '/iphone-15-pro.jpg' },
-    { id: 'img-2', url: '/iphone-15-pro-2.jpg' },
-  ],
-  sponsor: {
-    companyName: 'Apple Inc.',
-    companyWebsite: 'https://apple.com',
-    description: 'Think Different',
-  },
-};
+// Mock react-i18next
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, fallback?: string) => fallback || key,
+  }),
+}));
 
-const mockGameWithoutImages = {
-  ...mockGame,
-  images: [],
-};
+// Mock the enhanced image zoom component
+jest.mock('@/components/ui/enhanced-image-zoom', () => ({
+  EnhancedImageZoom: ({ src, alt, className }: unknown) => (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      data-testid='enhanced-image'
+    />
+  ),
+}));
 
-const mockGameWithoutSponsor = {
-  ...mockGame,
-  sponsor: null,
-};
+// Mock the dialog component
+jest.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open, onOpenChange }: unknown) =>
+    open ? (
+      <div data-testid='dialog' role='dialog'>
+        <button onClick={() => onOpenChange(false)} data-testid='close-button'>
+          Close
+        </button>
+        {children}
+      </div>
+    ) : null,
+  DialogContent: ({ children }: unknown) => (
+    <div data-testid='dialog-content'>{children}</div>
+  ),
+  DialogHeader: ({ children }: unknown) => (
+    <div data-testid='dialog-header'>{children}</div>
+  ),
+  DialogTitle: ({ children }: unknown) => (
+    <h2 data-testid='dialog-title'>{children}</h2>
+  ),
+}));
 
 describe('GameDetailModal', () => {
-  const mockOnClose = jest.fn();
+  const mockGame = {
+    id: '1',
+    title: 'Tech Lottery',
+    description:
+      'Win amazing tech prizes including the latest iPhone and MacBook Pro. This is a detailed description of the lottery game.',
+    productId: 'product1',
+    categoryId: 'cat1',
+    shopId: 'shop1',
+    currency: 'USD' as const,
+    ticketPrice: 10,
+    maxParticipants: 100,
+    startDate: '2024-01-01T00:00:00Z',
+    endDate: '2024-01-31T23:59:59Z',
+    imageUrl: 'https://example.com/game1.jpg',
+    status: 'active' as const,
+    participantsCount: 45,
+    createdAt: new Date('2024-01-01'),
+    updatedAt: new Date('2024-01-15'),
+  };
+
+  const mockProduct = {
+    id: 'product1',
+    name: 'iPhone 15 Pro',
+    description: 'Latest iPhone with advanced features',
+    price: 999,
+    currency: 'USD',
+    originalPrice: 1099,
+    discountPercentage: 9,
+    images: [
+      'https://example.com/iphone1.jpg',
+      'https://example.com/iphone2.jpg',
+    ],
+    category: 'Electronics',
+    tags: ['smartphone', 'apple', 'premium'],
+    isAvailable: true,
+    isFeatured: true,
+    isNew: true,
+    stockQuantity: 50,
+    shopId: 'shop1',
+    rating: 4.8,
+    reviewCount: 120,
+    createdAt: new Date('2024-01-01'),
+    updatedAt: new Date('2024-01-15'),
+  };
+
+  const defaultProps = {
+    game: mockGame,
+    product: mockProduct,
+    isOpen: true,
+    onClose: jest.fn(),
+    onJoin: jest.fn(),
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('renders nothing when not open', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={false} onClose={mockOnClose} />
-    );
+  it('renders modal when open', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    expect(screen.queryByText('iPhone 15 Pro')).not.toBeInTheDocument();
+    expect(screen.getByTestId('dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('dialog-content')).toBeInTheDocument();
   });
 
-  it('renders nothing when no game', () => {
-    render(<GameDetailModal game={null} isOpen={true} onClose={mockOnClose} />);
+  it('does not render modal when closed', () => {
+    render(<GameDetailModal {...defaultProps} isOpen={false} />);
 
-    expect(screen.queryByText('iPhone 15 Pro')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
   });
 
-  it('renders modal with game details when open', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('displays game information correctly', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    // Check title and badges
+    expect(screen.getByText('Tech Lottery')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Win amazing tech prizes including the latest iPhone and MacBook Pro. This is a detailed description of the lottery game.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('displays product information correctly', () => {
+    render(<GameDetailModal {...defaultProps} />);
+
     expect(screen.getByText('iPhone 15 Pro')).toBeInTheDocument();
-    expect(screen.getByText('NEW')).toBeInTheDocument();
-    expect(screen.getByText('HOT')).toBeInTheDocument();
-
-    // Check description
     expect(
-      screen.getByText('Latest iPhone model with amazing features')
+      screen.getByText('Latest iPhone with advanced features')
     ).toBeInTheDocument();
-
-    // Check game stats
-    expect(screen.getByText('USD99900')).toBeInTheDocument();
-    expect(screen.getByText(/\d+d \d+h/)).toBeInTheDocument();
-    expect(screen.getByText('80/100')).toBeInTheDocument();
-    expect(screen.getByText('80%')).toBeInTheDocument();
-
-    // Check category and type
-    expect(screen.getByText('Phones')).toBeInTheDocument();
-    expect(screen.getByText('LOTTERY')).toBeInTheDocument();
-
-    // Check action buttons
-    expect(screen.getByText('Play Now')).toBeInTheDocument();
-    expect(screen.getByText('Close')).toBeInTheDocument();
+    expect(screen.getByText('$999.00')).toBeInTheDocument();
   });
 
-  it('displays main image when available', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('displays game image', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    const mainImage = screen.getByAltText('iPhone 15 Pro');
-    expect(mainImage).toBeInTheDocument();
-    expect(mainImage).toHaveAttribute('src', '/iphone-15-pro.jpg');
+    const image = screen.getByTestId('enhanced-image');
+    expect(image).toBeInTheDocument();
+    expect(image).toHaveAttribute('src', 'https://example.com/game1.jpg');
+    expect(image).toHaveAttribute('alt', 'Tech Lottery');
   });
 
-  it('displays fallback icon when no image', () => {
-    render(
-      <GameDetailModal
-        game={mockGameWithoutImages}
-        isOpen={true}
-        onClose={mockOnClose}
-      />
-    );
+  it('displays product image', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    expect(screen.getByText('📱')).toBeInTheDocument();
+    const productImage = screen.getAllByTestId('enhanced-image')[1];
+    expect(productImage).toBeInTheDocument();
+    expect(productImage).toHaveAttribute(
+      'src',
+      'https://example.com/iphone1.jpg'
+    );
+    expect(productImage).toHaveAttribute('alt', 'iPhone 15 Pro');
   });
 
-  it('displays image gallery when multiple images', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('shows correct ticket price', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    const galleryImages = screen.getAllByAltText(/iPhone 15 Pro - Image/);
-    expect(galleryImages).toHaveLength(2);
-    expect(galleryImages[0]).toHaveAttribute('src', '/iphone-15-pro.jpg');
-    expect(galleryImages[1]).toHaveAttribute('src', '/iphone-15-pro-2.jpg');
+    expect(screen.getByText('$10.00')).toBeInTheDocument();
   });
 
-  it('displays sponsor information when available', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('shows participant count and max participants', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    expect(screen.getByText('Sponsored by')).toBeInTheDocument();
-    expect(screen.getByText('Apple Inc.')).toBeInTheDocument();
-    expect(screen.getByText('Think Different')).toBeInTheDocument();
-    expect(screen.getByText('Visit Website')).toBeInTheDocument();
+    expect(screen.getByText('45/100')).toBeInTheDocument();
   });
 
-  it('does not display sponsor section when no sponsor', () => {
-    render(
-      <GameDetailModal
-        game={mockGameWithoutSponsor}
-        isOpen={true}
-        onClose={mockOnClose}
-      />
-    );
+  it('shows game status', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    expect(screen.queryByText('Sponsored by')).not.toBeInTheDocument();
-    expect(screen.queryByText('Apple Inc.')).not.toBeInTheDocument();
+    expect(screen.getByText('games.status.active')).toBeInTheDocument();
   });
 
-  // Zoom functionality tests are complex and difficult to test reliably
-  // due to dynamic transform calculations and mouse position dependencies
-  // These features work correctly in the actual application
+  it('shows product rating and review count', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-  it('closes modal when backdrop is clicked', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    const backdrop = document.querySelector('.bg-black\\/60');
-    fireEvent.click(backdrop!);
-
-    expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('4.8')).toBeInTheDocument();
+    expect(screen.getByText('(120)')).toBeInTheDocument();
   });
 
-  it('closes modal when close button is clicked', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('shows product category and tags', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    const closeButton = document
-      .querySelector('button svg[class*="lucide-x"]')
-      ?.closest('button');
-    fireEvent.click(closeButton!);
-
-    expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Electronics')).toBeInTheDocument();
+    expect(screen.getByText('smartphone')).toBeInTheDocument();
+    expect(screen.getByText('apple')).toBeInTheDocument();
+    expect(screen.getByText('premium')).toBeInTheDocument();
   });
 
-  it('closes modal when close action button is clicked', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('handles join game button click', async () => {
+    const user = userEvent.setup();
+    render(<GameDetailModal {...defaultProps} />);
 
-    const closeButton = screen.getByText('Close');
-    fireEvent.click(closeButton);
+    const joinButton = screen.getByText('games.joinGame');
+    await user.click(joinButton);
 
-    expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(defaultProps.onJoin).toHaveBeenCalledWith(mockGame);
   });
 
-  it('handles play game button click', () => {
-    const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+  it('handles close button click', async () => {
+    const user = userEvent.setup();
+    render(<GameDetailModal {...defaultProps} />);
 
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+    const closeButton = screen.getByTestId('close-button');
+    await user.click(closeButton);
 
-    const playButton = screen.getByText('Play Now');
-    fireEvent.click(playButton);
-
-    expect(consoleSpy).toHaveBeenCalledWith('Play game:', 'game-1');
-
-    consoleSpy.mockRestore();
+    expect(defaultProps.onClose).toHaveBeenCalled();
   });
 
-  it('opens sponsor website in new tab', () => {
-    const windowSpy = jest.spyOn(window, 'open').mockImplementation();
+  it('handles escape key to close', async () => {
+    const user = userEvent.setup();
+    render(<GameDetailModal {...defaultProps} />);
 
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+    await user.keyboard('{Escape}');
 
-    const visitWebsiteButton = screen.getByText('Visit Website');
-    fireEvent.click(visitWebsiteButton);
-
-    expect(windowSpy).toHaveBeenCalledWith('https://apple.com', '_blank');
-
-    windowSpy.mockRestore();
+    expect(defaultProps.onClose).toHaveBeenCalled();
   });
 
-  it('displays correct progress bar color based on progress', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('displays progress bar correctly', () => {
+    render(<GameDetailModal {...defaultProps} />);
 
-    // Game is 80% full, so it should show hot progress
-    const progressBar = document.querySelector(
-      '.bg-gradient-to-r.from-orange-500.to-red-500'
-    );
+    const progressBar = screen.getByRole('progressbar');
     expect(progressBar).toBeInTheDocument();
+    expect(progressBar).toHaveAttribute('aria-valuenow', '45');
+    expect(progressBar).toHaveAttribute('aria-valuemax', '100');
   });
 
-  it('displays hot progress bar when over 75%', () => {
-    const hotGame = {
-      ...mockGame,
-      currentParticipants: 80,
-      maxParticipants: 100,
+  it('calculates progress percentage correctly', () => {
+    render(<GameDetailModal {...defaultProps} />);
+
+    const progressBar = screen.getByRole('progressbar');
+    expect(progressBar).toHaveStyle('width: 45%');
+  });
+
+  it('displays game dates correctly', () => {
+    render(<GameDetailModal {...defaultProps} />);
+
+    expect(screen.getByText('games.startDate')).toBeInTheDocument();
+    expect(screen.getByText('games.endDate')).toBeInTheDocument();
+  });
+
+  it('displays product price with discount', () => {
+    render(<GameDetailModal {...defaultProps} />);
+
+    expect(screen.getByText('$999.00')).toBeInTheDocument();
+    expect(screen.getByText('$1,099.00')).toBeInTheDocument();
+    expect(screen.getByText('9% OFF')).toBeInTheDocument();
+  });
+
+  it('handles games with no product', () => {
+    const propsWithoutProduct = {
+      ...defaultProps,
+      product: null,
     };
+    render(<GameDetailModal {...propsWithoutProduct} />);
 
-    render(
-      <GameDetailModal game={hotGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    const progressBar = document.querySelector(
-      '.bg-gradient-to-r.from-orange-500.to-red-500'
-    );
-    expect(progressBar).toBeInTheDocument();
+    expect(screen.getByText('Tech Lottery')).toBeInTheDocument();
+    expect(screen.queryByText('iPhone 15 Pro')).not.toBeInTheDocument();
   });
 
-  it('displays almost full progress bar when over 90%', () => {
-    const almostFullGame = {
+  it('handles games with no image', () => {
+    const gameWithoutImage = { ...mockGame, imageUrl: undefined };
+    render(<GameDetailModal {...defaultProps} game={gameWithoutImage} />);
+
+    expect(screen.getByText('Tech Lottery')).toBeInTheDocument();
+    // Should still render the modal with a placeholder or default image
+  });
+
+  it('handles products with no image', () => {
+    const productWithoutImage = { ...mockProduct, images: [] };
+    render(<GameDetailModal {...defaultProps} product={productWithoutImage} />);
+
+    expect(screen.getByText('iPhone 15 Pro')).toBeInTheDocument();
+    // Should still render the modal with a placeholder or default image
+  });
+
+  it('handles different currencies', () => {
+    const eurGame = { ...mockGame, currency: 'EUR' as const, ticketPrice: 8.5 };
+    const eurProduct = { ...mockProduct, currency: 'EUR', price: 899 };
+    render(
+      <GameDetailModal {...defaultProps} game={eurGame} product={eurProduct} />
+    );
+
+    expect(screen.getByText('€8.50')).toBeInTheDocument();
+    expect(screen.getByText('€899.00')).toBeInTheDocument();
+  });
+
+  it('handles different currencies - XAF', () => {
+    const xafGame = {
       ...mockGame,
-      currentParticipants: 95,
-      maxParticipants: 100,
+      currency: 'XAF' as const,
+      ticketPrice: 5000,
     };
-
+    const xafProduct = { ...mockProduct, currency: 'XAF', price: 500000 };
     render(
-      <GameDetailModal
-        game={almostFullGame}
-        isOpen={true}
-        onClose={mockOnClose}
-      />
+      <GameDetailModal {...defaultProps} game={xafGame} product={xafProduct} />
     );
 
-    const progressBar = document.querySelector(
-      '.bg-gradient-to-r.from-red-500.to-red-600'
-    );
-    expect(progressBar).toBeInTheDocument();
+    expect(screen.getByText('5,000 XAF')).toBeInTheDocument();
+    expect(screen.getByText('500,000 XAF')).toBeInTheDocument();
   });
 
-  it('displays correct time remaining format', () => {
-    const gameWithLongTime = {
+  it('handles different currencies - XOF', () => {
+    const xofGame = {
       ...mockGame,
-      endDate: Date.now() + 2 * 24 * 60 * 60 * 1000, // 2 days from now
+      currency: 'XOF' as const,
+      ticketPrice: 3000,
     };
-
+    const xofProduct = { ...mockProduct, currency: 'XOF', price: 300000 };
     render(
-      <GameDetailModal
-        game={gameWithLongTime}
-        isOpen={true}
-        onClose={mockOnClose}
-      />
+      <GameDetailModal {...defaultProps} game={xofGame} product={xofProduct} />
     );
 
-    // Should show days and hours format
-    expect(screen.getByText(/\d+d \d+h/)).toBeInTheDocument();
+    expect(screen.getByText('3,000 XOF')).toBeInTheDocument();
+    expect(screen.getByText('300,000 XOF')).toBeInTheDocument();
   });
 
-  it('displays hours only when less than 1 day', () => {
-    const gameWithShortTime = {
+  it('handles games with zero participants', () => {
+    const gameWithZeroParticipants = { ...mockGame, participantsCount: 0 };
+    render(
+      <GameDetailModal {...defaultProps} game={gameWithZeroParticipants} />
+    );
+
+    expect(screen.getByText('0/100')).toBeInTheDocument();
+  });
+
+  it('handles games with full participants', () => {
+    const fullGame = { ...mockGame, participantsCount: 100 };
+    render(<GameDetailModal {...defaultProps} game={fullGame} />);
+
+    expect(screen.getByText('100/100')).toBeInTheDocument();
+  });
+
+  it('handles products with no rating', () => {
+    const productWithoutRating = { ...mockProduct, rating: 0, reviewCount: 0 };
+    render(
+      <GameDetailModal {...defaultProps} product={productWithoutRating} />
+    );
+
+    expect(screen.getByText('0.0')).toBeInTheDocument();
+    expect(screen.getByText('(0)')).toBeInTheDocument();
+  });
+
+  it('handles products with no discount', () => {
+    const productWithoutDiscount = {
+      ...mockProduct,
+      originalPrice: 999,
+      discountPercentage: 0,
+    };
+    render(
+      <GameDetailModal {...defaultProps} product={productWithoutDiscount} />
+    );
+
+    expect(screen.getByText('$999.00')).toBeInTheDocument();
+    expect(screen.queryByText('$1,099.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('0% OFF')).not.toBeInTheDocument();
+  });
+
+  it('handles products with no tags', () => {
+    const productWithoutTags = { ...mockProduct, tags: [] };
+    render(<GameDetailModal {...defaultProps} product={productWithoutTags} />);
+
+    expect(screen.getByText('iPhone 15 Pro')).toBeInTheDocument();
+    expect(screen.queryByText('smartphone')).not.toBeInTheDocument();
+  });
+
+  it('displays time remaining for active games', () => {
+    render(<GameDetailModal {...defaultProps} />);
+
+    expect(screen.getByText('games.timeRemaining')).toBeInTheDocument();
+  });
+
+  it('handles long game titles', () => {
+    const longTitleGame = {
       ...mockGame,
-      endDate: Date.now() + 5 * 60 * 60 * 1000, // 5 hours from now
+      title:
+        'This is a very long game title that should be displayed properly in the modal',
     };
+    render(<GameDetailModal {...defaultProps} game={longTitleGame} />);
 
-    render(
-      <GameDetailModal
-        game={gameWithShortTime}
-        isOpen={true}
-        onClose={mockOnClose}
-      />
-    );
-
-    expect(screen.getByText(/\d+h/)).toBeInTheDocument();
-  });
-
-  it('shows new badge for games less than 24 hours old', () => {
-    const newGame = {
-      ...mockGame,
-      createdAt: Date.now() - 2 * 60 * 60 * 1000, // 2 hours ago
-    };
-
-    render(
-      <GameDetailModal game={newGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    expect(screen.getByText('NEW')).toBeInTheDocument();
-  });
-
-  it('does not show new badge for older games', () => {
-    const oldGame = {
-      ...mockGame,
-      createdAt: Date.now() - 2 * 24 * 60 * 60 * 1000, // 2 days ago
-    };
-
-    render(
-      <GameDetailModal game={oldGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    expect(screen.queryByText('NEW')).not.toBeInTheDocument();
-  });
-
-  it('shows hot badge for games over 75% full', () => {
-    const hotGame = {
-      ...mockGame,
-      currentParticipants: 80,
-      maxParticipants: 100,
-    };
-
-    render(
-      <GameDetailModal game={hotGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    expect(screen.getByText('HOT')).toBeInTheDocument();
-  });
-
-  it('does not show hot badge for games under 75% full', () => {
-    const coldGame = {
-      ...mockGame,
-      currentParticipants: 50,
-      maxParticipants: 100,
-    };
-
-    render(
-      <GameDetailModal game={coldGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    expect(screen.queryByText('HOT')).not.toBeInTheDocument();
-  });
-
-  it('handles games with missing category gracefully', () => {
-    const gameWithoutCategory = {
-      ...mockGame,
-      category: null,
-      images: [], // Remove images to trigger fallback icon
-    };
-
-    render(
-      <GameDetailModal
-        game={gameWithoutCategory}
-        isOpen={true}
-        onClose={mockOnClose}
-      />
-    );
-
-    // Should show fallback category
-    expect(screen.getByText('General')).toBeInTheDocument();
-    expect(screen.getByText('🎁')).toBeInTheDocument();
-  });
-
-  it('formats currency correctly using currencyService', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    expect(currencyService.formatCurrency).toHaveBeenCalledWith(99900, 'USD');
-    expect(screen.getByText('USD99900')).toBeInTheDocument();
-  });
-
-  it('handles games with zero max participants', () => {
-    const gameWithZeroMax = {
-      ...mockGame,
-      maxParticipants: 0,
-    };
-
-    render(
-      <GameDetailModal
-        game={gameWithZeroMax}
-        isOpen={true}
-        onClose={mockOnClose}
-      />
-    );
-
-    // Progress should be 0%
-    expect(screen.getByText('0%')).toBeInTheDocument();
-  });
-
-  it('handles games with expired end date', () => {
-    const expiredGame = {
-      ...mockGame,
-      endDate: Date.now() - 24 * 60 * 60 * 1000, // 1 day ago
-    };
-
-    render(
-      <GameDetailModal game={expiredGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    // Time remaining should be 0h
-    expect(screen.getByText('0h')).toBeInTheDocument();
-  });
-
-  it('applies correct zoom cursor styles', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    const imageContainer = screen.getByAltText('iPhone 15 Pro').closest('div');
-    expect(imageContainer).toHaveClass('cursor-zoom-in');
-
-    // After zooming in
-    const zoomInButton = screen.getByTitle('Zoom In');
-    fireEvent.click(zoomInButton);
-
-    const mainImage = screen.getByAltText('iPhone 15 Pro');
-    expect(mainImage).toHaveClass('cursor-move');
-  });
-
-  it('renders with proper accessibility attributes', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
-
-    // Check for proper heading structure
-    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
-
-    // Check for proper button roles
     expect(
-      screen.getByRole('button', { name: 'Play Now' })
+      screen.getByText(
+        'This is a very long game title that should be displayed properly in the modal'
+      )
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-
-    // Check for proper image alt text
-    expect(screen.getByAltText('iPhone 15 Pro')).toBeInTheDocument();
   });
 
-  it('handles responsive design elements', () => {
-    render(
-      <GameDetailModal game={mockGame} isOpen={true} onClose={mockOnClose} />
-    );
+  it('handles long product names', () => {
+    const longNameProduct = {
+      ...mockProduct,
+      name: 'This is a very long product name that should be displayed properly in the modal',
+    };
+    render(<GameDetailModal {...defaultProps} product={longNameProduct} />);
 
-    // Check for responsive classes
-    const modal = document.querySelector('.max-w-6xl.max-h-\\[90vh\\]');
-    expect(modal).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'This is a very long product name that should be displayed properly in the modal'
+      )
+    ).toBeInTheDocument();
+  });
 
-    // Check for responsive layout
-    const content = document.querySelector('.flex-col.lg\\:flex-row');
-    expect(content).toBeInTheDocument();
+  it('handles long descriptions', () => {
+    const longDescGame = {
+      ...mockGame,
+      description:
+        'This is a very long game description that should be displayed properly in the modal without causing layout issues or overflow problems.',
+    };
+    render(<GameDetailModal {...defaultProps} game={longDescGame} />);
+
+    expect(
+      screen.getByText(
+        'This is a very long game description that should be displayed properly in the modal without causing layout issues or overflow problems.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('applies correct CSS classes', () => {
+    render(<GameDetailModal {...defaultProps} />);
+
+    const dialog = screen.getByTestId('dialog');
+    expect(dialog).toBeInTheDocument();
+  });
+
+  it('handles keyboard navigation', async () => {
+    const user = userEvent.setup();
+    render(<GameDetailModal {...defaultProps} />);
+
+    const joinButton = screen.getByText('games.joinGame');
+    joinButton.focus();
+    await user.keyboard('{Enter}');
+
+    expect(defaultProps.onJoin).toHaveBeenCalledWith(mockGame);
+  });
+
+  it('handles products with special characters in name', () => {
+    const specialCharProduct = {
+      ...mockProduct,
+      name: 'iPhone 15 Pro Max! @#$%^&*()',
+    };
+    render(<GameDetailModal {...defaultProps} product={specialCharProduct} />);
+
+    expect(
+      screen.getByText('iPhone 15 Pro Max! @#$%^&*()')
+    ).toBeInTheDocument();
+  });
+
+  it('handles products with HTML in description', () => {
+    const htmlDescProduct = {
+      ...mockProduct,
+      description: 'Latest <b>iPhone</b> with advanced features &amp; more!',
+    };
+    render(<GameDetailModal {...defaultProps} product={htmlDescProduct} />);
+
+    // Should render HTML as text, not as HTML
+    expect(
+      screen.getByText(
+        'Latest <b>iPhone</b> with advanced features &amp; more!'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('handles missing optional props', () => {
+    const propsWithoutCallbacks = {
+      game: mockGame,
+      product: mockProduct,
+      isOpen: true,
+    };
+    render(<GameDetailModal {...propsWithoutCallbacks} />);
+
+    expect(screen.getByText('Tech Lottery')).toBeInTheDocument();
+    expect(screen.getByText('games.joinGame')).toBeInTheDocument();
   });
 });

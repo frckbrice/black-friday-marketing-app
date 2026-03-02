@@ -5,13 +5,13 @@ const games = [
   {
     id: '1',
     title: 'Mega Jackpot',
-    description: 'The biggest lottery with life-changing prizes',
+    description: 'The biggest Marketing App with life-changing prizes',
     type: 'LOTTERY' as GameType,
     categoryId: 'jackpot',
     category: {
       id: 'jackpot',
       name: 'Jackpot',
-      description: 'High-value lottery games',
+      description: 'High-value Marketing games App',
       icon: '🎰',
       color: '#FF5722',
       isActive: true,
@@ -44,7 +44,7 @@ const games = [
     category: {
       id: 'daily',
       name: 'Daily',
-      description: 'Daily lottery games',
+      description: 'Daily games',
       icon: '📅',
       color: '#4CAF50',
       isActive: true,
@@ -71,13 +71,13 @@ const games = [
   {
     id: '3',
     title: 'Weekend Special',
-    description: 'Weekend lottery with bonus prizes',
-    type: 'LOTTERY' as GameType,
+    description: 'Weekend with bonus prizes',
+    type: 'MARKETING' as GameType,
     categoryId: 'weekly',
     category: {
       id: 'weekly',
       name: 'Weekly',
-      description: 'Weekly lottery games',
+      description: 'Weekly  games',
       icon: '📆',
       color: '#2196F3',
       isActive: true,

@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useGameImageUpload } from '@/lib/hooks/useFirebaseStorage';
+import { logger } from '@/lib/utils/logger';
 import {
   ArrowLeft,
   Award,
@@ -133,7 +135,7 @@ export function CreateGame() {
     description: '',
     categoryId: '',
     ticketPrice: 5,
-    currency: 'USD',
+    currency: 'XAF',
     maxParticipants: 100,
     images: [],
     prizes: [{ name: '', description: '', value: 0 }],
@@ -144,6 +146,9 @@ export function CreateGame() {
     type: 'daily',
   });
   const [imageUploadLoading, setImageUploadLoading] = useState(false);
+
+  // Firebase Storage hook for image uploads
+  const gameImageUpload = useGameImageUpload(user?.id);
 
   useEffect(() => {
     // Set default dates
@@ -161,11 +166,18 @@ export function CreateGame() {
     }));
   }, []);
 
-  const handleInputChange = (field: keyof FormData, value: any) => {
+  const handleInputChange = (
+    field: keyof FormData,
+    value: string | number | string[] | Prize[] | 'daily' | 'weekly' | 'special'
+  ) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePrizeChange = (index: number, field: keyof Prize, value: any) => {
+  const handlePrizeChange = (
+    index: number,
+    field: keyof Prize,
+    value: string | number
+  ) => {
     const newPrizes = [...formData.prizes];
     newPrizes[index] = { ...newPrizes[index], [field]: value };
     setFormData(prev => ({ ...prev, prizes: newPrizes }));
@@ -214,19 +226,17 @@ export function CreateGame() {
 
     setImageUploadLoading(true);
     try {
-      // In a real implementation, this would upload to Firebase Storage
-      // For now, we'll simulate the upload
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const mockImageUrl = `/images/${file.name}`;
+      // Upload to Firebase Storage
+      const uploadResult = await gameImageUpload.uploadFile(file);
 
       setFormData(prev => ({
         ...prev,
-        images: [...prev.images, mockImageUrl],
+        images: [...prev.images, uploadResult.url],
       }));
 
       toast.success(t('vendor.imageUploadSuccess'));
     } catch (error) {
-      console.error('Error uploading image:', error);
+      logger.error('Error uploading image:', error);
       toast.error(t('vendor.imageUploadFailed'));
     } finally {
       setImageUploadLoading(false);
@@ -332,7 +342,7 @@ export function CreateGame() {
               {t('vendor.createGame')}
             </h1>
             <p className='text-gray-600 dark:text-gray-400'>
-              Design your lottery game and submit for admin approval
+              {t('vendor.createGameDescription')}
             </p>
           </div>
         </div>
@@ -343,13 +353,17 @@ export function CreateGame() {
             disabled={saveGameDraftMutation.isPending}
           >
             <Save className='w-4 h-4 mr-2' />
-            {saveGameDraftMutation.isPending ? 'Saving...' : 'Save Draft'}
+            {saveGameDraftMutation.isPending
+              ? t('vendor.saving')
+              : t('vendor.saveDraft')}
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={createGameMutation.isPending}
           >
-            {createGameMutation.isPending ? 'Creating...' : 'Submit for Review'}
+            {createGameMutation.isPending
+              ? t('vendor.creating')
+              : t('vendor.submitForReview')}
           </Button>
         </div>
       </div>
@@ -421,7 +435,7 @@ export function CreateGame() {
                     <Label htmlFor='type'>{t('vendor.gameType')}</Label>
                     <Select
                       value={formData.type}
-                      onValueChange={(value: any) =>
+                      onValueChange={(value: 'daily' | 'weekly' | 'special') =>
                         handleInputChange('type', value)
                       }
                     >
@@ -492,9 +506,9 @@ export function CreateGame() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value='XAF'>XAF (FCFA)</SelectItem>
                         <SelectItem value='USD'>USD ($)</SelectItem>
                         <SelectItem value='EUR'>EUR (€)</SelectItem>
-                        <SelectItem value='XAF'>XAF (FCFA)</SelectItem>
                         <SelectItem value='XOF'>XOF (FCFA)</SelectItem>
                       </SelectContent>
                     </Select>

@@ -9,6 +9,7 @@ import {
   validatePaymentData,
 } from './client-utils';
 import { withSecurity } from './middleware';
+import { logger } from '@/lib/utils/logger';
 
 // Secure API wrapper that combines all security measures
 export function createSecureAPI<T = any>(
@@ -27,14 +28,14 @@ export function createSecureAPI<T = any>(
   } = config;
 
   return withSecurity(
-    async (req: NextRequest, context: any) => {
+    async (req: NextRequest, context: unknown) => {
       const startTime = Date.now();
       const requestId = crypto.randomUUID();
       const clientIP = req.headers.get('x-forwarded-for') || 'unknown';
 
       try {
         // Parse request body if present
-        let body: any = null;
+        let body: unknown = null;
         if (['POST', 'PUT', 'PATCH'].includes(req.method || '')) {
           try {
             body = await req.json();
@@ -48,7 +49,7 @@ export function createSecureAPI<T = any>(
 
         // Create secure context
         const secureContext: SecureAPIContext = {
-          ...context,
+          ...(context as Record<string, any>),
           requestId,
           body,
           clientIP,
@@ -157,8 +158,8 @@ interface SecureAPIConfig {
 // Secure context interface
 interface SecureAPIContext {
   requestId: string;
-  body: any;
-  validatedBody?: any;
+  body: unknown;
+  validatedBody?: unknown;
   clientIP: string;
   userAgent: string;
   startTime: number;
@@ -175,9 +176,10 @@ export function createSecurePaymentAPI(
     async (req: NextRequest, context: SecureAPIContext) => {
       // Additional payment-specific validation
       if (context.body) {
+        const bodyData = context.body as Record<string, any>;
         const paymentValidation = validatePaymentData(
           context.body,
-          context.body.userId
+          bodyData.userId
         );
 
         if (!paymentValidation.isValid) {
@@ -202,14 +204,8 @@ export function createSecurePaymentAPI(
           );
         }
 
-        // Fraud detection
-        // TODO: Get user history from database
-        const userHistory = {
-          recentPayments: 0,
-          totalSpent24h: 0,
-          failedAttempts: 0,
-          accountAge: 30,
-        };
+        // Fraud detection - get user history from database
+        const userHistory = await getUserPaymentHistory(bodyData.userId);
 
         const fraudCheck = detectPaymentFraud(
           paymentValidation.sanitizedData!,
@@ -221,7 +217,7 @@ export function createSecurePaymentAPI(
             'payment_fraud_detected',
             {
               requestId: context.requestId,
-              userId: context.body.userId,
+              userId: bodyData.userId,
               riskScore: fraudCheck.riskScore,
               riskFactors: fraudCheck.riskFactors,
               ip: context.clientIP,
@@ -242,7 +238,7 @@ export function createSecurePaymentAPI(
         // Create payment context
         const paymentContext: PaymentAPIContext = {
           ...context,
-          paymentData: paymentValidation.sanitizedData!,
+          paymentData: paymentValidation.sanitizedData as any,
           riskScore: paymentValidation.riskScore || 0,
         };
 
@@ -283,10 +279,10 @@ export function createSecureChatAPI(
 ) {
   return createSecureAPI(
     async (req: NextRequest, context: SecureAPIContext) => {
-      if (context.body && context.body.message) {
+      if (context.body && (context.body as any).message) {
         // Additional chat-specific validation
         const messageValidation = validateInput(
-          context.body.message,
+          (context.body as any).message,
           'chatMessage'
         );
 
@@ -338,6 +334,7 @@ export function validateRequestSource(req: NextRequest): boolean {
     'localhost:3000',
     '127.0.0.1:3000',
     process.env.NEXT_PUBLIC_APP_URL,
+    process.env.APP_URL,
   ].filter(Boolean);
 
   if (!referer && !origin) {
@@ -351,21 +348,23 @@ export function validateRequestSource(req: NextRequest): boolean {
 // Example usage functions for common API patterns
 export const secureApiHandlers = {
   // Protected route that requires authentication
-  createProtectedRoute: (handler: (req: any, res: any) => Promise<any>) =>
+  createProtectedRoute: (
+    handler: (req: unknown, res: unknown) => Promise<any>
+  ) =>
     createSecureAPI(handler, {
       requireAuth: true,
       rateLimit: { maxRequests: 100, windowMs: 60000 },
     }),
 
   // Public route with basic security
-  createPublicRoute: (handler: (req: any, res: any) => Promise<any>) =>
+  createPublicRoute: (handler: (req: unknown, res: unknown) => Promise<any>) =>
     createSecureAPI(handler, {
       requireAuth: false,
       rateLimit: { maxRequests: 200, windowMs: 60000 },
     }),
 
   // Admin-only route with strict security
-  createAdminRoute: (handler: (req: any, res: any) => Promise<any>) =>
+  createAdminRoute: (handler: (req: unknown, res: unknown) => Promise<any>) =>
     createSecureAPI(handler, {
       requireAuth: true,
       rateLimit: { maxRequests: 50, windowMs: 60000 },
@@ -377,3 +376,68 @@ export const secureApiHandlers = {
   // Chat/messaging route
   createChatRoute: createSecureChatAPI,
 };
+
+// Helper function to get user payment history
+async function getUserPaymentHistory(userId: string): Promise<{
+  recentPayments: number;
+  totalSpent24h: number;
+  failedAttempts: number;
+  accountAge: number;
+}> {
+  try {
+    const { collection, query, where, getDocs, orderBy, limit } = await import(
+      'firebase/firestore'
+    );
+    const { db } = await import('@/lib/firebase/config');
+
+    // Get recent payments (last 24 hours)
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const paymentsQuery = query(
+      collection(db, 'payments'),
+      where('userId', '==', userId),
+      where('createdAt', '>=', oneDayAgo),
+      orderBy('createdAt', 'desc')
+    );
+
+    const paymentsSnapshot = await getDocs(paymentsQuery);
+    const recentPayments = paymentsSnapshot.docs.map(doc => doc.data());
+
+    // Calculate metrics
+    const totalSpent24h = recentPayments
+      .filter(payment => payment.status === 'COMPLETED')
+      .reduce((sum, payment) => sum + (payment.amount || 0), 0);
+
+    const failedAttempts = recentPayments.filter(
+      payment => payment.status === 'FAILED'
+    ).length;
+
+    // Get user account age
+    const userDoc = await import('firebase/firestore').then(({ doc, getDoc }) =>
+      getDoc(doc(db, 'users', userId))
+    );
+
+    const accountAge = userDoc.exists()
+      ? Math.floor(
+          (Date.now() - userDoc.data().createdAt?.toDate()?.getTime()) /
+            (1000 * 60 * 60 * 24)
+        )
+      : 0;
+
+    return {
+      recentPayments: recentPayments.length,
+      totalSpent24h,
+      failedAttempts,
+      accountAge: Math.max(accountAge, 0),
+    };
+  } catch (error) {
+    logger.error('Error fetching user payment history:', error);
+    // Return safe defaults if database fetch fails
+    return {
+      recentPayments: 0,
+      totalSpent24h: 0,
+      failedAttempts: 0,
+      accountAge: 30, // Default to 30 days to avoid triggering new account fraud checks
+    };
+  }
+}

@@ -1,6 +1,7 @@
 import { Award } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from './Card';
+import { useTranslation } from 'react-i18next';
 
 export interface Winner {
   name: string;
@@ -15,6 +16,7 @@ export interface WinnerCardProps {
 }
 
 export function WinnerCard({ winner, className }: WinnerCardProps) {
+  const { t } = useTranslation();
   return (
     <Card
       variant='elevated'
@@ -35,10 +37,12 @@ export function WinnerCard({ winner, className }: WinnerCardProps) {
       </div>
       <div className='space-y-2'>
         <p className='text-sm text-slate-700 dark:text-slate-300'>
-          <span className='font-medium'>Contest:</span> {winner.contest}
+          <span className='font-medium'>{t('winnerCard.contest')}:</span>{' '}
+          {winner.contest}
         </p>
         <p className='text-sm text-slate-700 dark:text-slate-300'>
-          <span className='font-medium'>Numbers:</span> {winner.numbers}
+          <span className='font-medium'>{t('winnerCard.numbers')}:</span>{' '}
+          {winner.numbers}
         </p>
       </div>
     </Card>

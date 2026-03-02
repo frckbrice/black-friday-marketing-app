@@ -1,6 +1,6 @@
 {
-  "name": "Lottery Marketing App",
-  "short_name": "Lottery App",
+  "name": "BlackFriday Marketing App",
+  "short_name": "BlackFriday App",
   "description": "Real-time marketing lottery platform for businesses",
   "start_url": "/en/",
   "display": "standalone",
@@ -22,13 +22,26 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "/en/icons/lottery_logo-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/en/icons/lottery_logo-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
+  "splash_pages": null,
   "shortcuts": [
     {
       "name": "View Games",
       "short_name": "Games",
-      "description": "Browse available lottery games",
+      "description": "Browse available games",
       "url": "/en/games",
       "icons": [
         {

@@ -8,6 +8,7 @@ import {
   Shop,
 } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/api-logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,7 +26,9 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Create shop lookup map
-    const shopMap = new Map(shops.map((shop: Shop) => [shop.id, shop.name]));
+    const shopMap = new Map(
+      shops.shops.map((shop: Shop) => [shop.id, shop.name])
+    );
 
     // Calculate performance metrics for each product
     const productPerformance: ProductPerformanceData[] = products.map(
@@ -77,7 +80,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(topProducts);
   } catch (error) {
-    console.error('Error fetching product performance:', error);
+    apiLogger.error('Error fetching product performance:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

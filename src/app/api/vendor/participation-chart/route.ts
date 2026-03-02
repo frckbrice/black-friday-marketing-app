@@ -1,5 +1,6 @@
 import { adminFirestore } from '@/lib/firebase/admin';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
       data: chartData,
     });
   } catch (error) {
-    console.error('Error fetching participation chart data:', error);
+    apiLogger.error('Error fetching participation chart data:', error);
     return NextResponse.json(
       { error: 'Failed to fetch participation chart data' },
       { status: 500 }

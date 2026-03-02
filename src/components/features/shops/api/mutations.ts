@@ -1,5 +1,8 @@
+import { Product } from '@/types';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { apiLogger } from '@/lib/utils/logger';
 
 // Development environment check
 const isDev = process.env.NODE_ENV === 'development';
@@ -87,8 +90,8 @@ export const useFollowShop = () => {
         queryClient.setQueryData(['shops'], context.previousShops);
       }
 
-      console.error('Follow shop error:', error);
-      toast.error('Failed to update shop follow status');
+      apiLogger.error('Follow shop error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
       // Invalidate to refetch latest data from server
@@ -177,8 +180,8 @@ export const useLikeProduct = () => {
         queryClient.setQueryData(['products'], context.previousProducts);
       }
 
-      console.error('Like product error:', error);
-      toast.error('Failed to update product like status');
+      apiLogger.error('Like product error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
     onSuccess: data => {
       // Revalidate to sync with server
@@ -205,7 +208,7 @@ export const useShareProduct = () => {
 
       if (isDev) {
         // Mock analytics tracking
-        console.log('Share analytics:', {
+        apiLogger.log('Share analytics:', {
           productId,
           method,
           timestamp: Date.now(),
@@ -234,62 +237,83 @@ export const useShareProduct = () => {
       }
     },
     onError: error => {
-      console.error('Share product error:', error);
-      toast.error('Failed to share product');
+      apiLogger.error('Share product error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
 
-// Play game mutation (for lottery products)
-export const usePlayGame = () => {
+// Play game mutation (for lottery products) - Now handled by PaymentModal
+export const usePlayGame = (options?: {
+  onSuccess?: (data: unknown) => void;
+}) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({ productId }: { productId: string }) => {
-      await simulateDelay();
+      // This mutation now serves as a trigger for opening the payment modal
+      // The actual payment processing is handled by PaymentModal component
 
       if (isDev) {
-        // Mock game play response
+        // Return product data for payment modal to use
+        const products = queryClient.getQueryData(['products']) as any[];
+        const product = products?.find(p => p.id === productId);
+
         return {
           success: true,
           productId,
-          ticketId: `ticket-${Date.now()}`,
-          gameResult: Math.random() > 0.9 ? 'winner' : 'try_again',
+          product,
+          paymentType: 'LOTTERY',
+          requiresPayment: true,
         };
       }
 
-      // Production API call
-      const response = await fetch(`/api/products/${productId}/play`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
+      // In production, you might want to validate the product before opening payment modal
+      const response = await fetch(
+        `/api/products/${productId}/validate-lottery`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to play game');
+        throw new Error('Failed to validate lottery game');
       }
 
       return response.json();
     },
     onSuccess: data => {
-      // Update product play count in cache
+      // Update product data in cache
       queryClient.invalidateQueries({ queryKey: ['product', data.productId] });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
 
-      if (data.gameResult === 'winner') {
-        toast.success('Congratulations! You won! 🎉');
+      // Call the custom onSuccess if provided (this should open the payment modal)
+      if (options?.onSuccess) {
+        options.onSuccess(data);
       } else {
-        toast.success('Game played! Better luck next time! 🎮');
+        // Fallback message if no payment modal handler is provided
+        // apiLogger.log('Lottery play initiated for product:', data.productId);
       }
     },
     onError: error => {
-      console.error('Play game error:', error);
-      toast.error('Failed to play game. Please try again.');
+      apiLogger.error('Play game validation error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
 
 // Buy now mutation - opens payment modal instead of redirecting
-export const useBuyNow = (options?: { onSuccess?: (data: any) => void }) => {
+interface BuyNowResponse {
+  success: boolean;
+  productId: string;
+  quantity: number;
+  product?: Product;
+  paymentType: string;
+}
+
+export const useBuyNow = (options?: {
+  onSuccess?: (data: BuyNowResponse) => void;
+}) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -334,16 +358,15 @@ export const useBuyNow = (options?: { onSuccess?: (data: any) => void }) => {
       queryClient.invalidateQueries({ queryKey: ['product', data.productId] });
 
       // Success message will be handled by the component that opens the payment modal
-      console.log('Buy now initiated for product:', data.productId);
-
+      // apiLogger.log('Buy now initiated for product:', data.productId);
       // Call the custom onSuccess if provided
       if (options?.onSuccess) {
         options.onSuccess(data);
       }
     },
     onError: error => {
-      console.error('Buy now error:', error);
-      toast.error('Failed to start purchase. Please try again.');
+      apiLogger.error('Buy now error:', error);
+      toast.error(sanitizeErrorMessage(error));
     },
   });
 };
@@ -356,10 +379,10 @@ export const useTrackBannerClick = () => {
 
       if (isDev) {
         // Mock analytics tracking
-        console.log('Banner click tracked:', {
-          bannerId,
-          timestamp: Date.now(),
-        });
+        // apiLogger.log('Banner click tracked:', {
+        //   bannerId,
+        //   timestamp: Date.now()
+        // });
         return { success: true, bannerId };
       }
 
@@ -376,8 +399,121 @@ export const useTrackBannerClick = () => {
       return response.json();
     },
     onError: error => {
-      console.error('Banner click tracking error:', error);
+      apiLogger.error('Banner click tracking error:', error);
       // Don't show error toast for analytics failures
+    },
+  });
+};
+
+// Send chat message mutation with optimistic updates
+export const useSendChatMessage = (shopId: string, userId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (messageData: { message: string; type: 'text' }) => {
+      if (isDev) {
+        // Simulate API delay
+        await simulateDelay();
+        return {
+          id: `msg-${Date.now()}`,
+          ...messageData,
+          senderId: userId || 'current-user',
+          receiverId: 'shop-assistant',
+          timestamp: Date.now(),
+          read: false,
+          status: 'sent' as const,
+        };
+      }
+
+      const response = await fetch(`/api/chat/${shopId}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...messageData,
+          receiverId: 'shop-assistant',
+          userId,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send message');
+      }
+
+      return response.json();
+    },
+    // Optimistic update for instant UI feedback
+    onMutate: async messageData => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: ['chat', 'messages', shopId, userId],
+      });
+
+      // Snapshot previous value
+      const previousData = queryClient.getQueryData([
+        'chat',
+        'messages',
+        shopId,
+        userId,
+      ]);
+
+      // Create optimistic message
+      const optimisticMessage = {
+        id: `optimistic-${Date.now()}`,
+        ...messageData,
+        senderId: userId || 'current-user',
+        receiverId: 'shop-assistant',
+        timestamp: Date.now(),
+        read: false,
+        status: 'sending' as const,
+      };
+
+      // Optimistically update cache
+      queryClient.setQueryData(
+        ['chat', 'messages', shopId, userId],
+        (old: any) => {
+          if (!old) return { messages: [optimisticMessage] };
+          return {
+            ...old,
+            messages: [...(old.messages || []), optimisticMessage],
+          };
+        }
+      );
+
+      return { previousData, optimisticMessage };
+    },
+    onError: (error, _variables, context) => {
+      // Rollback optimistic update
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          ['chat', 'messages', shopId, userId],
+          context.previousData
+        );
+      }
+
+      apiLogger.error('Send message error:', error);
+      toast.error(sanitizeErrorMessage(error));
+    },
+    onSuccess: data => {
+      // Replace optimistic message with real one
+      queryClient.setQueryData(
+        ['chat', 'messages', shopId, userId],
+        (old: any) => {
+          if (!old || !old.messages) return old;
+          return {
+            ...old,
+            messages: old.messages.map((msg: any) =>
+              msg.status === 'sending'
+                ? { ...msg, ...data, status: 'sent' }
+                : msg
+            ),
+          };
+        }
+      );
+
+      // Invalidate to refresh data from server
+      queryClient.invalidateQueries({
+        queryKey: ['chat', 'messages', shopId, userId],
+      });
     },
   });
 };

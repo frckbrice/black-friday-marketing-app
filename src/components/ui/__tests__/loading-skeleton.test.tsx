@@ -1,9 +1,16 @@
 import { render, screen } from '@testing-library/react';
+import React from 'react';
 import { LoadingSkeleton } from '../loading-skeleton';
 
 // Mock the Skeleton component
 jest.mock('@/components/ui/skeleton', () => ({
-  Skeleton: ({ className, children }: any) => (
+  Skeleton: ({
+    className,
+    children,
+  }: {
+    className?: string;
+    children?: React.ReactNode;
+  }) => (
     <div className={className} data-testid='skeleton'>
       {children}
     </div>

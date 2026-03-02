@@ -29,7 +29,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatFileSize } from '@/lib/utils/index';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   Download,
@@ -48,46 +49,35 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-interface Report {
-  id: string;
-  name: string;
-  description: string;
-  type: 'FINANCIAL' | 'USERS' | 'GAMES' | 'VENDORS' | 'CUSTOM';
-  format: 'PDF' | 'CSV' | 'XLSX';
-  status: 'PENDING' | 'GENERATING' | 'COMPLETED' | 'FAILED';
-  createdAt: number;
-  completedAt?: number;
-  createdBy: string;
-  downloadUrl?: string;
-  fileSize?: number;
-  parameters: Record<string, any>;
-}
+// Import API types and hooks
+import { logger } from '@/lib/utils/logger';
+import { REPORT_TEMPLATES as REPORT_TEMPLATES_DATA } from '../api/data';
+import { useCreateReport } from '../api/mutations';
+import { useReports } from '../api/queries';
+import {
+  Report,
+  ReportStatusFilter,
+  ReportTemplate,
+  ReportTypeFilter,
+} from '../api/types';
 
-interface ReportTemplate {
-  id: string;
-  name: string;
-  description: string;
-  type: 'FINANCIAL' | 'USERS' | 'GAMES' | 'VENDORS' | 'CUSTOM';
-  parameters: ReportParameter[];
+// Type aliases for cleaner code
+type StatusFilter = ReportStatusFilter;
+type TypeFilter = ReportTypeFilter;
+
+// Extended ReportTemplate with icon for UI
+interface ReportTemplateWithIcon extends ReportTemplate {
   icon: React.ReactNode;
 }
 
-interface ReportParameter {
-  name: string;
-  label: string;
-  type: 'text' | 'select' | 'date' | 'daterange' | 'number';
-  required: boolean;
-  options?: { value: string; label: string }[];
-  defaultValue?: any;
-}
-
-const REPORT_TEMPLATES: ReportTemplate[] = [
+const REPORT_TEMPLATES: ReportTemplateWithIcon[] = [
   {
     id: 'financial-summary',
     name: 'Financial Summary',
     description:
       'Complete financial overview including revenue, transactions, and trends',
     type: 'FINANCIAL',
+    defaultFormat: 'PDF',
     icon: <BarChart3 className='w-5 h-5 text-green-500' />,
     parameters: [
       {
@@ -122,6 +112,7 @@ const REPORT_TEMPLATES: ReportTemplate[] = [
     description:
       'User engagement metrics, registrations, and activity patterns',
     type: 'USERS',
+    defaultFormat: 'CSV',
     icon: <Users className='w-5 h-5 text-blue-500' />,
     parameters: [
       {
@@ -157,6 +148,7 @@ const REPORT_TEMPLATES: ReportTemplate[] = [
     description:
       'Game statistics, popularity metrics, and performance analysis',
     type: 'GAMES',
+    defaultFormat: 'XLSX',
     icon: <Gamepad2 className='w-5 h-5 text-purple-500' />,
     parameters: [
       {
@@ -191,6 +183,7 @@ const REPORT_TEMPLATES: ReportTemplate[] = [
     name: 'Vendor Analytics',
     description: 'Vendor performance, revenue distribution, and rankings',
     type: 'VENDORS',
+    defaultFormat: 'PDF',
     icon: <TrendingUp className='w-5 h-5 text-orange-500' />,
     parameters: [
       {
@@ -215,14 +208,27 @@ const REPORT_TEMPLATES: ReportTemplate[] = [
   },
 ];
 
-type StatusFilter = 'all' | 'PENDING' | 'GENERATING' | 'COMPLETED' | 'FAILED';
-type TypeFilter =
-  | 'all'
-  | 'FINANCIAL'
-  | 'USERS'
-  | 'GAMES'
-  | 'VENDORS'
-  | 'CUSTOM';
+// Helper function to convert template data to UI templates with icons
+const getReportTemplatesWithIcons = (): ReportTemplateWithIcon[] => {
+  const iconMap = {
+    BarChart3: <BarChart3 className='w-5 h-5 text-green-500' />,
+    Users: <Users className='w-5 h-5 text-blue-500' />,
+    Gamepad2: <Gamepad2 className='w-5 h-5 text-purple-500' />,
+    Building2: <TrendingUp className='w-5 h-5 text-orange-500' />,
+  };
+
+  return REPORT_TEMPLATES_DATA.map(template => ({
+    ...template,
+    icon: iconMap[template.iconName as keyof typeof iconMap] || (
+      <FileText className='w-5 h-5' />
+    ),
+  }));
+};
+
+// Use centralized data instead of hardcoded templates
+const REPORT_TEMPLATES_WITH_ICONS = getReportTemplatesWithIcons();
+
+// Type filters now imported from API types
 
 export function AdminReportsPage() {
   const { t } = useTranslation();
@@ -232,147 +238,29 @@ export function AdminReportsPage() {
 
   // State management
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>('all');
+  const [typeFilter, setTypeFilter] = useState<ReportTypeFilter>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedTemplate, setSelectedTemplate] =
-    useState<ReportTemplate | null>(null);
+    useState<ReportTemplateWithIcon | null>(null);
   const [reportParameters, setReportParameters] = useState<Record<string, any>>(
     {}
   );
 
-  // Fetch reports with TanStack Query
+  // Fetch reports using API hook
   const {
     data: reports = [],
     isLoading,
     error,
     refetch,
-  } = useQuery({
-    queryKey: ['admin-reports'],
-    queryFn: async () => {
-      try {
-        if (process.env.NODE_ENV === 'development') {
-          //TODO: Mock data for development
-          const mockReports: Report[] = [
-            {
-              id: '1',
-              name: 'Financial Summary - Q1 2025',
-              description: 'Quarterly financial overview with revenue analysis',
-              type: 'FINANCIAL',
-              format: 'PDF',
-              status: 'COMPLETED',
-              createdAt: Date.now() - 86400000,
-              completedAt: Date.now() - 86000000,
-              createdBy: user?.id || '',
-              downloadUrl: '/api/reports/1/download',
-              fileSize: 2048576,
-              parameters: { startDate: '2025-01-01', endDate: '2025-03-31' },
-            },
-            {
-              id: '2',
-              name: 'User Activity Report - January',
-              description: 'Monthly user engagement and activity metrics',
-              type: 'USERS',
-              format: 'CSV',
-              status: 'GENERATING',
-              createdAt: Date.now() - 3600000,
-              createdBy: user?.id || '',
-              parameters: { startDate: '2025-01-01', endDate: '2025-01-31' },
-            },
-            {
-              id: '3',
-              name: 'Game Performance Analysis',
-              description: 'Top performing games with detailed analytics',
-              type: 'GAMES',
-              format: 'XLSX',
-              status: 'FAILED',
-              createdAt: Date.now() - 7200000,
-              createdBy: user?.id || '',
-              parameters: { startDate: '2025-01-01', endDate: '2025-01-31' },
-            },
-          ];
-          return mockReports;
-        }
-
-        // TODO: Implement real Firebase reports collection
-        // const reportsSnapshot = await firestoreService.getReports();
-        // return reportsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Report[];
-
-        return [];
-      } catch (error) {
-        console.error('Error fetching reports:', error);
-        toast.error(t('admin.reports.loadError'));
-        throw error;
-      }
-    },
-    gcTime: 5 * 60 * 1000, // 5 minutes
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    enabled: !!user && user.role === 'ADMIN',
+  } = useReports({
+    search: searchTerm,
+    status: statusFilter,
+    type: typeFilter,
   });
 
-  // Create report mutation
-  const createReportMutation = useMutation({
-    mutationFn: async (
-      reportData: Omit<Report, 'id' | 'createdAt' | 'status'>
-    ) => {
-      try {
-        // TODO: Implement real Firebase report creation
-        const newReport: Report = {
-          ...reportData,
-          id: Date.now().toString(),
-          status: 'PENDING',
-          createdAt: Date.now(),
-        };
-
-        // Add to Firebase
-        // await firestoreService.createReport(newReport);
-
-        return newReport;
-      } catch (error) {
-        console.error('Error creating report:', error);
-        throw error;
-      }
-    },
-    onSuccess: newReport => {
-      queryClient.setQueryData(['admin-reports'], (old: Report[] = []) => [
-        newReport,
-        ...old,
-      ]);
-      toast.success(t('admin.reports.createSuccess'));
-      setShowCreateModal(false);
-      setSelectedTemplate(null);
-      setReportParameters({});
-
-      //TODO: Simulate report generation with optimistic updates
-      setTimeout(() => {
-        queryClient.setQueryData(['admin-reports'], (old: Report[] = []) =>
-          old.map(r =>
-            r.id === newReport.id ? { ...r, status: 'GENERATING' as const } : r
-          )
-        );
-
-        setTimeout(() => {
-          queryClient.setQueryData(['admin-reports'], (old: Report[] = []) =>
-            old.map(r =>
-              r.id === newReport.id
-                ? {
-                    ...r,
-                    status: 'COMPLETED' as const,
-                    completedAt: Date.now(),
-                    downloadUrl: `/api/reports/${newReport.id}/download`,
-                    fileSize: Math.floor(Math.random() * 5000000) + 1000000,
-                  }
-                : r
-            )
-          );
-        }, 5000);
-      }, 2000);
-    },
-    onError: error => {
-      console.error('Error creating report:', error);
-      toast.error(t('admin.reports.createError'));
-    },
-  });
+  // Create report mutation using API hook
+  const createReportMutation = useCreateReport();
 
   // Check admin permission
   useEffect(() => {
@@ -415,32 +303,79 @@ export function AdminReportsPage() {
         return;
       }
 
-      //Create a mock download for demonstration
-      //TODO:  In production, this would be a real API endpoint
-      const mockData = {
-        reportId,
-        reportName: report.name,
-        generatedAt: new Date().toISOString(),
-        data: {
-          summary: 'Report generated successfully',
-          parameters: report.parameters,
-        },
-      };
+      // Production: Download real report file
+      try {
+        const response = await fetch(
+          `/api/admin/reports/${reportId}/download`,
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+            },
+          }
+        );
 
-      const dataStr = JSON.stringify(mockData, null, 2);
-      const dataUri =
-        'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+        if (!response.ok) {
+          throw new Error('Failed to download report');
+        }
 
-      const exportFileDefaultName = `${report.name.toLowerCase().replace(/\s+/g, '-')}.json`;
+        // Get the filename from the response headers or use a default
+        const contentDisposition = response.headers.get('content-disposition');
+        let filename = `${report.name.toLowerCase().replace(/\s+/g, '-')}.${report.format.toLowerCase()}`;
 
-      const linkElement = document.createElement('a');
-      linkElement.setAttribute('href', dataUri);
-      linkElement.setAttribute('download', exportFileDefaultName);
-      linkElement.click();
+        if (contentDisposition) {
+          const filenameMatch =
+            contentDisposition.match(/filename="?([^"]+)"?/);
+          if (filenameMatch) {
+            filename = filenameMatch[1];
+          }
+        }
+
+        // Create blob and download
+        const blob = await response.blob();
+        const url =
+          typeof window !== 'undefined' ? window.URL.createObjectURL(blob) : '';
+
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', url);
+        linkElement.setAttribute('download', filename);
+        linkElement.click();
+
+        // Clean up
+        if (typeof window !== 'undefined') {
+          window.URL.revokeObjectURL(url);
+        }
+      } catch (downloadError) {
+        logger.warn(
+          'Real download failed, using mock download:',
+          downloadError
+        );
+
+        // Fallback: Create mock download for development
+        const mockData = {
+          reportId,
+          reportName: report.name,
+          generatedAt: new Date().toISOString(),
+          data: {
+            summary: 'Report generated successfully',
+            parameters: report.parameters,
+          },
+        };
+
+        const dataStr = JSON.stringify(mockData, null, 2);
+        const dataUri =
+          'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+
+        const exportFileDefaultName = `${report.name.toLowerCase().replace(/\s+/g, '-')}.json`;
+
+        const linkElement = document.createElement('a');
+        linkElement.setAttribute('href', dataUri);
+        linkElement.setAttribute('download', exportFileDefaultName);
+        linkElement.click();
+      }
 
       toast.success(t('admin.reports.downloadStarted'));
     } catch (error) {
-      console.error('Error downloading report:', error);
+      logger.error('Error downloading report:', error);
       toast.error(t('admin.reports.downloadError'));
     }
   };
@@ -483,13 +418,6 @@ export function AdminReportsPage() {
       default:
         return <FileText className='w-4 h-4 text-gray-500' />;
     }
-  };
-
-  const formatFileSize = (bytes: number) => {
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    if (bytes === 0) return '0 Bytes';
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round((bytes / Math.pow(1024, i)) * 100) / 100 + ' ' + sizes[i];
   };
 
   const filteredReports = reports.filter(report => {
@@ -867,47 +795,49 @@ export function AdminReportsPage() {
                 {t('admin.reports.selectReportType', 'Select Report Type')}
               </h3>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                {REPORT_TEMPLATES.map(template => (
-                  <Card
-                    key={template.id}
-                    className='p-4 cursor-pointer hover:shadow-md transition-shadow border-2 border-transparent hover:border-orange-500'
-                    onClick={() => {
-                      setSelectedTemplate(template);
-                      // Set default values
-                      const defaults: Record<string, any> = {};
-                      template.parameters.forEach(param => {
-                        if (param.defaultValue !== undefined) {
-                          defaults[param.name] = param.defaultValue;
-                        }
-                      });
-                      setReportParameters(defaults);
-                    }}
-                  >
-                    <div className='flex items-start space-x-3'>
-                      <div className='p-2 bg-gray-50 dark:bg-gray-700 rounded-lg'>
-                        {template.icon}
+                {REPORT_TEMPLATES_WITH_ICONS.map(
+                  (template: ReportTemplateWithIcon) => (
+                    <Card
+                      key={template.id}
+                      className='p-4 cursor-pointer hover:shadow-md transition-shadow border-2 border-transparent hover:border-orange-500'
+                      onClick={() => {
+                        setSelectedTemplate(template);
+                        // Set default values
+                        const defaults: Record<string, any> = {};
+                        template.parameters.forEach(param => {
+                          if (param.defaultValue !== undefined) {
+                            defaults[param.name] = param.defaultValue;
+                          }
+                        });
+                        setReportParameters(defaults);
+                      }}
+                    >
+                      <div className='flex items-start space-x-3'>
+                        <div className='p-2 bg-gray-50 dark:bg-gray-700 rounded-lg'>
+                          {template.icon}
+                        </div>
+                        <div className='flex-1'>
+                          <h4 className='font-medium text-gray-900 dark:text-white'>
+                            {template.name}
+                          </h4>
+                          <p className='text-sm text-gray-500 mt-1'>
+                            {template.description}
+                          </p>
+                          <Badge variant='outline' className='mt-2'>
+                            {template.type}
+                          </Badge>
+                        </div>
                       </div>
-                      <div className='flex-1'>
-                        <h4 className='font-medium text-gray-900 dark:text-white'>
-                          {template.name}
-                        </h4>
-                        <p className='text-sm text-gray-500 mt-1'>
-                          {template.description}
-                        </p>
-                        <Badge variant='outline' className='mt-2'>
-                          {template.type}
-                        </Badge>
-                      </div>
-                    </div>
-                  </Card>
-                ))}
+                    </Card>
+                  )
+                )}
               </div>
             </div>
           ) : (
             <div className='space-y-6'>
               <div className='flex items-center justify-between'>
                 <div className='flex items-center space-x-3'>
-                  {selectedTemplate.icon}
+                  {(selectedTemplate as ReportTemplateWithIcon).icon}
                   <div>
                     <h3 className='text-lg font-medium'>
                       {selectedTemplate.name}

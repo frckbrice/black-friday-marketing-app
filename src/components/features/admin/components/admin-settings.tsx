@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Bell,
@@ -24,7 +25,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useUpdateAppSettings } from '../api/mutations';
 import { useAppSettings } from '../api/queries';
-import { AppSettings } from '../api/type';
+import { AppSettings } from '../api/types';
+import { logger } from '@/lib/utils/logger';
 
 export function AdminSettingsPage() {
   const { t } = useTranslation();
@@ -40,7 +42,7 @@ export function AdminSettingsPage() {
   // Local settings state for form handling
   const [localSettings, setLocalSettings] = useState<AppSettings>({
     appName: 'BlackFriday Marketing App',
-    appDescription: 'Win amazing prizes with our lottery games',
+    appDescription: 'Win amazing prizes with our games',
     supportEmail: 'bricefrkc@gmail.com',
     maintenanceMode: false,
     defaultTicketPrice: 500,
@@ -103,8 +105,8 @@ export function AdminSettingsPage() {
             t('admin.localSettings.saveSuccess', 'Settings saved successfully')
           );
         },
-        onError: (error: any) => {
-          console.error('Failed to save settings:', error);
+        onError: (error: unknown) => {
+          logger.error('Failed to save settings:', error);
           toast.error(
             t(
               'admin.localSettings.saveError',
@@ -114,7 +116,7 @@ export function AdminSettingsPage() {
         },
       });
     } catch (error) {
-      console.error('Error in handleSaveSettings:', error);
+      logger.error('Error in handleSaveSettings:', error);
       toast.error(
         t(
           'admin.localSettings.saveError',
@@ -124,7 +126,7 @@ export function AdminSettingsPage() {
     }
   };
 
-  const updateSetting = (key: keyof AppSettings, value: any) => {
+  const updateSetting = (key: keyof AppSettings, value: unknown) => {
     setLocalSettings(prev => ({
       ...prev,
       [key]: value,
@@ -181,20 +183,23 @@ export function AdminSettingsPage() {
               </div>
             </div>
 
-            <Button
-              onClick={handleSaveSettings}
-              disabled={updateSettingsMutation.isPending}
-              className='flex items-center space-x-2'
-            >
-              {updateSettingsMutation.isPending ? (
-                <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-white'></div>
-              ) : (
-                <>
-                  <Save className='w-4 h-4' />
-                  <span>{t('admin.saveSettings')}</span>
-                </>
-              )}
-            </Button>
+            <div className='flex items-center space-x-3'>
+              <ThemeToggle />
+              <Button
+                onClick={handleSaveSettings}
+                disabled={updateSettingsMutation.isPending}
+                className='flex items-center space-x-2'
+              >
+                {updateSettingsMutation.isPending ? (
+                  <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-white'></div>
+                ) : (
+                  <>
+                    <Save className='w-4 h-4' />
+                    <span>{t('admin.saveSettings')}</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
 

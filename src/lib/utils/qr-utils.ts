@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { logger } from '@/lib/utils/logger';
 
 const SECRET_KEY =
   process.env.QR_SECRET_KEY || 'default-secret-key-change-in-production';
@@ -67,7 +68,7 @@ export function parseQRCodeData(qrData: string): QRPayload | null {
 
     return payload;
   } catch (error) {
-    console.error('Error parsing QR code data:', error);
+    logger.error('Error parsing QR code data:', error);
     return null;
   }
 }

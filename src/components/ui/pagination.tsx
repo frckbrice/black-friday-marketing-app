@@ -2,13 +2,16 @@ import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import * as React from 'react';
 
 import { ButtonProps, buttonVariants } from '@/components/ui/Button';
-import { cn } from '@/lib/utils/index';
+import { cn } from '@/lib/utils';
 
 const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => (
   <nav
     role='navigation'
     aria-label='pagination'
-    className={cn('mx-auto flex w-full justify-center', className)}
+    className={cn(
+      'mx-auto flex w-full justify-center overflow-x-auto px-2',
+      className
+    )}
     {...props}
   />
 );
@@ -20,7 +23,10 @@ const PaginationContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ul
     ref={ref}
-    className={cn('flex flex-row items-center gap-1', className)}
+    className={cn(
+      'flex flex-row flex-wrap items-center justify-center gap-1 w-full',
+      className
+    )}
     {...props}
   />
 ));

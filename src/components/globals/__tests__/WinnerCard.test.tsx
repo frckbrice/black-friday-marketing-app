@@ -1,9 +1,18 @@
 import { render, screen } from '@testing-library/react';
+import React from 'react';
 import { WinnerCard } from '../WinnerCard';
 
 // Mock the Card component
 jest.mock('../Card', () => ({
-  Card: ({ children, className, variant }: any) => (
+  Card: ({
+    children,
+    className,
+    variant,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+    variant?: string;
+  }) => (
     <div data-testid='card' className={className} data-variant={variant}>
       {children}
     </div>

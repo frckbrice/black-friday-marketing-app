@@ -1,11 +1,18 @@
 // app/[locale]/layout.tsx
 import ErrorBoundary from '@/components/performance/ErrorBoundary';
 import PerformanceMonitor from '@/components/performance/PerformanceMonitor';
-import PreloadManager from '@/components/performance/PreloadManager';
+// PERFORMANCE: Removed PreloadManager import - was causing immediate prefetch overhead
+// import PreloadManager from '@/components/performance/PreloadManager';
+import { ReferralProcessor } from '@/components/features/auth/ReferralProcessor';
 import ServiceWorkerManager from '@/components/performance/ServiceWorkerManager';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { ServerStructuredData } from '@/components/seo/ServerStructuredData';
+import { ConnectionStatus } from '@/components/ui/ConnectionStatus';
+import { NotificationPermission } from '@/components/ui/NotificationPermission';
+import { PWALoadingWrapper } from '@/components/ui/pwa-loading-wrapper';
+import { SkipToMainContent } from '@/components/ui/SkipToMainContent';
 import { CartProvider } from '@/contexts/CartContext';
+import '@/lib/security/anti-inspection';
 import {
   defaultSEO,
   generateMetadata as generateSEOMetadata,
@@ -16,12 +23,14 @@ import {
 } from '@/lib/seo/structured-data';
 import { ThemeProvider } from '@/lib/themes/theme-provider';
 // import { Inter } from 'next/font/google';
+import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import { notFound } from 'next/navigation';
 import { Toaster } from 'sonner';
 import { I18nProvider } from '../../components/providers/I18nProvider';
 import { AuthProvider } from '../../lib/contexts/AuthContext';
+import '../../styles/pwa-splash.css';
 import '../globals.css';
-
+// import { logger } from '@/lib/utils/logger';
 // Define supported locales
 const locales = ['en', 'fr'] as const;
 type Locale = (typeof locales)[number];
@@ -55,7 +64,7 @@ export async function generateMetadata({
     description:
       locale === 'fr'
         ? 'Participez à des jeux de loterie passionnants et gagnez des prix incroyables. Rejoignez des milliers de joueurs sur notre plateforme de loterie sécurisée et équitable.'
-        : 'Participate in exciting lottery games and win incredible prizes. Join thousands of players in our secure and fair lottery platform.',
+        : 'Participate in exciting games and win incredible prizes. Join thousands of players in our secure and fair lottery platform.',
   });
 }
 
@@ -69,7 +78,8 @@ export default async function RootLayout({
   const { locale } = await params;
 
   if (!locales.includes(locale as Locale)) {
-    // console.log('Locale not found', locale); // TODO: Add proper logging
+    // // logger.log('Locale not found', locale);
+    // TODO: Add proper logging
     notFound();
   }
 
@@ -89,13 +99,14 @@ export default async function RootLayout({
         `,
           }}
         />
-        <link rel='preconnect' href='https://fonts.googleapis.com' />
+        {/* PERFORMANCE: Removed unused Google Fonts preloads - fonts are disabled */}
+        {/* <link rel='preconnect' href='https://fonts.googleapis.com' />
         <link
           rel='preconnect'
           href='https://fonts.gstatic.com'
           crossOrigin='anonymous'
         />
-        <link rel='dns-prefetch' href='//fonts.googleapis.com' />
+        <link rel='dns-prefetch' href='//fonts.googleapis.com' /> */}
         <link rel='modulepreload' href='/_next/static/chunks/webpack.js' />
         <link rel='modulepreload' href='/_next/static/chunks/main-app.js' />
         <link rel='dns-prefetch' href='//firebase.googleapis.com' />
@@ -110,7 +121,10 @@ export default async function RootLayout({
           name='apple-mobile-web-app-status-bar-style'
           content='black-translucent'
         />
-        <meta name='apple-mobile-web-app-title' content='Lottery App' />
+        <meta
+          name='apple-mobile-web-app-title'
+          content='<BlackFriday Marketing App>'
+        />
         <meta name='mobile-web-app-capable' content='yes' />
         <meta name='msapplication-TileColor' content='#FF5722' />
         <meta name='msapplication-tap-highlight' content='no' />
@@ -139,25 +153,42 @@ export default async function RootLayout({
       </head>
       <body className='font-sans'>
         <ServiceWorkerManager />
-        <PreloadManager
+        {/* PERFORMANCE: Removed PreloadManager - was causing TTFB delay by prefetching 4 routes immediately */}
+        {/* <PreloadManager
           prefetchRoutes={['/games', '/shops', '/products', '/profile']}
-        />
+        /> */}
         <ErrorBoundary>
           <QueryProvider>
             <ThemeProvider>
               <AuthProvider>
-                <CartProvider>
-                  <I18nProvider locale={locale}>
-                    <PerformanceMonitor />
-                    {children}
-                    <Toaster
-                      position='top-right'
-                      richColors
-                      closeButton
-                      duration={4000}
-                    />
-                  </I18nProvider>
-                </CartProvider>
+                <ReferralProcessor />
+                <PWALoadingWrapper>
+                  <CartProvider>
+                    <I18nProvider locale={locale}>
+                      <SkipToMainContent />
+                      <PerformanceMonitor />
+                      <ConnectionStatus
+                        position='top-right'
+                        showDetails={false}
+                      />
+                      {children}
+                      <NotificationPermission />
+                      {/* <Analytics /> */}
+                      <GoogleAnalytics
+                        trackingId={
+                          process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || ''
+                        }
+                      />
+
+                      <Toaster
+                        position='top-right'
+                        richColors
+                        closeButton
+                        duration={4000}
+                      />
+                    </I18nProvider>
+                  </CartProvider>
+                </PWALoadingWrapper>
               </AuthProvider>
             </ThemeProvider>
           </QueryProvider>

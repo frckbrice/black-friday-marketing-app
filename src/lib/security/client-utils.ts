@@ -1,7 +1,11 @@
 // Client-side security utilities (not server actions)
 
 // Validation utilities
-export function validateInput(value: any, field: string, customRules?: any) {
+export function validateInput(
+  value: unknown,
+  field: string,
+  customRules?: unknown
+) {
   // Basic validation logic
   if (typeof value === 'undefined' || value === null || value === '') {
     return {
@@ -48,7 +52,7 @@ export function validateForm(
 }
 
 // Payment utilities
-export function validatePaymentData(data: any, userId: string) {
+export function validatePaymentData(data: unknown, userId: string) {
   return {
     isValid: true,
     errors: [],
@@ -57,7 +61,7 @@ export function validatePaymentData(data: any, userId: string) {
   };
 }
 
-export function detectPaymentFraud(paymentData: any, userHistory: any) {
+export function detectPaymentFraud(paymentData: unknown, userHistory: unknown) {
   return {
     isFraudulent: false,
     riskScore: 0,
@@ -67,9 +71,13 @@ export function detectPaymentFraud(paymentData: any, userHistory: any) {
 }
 
 // Logging utilities
-export function logSecurityEvent(event: string, details: any, level?: string) {
+export function logSecurityEvent(
+  event: string,
+  details: unknown,
+  level?: string
+) {
   // Client-side logging
-  console.log(`[${level || 'info'}] ${event}:`, details);
+  // logger.log(`[${level || 'info'}] ${event}:`, details);
 }
 
 // Rate limiting
@@ -87,7 +95,7 @@ export function checkRateLimit(
 
 // API request validation
 export function validateApiRequest(
-  req: any,
+  req: unknown,
   expectedMethod: string | string[],
   requiredFields: string[] = []
 ) {

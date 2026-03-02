@@ -5,14 +5,13 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/lib/contexts/AuthContext';
+import { useEnrichedWinners } from '@/hooks/useEnrichedWinners';
 import { currencyService } from '@/lib/api/currencyService';
-import { useGameWinners } from '@/hooks/useApi';
+import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   Calendar,
   Crown,
   Download,
-  Eye,
   Filter,
   Gift,
   Search,
@@ -23,31 +22,18 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-interface Winner {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  gameId: string;
-  gameTitle: string;
-  ticketNumber: string;
-  prizeValue: number;
-  prizeCurrency: string;
-  prizeDescription: string;
-  winDate: number;
-  claimedDate?: number;
-  status: 'PENDING' | 'CLAIMED' | 'EXPIRED';
-  category: string;
-  drawNumber: number;
-}
+import { logger } from '@/lib/utils/logger';
 
 export function AdminWinnersPage() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const { data: winners = [], isLoading: loadingWinners } = useGameWinners();
+  const {
+    data: winners = [],
+    isLoading: loadingWinners,
+    error: winnersError,
+  } = useEnrichedWinners();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<
     'ALL' | 'PENDING' | 'CLAIMED' | 'EXPIRED'
@@ -67,15 +53,16 @@ export function AdminWinnersPage() {
   const handleExportWinners = async () => {
     try {
       const csvData = filteredWinners.map(winner => ({
-        'Winner Name': winner.userName,
-        'Winner Email': winner.userEmail,
-        'Game Title': winner.gameTitle,
-        'Ticket Number': winner.ticketNumber,
-        'Prize Value': `${currencyService.formatCurrency(winner.prizeValue, winner.prizeCurrency)}`,
-        'Prize Description': winner.prizeDescription,
-        'Win Date': new Date(winner.winDate).toLocaleDateString(),
+        'Winner Name': `${winner.user.firstName} ${winner.user.lastName}`,
+        'Winner Email': winner.user.email,
+        'Game Title': winner.game.title,
+        'Ticket Number': winner.ticket.ticketNumber,
+        'Prize Value': `${currencyService.formatCurrency(winner.prizeValue, winner.currency)}`,
+        'Prize Description': winner.prize,
+        'Win Date': new Date(winner.createdAt).toLocaleDateString(),
         Status: winner.status,
-        Category: winner.category,
+        Category: winner.game.category,
+        'Draw Number': winner.drawNumber,
       }));
 
       const csv = [
@@ -84,18 +71,21 @@ export function AdminWinnersPage() {
       ].join('\n');
 
       const blob = new Blob([csv], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(blob);
+      const url =
+        typeof window !== 'undefined' ? window.URL.createObjectURL(blob) : '';
       const link = document.createElement('a');
       link.href = url;
       link.download = `winners-export-${new Date().toISOString().split('T')[0]}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      if (typeof window !== 'undefined') {
+        window.URL.revokeObjectURL(url);
+      }
 
       toast.success('Winners data exported successfully');
     } catch (error) {
-      console.error('Error exporting winners:', error);
+      logger.error('Error exporting winners:', error);
       toast.error('Failed to export winners data');
     }
   };
@@ -117,17 +107,21 @@ export function AdminWinnersPage() {
 
   const filteredWinners = winners.filter(winner => {
     const matchesSearch =
-      winner.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      winner.userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      winner.gameTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      winner.ticketNumber.toLowerCase().includes(searchTerm.toLowerCase());
+      `${winner.user.firstName} ${winner.user.lastName}`
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      winner.user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      winner.game.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      winner.ticket.ticketNumber
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
 
     const matchesStatus =
       statusFilter === 'ALL' || winner.status === statusFilter;
 
     let matchesDate = true;
     if (dateRange.from && dateRange.to) {
-      const winDate = new Date(winner.winDate);
+      const winDate = new Date(winner.createdAt);
       const fromDate = new Date(dateRange.from);
       const toDate = new Date(dateRange.to);
       matchesDate = winDate >= fromDate && winDate <= toDate;
@@ -299,7 +293,19 @@ export function AdminWinnersPage() {
         </div>
 
         {/* Winners List */}
-        {loadingWinners ? (
+        {winnersError ? (
+          <Card className='p-8 text-center'>
+            <div className='text-red-500 mb-4'>
+              <Trophy className='w-16 h-16 mx-auto mb-4' />
+              <h3 className='text-lg font-medium mb-2'>
+                Error loading winners
+              </h3>
+              <p className='text-sm text-gray-600 dark:text-gray-400'>
+                {winnersError.message || 'Failed to load winners data'}
+              </p>
+            </div>
+          </Card>
+        ) : loadingWinners ? (
           <div className='text-center py-12'>
             <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto mb-4'></div>
             <p className='text-gray-600 dark:text-gray-400'>
@@ -329,15 +335,15 @@ export function AdminWinnersPage() {
                     </div>
                     <div className='flex-1 min-w-0'>
                       <h3 className='text-lg font-semibold text-gray-900 dark:text-white truncate'>
-                        {winner.userName}
+                        {`${winner.user.firstName} ${winner.user.lastName}`}
                       </h3>
                       <p className='text-sm text-gray-600 dark:text-gray-400 truncate'>
-                        {winner.userEmail}
+                        {winner.user.email}
                       </p>
                       <div className='flex flex-wrap items-center gap-2 mt-2'>
                         {getStatusBadge(winner.status)}
                         <Badge variant='outline' className='text-xs'>
-                          Ticket: {winner.ticketNumber}
+                          Ticket: {winner.ticket.ticketNumber}
                         </Badge>
                         <Badge variant='outline' className='text-xs'>
                           Draw #{winner.drawNumber}
@@ -351,11 +357,11 @@ export function AdminWinnersPage() {
                       <div className='text-xl font-bold text-green-600'>
                         {currencyService.formatCurrency(
                           winner.prizeValue,
-                          winner.prizeCurrency
+                          winner.currency
                         )}
                       </div>
                       <div className='text-sm text-gray-500'>
-                        {new Date(winner.winDate).toLocaleDateString()}
+                        {new Date(winner.createdAt).toLocaleDateString()}
                       </div>
                     </div>
                   </div>
@@ -366,27 +372,27 @@ export function AdminWinnersPage() {
                     <div className='flex items-center space-x-2'>
                       <Gift className='w-4 h-4 text-gray-400 flex-shrink-0' />
                       <span className='text-gray-600 dark:text-gray-400 truncate'>
-                        {winner.gameTitle}
+                        {winner.game.title}
                       </span>
                     </div>
                     <div className='flex items-center space-x-2'>
                       <Trophy className='w-4 h-4 text-gray-400 flex-shrink-0' />
                       <span className='text-gray-600 dark:text-gray-400 truncate'>
-                        {winner.prizeDescription}
+                        {winner.prize}
                       </span>
                     </div>
                     <div className='flex items-center space-x-2'>
                       <Calendar className='w-4 h-4 text-gray-400 flex-shrink-0' />
                       <span className='text-gray-600 dark:text-gray-400'>
-                        {winner.category}
+                        {winner.game.category}
                       </span>
                     </div>
-                    {winner.claimedDate && (
+                    {winner.claimedAt && (
                       <div className='flex items-center space-x-2'>
                         <Users className='w-4 h-4 text-gray-400 flex-shrink-0' />
                         <span className='text-gray-600 dark:text-gray-400'>
                           Claimed:{' '}
-                          {new Date(winner.claimedDate).toLocaleDateString()}
+                          {new Date(winner.claimedAt).toLocaleDateString()}
                         </span>
                       </div>
                     )}

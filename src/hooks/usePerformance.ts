@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import { useCallback, useEffect, useRef } from 'react';
 
 interface PerformanceMetrics {
@@ -22,9 +23,9 @@ export const usePerformance = (componentName: string) => {
     renderCount.current += 1;
 
     if (process.env.NODE_ENV === 'development') {
-      console.log(
-        `🚀 ${componentName} render #${renderCount.current}: ${renderTime.toFixed(2)}ms`
-      );
+      // logger.log(
+      //   `🚀 ${componentName} render #${renderCount.current}: ${renderTime.toFixed(2)}ms`
+      // );
     }
 
     // Track performance metrics for monitoring
@@ -47,7 +48,7 @@ export const usePerformance = (componentName: string) => {
       const end = performance.now();
 
       if (process.env.NODE_ENV === 'development') {
-        console.log(
+        logger.log(
           `⚡ ${componentName} - ${operationName}: ${(end - start).toFixed(2)}ms`
         );
       }
@@ -64,7 +65,7 @@ export const usePerformance = (componentName: string) => {
       const end = performance.now();
 
       if (process.env.NODE_ENV === 'development') {
-        console.log(
+        logger.log(
           `⚡ ${componentName} - ${operationName}: ${(end - start).toFixed(2)}ms`
         );
       }
@@ -88,11 +89,11 @@ export const useWebVitals = () => {
 
     // Measure FCP, LCP, CLS, INP, TTFB
     import('web-vitals').then(({ onCLS, onINP, onFCP, onLCP, onTTFB }) => {
-      onCLS(console.log);
-      onINP(console.log);
-      onFCP(console.log);
-      onLCP(console.log);
-      onTTFB(console.log);
+      onCLS(metric => logger.log(`CLS: ${metric.value}`));
+      onINP(metric => logger.log(`INP: ${metric.value}`));
+      onFCP(metric => logger.log(`FCP: ${metric.value}`));
+      onLCP(metric => logger.log(`LCP: ${metric.value}`));
+      onTTFB(metric => logger.log(`TTFB: ${metric.value}`));
     });
   }, []);
 };
@@ -111,7 +112,7 @@ export const useBundleSize = (componentName: string) => {
         const end = (performance as any).memory?.usedJSHeapSize;
         if (start && end) {
           const delta = end - start;
-          console.log(
+          logger.log(
             `📦 ${componentName} memory impact: ${(delta / 1024).toFixed(2)}KB`
           );
         }

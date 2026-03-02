@@ -81,7 +81,58 @@ jest.mock('@/lib/firebase/config', () => ({
   analytics: null,
 }));
 
+// Mock Firebase auth service
+jest.mock('@/lib/firebase/client-services', () => ({
+  authService: {
+    onAuthStateChange: jest.fn(callback => {
+      // Simulate immediate callback with no user
+      callback(null);
+      return () => {}; // Return unsubscribe function
+    }),
+    getRedirectResult: jest.fn(() => Promise.resolve({ user: null })),
+    signInWithEmailAndPassword: jest.fn(),
+    createUserWithEmailAndPassword: jest.fn(),
+    signInWithGoogle: jest.fn(),
+    signOut: jest.fn(),
+    sendPhoneVerificationCode: jest.fn(),
+    verifyPhoneCode: jest.fn(),
+    sendPasswordResetEmail: jest.fn(),
+    updatePassword: jest.fn(),
+    updateProfile: jest.fn(),
+    deleteAccount: jest.fn(),
+  },
+}));
+
 // Mock API hooks - removed to allow test-specific mocking
+
+// Mock react-i18next
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key, options) => {
+      // Handle interpolation objects
+      if (options && typeof options === 'object') {
+        // Return a simple string representation for testing
+        return `${key}${JSON.stringify(options)}`;
+      }
+      return key;
+    },
+    i18n: {
+      changeLanguage: jest.fn(),
+      language: 'en',
+    },
+  }),
+}));
+
+// Mock mediaDevices for camera access
+Object.defineProperty(navigator, 'mediaDevices', {
+  value: {
+    getUserMedia: jest.fn(() =>
+      Promise.resolve({
+        getTracks: () => [{ stop: jest.fn() }],
+      })
+    ),
+  },
+});
 
 // Mock IntersectionObserver
 global.IntersectionObserver = class IntersectionObserver {

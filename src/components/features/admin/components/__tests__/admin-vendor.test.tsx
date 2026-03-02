@@ -4,6 +4,11 @@ import { notificationService } from '@/lib/services/notificationService';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AdminVendorApplicationsPage } from '../admin-vendor';
 
+// Set up environment variables for Firebase
+process.env.FIREBASE_PROJECT_ID = 'test-project';
+process.env.FIREBASE_CLIENT_EMAIL = 'test@example.com';
+process.env.FIREBASE_PRIVATE_KEY = 'test-private-key';
+
 jest.mock('@/lib/contexts/AuthContext');
 jest.mock('@/lib/firebase/services');
 jest.mock('@/lib/services/notificationService');

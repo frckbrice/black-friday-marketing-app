@@ -1,3 +1,4 @@
+import { apiLogger } from '@/lib/utils/api-logger';
 import * as admin from 'firebase-admin';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -6,13 +7,13 @@ if (!admin.apps.length) {
   try {
     admin.initializeApp({
       credential: admin.credential.cert({
-        projectId: process.env.FIREBASE_PROJECT_ID || 'lottery-app-91c88',
+        projectId: process.env.FIREBASE_PROJECT_ID || 'gaming-app-91c88',
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
         privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
       }),
     });
   } catch (error) {
-    console.error('Firebase admin initialization error:', error);
+    apiLogger.error('Firebase admin initialization error:', error);
   }
 }
 
@@ -64,14 +65,13 @@ export async function POST(request: NextRequest) {
     // Send the message
     const response = await admin.messaging().send(message);
 
-    console.log('Successfully sent FCM message:', response);
-
+    // apiLogger.log('Successfully sent FCM message:', response);
     return NextResponse.json({
       success: true,
       messageId: response,
     });
   } catch (error) {
-    console.error('Error sending FCM notification:', error);
+    apiLogger.error('Error sending FCM notification:', error);
 
     return NextResponse.json(
       { error: 'Failed to send notification' },

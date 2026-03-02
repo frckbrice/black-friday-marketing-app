@@ -1,56 +1,166 @@
+import { apiLogger } from '@/lib/utils/logger';
+import { streakRateLimiter } from '@/lib/utils/rateLimiter';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getAuth } from 'firebase/auth';
 import { toast } from 'react-hot-toast';
 import {
-  AwardPointsRequest,
-  GenerateReferralCodeRequest,
   ApplyReferralRequest,
-  MarkNotificationReadRequest,
-  LoyaltyProfileResponse,
-  ReferralProfileResponse,
-  StreakResponse,
+  AwardPointsRequest,
   BadgesResponse,
+  GenerateReferralCodeRequest,
+  LoyaltyProfileResponse,
+  MarkNotificationReadRequest,
+  StreakResponse,
 } from './types';
 
 const API_BASE = '/api/gamification';
 
-const postWithAuth = async (url: string, body: any) => {
+const getAuthToken = async (): Promise<string | null> => {
+  try {
+    const auth = getAuth();
+    const user = auth.currentUser;
+    if (user) {
+      return await user.getIdToken();
+    }
+    return null;
+  } catch (error) {
+    apiLogger.error('Error getting auth token:', error);
+    return null;
+  }
+};
+
+const postWithAuth = async (url: string, body: unknown) => {
+  const token = await getAuthToken();
+
+  if (!token) {
+    throw new Error('Authentication required - no valid token found');
+  }
+
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(body),
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
+    // Safely parse error response
+    let errorData = {};
+    try {
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        errorData = JSON.parse(text);
+      }
+    } catch (e) {
+      // Ignore parse errors for error responses
+    }
     throw new Error(
-      errorData.error || `HTTP ${response.status}: ${response.statusText}`
+      (errorData as any).error ||
+        `HTTP ${response.status}: ${response.statusText}`
     );
   }
 
-  return response.json();
+  // Safely parse JSON response
+  const contentType = response.headers.get('content-type');
+  const text = await response.text();
+
+  if (!contentType || !contentType.includes('application/json')) {
+    apiLogger.error(
+      'Invalid content-type received:',
+      contentType,
+      'Response:',
+      text.substring(0, 200)
+    );
+    throw new Error('Invalid response format: expected JSON');
+  }
+
+  if (!text || text.trim().length === 0) {
+    throw new Error('Empty response body');
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch (parseError: any) {
+    apiLogger.error(
+      'JSON parse error:',
+      parseError.message,
+      'Response length:',
+      text.length,
+      'First 200 chars:',
+      text.substring(0, 200)
+    );
+    throw new Error(`Invalid JSON response: ${parseError.message}`);
+  }
 };
 
-const patchWithAuth = async (url: string, body: any) => {
+const patchWithAuth = async (url: string, body: unknown) => {
+  const token = await getAuthToken();
+
+  if (!token) {
+    throw new Error('Authentication required - no valid token found');
+  }
+
   const response = await fetch(url, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(body),
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
+    // Safely parse error response
+    let errorData = {};
+    try {
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        errorData = JSON.parse(text);
+      }
+    } catch (e) {
+      // Ignore parse errors for error responses
+    }
     throw new Error(
-      errorData.error || `HTTP ${response.status}: ${response.statusText}`
+      (errorData as any).error ||
+        `HTTP ${response.status}: ${response.statusText}`
     );
   }
 
-  return response.json();
+  // Safely parse JSON response
+  const contentType = response.headers.get('content-type');
+  const text = await response.text();
+
+  if (!contentType || !contentType.includes('application/json')) {
+    apiLogger.error(
+      'Invalid content-type received:',
+      contentType,
+      'Response:',
+      text.substring(0, 200)
+    );
+    throw new Error('Invalid response format: expected JSON');
+  }
+
+  if (!text || text.trim().length === 0) {
+    throw new Error('Empty response body');
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch (parseError: any) {
+    apiLogger.error(
+      'JSON parse error:',
+      parseError.message,
+      'Response length:',
+      text.length,
+      'First 200 chars:',
+      text.substring(0, 200)
+    );
+    throw new Error(`Invalid JSON response: ${parseError.message}`);
+  }
 };
 
 export const useGamificationMutations = (userId?: string) => {
@@ -110,6 +220,26 @@ export const useGamificationMutations = (userId?: string) => {
   const updateStreakMutation = useMutation({
     mutationFn: (): Promise<StreakResponse> =>
       postWithAuth(`${API_BASE}/streak`, {}),
+    retry: (failureCount, error) => {
+      // Don't retry on authentication errors
+      if (
+        error.message.includes('Authentication required') ||
+        error.message.includes('401')
+      ) {
+        return false;
+      }
+      // Reduce retries to prevent excessive calls
+      return failureCount < 1;
+    },
+    retryDelay: 2000, // Wait 2 seconds between retries
+    // Add rate limiting to prevent excessive calls
+    onMutate: () => {
+      if (!userId || !streakRateLimiter.canUpdate(userId)) {
+        throw new Error(
+          'Rate limited: Please wait before updating streak again'
+        );
+      }
+    },
     onSuccess: data => {
       queryClient.invalidateQueries({
         queryKey: ['gamification', 'streak', userId],
@@ -130,8 +260,17 @@ export const useGamificationMutations = (userId?: string) => {
       }
     },
     onError: (error: Error) => {
-      console.error('Streak update error:', error);
+      apiLogger.error('Streak update error:', error);
       // Don't show error toast for streak updates as they should be silent
+      // If it's an authentication error, don't retry
+      if (
+        error.message.includes('Authentication required') ||
+        error.message.includes('401')
+      ) {
+        apiLogger.warn(
+          'Authentication failed for streak update, skipping retry'
+        );
+      }
     },
   });
 
@@ -151,7 +290,7 @@ export const useGamificationMutations = (userId?: string) => {
       }
     },
     onError: (error: Error) => {
-      console.error('Badge check error:', error);
+      apiLogger.error('Badge check error:', error);
       // Silent error for badge checks
     },
   });
@@ -165,7 +304,7 @@ export const useGamificationMutations = (userId?: string) => {
       });
     },
     onError: (error: Error) => {
-      console.error('Mark notification read error:', error);
+      apiLogger.error('Mark notification read error:', error);
       // Silent error for notification updates
     },
   });

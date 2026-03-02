@@ -1,13 +1,15 @@
 'use client';
 
 import { auth } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
 
 export type PaymentMethod = 'MTN_MOMO' | 'ORANGE_MONEY';
 
 export interface PaymentRequest {
   gameId?: string;
   productId?: string;
-  paymentType: 'GAME' | 'PRODUCT';
+  orderId?: string;
+  paymentType: 'GAME' | 'PRODUCT' | 'ORDER';
   paymentMethod: PaymentMethod;
   phoneNumber: string;
   amount: number;
@@ -29,7 +31,8 @@ export type PaymentStatus =
   | 'PENDING'
   | 'SUCCESS'
   | 'FAILED'
-  | 'CANCELLED'
+  | 'CANCELED'
+  | 'TIMEOUT'
   | 'EXPIRED'
   | 'PROCESSING';
 
@@ -69,10 +72,14 @@ class SecurePaymentService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
+      // Get Firebase Auth token for backend authentication
+      const idToken = await user.getIdToken();
+
       const response = await fetch('/api/payment/initiate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           ...paymentRequest,
@@ -89,7 +96,7 @@ class SecurePaymentService {
         }));
 
         // Log detailed error for debugging
-        console.error('Payment API Error:', {
+        logger.error('Payment API Error:', {
           status: response.status,
           statusText: response.statusText,
           errorData,
@@ -107,7 +114,7 @@ class SecurePaymentService {
 
         // More specific error handling
         if (response.status === 400) {
-          console.error('400 Bad Request Details:', {
+          logger.error('400 Bad Request Details:', {
             validationErrors:
               errorData.details || 'No validation details provided',
             errorCode: errorData.code,
@@ -122,7 +129,7 @@ class SecurePaymentService {
 
       return await response.json();
     } catch (error) {
-      console.error('Payment initiation error:', error);
+      logger.error('Payment initiation error:', error);
 
       // Handle specific error types
       let errorMessage = 'Payment processing failed';
@@ -159,7 +166,10 @@ class SecurePaymentService {
       }
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // Reduced to 10 seconds
+
+      // Get Firebase Auth token for backend authentication
+      const idToken = await user.getIdToken();
 
       const response = await fetch(
         `/api/payment/status/${transactionId}?userId=${user.uid}`,
@@ -167,6 +177,7 @@ class SecurePaymentService {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
           },
           signal: controller.signal,
         }
@@ -176,18 +187,50 @@ class SecurePaymentService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Status check failed:', errorData);
-        return null;
+        logger.error('Status check failed:', errorData);
+
+        // Handle specific error types for better user experience and circuit breaking
+        if (response.status === 503 && errorData.code === 'DATABASE_OFFLINE') {
+          // Database offline - don't retry immediately, wait for suggested retry time
+          throw new Error(`DATABASE_OFFLINE:${errorData.retryAfter || 15000}`);
+        }
+
+        if (response.status === 408 && errorData.code === 'TIMEOUT_ERROR') {
+          // Timeout error - can retry after short delay
+          throw new Error(`TIMEOUT_ERROR:${errorData.retryAfter || 3000}`);
+        }
+
+        if (response.status === 401 && errorData.code === 'AUTH_ERROR') {
+          // Auth error - don't retry, need to re-authenticate
+          throw new Error('AUTH_ERROR:Cannot retry - authentication required');
+        }
+
+        // For other errors, allow limited retries with backoff
+        throw new Error(`API_ERROR:${errorData.retryAfter || 5000}`);
       }
 
-      return await response.json();
+      const result = await response.json();
+      logger.log('Payment status check result:', {
+        transactionId,
+        status: result.status,
+        success: result.success,
+        processingTime: result.processingTime,
+      });
+
+      return result;
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        console.error('Transaction status check timeout:', error);
-        return null;
+        logger.error('Transaction status check timeout:', error);
+        throw new Error('TIMEOUT_ERROR:3000');
       }
-      console.error('Error checking transaction status:', error);
-      return null;
+
+      // Re-throw specific errors for circuit breaker handling
+      if (error instanceof Error && error.message.includes(':')) {
+        throw error;
+      }
+
+      logger.error('Error checking transaction status:', error);
+      throw new Error('NETWORK_ERROR:5000');
     }
   }
 

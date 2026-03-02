@@ -1,6 +1,5 @@
 import { ProductDetailsPage } from '@/components/features/shops/components/ProductDetailsPage';
 import { ServerStructuredData } from '@/components/seo/ServerStructuredData';
-import { getMockProductById } from '@/lib/constants/mockData';
 import { generateProductMetadata } from '@/lib/seo/metadata';
 import { generateProductStructuredData } from '@/lib/seo/structured-data';
 import { Metadata } from 'next';
@@ -13,53 +12,51 @@ interface ProductPageProps {
   }>;
 }
 
-// Server-side product data fetching with Firebase and development fallback
+// Server-side product data fetching with Firebase Admin
 async function getProductData(productId: string) {
   try {
-    // Try to fetch from Firebase first
-    const { firestoreService } = await import('@/lib/firebase/client-services');
-    if (firestoreService.getProduct) {
-      const product = await firestoreService.getProduct(productId);
-      if (product) {
-        return product;
-      }
-    }
+    // Use server-side Firebase Admin for SEO metadata generation
+    const { adminFirestore } = await import('@/lib/firebase/admin');
+    const productDoc = await adminFirestore
+      .collection('products')
+      .doc(productId)
+      .get();
 
-    // Fallback to API route
-    // const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/products/${productId}`);
-    // if (response.ok) {
-    //   return await response.json();
-    // }
-
-    // Development fallback to mock data
-    if (process.env.NODE_ENV === 'development') {
-      console.warn(`Using mock product data for productId: ${productId}`);
-      return getMockProductById(productId);
+    if (productDoc.exists) {
+      const data = productDoc.data();
+      return {
+        id: productDoc.id,
+        ...data,
+      };
     }
 
     return null;
   } catch (error) {
-    console.error(`Error fetching product ${productId}:`, error);
+    // Silently fail for SEO - return null to show not found metadata
     return null;
   }
 }
 
 // Server-side static params generation
 export async function generateStaticParams() {
-  // In production, this would fetch from your database
-  return [
-    { productId: 'product-1' },
-    { productId: 'product-2' },
-    { productId: 'product-3' },
-    { productId: 'product-4' },
-  ];
+  try {
+    const { adminFirestore } = await import('@/lib/firebase/admin');
+    const productsSnapshot = await adminFirestore
+      .collection('products')
+      .limit(100)
+      .get();
+    return productsSnapshot.docs.map(doc => ({ productId: doc.id }));
+  } catch {
+    // Return empty array if fetch fails
+    return [];
+  }
 }
 
 // Server-side metadata generation
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
-  const { productId } = await params;
+  const { productId, locale } = await params;
   const product = await getProductData(productId);
 
   if (!product) {
@@ -69,7 +66,7 @@ export async function generateMetadata({
     };
   }
 
-  return generateProductMetadata(product);
+  return generateProductMetadata(product, locale);
 }
 
 // Main component

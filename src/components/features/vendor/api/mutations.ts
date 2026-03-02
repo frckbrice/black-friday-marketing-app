@@ -1,8 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { vendorService } from '@/lib/api/vendorService';
-import { toast } from 'sonner';
+import { apiLogger } from '@/lib/utils/logger';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { GameFormData } from './types';
+import { toast } from 'sonner';
+import {
+  GameFormData,
+  OptimisticGame,
+  VendorGame,
+  VendorGamesResponse,
+} from './types';
 
 export const useCreateGame = () => {
   const queryClient = useQueryClient();
@@ -26,12 +32,18 @@ export const useCreateGame = () => {
       const previousGames = queryClient.getQueryData(['vendor-games']);
 
       // Optimistically update the cache with the new game
-      queryClient.setQueryData(['vendor-games'], (old: any) => {
+      queryClient.setQueryData(['vendor-games'], (old: unknown) => {
         if (!old) return old;
 
-        const optimisticGame = {
+        const optimisticGame: OptimisticGame = {
           id: `temp-${Date.now()}`,
-          ...gameData,
+          vendorId: '', // Will be set by the server
+          title: gameData.title,
+          description: gameData.description,
+          category: gameData.categoryId,
+          ticketPrice: gameData.ticketPrice,
+          currency: gameData.currency,
+          maxParticipants: gameData.maxParticipants,
           status: 'PENDING',
           isActive: false,
           currentParticipants: 0,
@@ -39,14 +51,26 @@ export const useCreateGame = () => {
             (sum, prize) => sum + prize.value,
             0
           ),
+          startDate: gameData.startDate,
+          endDate: gameData.endDate,
+          drawDate: gameData.drawDate,
           createdAt: Date.now(),
           updatedAt: Date.now(),
+          analytics: {
+            totalViews: 0,
+            totalTickets: 0,
+            totalRevenue: 0,
+            conversionRate: 0,
+          },
         };
 
+        // Type guard for old data structure
+        const oldData = old as VendorGamesResponse | undefined;
+
         return {
-          ...old,
-          data: [optimisticGame, ...(old.data || [])],
-          total: (old.total || 0) + 1,
+          ...oldData,
+          data: [optimisticGame, ...(oldData?.data || [])],
+          total: (oldData?.total || 0) + 1,
         };
       });
 
@@ -68,7 +92,7 @@ export const useCreateGame = () => {
         queryClient.setQueryData(['vendor-games'], context.previousGames);
       }
 
-      console.error('Error creating game:', error);
+      apiLogger.error('Error creating game:', error);
       toast.error(t('vendor.gameCreatedError') || 'Failed to create game');
     },
     onSettled: () => {
@@ -102,12 +126,13 @@ export const useUpdateGame = () => {
       const previousGame = queryClient.getQueryData(['game', gameId]);
 
       // Optimistically update games list
-      queryClient.setQueryData(['vendor-games'], (old: any) => {
-        if (!old?.data) return old;
+      queryClient.setQueryData(['vendor-games'], (old: unknown) => {
+        const oldData = old as VendorGamesResponse | undefined;
+        if (!oldData?.data) return old;
 
         return {
-          ...old,
-          data: old.data.map((game: any) =>
+          ...oldData,
+          data: oldData.data.map((game: VendorGame) =>
             game.id === gameId
               ? { ...game, ...gameData, updatedAt: Date.now() }
               : game
@@ -116,9 +141,10 @@ export const useUpdateGame = () => {
       });
 
       // Optimistically update individual game
-      queryClient.setQueryData(['game', gameId], (old: any) => {
+      queryClient.setQueryData(['game', gameId], (old: unknown) => {
         if (!old) return old;
-        return { ...old, ...gameData, updatedAt: Date.now() };
+        const existingGame = old as VendorGame;
+        return { ...existingGame, ...gameData, updatedAt: Date.now() };
       });
 
       return { previousGames, previousGame };
@@ -138,7 +164,7 @@ export const useUpdateGame = () => {
         queryClient.setQueryData(['game', gameId], context.previousGame);
       }
 
-      console.error('Error updating game:', error);
+      apiLogger.error('Error updating game:', error);
       toast.error(t('vendor.gameUpdatedError') || 'Failed to update game');
     },
   });
@@ -169,13 +195,14 @@ export const useDeleteGame = () => {
       const previousGames = queryClient.getQueryData(['vendor-games']);
 
       // Optimistically remove the game
-      queryClient.setQueryData(['vendor-games'], (old: any) => {
-        if (!old?.data) return old;
+      queryClient.setQueryData(['vendor-games'], (old: unknown) => {
+        const oldData = old as VendorGamesResponse | undefined;
+        if (!oldData?.data) return old;
 
         return {
-          ...old,
-          data: old.data.filter((game: any) => game.id !== gameId),
-          total: Math.max(0, (old.total || 0) - 1),
+          ...oldData,
+          data: oldData.data.filter((game: VendorGame) => game.id !== gameId),
+          total: Math.max(0, (oldData.total || 0) - 1),
         };
       });
 
@@ -193,7 +220,7 @@ export const useDeleteGame = () => {
         queryClient.setQueryData(['vendor-games'], context.previousGames);
       }
 
-      console.error('Error deleting game:', error);
+      apiLogger.error('Error deleting game:', error);
       toast.error(t('vendor.gameDeletedError') || 'Failed to delete game');
     },
   });
@@ -216,8 +243,48 @@ export const useSaveGameDraft = () => {
       );
     },
     onError: error => {
-      console.error('Error saving draft:', error);
+      apiLogger.error('Error saving draft:', error);
       toast.error(t('vendor.draftSavedError') || 'Failed to save draft');
+    },
+  });
+};
+
+export const useCreateVendorReport = () => {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+
+  return useMutation({
+    mutationFn: async (reportData: {
+      name: string;
+      description: string;
+      type: 'FINANCIAL' | 'USERS' | 'GAMES' | 'VENDORS' | 'CUSTOM';
+      format: 'PDF' | 'CSV' | 'XLSX';
+      parameters: Record<string, unknown>;
+    }) => {
+      const response = await fetch('/api/reports', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(reportData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create report');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendor-reports'] });
+      toast.success(
+        t('vendor.reportCreatedSuccess') ||
+          'Report creation started successfully!'
+      );
+    },
+    onError: error => {
+      apiLogger.error('Error creating report:', error);
+      toast.error(t('vendor.reportCreatedError') || 'Failed to create report');
     },
   });
 };

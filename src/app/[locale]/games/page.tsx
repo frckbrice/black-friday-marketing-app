@@ -13,23 +13,16 @@ export async function generateMetadata({
     title:
       locale === 'fr'
         ? 'Jeux de Loterie - Participez et Gagnez'
-        : 'Lottery Games - Play and Win',
+        : 'Marketing Games - Play and Win',
     description:
       locale === 'fr'
         ? 'Découvrez nos jeux de loterie passionnants avec des prix incroyables. Participez maintenant et tentez votre chance de gagner!'
-        : 'Discover our exciting lottery games with incredible prizes. Play now and try your luck to win!',
+        : 'Discover our exciting Marketing games with incredible prizes. Play now and try your luck to win!',
     keywords:
       locale === 'fr'
-        ? [
-            'jeux de loterie',
-            'loterie',
-            'prix',
-            'gagner',
-            'jeu',
-            'divertissement',
-          ]
+        ? ['jeux', 'Marketing', 'prix', 'gagner', 'jeu', 'divertissement']
         : [
-            'lottery games',
+            'Marketing games',
             'lottery',
             'prizes',
             'win',
@@ -42,7 +35,11 @@ export async function generateMetadata({
   });
 }
 
-export default async function Games({ params }: { params: Promise<{ locale: string }> }) {
+export default async function Games({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
   const { locale } = await params;
 
   if (!locale) {

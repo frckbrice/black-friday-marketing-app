@@ -10,21 +10,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import {
-  BarChart3,
-  Gamepad2,
-  LogOut,
-  Settings,
-  Trophy,
-  User,
-} from 'lucide-react';
+import { Gamepad2, LogOut, Settings, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export function UserProfileDropdown() {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
   const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   if (!user) {
     return null;
@@ -32,9 +29,14 @@ export function UserProfileDropdown() {
 
   const handleLogout = async () => {
     try {
+      setIsLoggingOut(true);
       await logout();
+      toast.success(t('auth.logoutSuccess'));
     } catch (error) {
-      console.error('Logout error:', error);
+      logger.error('Logout error:', error);
+      toast.error(t('auth.logoutError'));
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -110,10 +112,10 @@ export function UserProfileDropdown() {
 
         {(user.role === 'VENDOR' || user.role === 'ADMIN') && (
           <>
-            <DropdownMenuItem onClick={handleDashboardClick}>
+            {/* <DropdownMenuItem onClick={handleDashboardClick}>
               <BarChart3 className='mr-3 h-5 w-5' />
               <span className='text-base'>{t('navigation.dashboard')}</span>
-            </DropdownMenuItem>
+            </DropdownMenuItem> */}
             <DropdownMenuItem onClick={handleProfileClick}>
               <User className='mr-3 h-5 w-5' />
               <span className='text-base'>{t('navigation.profile')}</span>
@@ -128,19 +130,22 @@ export function UserProfileDropdown() {
           </DropdownMenuItem>
         )}
 
-        <DropdownMenuItem onClick={() => router.push('/winners')}>
+        {/* <DropdownMenuItem onClick={() => router.push('/winners')}>
           <Trophy className='mr-2 h-4 w-4' />
           <span>{t('navigation.winners')}</span>
-        </DropdownMenuItem>
+        </DropdownMenuItem> */}
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
           onClick={handleLogout}
-          className='text-red-600 dark:text-red-400'
+          disabled={isLoggingOut}
+          className='text-red-600 dark:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed'
         >
           <LogOut className='mr-2 h-4 w-4' />
-          <span>{t('navigation.logout')}</span>
+          <span>
+            {isLoggingOut ? t('auth.loggingOut') : t('navigation.logout')}
+          </span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

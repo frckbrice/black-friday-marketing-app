@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface PerformanceMetric {
   name: string;
@@ -44,9 +45,9 @@ const PerformanceMonitor = () => {
             : metric.rating === 'needs-improvement'
               ? '🟡'
               : '🔴';
-        console.log(
-          `${emoji} ${metric.name}: ${metric.value.toFixed(2)}ms (${metric.rating})`
-        );
+        // logger.log(
+        //   `${emoji} ${metric.name}: ${metric.value.toFixed(2)}ms (${metric.rating})`
+        // );
       }
     };
 
@@ -91,12 +92,12 @@ const PerformanceMonitor = () => {
       if ('connection' in navigator) {
         const connection = (navigator as any).connection;
         if (connection && process.env.NODE_ENV === 'development') {
-          console.log('📱 Connection:', {
-            effectiveType: connection.effectiveType,
-            downlink: connection.downlink + 'Mbps',
-            rtt: connection.rtt + 'ms',
-            saveData: connection.saveData ? 'enabled' : 'disabled',
-          });
+          // logger.log('📱 Connection:', {
+          //   effectiveType: connection.effectiveType,
+          //   downlink: connection.downlink + 'Mbps',
+          //   rtt: connection.rtt + 'ms',
+          //   saveData: connection.saveData ? 'enabled' : 'disabled',
+          // });
         }
       }
 
@@ -123,24 +124,97 @@ const PerformanceMonitor = () => {
         if (memoryInfo) {
           const used = (memoryInfo.usedJSHeapSize / 1024 / 1024).toFixed(2);
           const total = (memoryInfo.totalJSHeapSize / 1024 / 1024).toFixed(2);
+          const limit = (memoryInfo.jsHeapSizeLimit / 1024 / 1024).toFixed(2);
+          const usagePercent = (
+            (memoryInfo.usedJSHeapSize / memoryInfo.jsHeapSizeLimit) *
+            100
+          ).toFixed(1);
 
-          console.log(`💾 Memory: ${used}MB / ${total}MB`);
+          // logger.log(
+          //   `💾 Memory: ${used}MB / ${total}MB (Limit: ${limit}MB, Usage: ${usagePercent}%)`
+          // );
 
-          // Warn if memory usage is high for mobile
-          if (memoryInfo.usedJSHeapSize > 50 * 1024 * 1024) {
-            // 50MB
-            console.warn(
-              '⚠️ High memory usage detected - optimize for mobile devices'
+          // Enhanced memory warnings with different thresholds
+          if (memoryInfo.usedJSHeapSize > 100 * 1024 * 1024) {
+            // 100MB - Critical
+            logger.error(
+              '🔴 Critical memory usage - immediate optimization needed'
             );
+          } else if (memoryInfo.usedJSHeapSize > 75 * 1024 * 1024) {
+            // 75MB - High
+            logger.warn(
+              '🟡 High memory usage - consider lazy loading and code splitting'
+            );
+          } else if (memoryInfo.usedJSHeapSize > 50 * 1024 * 1024) {
+            // 50MB - Moderate
+            logger.warn(
+              '⚠️ Moderate memory usage - optimize for mobile devices'
+            );
+          }
+
+          // Check for memory usage percentage
+          const usagePercentNumber =
+            (memoryInfo.usedJSHeapSize / memoryInfo.jsHeapSizeLimit) * 100;
+          if (usagePercentNumber > 70) {
+            logger.warn(`🚨 Memory usage at ${usagePercent}% of heap limit`);
+          }
+
+          // Log admin component-specific guidance
+          if (window.location.pathname.includes('/admin')) {
+            if (memoryInfo.usedJSHeapSize > 60 * 1024 * 1024) {
+              // logger.info(
+              //   '🔧 Admin pages detected - consider implementing more aggressive lazy loading'
+              // );
+            }
           }
         }
       };
 
-      // Initial memory check
+      // Check if we're in an admin route for initial assessment
+      const checkInitialPageType = () => {
+        const isAdminPage = window.location.pathname.includes('/admin');
+        const isCreateGame = window.location.pathname.includes('/create-game');
+
+        if (isAdminPage) {
+          logger.info(
+            '🏗️ Admin dashboard detected - monitoring for heavy component optimization'
+          );
+        }
+        if (isCreateGame) {
+          logger.info(
+            '📝 Create game form detected - monitoring for form optimization'
+          );
+        }
+      };
+
+      // Initial checks
+      setTimeout(checkInitialPageType, 1000);
       setTimeout(logMemoryUsage, 3000);
 
-      // Periodic checks
-      const memoryInterval = setInterval(logMemoryUsage, 30000);
+      // Periodic checks - optimized intervals based on memory pressure
+      const isAdminPage = window.location.pathname.includes('/admin');
+      const baseInterval = isAdminPage ? 20000 : 45000; // 20s for admin, 45s for regular pages
+
+      // Adaptive interval based on memory usage
+      let adaptiveInterval = baseInterval;
+      const checkMemoryAndAdjustInterval = () => {
+        const memoryInfo = (performance as any).memory;
+        if (memoryInfo) {
+          const usedMB = memoryInfo.usedJSHeapSize / (1024 * 1024);
+          // Increase monitoring frequency if memory usage is high
+          if (usedMB > 80) {
+            adaptiveInterval = Math.max(baseInterval / 2, 10000); // Minimum 10s
+          } else if (usedMB < 30) {
+            adaptiveInterval = baseInterval * 1.5; // Reduce frequency for low usage
+          }
+        }
+      };
+
+      checkMemoryAndAdjustInterval();
+      const memoryInterval = setInterval(() => {
+        logMemoryUsage();
+        checkMemoryAndAdjustInterval();
+      }, adaptiveInterval);
 
       return () => clearInterval(memoryInterval);
     }

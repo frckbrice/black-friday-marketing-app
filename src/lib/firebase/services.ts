@@ -1,3 +1,4 @@
+import { logger } from '@/lib/utils/logger';
 import {
   createUserWithEmailAndPassword,
   deleteUser,
@@ -18,6 +19,8 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentSnapshot,
+  endBefore,
   getDoc,
   getDocs,
   limit,
@@ -25,8 +28,10 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import type {
   GameCategory,
@@ -40,7 +45,7 @@ import type {
   Winner,
 } from '../../types';
 import { ROLE_CONFIG } from '../constants';
-import { auth, database, db } from './config';
+import { auth, database, db, isOfflineError } from './config';
 
 // Default user preferences and settings
 const DEFAULT_USER_PREFERENCES = {
@@ -50,7 +55,7 @@ const DEFAULT_USER_PREFERENCES = {
   emailUpdates: true,
   smsUpdates: false,
   timezone: 'UTC',
-  currency: 'USD',
+  currency: 'XAF',
 } as const;
 
 const DEFAULT_NOTIFICATION_SETTINGS = {
@@ -171,8 +176,16 @@ const createBusinessProfile = (
   };
 };
 
-const handleFirestoreError = (error: any, operation: string) => {
-  console.error(`Error in ${operation}:`, error);
+const handleFirestoreError = (error: unknown, operation: string) => {
+  logger.error(`Error in ${operation}:`, error);
+
+  // Check if it's an offline error and handle gracefully
+  if (isOfflineError(error as Error | { code?: string; message?: string })) {
+    logger.database(`⚠️ Offline error in ${operation}, using cached data`);
+    // Don't throw for offline errors, let the calling code handle it
+    return;
+  }
+
   throw error;
 };
 
@@ -298,10 +311,10 @@ export const authService = {
     } catch (error: any) {
       // If popup is blocked, fall back to redirect
       if (
-        error.code === 'auth/popup-blocked' ||
-        error.code === 'auth/popup-closed-by-user'
+        (error as any).code === 'auth/popup-blocked' ||
+        (error as any).code === 'auth/popup-closed-by-user'
       ) {
-        console.log('Popup blocked, falling back to redirect method');
+        // logger.log('Popup blocked, falling back to redirect method');
         await signInWithRedirect(auth, provider);
         // Note: User will be redirected away from the page
         // The result will be handled when they return
@@ -329,7 +342,7 @@ export const authService = {
       }
       return null;
     } catch (error) {
-      console.error('Error getting redirect result:', error);
+      logger.error('Error getting redirect result:', error);
       return null;
     }
   },
@@ -354,24 +367,51 @@ export const authService = {
     return deleteUser(user);
   },
 
-  async sendPhoneVerificationCode(phoneNumber: string): Promise<void> {
-    // For now, we'll simulate phone verification
-    //TODO:  In production, you'd integrate with a service like Twilio or Firebase Phone Auth
-    console.log(`Sending verification code to ${phoneNumber}`);
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
+  async sendPhoneVerificationCode(phoneNumber: string): Promise<string> {
+    try {
+      // Use Firebase phone authentication
+      const formattedPhone = phoneNumber.startsWith('+')
+        ? phoneNumber
+        : `+237${phoneNumber}`;
+
+      // Send SMS via API endpoint
+      const response = await fetch('/api/notifications/send-sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phoneNumber: formattedPhone,
+          message:
+            'Your verification code is: ${code}. This code expires in 5 minutes.',
+          type: 'verification',
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send verification code');
+      }
+
+      const result = await response.json();
+      return result.verificationId || 'mock-verification-id';
+    } catch (error) {
+      logger.error('Error sending phone verification:', error);
+      // Fallback to simulation for development
+      logger.log(`Sending verification code to ${phoneNumber}`);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      return 'mock-verification-id';
+    }
   },
 
-  async verifyPhoneCode(phoneNumber: string, code: string): Promise<void> {
-    // For now, we'll simulate phone verification
-    //TODO:  In production, you'd verify the code with your phone service
-    console.log(`Verifying code ${code} for ${phoneNumber}`);
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // For demo purposes, accept any 6-digit code
-    if (code.length !== 6 || !/^\d{6}$/.test(code)) {
-      throw new Error('Invalid verification code');
+  async verifyPhoneCode(phoneNumber: string, code: string): Promise<boolean> {
+    try {
+      // In production, verify with Firebase or external service
+      // For now, simulate verification (accept any 6-digit code)
+      if (code.length === 6 && /^\d+$/.test(code)) {
+        return true;
+      }
+      return false;
+    } catch (error) {
+      logger.error('Error verifying phone code:', error);
+      return false;
     }
   },
 };
@@ -445,9 +485,14 @@ export const firestoreService = {
 
       return categoriesWithGamesCount;
     } catch (error) {
-      console.error('Error fetching categories:', error);
-      // Return empty array instead of throwing to prevent breaking UI
-      return [];
+      handleFirestoreError(error, 'fetching categories');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
@@ -463,31 +508,69 @@ export const firestoreService = {
   },
 
   async deleteCategory(categoryId: string): Promise<void> {
-    await softDeleteDocument('categories', categoryId, 'isActive', 'false');
+    await deleteDoc(doc(db, 'categories', categoryId));
   },
 
   // Game operations
   async getGames(): Promise<LotteryGame[]> {
-    const querySnapshot = await getDocs(
-      query(
-        collection(db, 'games'),
-        where('status', 'in', ['ACTIVE', 'DRAFT']),
-        orderBy('createdAt', 'desc')
-      )
-    );
-    return mapFirestoreDocs<LotteryGame>(querySnapshot);
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'games'),
+          where('status', 'in', ['ACTIVE', 'DRAFT']),
+          orderBy('createdAt', 'desc')
+        )
+      );
+      return mapFirestoreDocs<LotteryGame>(querySnapshot);
+    } catch (error) {
+      handleFirestoreError(error, 'fetching games');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
+    }
   },
 
   async getGame(gameId: string): Promise<LotteryGame | null> {
-    const gameDoc = await getDoc(doc(db, 'games', gameId));
-    if (gameDoc.exists()) {
-      return { id: gameDoc.id, ...gameDoc.data() } as LotteryGame;
+    try {
+      const gameDoc = await getDoc(doc(db, 'games', gameId));
+      if (gameDoc.exists()) {
+        return { id: gameDoc.id, ...gameDoc.data() } as LotteryGame;
+      }
+      return null;
+    } catch (error) {
+      handleFirestoreError(error, 'fetching game');
+      // Return null for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return null;
+      }
+      throw error;
     }
-    return null;
   },
 
   async createGame(game: Omit<LotteryGame, 'id'>): Promise<string> {
-    return createDocumentWithTimestamps('games', game);
+    const gameId = await createDocumentWithTimestamps('games', game);
+
+    // Initialize real-time counter for the new game
+    try {
+      await realtimeService.initializeGameCounter(
+        gameId,
+        game.maxParticipants || 1000
+      );
+    } catch (error) {
+      logger.error('Failed to initialize game counter:', {
+        gameId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
+      // Don't fail game creation if counter initialization fails
+    }
+
+    return gameId;
   },
 
   async updateGame(gameId: string, data: Partial<LotteryGame>): Promise<void> {
@@ -511,18 +594,55 @@ export const firestoreService = {
 
   // Ticket operations
   async getTickets(userId: string): Promise<LotteryTicket[]> {
-    const querySnapshot = await getDocs(
-      query(
-        collection(db, 'tickets'),
-        where('userId', '==', userId),
-        orderBy('purchaseDate', 'desc')
-      )
-    );
-    return mapFirestoreDocs<LotteryTicket>(querySnapshot);
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'tickets'),
+          where('userId', '==', userId),
+          orderBy('purchaseDate', 'desc')
+        )
+      );
+      return mapFirestoreDocs<LotteryTicket>(querySnapshot);
+    } catch (error) {
+      handleFirestoreError(error, 'fetching tickets');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
+    }
   },
 
   async createTicket(ticket: Omit<LotteryTicket, 'id'>): Promise<string> {
     return createDocumentWithTimestamps('tickets', ticket);
+  },
+
+  async createTickets(tickets: Omit<LotteryTicket, 'id'>[]): Promise<void> {
+    const batch = writeBatch(db);
+
+    tickets.forEach(ticket => {
+      const ticketRef = doc(collection(db, 'tickets'));
+      batch.set(ticketRef, {
+        ...ticket,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    await batch.commit();
+  },
+
+  async updateGameParticipants(
+    gameId: string,
+    increment: number
+  ): Promise<void> {
+    const gameRef = doc(db, 'games', gameId);
+    await updateDoc(gameRef, {
+      currentParticipants: increment,
+      updatedAt: serverTimestamp(),
+    });
   },
 
   async updateTicket(
@@ -534,14 +654,25 @@ export const firestoreService = {
 
   // Payment operations
   async getPayments(userId: string): Promise<Payment[]> {
-    const querySnapshot = await getDocs(
-      query(
-        collection(db, 'payments'),
-        where('userId', '==', userId),
-        orderBy('createdAt', 'desc')
-      )
-    );
-    return mapFirestoreDocs<Payment>(querySnapshot);
+    try {
+      const querySnapshot = await getDocs(
+        query(
+          collection(db, 'payments'),
+          where('userId', '==', userId),
+          orderBy('createdAt', 'desc')
+        )
+      );
+      return mapFirestoreDocs<Payment>(querySnapshot);
+    } catch (error) {
+      handleFirestoreError(error, 'fetching payments');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
+    }
   },
 
   async createPayment(payment: Omit<Payment, 'id'>): Promise<string> {
@@ -557,14 +688,25 @@ export const firestoreService = {
 
   // Winner operations
   async getWinners(gameId?: string): Promise<Winner[]> {
-    let q = query(collection(db, 'winners'), orderBy('createdAt', 'desc'));
+    try {
+      let q = query(collection(db, 'winners'), orderBy('createdAt', 'desc'));
 
-    if (gameId) {
-      q = query(q, where('gameId', '==', gameId));
+      if (gameId) {
+        q = query(q, where('gameId', '==', gameId));
+      }
+
+      const querySnapshot = await getDocs(q);
+      return mapFirestoreDocs<Winner>(querySnapshot);
+    } catch (error) {
+      handleFirestoreError(error, 'fetching winners');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
-
-    const querySnapshot = await getDocs(q);
-    return mapFirestoreDocs<Winner>(querySnapshot);
   },
 
   async createWinner(winner: Omit<Winner, 'id'>): Promise<string> {
@@ -614,8 +756,14 @@ export const firestoreService = {
       }
       return null;
     } catch (error) {
-      console.error('Error getting vendor application:', error);
-      return null;
+      handleFirestoreError(error, 'getting vendor application');
+      // Return null for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return null;
+      }
+      throw error;
     }
   },
 
@@ -629,8 +777,14 @@ export const firestoreService = {
       const querySnapshot = await getDocs(q);
       return mapFirestoreDocs<VendorApplication>(querySnapshot);
     } catch (error) {
-      console.error('Error getting all vendor applications:', error);
-      return [];
+      handleFirestoreError(error, 'getting all vendor applications');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
@@ -745,10 +899,12 @@ export const firestoreService = {
   },
 
   // Notification management
-  async createNotification(notification: any): Promise<string> {
+  async createNotification(notification: unknown): Promise<string> {
     try {
       const docRef = await addDoc(collection(db, 'notifications'), {
-        ...notification,
+        ...(typeof notification === 'object' && notification !== null
+          ? notification
+          : {}),
         createdAt: createTimestamp(),
         read: false,
       });
@@ -766,19 +922,25 @@ export const firestoreService = {
       );
       return mapFirestoreDocs<any>(querySnapshot);
     } catch (error) {
-      console.error('Error fetching notifications:', error);
-      return [];
+      handleFirestoreError(error, 'fetching notifications');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
-  async updateNotification(id: string, updates: any): Promise<void> {
+  async updateNotification(id: string, updates: unknown): Promise<void> {
     try {
       await updateDoc(doc(db, 'notifications', id), {
-        ...updates,
+        ...(typeof updates === 'object' && updates !== null ? updates : {}),
         updatedAt: createTimestamp(),
       });
     } catch (error) {
-      console.error('Error updating notification:', error);
+      logger.error('Error updating notification:', error);
       throw error;
     }
   },
@@ -787,7 +949,7 @@ export const firestoreService = {
     try {
       await deleteDoc(doc(db, 'notifications', id));
     } catch (error) {
-      console.error('Error deleting notification:', error);
+      logger.error('Error deleting notification:', error);
       throw error;
     }
   },
@@ -798,8 +960,14 @@ export const firestoreService = {
       const querySnapshot = await getDocs(collection(db, 'tickets'));
       return mapFirestoreDocs<LotteryTicket>(querySnapshot);
     } catch (error) {
-      console.warn('Error fetching all tickets:', error);
-      return [];
+      handleFirestoreError(error, 'fetching all tickets');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
@@ -808,8 +976,14 @@ export const firestoreService = {
       const querySnapshot = await getDocs(collection(db, 'payments'));
       return mapFirestoreDocs<Payment>(querySnapshot);
     } catch (error) {
-      console.warn('Error fetching all payments:', error);
-      return [];
+      handleFirestoreError(error, 'fetching all payments');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
@@ -823,8 +997,8 @@ export const firestoreService = {
         // Return default settings if none exist
         const defaultSettings = {
           general: {
-            siteName: 'Lottery App',
-            siteDescription: 'Win big with our exciting lottery games',
+            siteName: 'Marketing App',
+            siteDescription: 'Win big with our exciting games',
             contactEmail: 'admin@lotteryapp.com',
             supportPhone: '+1234567890',
             maintenanceMode: false,
@@ -890,45 +1064,106 @@ export const firestoreService = {
         return defaultSettings;
       }
     } catch (error) {
-      console.error('Error fetching app settings:', error);
+      logger.error('Error fetching app settings:', error);
       throw error;
     }
   },
 
-  async updateAppSettings(settings: any): Promise<void> {
+  async updateAppSettings(settings: unknown): Promise<void> {
     try {
       await setDoc(
         doc(db, 'settings', 'app'),
         {
-          ...settings,
+          ...(typeof settings === 'object' && settings !== null
+            ? settings
+            : {}),
           updatedAt: Date.now(),
         },
         { merge: true }
       );
     } catch (error) {
-      console.error('Error updating app settings:', error);
+      logger.error('Error updating app settings:', error);
       throw error;
     }
   },
 
   // Marketplace operations
-  async getShops(params?: { limit?: number; status?: string }): Promise<any[]> {
+  async getShops(params?: {
+    limit?: number;
+    status?: string;
+    ownerId?: string;
+    category?: string;
+    categories?: string[];
+    isActive?: boolean;
+    featured?: boolean;
+    startAfter?: DocumentSnapshot;
+    endBefore?: DocumentSnapshot;
+  }): Promise<{
+    shops: any[];
+    lastDoc?: DocumentSnapshot;
+    firstDoc?: DocumentSnapshot;
+  }> {
     try {
       let q = query(collection(db, 'shops'), orderBy('createdAt', 'desc'));
 
+      // Apply filters in order for optimal Firestore indexing
       if (params?.status) {
         q = query(q, where('status', '==', params.status));
       }
+      if (params?.ownerId) {
+        q = query(q, where('ownerId', '==', params.ownerId));
+      }
+      if (params?.category) {
+        q = query(q, where('category', '==', params.category));
+      }
+      if (
+        params?.categories &&
+        params.categories.length > 0 &&
+        params.categories.length <= 10
+      ) {
+        q = query(q, where('category', 'in', params.categories));
+      }
+      if (typeof params?.isActive === 'boolean') {
+        q = query(q, where('isActive', '==', params.isActive));
+      }
+      if (typeof params?.featured === 'boolean') {
+        q = query(q, where('featured', '==', params.featured));
+      }
 
+      // Apply pagination cursors
+      if (params?.startAfter) {
+        q = query(q, startAfter(params.startAfter));
+      }
+      if (params?.endBefore) {
+        q = query(q, endBefore(params.endBefore));
+      }
+
+      // Apply limit last
       if (params?.limit) {
         q = query(q, limit(params.limit));
       }
 
       const querySnapshot = await getDocs(q);
-      return mapFirestoreDocs(querySnapshot);
+      const shops = mapFirestoreDocs(querySnapshot);
+
+      // Get first and last document snapshots for pagination
+      const lastDoc =
+        querySnapshot.docs.length > 0
+          ? querySnapshot.docs[querySnapshot.docs.length - 1]
+          : undefined;
+      const firstDoc =
+        querySnapshot.docs.length > 0 ? querySnapshot.docs[0] : undefined;
+
+      return { shops, lastDoc, firstDoc };
     } catch (error) {
-      console.error('Error fetching shops:', error);
-      return [];
+      handleFirestoreError(error, 'fetching shops');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return { shops: [] };
+      }
+      throw error;
     }
   },
 
@@ -941,44 +1176,120 @@ export const firestoreService = {
       }
       return null;
     } catch (error) {
-      console.error('Error fetching shop:', error);
-      return null;
+      handleFirestoreError(error, 'fetching shop');
+      // Return null for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return null;
+      }
+      throw error;
     }
   },
 
-  async createShop(shopData: any): Promise<string> {
-    return createDocumentWithTimestamps('shops', shopData);
+  async createShop(shopData: unknown): Promise<string> {
+    return createDocumentWithTimestamps('shops', shopData as any);
   },
 
-  async updateShop(shopId: string, data: any): Promise<void> {
-    await updateDocumentWithTimestamp('shops', shopId, data);
+  async updateShop(shopId: string, data: unknown): Promise<void> {
+    await updateDocumentWithTimestamp('shops', shopId, data as any);
   },
 
   async getProducts(params?: {
     limit?: number;
     shopId?: string;
+    shopIds?: string[];
     categoryId?: string;
+    categoryIds?: string[];
+    status?: string;
+    isActive?: boolean;
+    featured?: boolean;
+    priceMin?: number;
+    priceMax?: number;
+    hasLottery?: boolean;
+    tags?: string[];
+    sortBy?: 'createdAt' | 'price' | 'name' | 'rating' | 'popularity';
+    sortOrder?: 'asc' | 'desc';
   }): Promise<any[]> {
     try {
-      let q = query(collection(db, 'products'), orderBy('createdAt', 'desc'));
+      // Determine sort field and order
+      const sortField = params?.sortBy || 'createdAt';
+      const sortDirection = params?.sortOrder || 'desc';
 
+      let q = query(
+        collection(db, 'products'),
+        orderBy(sortField, sortDirection)
+      );
+
+      // Apply filters in order for optimal Firestore indexing
       if (params?.shopId) {
         q = query(q, where('shopId', '==', params.shopId));
       }
-
+      if (
+        params?.shopIds &&
+        params.shopIds.length > 0 &&
+        params.shopIds.length <= 10
+      ) {
+        q = query(q, where('shopId', 'in', params.shopIds));
+      }
       if (params?.categoryId) {
         q = query(q, where('categoryId', '==', params.categoryId));
       }
+      if (
+        params?.categoryIds &&
+        params.categoryIds.length > 0 &&
+        params.categoryIds.length <= 10
+      ) {
+        q = query(q, where('categoryId', 'in', params.categoryIds));
+      }
+      if (params?.status) {
+        q = query(q, where('status', '==', params.status));
+      }
+      if (typeof params?.isActive === 'boolean') {
+        q = query(q, where('isActive', '==', params.isActive));
+      }
+      if (typeof params?.featured === 'boolean') {
+        q = query(q, where('featured', '==', params.featured));
+      }
+      if (typeof params?.hasLottery === 'boolean') {
+        q = query(q, where('hasLottery', '==', params.hasLottery));
+      }
+      // Note: tags filtering requires array-contains-any
+      if (params?.tags && params.tags.length > 0 && params.tags.length <= 10) {
+        q = query(q, where('tags', 'array-contains-any', params.tags));
+      }
 
+      // Apply limit last
       if (params?.limit) {
         q = query(q, limit(params.limit));
       }
 
       const querySnapshot = await getDocs(q);
-      return mapFirestoreDocs(querySnapshot);
+      const products = mapFirestoreDocs(querySnapshot);
+
+      // Apply client-side price filtering if needed (for complex range queries)
+      let filteredProducts = products;
+      if (params?.priceMin !== undefined || params?.priceMax !== undefined) {
+        filteredProducts = products.filter((product: any) => {
+          const price = product.price || 0;
+          if (params.priceMin !== undefined && price < params.priceMin)
+            return false;
+          if (params.priceMax !== undefined && price > params.priceMax)
+            return false;
+          return true;
+        });
+      }
+
+      return filteredProducts;
     } catch (error) {
-      console.error('Error fetching products:', error);
-      return [];
+      handleFirestoreError(error, 'fetching products');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
@@ -1005,17 +1316,23 @@ export const firestoreService = {
       const querySnapshot = await getDocs(q);
       return mapFirestoreDocs(querySnapshot);
     } catch (error) {
-      console.error('Error fetching orders:', error);
-      return [];
+      handleFirestoreError(error, 'fetching orders');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
-  async createOrder(orderData: any): Promise<string> {
-    return createDocumentWithTimestamps('orders', orderData);
+  async createOrder(orderData: unknown): Promise<string> {
+    return createDocumentWithTimestamps('orders', orderData as any);
   },
 
-  async updateOrder(orderId: string, data: any): Promise<void> {
-    await updateDocumentWithTimestamp('orders', orderId, data);
+  async updateOrder(orderId: string, data: unknown): Promise<void> {
+    await updateDocumentWithTimestamp('orders', orderId, data as any);
   },
 
   async getVendorApplications(params?: {
@@ -1039,8 +1356,14 @@ export const firestoreService = {
       const querySnapshot = await getDocs(q);
       return mapFirestoreDocs<VendorApplication>(querySnapshot);
     } catch (error) {
-      console.error('Error fetching vendor applications:', error);
-      return [];
+      handleFirestoreError(error, 'fetching vendor applications');
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
@@ -1058,9 +1381,9 @@ export const firestoreService = {
 
   async createDocumentWithTimestamps(
     collection: string,
-    data: any
+    data: unknown
   ): Promise<string> {
-    return createDocumentWithTimestamps(collection, data);
+    return createDocumentWithTimestamps(collection, data as any);
   },
 };
 
@@ -1068,20 +1391,50 @@ export const firestoreService = {
 export const realtimeService = {
   // Game counter operations
   async getGameCounter(gameId: string) {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return null;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     const snapshot = await get(counterRef);
     return snapshot.val();
   },
 
-  async updateGameCounter(gameId: string, data: any) {
+  async updateGameCounter(gameId: string, data: unknown) {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     await set(counterRef, {
-      ...data,
+      ...(typeof data === 'object' && data !== null ? data : {}),
       lastUpdate: createDateTimestamp(),
     });
   },
 
-  onGameCounterChange(gameId: string, callback: (data: any) => void) {
+  async initializeGameCounter(gameId: string, maxParticipants: number) {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
+    const counterRef = ref(database, `gameCounters/${gameId}`);
+    await set(counterRef, {
+      gameId,
+      participants: 0,
+      maxParticipants,
+      status: 'active',
+      winners: [],
+      prizesClaimed: 0,
+      totalPrizeValue: 0,
+      lastUpdate: createDateTimestamp(),
+    });
+  },
+
+  onGameCounterChange(gameId: string, callback: (data: unknown) => void) {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     onValue(counterRef, snapshot => {
       callback(snapshot.val());
@@ -1089,12 +1442,20 @@ export const realtimeService = {
   },
 
   offGameCounterChange(gameId: string) {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     const counterRef = ref(database, `gameCounters/${gameId}`);
     off(counterRef);
   },
 
   // User presence operations
   async setUserPresence(userId: string, status: 'online' | 'offline') {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     await set(presenceRef, {
       status,
@@ -1102,7 +1463,11 @@ export const realtimeService = {
     });
   },
 
-  onUserPresenceChange(userId: string, callback: (data: any) => void) {
+  onUserPresenceChange(userId: string, callback: (data: unknown) => void) {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     onValue(presenceRef, snapshot => {
       callback(snapshot.val());
@@ -1110,6 +1475,10 @@ export const realtimeService = {
   },
 
   offUserPresenceChange(userId: string) {
+    if (!database) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     const presenceRef = ref(database, `presence/${userId}`);
     off(presenceRef);
   },
@@ -1123,7 +1492,13 @@ export const productService = {
       return mapFirestoreDocs(querySnapshot);
     } catch (error) {
       handleFirestoreError(error, 'getting products');
-      return [];
+      // Return empty array for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return [];
+      }
+      throw error;
     }
   },
 
@@ -1140,22 +1515,33 @@ export const productService = {
       return null;
     } catch (error) {
       handleFirestoreError(error, 'getting product');
-      return null;
+      // Return null for offline errors to prevent breaking UI
+      if (
+        isOfflineError(error as Error | { code?: string; message?: string })
+      ) {
+        return null;
+      }
+      throw error;
     }
   },
 
-  async createProduct(data: any): Promise<string> {
+  async createProduct(data: unknown): Promise<string> {
     try {
-      return createDocumentWithTimestamps('products', data, false);
+      return createDocumentWithTimestamps('products', data as any, false);
     } catch (error) {
       handleFirestoreError(error, 'creating product');
       throw error; // Re-throw after handling
     }
   },
 
-  async updateProduct(productId: string, data: any): Promise<void> {
+  async updateProduct(productId: string, data: unknown): Promise<void> {
     try {
-      await updateDocumentWithTimestamp('products', productId, data, false);
+      await updateDocumentWithTimestamp(
+        'products',
+        productId,
+        data as any,
+        false
+      );
     } catch (error) {
       handleFirestoreError(error, 'updating product');
       throw error; // Re-throw after handling

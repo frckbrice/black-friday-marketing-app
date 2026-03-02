@@ -7,6 +7,7 @@ import { Download, Eye, FileText, QrCode, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { logger } from '@/lib/utils/logger';
 
 interface QRGeneratorProps {
   ticketId: string;
@@ -58,7 +59,7 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({
 
       setQrCodeUrl(qrCodeDataURL);
     } catch (err) {
-      console.error('QR code generation failed:', err);
+      logger.error('QR code generation failed:', err);
       setError(t('qr.generationError'));
     } finally {
       setIsGenerating(false);

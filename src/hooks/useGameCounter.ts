@@ -1,5 +1,6 @@
 import { realtimeService } from '@/lib/firebase/client-services';
 import { useEffect, useState } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 export function useGameCounter(gameId: string) {
   const [counter, setCounter] = useState<any | null>(null);
@@ -19,7 +20,7 @@ export function useGameCounter(gameId: string) {
         setCounter(initialCounter);
       } catch (err) {
         setError('Failed to fetch initial counter');
-        console.error('Error fetching initial counter:', err);
+        logger.error('Error fetching initial counter:', err);
       } finally {
         setLoading(false);
       }
@@ -44,13 +45,13 @@ export function useGameCounter(gameId: string) {
   const incrementParticipants = async () => {
     try {
       const currentCounter = await realtimeService.getGameCounter(gameId);
-      const newParticipants = (currentCounter?.participants || 0) + 1;
+      const newParticipants = ((currentCounter as any)?.participants || 0) + 1;
       await realtimeService.updateGameCounter(gameId, {
         participants: newParticipants,
       });
     } catch (err) {
       setError('Failed to increment participants');
-      console.error('Error incrementing participants:', err);
+      logger.error('Error incrementing participants:', err);
       throw err;
     }
   };
@@ -60,7 +61,7 @@ export function useGameCounter(gameId: string) {
       await realtimeService.updateGameCounter(gameId, { status });
     } catch (err) {
       setError('Failed to update game status');
-      console.error('Error updating game status:', err);
+      logger.error('Error updating game status:', err);
       throw err;
     }
   };

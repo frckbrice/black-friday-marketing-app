@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import React from 'react';
 import { NotificationPermission } from '../NotificationPermission';
 
 // Mock react-i18next
@@ -41,7 +42,19 @@ jest.mock('@/hooks/useFCM', () => ({
 
 // Mock the Button component
 jest.mock('@/components/ui/Button', () => ({
-  Button: ({ children, onClick, disabled, className, size }: any) => (
+  Button: ({
+    children,
+    onClick,
+    disabled,
+    className,
+    size,
+  }: {
+    children: React.ReactNode;
+    onClick?: () => void;
+    disabled?: boolean;
+    className?: string;
+    size?: string;
+  }) => (
     <button
       onClick={onClick}
       disabled={disabled}
@@ -55,25 +68,49 @@ jest.mock('@/components/ui/Button', () => ({
 
 // Mock the Card components
 jest.mock('@/components/ui/card', () => ({
-  Card: ({ children, className }: any) => (
+  Card: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <div className={className} data-testid='card'>
       {children}
     </div>
   ),
-  CardHeader: ({ children }: any) => (
+  CardHeader: ({ children }: { children: React.ReactNode }) => (
     <div data-testid='card-header'>{children}</div>
   ),
-  CardTitle: ({ children, className }: any) => (
+  CardTitle: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <h3 className={className} data-testid='card-title'>
       {children}
     </h3>
   ),
-  CardDescription: ({ children, className }: any) => (
+  CardDescription: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <p className={className} data-testid='card-description'>
       {children}
     </p>
   ),
-  CardContent: ({ children, className }: any) => (
+  CardContent: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <div className={className} data-testid='card-content'>
       {children}
     </div>

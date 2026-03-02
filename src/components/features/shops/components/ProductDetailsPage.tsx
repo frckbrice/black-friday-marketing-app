@@ -1,12 +1,16 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { mocksReviews } from '@/lib/constants/mockData';
+import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { Product } from '@/types';
 import { useTheme } from 'next-themes';
+import { toast } from 'sonner';
 import { Footer } from '../../../globals/footer';
 import OptimizedImage from '../../../performance/OptimizedImage';
+import EnhancedImageZoom from '../../../ui/enhanced-image-zoom';
 
 // Review interface for mock data
 interface Review {
@@ -25,13 +29,13 @@ interface Review {
 
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle,
   ChevronLeft,
   ChevronRight,
   Eye,
   Flag,
   Heart,
-  MessageCircle,
   Minus,
   Play,
   Plus,
@@ -46,22 +50,21 @@ import {
   Truck,
   Users,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 // Import API hooks
 import { formatCurrency } from '../../../../lib/utils/currency';
-import { ProductCard } from '../../games/components/ProductCard';
-import {
-  useBuyNow,
-  useLikeProduct,
-  usePlayGame,
-  useShareProduct,
-} from '../../shops/api/mutations';
+// import { ProductCard } from '../../games/components/ProductCard';
+// Import PaymentModal directly
+import { PaymentModal } from '../../games/components/PaymentModal';
+
+import { useLikeProduct, useShareProduct } from '../../shops/api/mutations';
 import { useProduct, useShopsProducts } from '../../shops/api/queries';
 
 interface ProductDetailsPageProps {
@@ -69,18 +72,48 @@ interface ProductDetailsPageProps {
   locale: string;
 }
 
-export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProps) {
+interface ZoomState {
+  isZoomed: boolean;
+  scale: number;
+  position: { x: number; y: number };
+}
+
+export function ProductDetailsPage({
+  productId,
+  locale,
+}: ProductDetailsPageProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { addItem, state: cartState } = useCart();
   const { theme } = useTheme();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<
     'description' | 'specifications' | 'reviews'
   >('description');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
-  const mockReviews: Review[] = mocksReviews(productId);
+  const [zoomState, setZoomState] = useState<ZoomState>({
+    isZoomed: false,
+    scale: 1,
+    position: { x: 0, y: 0 },
+  });
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentType, setPaymentType] = useState<'lottery' | 'purchase'>(
+    'lottery'
+  );
+  const [selectedRelatedProduct, setSelectedRelatedProduct] =
+    useState<Product | null>(null);
+  const mockReviews: Review[] = [];
+
+  // Ensure component is mounted to avoid hydration mismatch
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Use a consistent default during SSR
+  const isDark = mounted ? theme === 'dark' : false;
 
   // API hooks
   const {
@@ -96,12 +129,24 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
   // Mutations
   const likeProductMutation = useLikeProduct();
   const shareProductMutation = useShareProduct();
-  const playGameMutation = usePlayGame();
-  const buyNowMutation = useBuyNow();
 
-  // Mock data
-  const isLiked = false; // TODO: Get from user preferences
-  const sizes = ['S', 'M', 'L', 'XL']; // TODO: Get from product data
+  // Get user preferences and product data
+  const isLiked = user?.likedProducts?.includes(product?.id || '') || false;
+  const sizes = (product as any)?.sizes || ['S', 'M', 'L', 'XL'];
+
+  // Check if product is in fashion/clothing category
+  const isFashionCategory = product?.category
+    ? [
+        'fashion',
+        'clothing',
+        'apparel',
+        'shoes',
+        'sneakers',
+        'mode',
+        'vêtements',
+        'chaussures',
+      ].some(cat => product.category.toLowerCase().includes(cat))
+    : false;
 
   const handlePreviousImage = useCallback(() => {
     if (!product) return;
@@ -116,6 +161,49 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
       prev === product.images.length - 1 ? 0 : prev + 1
     );
   }, [product]);
+
+  // Zoom handlers
+  const handleZoomIn = useCallback(() => {
+    setZoomState(prev => ({
+      ...prev,
+      isZoomed: true,
+      scale: Math.min(prev.scale * 1.5, 3),
+    }));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoomState(prev => ({
+      ...prev,
+      isZoomed: false,
+      scale: 1,
+      position: { x: 0, y: 0 },
+    }));
+  }, []);
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!zoomState.isZoomed) return;
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+      setZoomState(prev => ({
+        ...prev,
+        position: { x, y },
+      }));
+    },
+    [zoomState.isZoomed]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    if (zoomState.isZoomed) {
+      setZoomState(prev => ({
+        ...prev,
+        position: { x: 50, y: 50 },
+      }));
+    }
+  }, [zoomState.isZoomed]);
 
   const handleLike = useCallback(() => {
     if (!product) return;
@@ -149,23 +237,103 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
         toast.success(t('common.linkCopied'));
       }
     } catch (error) {
-      console.error('Share failed:', error);
+      // Share failed silently - already removed from previous edit
     }
   }, [product, shareProductMutation, t]);
 
   const handlePlayGame = useCallback(() => {
     if (!product) return;
-    playGameMutation.mutate({ productId: product.id });
-  }, [product, playGameMutation]);
+    if (!user) {
+      toast.error(t('auth.loginRequired'));
+      router.push('/auth/login');
+      return;
+    }
+    if (!product.isLotteryEnabled) {
+      toast.error(t('product.lotteryNotEnabled'));
+      return;
+    }
+
+    setPaymentType('lottery');
+    setShowPaymentModal(true);
+  }, [product, user, t, router]);
 
   const handleBuyNow = useCallback(() => {
-    if (!product) return;
-    if (sizes.length > 0 && !selectedSize) {
+    if (!product) {
+      toast.error(t('product.productNotFound'));
+      return;
+    }
+
+    if (!user) {
+      toast.error(t('auth.loginRequired'));
+      router.push('/auth/login');
+      return;
+    }
+
+    if (isFashionCategory && sizes.length > 0 && !selectedSize) {
       toast.error(t('product.selectSize'));
       return;
     }
-    buyNowMutation.mutate({ productId: product.id, quantity });
-  }, [product, selectedSize, quantity, sizes.length, buyNowMutation, t]);
+
+    if (product.status === 'OUT_OF_STOCK') {
+      toast.error(t('product.outOfStock'));
+      return;
+    }
+
+    if (quantity <= 0) {
+      toast.error(t('product.selectQuantity'));
+      return;
+    }
+
+    if (product.stockQuantity && quantity > product.stockQuantity) {
+      toast.error(
+        t('product.insufficientStock', { available: product.stockQuantity })
+      );
+      return;
+    }
+
+    // Clear any previous related product selection
+    setSelectedRelatedProduct(null);
+    setPaymentType('purchase');
+    setShowPaymentModal(true);
+  }, [
+    product,
+    selectedSize,
+    sizes.length,
+    quantity,
+    user,
+    t,
+    router,
+    isFashionCategory,
+  ]);
+
+  const handleRelatedProductClick = useCallback(
+    (relatedProduct: Product) => {
+      // Navigate to the related product's details page
+      router.push(`/${locale}/products/${relatedProduct.id}`);
+    },
+    [router, locale]
+  );
+
+  const handleRelatedProductBuyNow = useCallback(
+    (relatedProduct: Product, e: React.MouseEvent) => {
+      e.stopPropagation(); // Prevent card click navigation
+
+      if (!user) {
+        toast.error(t('auth.loginRequired'));
+        router.push(`/${locale}/auth/login`);
+        return;
+      }
+      if (relatedProduct.status === 'OUT_OF_STOCK') {
+        toast.error(t('product.outOfStock'));
+        return;
+      }
+
+      setSelectedRelatedProduct(relatedProduct);
+      setPaymentType('purchase');
+      setShowPaymentModal(true);
+    },
+    [user, t, router, locale]
+  );
 
   if (productError) {
     return (
@@ -216,73 +384,152 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
     .filter(p => p.id !== product.id)
     .slice(0, 4);
   const averageRating =
-    mockReviews.reduce(
-      (acc: number, review: Review) => acc + review.rating,
-      0
-    ) / mockReviews.length;
+    mockReviews.length > 0
+      ? mockReviews.reduce(
+          (acc: number, review: Review) => acc + review.rating,
+          0
+        ) / mockReviews.length
+      : 0;
 
   return (
-    <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
-      {/* Header */}
-      <div className='sticky top-0 z-40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700'>
-        <div className='max-w-7xl mx-auto px-4 py-3 flex items-center justify-between'>
-          <Button variant='ghost' size='sm' onClick={() => router.back()}>
-            <ArrowLeft className='w-4 h-4 mr-2' />
-            {t('common.back')}
+    <div className='min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950'>
+      {/* Header - Mobile Optimized */}
+      <div className='sticky top-0 z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm'>
+        <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-2 sm:py-3 flex items-center justify-between'>
+          <Button
+            variant='ghost'
+            size='sm'
+            onClick={() => router.back()}
+            className='flex items-center gap-1 sm:gap-2 text-sm sm:text-base px-2 sm:px-3'
+          >
+            <ArrowLeft className='w-4 h-4 sm:w-5 sm:h-5' />
+            <span className='hidden sm:inline'>{t('common.back')}</span>
           </Button>
 
-          <div className='flex items-center gap-2'>
+          <div className='flex items-center gap-1 sm:gap-2'>
+            <LocaleSwitcherCompact />
             <ThemeToggle />
             <Button
               variant='ghost'
               size='sm'
-              onClick={handleLike}
-              className={isLiked ? 'text-red-500' : ''}
+              onClick={() => router.push(`/${locale}/cart`)}
+              className='p-2 relative'
+              aria-label={`${t('common.cart')} - ${cartState.itemCount} items`}
             >
-              <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
+              <ShoppingCart className='w-4 h-4 sm:w-5 sm:h-5' />
+              {cartState.itemCount > 0 && (
+                <span className='absolute -top-0.5 -right-0.5 bg-orange-600 text-white text-xs rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center font-semibold text-[10px] sm:text-xs'>
+                  {cartState.itemCount > 9 ? '9+' : cartState.itemCount}
+                </span>
+              )}
             </Button>
-            <Button variant='ghost' size='sm' onClick={handleShare}>
-              <Share2 className='w-4 h-4' />
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={handleLike}
+              className={`p-2 ${isLiked ? 'text-red-500' : ''}`}
+              aria-label={t('common.like')}
+            >
+              <Heart
+                className={`w-4 h-4 sm:w-5 sm:h-5 ${isLiked ? 'fill-current' : ''}`}
+              />
+            </Button>
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={handleShare}
+              className='p-2'
+              aria-label={t('common.share')}
+            >
+              <Share2 className='w-4 h-4 sm:w-5 sm:h-5' />
             </Button>
           </div>
         </div>
       </div>
 
-      <div className='max-w-7xl mx-auto px-4 py-8'>
+      <div className='max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-3 sm:py-4 lg:py-8'>
         {/* Product Details */}
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16'>
+        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-12 mb-6 sm:mb-8 lg:mb-12'>
           {/* Images */}
-          <div className='space-y-4'>
+          <div className='space-y-4 sm:space-y-6'>
             {/* Main Image */}
-            <div className='relative aspect-square bg-white dark:bg-gray-800 rounded-2xl overflow-hidden'>
-              <OptimizedImage
-                src={product.images[currentImageIndex] || product.images[0]}
-                alt={product.name}
-                fill
-                className='object-cover'
-                priority
-              />
+            <div className='relative aspect-square bg-white dark:bg-gray-800 rounded-2xl sm:rounded-3xl overflow-hidden w-full max-w-lg mx-auto lg:max-w-none lg:mx-0 shadow-xl ring-1 ring-gray-200 dark:ring-gray-700'>
+              {/* Zoom Controls */}
+              <div className='absolute top-2 right-2 md:top-4 md:right-4 z-10 flex space-x-1 md:space-x-2'>
+                <button
+                  onClick={handleZoomIn}
+                  className='p-1.5 md:p-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
+                  title={t('product.zoomIn')}
+                >
+                  <ZoomIn className='w-3 h-3 md:w-4 md:h-4 text-gray-600 dark:text-gray-300' />
+                </button>
+                <button
+                  onClick={handleZoomOut}
+                  className='p-1.5 md:p-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors'
+                  title={t('product.zoomOut')}
+                >
+                  <ZoomOut className='w-3 h-3 md:w-4 md:h-4 text-gray-600 dark:text-gray-300' />
+                </button>
+              </div>
+
+              {/* Image Container */}
+              <div
+                className='relative w-full h-full bg-white/70 dark:bg-gray-700 rounded-2xl overflow-hidden cursor-zoom-in'
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+              >
+                <div
+                  className={`w-full h-full transition-transform duration-200 ${
+                    zoomState.isZoomed ? 'cursor-move' : 'cursor-zoom-in'
+                  }`}
+                  style={{
+                    transform: zoomState.isZoomed
+                      ? `scale(${zoomState.scale}) translate(${zoomState.position.x - 50}%, ${zoomState.position.y - 50}%)`
+                      : 'scale(1) translate(0, 0)',
+                  }}
+                >
+                  {product.images && product.images.length > 0 ? (
+                    <EnhancedImageZoom
+                      src={`${product.images[currentImageIndex] || product.images[0]}`}
+                      alt={product.name || 'Product Image'}
+                      fill
+                      className='object-cover w-full h-full transition-transform duration-300 group-hover:scale-105'
+                      sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+                      priority={!!product.isAvailable}
+                    />
+                  ) : (
+                    <div className='w-full h-full flex items-center justify-center bg-gray-200 dark:bg-gray-700'>
+                      <div className='text-gray-500 dark:text-gray-400 text-center'>
+                        <div className='text-4xl mb-2'>📷</div>
+                        <div className='text-sm'>
+                          {t('product.noImageAvailable')}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
 
               {/* Navigation Arrows */}
               {product.images.length > 1 && (
                 <>
                   <button
                     onClick={handlePreviousImage}
-                    className='absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all'
+                    className='absolute left-2 md:left-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 transition-all z-20 shadow-lg'
                   >
-                    <ChevronLeft className='w-5 h-5' />
+                    <ChevronLeft className='w-4 h-4 md:w-5 md:h-5' />
                   </button>
                   <button
                     onClick={handleNextImage}
-                    className='absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white dark:hover:bg-gray-800 transition-all'
+                    className='absolute right-2 md:right-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 transition-all z-20 shadow-lg'
                   >
-                    <ChevronRight className='w-5 h-5' />
+                    <ChevronRight className='w-4 h-4 md:w-5 md:h-5' />
                   </button>
                 </>
               )}
 
               {/* Badges */}
-              <div className='absolute top-4 left-4 flex flex-col gap-2'>
+              <div className='absolute top-2 left-2 md:top-4 md:left-4 flex flex-col gap-1 md:gap-2 z-10'>
                 {product.isNew && (
                   <span className='bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full'>
                     {t('marketplace.new')}
@@ -294,7 +541,7 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                   </span>
                 )}
                 {product.isFeatured && (
-                  <span className='bg-yellow-500 text-black text-xs font-bold px-3 py-1 rounded-full'>
+                  <span className='bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-full'>
                     {t('marketplace.featured')}
                   </span>
                 )}
@@ -303,7 +550,7 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
 
             {/* Thumbnail Images */}
             {product.images.length > 1 && (
-              <div className='grid grid-cols-4 gap-3'>
+              <div className='grid grid-cols-4 md:grid-cols-4 gap-2 md:gap-3 max-w-lg mx-auto lg:max-w-none lg:mx-0'>
                 {product.images.map((image, index) => (
                   <button
                     key={index}
@@ -317,8 +564,8 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                     <OptimizedImage
                       src={image}
                       alt={`${product.name} ${index + 1}`}
-                      width={100}
-                      height={100}
+                      width={200}
+                      height={200}
                       className='w-full h-full object-cover'
                     />
                   </button>
@@ -327,23 +574,23 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
             )}
           </div>
 
-          {/* Product Info */}
-          <div className='space-y-6'>
+          {/* Product Info - Compact Layout */}
+          <div className='space-y-4 sm:space-y-5'>
             {/* Title and Rating */}
             <div>
               {product.shop ? (
                 <Link
                   href={`/shops/${product.shop.id}`}
-                  className='text-sm text-orange-600 dark:text-orange-400 hover:underline mb-2 block'
+                  className='text-xs sm:text-sm text-orange-700 dark:text-orange-500 hover:underline mb-2 block'
                 >
                   {t('marketplace.visitShop')} - {product.shop.name}
                 </Link>
               ) : (
-                <div className='text-sm text-gray-500 dark:text-gray-400 mb-2'>
+                <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-2'>
                   {t('marketplace.shopInformationUnavailable')}
                 </div>
               )}
-              <h1 className='text-3xl font-bold text-gray-900 dark:text-white mb-4'>
+              <h1 className='text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 leading-tight tracking-tight'>
                 {product.name}
               </h1>
               <div className='flex items-center gap-4 mb-4'>
@@ -354,7 +601,7 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                         key={i}
                         className={`w-4 h-4 ${
                           i < Math.floor(averageRating)
-                            ? 'text-yellow-500 fill-current'
+                            ? 'text-amber-500 fill-current'
                             : 'text-gray-300 dark:text-gray-600'
                         }`}
                       />
@@ -372,41 +619,45 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
               </div>
             </div>
 
-            {/* Price */}
-            <div className='flex items-center gap-3'>
+            {/* Price - Compact Modern Styling */}
+            <div className='flex flex-wrap items-baseline gap-2 sm:gap-3 py-3 sm:py-4 px-4 sm:px-6 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm'>
               {hasDiscount && (
-                <span className='text-lg text-gray-500 dark:text-gray-400 line-through'>
+                <span className='text-sm sm:text-lg text-gray-500 dark:text-gray-400 line-through'>
                   {formatCurrency(product.originalPrice!, product.currency)}
                 </span>
               )}
-              <span className='text-3xl font-bold text-gray-900 dark:text-white'>
+              <span className='text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-br from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent'>
                 {formatCurrency(product.price, product.currency)}
               </span>
               {product.isLotteryEnabled && product.lotteryPrice && (
-                <div className='ml-4 flex items-center text-orange-600 dark:text-orange-400'>
-                  <Play className='w-4 h-4 mr-1' />
-                  <span className='text-sm'>
+                <button
+                  onClick={handlePlayGame}
+                  disabled={product.status === 'OUT_OF_STOCK'}
+                  className='ml-2 sm:ml-4 flex items-center text-orange-700 dark:text-orange-500 hover:text-orange-800 dark:hover:text-orange-400 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'
+                >
+                  <Play className='w-3 h-3 sm:w-4 sm:h-4 mr-1' />
+                  <span className='text-xs sm:text-sm underline'>
                     {t('marketplace.playFor')}{' '}
                     {formatCurrency(product.lotteryPrice, product.currency)}
                   </span>
-                </div>
+                </button>
               )}
             </div>
 
-            {/* Size Selection */}
-            {sizes.length > 0 && (
+            {/* Size Selection - Only for Fashion/Clothing Categories */}
+            {isFashionCategory && sizes.length > 0 && (
               <div>
                 <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-3'>
                   {t('product.selectSize')}
                 </h3>
                 <div className='flex gap-3'>
-                  {sizes.map(size => (
+                  {sizes.map((size: string) => (
                     <button
                       key={size}
                       onClick={() => setSelectedSize(size)}
                       className={`w-12 h-12 rounded-lg border-2 font-semibold transition-all ${
                         selectedSize === size
-                          ? 'border-orange-500 bg-orange-500 text-white'
+                          ? 'border-orange-600 bg-orange-600 text-white'
                           : 'border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white hover:border-gray-400 dark:hover:border-gray-500'
                       }`}
                     >
@@ -448,19 +699,19 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
             {/* Stock Status */}
             <div className='flex items-center gap-2'>
               {product.stockQuantity && product.stockQuantity > 10 ? (
-                <CheckCircle className='w-5 h-5 text-green-500' />
+                <CheckCircle className='w-5 h-5 text-green-600' />
               ) : product.stockQuantity && product.stockQuantity > 0 ? (
-                <CheckCircle className='w-5 h-5 text-yellow-500' />
+                <CheckCircle className='w-5 h-5 text-amber-600' />
               ) : (
-                <CheckCircle className='w-5 h-5 text-red-500' />
+                <CheckCircle className='w-5 h-5 text-red-600' />
               )}
               <span
                 className={`text-sm font-medium ${
                   product.stockQuantity && product.stockQuantity > 10
-                    ? 'text-green-600 dark:text-green-400'
+                    ? 'text-green-700 dark:text-green-500'
                     : product.stockQuantity && product.stockQuantity > 0
-                      ? 'text-yellow-600 dark:text-yellow-400'
-                      : 'text-red-600 dark:text-red-400'
+                      ? 'text-amber-700 dark:text-amber-500'
+                      : 'text-red-700 dark:text-red-500'
                 }`}
               >
                 {product.stockQuantity && product.stockQuantity > 10
@@ -471,36 +722,109 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
               </span>
             </div>
 
-            {/* Action Buttons */}
-            <div className='space-y-3'>
+            {/* Action Buttons - Mobile Optimized with 44px minimum touch targets */}
+            <div className='space-y-3 sm:space-y-4'>
+              {/* Play Now Button - Only show if lottery is enabled */}
               {product.isLotteryEnabled && (
-                <Button
-                  onClick={handlePlayGame}
-                  disabled={product.status === 'OUT_OF_STOCK'}
-                  className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold py-4 text-lg'
-                >
-                  <Play className='w-5 h-5 mr-2' />
-                  {product.status === 'OUT_OF_STOCK'
-                    ? t('marketplace.outOfStock')
-                    : t('marketplace.playNow')}
-                </Button>
+                <div>
+                  <Button
+                    onClick={handlePlayGame}
+                    disabled={product.status === 'OUT_OF_STOCK'}
+                    className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold py-3 sm:py-4 text-base sm:text-lg min-h-[44px] transition-all'
+                    aria-label={t('marketplace.playNow')}
+                  >
+                    <Play className='w-4 h-4 sm:w-5 sm:h-5 mr-2' />
+                    {product.status === 'OUT_OF_STOCK'
+                      ? t('marketplace.outOfStock')
+                      : t('marketplace.playNow')}
+                  </Button>
+                </div>
               )}
 
-              <Button
-                onClick={handleBuyNow}
-                disabled={
-                  product.status === 'OUT_OF_STOCK' ||
-                  (sizes.length > 0 && !selectedSize)
-                }
-                className='w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white font-semibold py-4 text-lg'
-              >
-                <ShoppingCart className='w-5 h-5 mr-2' />
-                {product.status === 'OUT_OF_STOCK'
-                  ? t('marketplace.outOfStock')
-                  : t('marketplace.buyNow')}
-              </Button>
+              {/* Action Buttons - Compact Layout */}
+              <div className='space-y-2.5 sm:space-y-3'>
+                <Button
+                  onClick={() => {
+                    if (!user) {
+                      toast.error(t('auth.loginRequired'));
+                      router.push('/auth/login');
+                      return;
+                    }
 
-              {product.shop && (
+                    if (
+                      isFashionCategory &&
+                      sizes.length > 0 &&
+                      !selectedSize
+                    ) {
+                      toast.error(t('product.selectSize'));
+                      return;
+                    }
+
+                    if (product.status === 'OUT_OF_STOCK') {
+                      toast.error(t('product.outOfStock'));
+                      return;
+                    }
+
+                    if (quantity <= 0) {
+                      toast.error(t('product.selectQuantity'));
+                      return;
+                    }
+
+                    // Add to cart with proper error handling
+                    try {
+                      addItem({
+                        productId: product.id,
+                        productName: product.name,
+                        productImage:
+                          product.images?.[0] || '/placeholder-product.jpg',
+                        price: product.price,
+                        quantity: quantity,
+                        size: selectedSize || '',
+                        shopId: product.shop?.id || product.id, // Fallback to product id
+                        shopName:
+                          product.shop?.name || t('marketplace.unknownShop'),
+                      });
+
+                      // Show success toast with view cart action
+                      toast.success(t('marketplace.addedToCart'), {
+                        action: {
+                          label: t('marketplace.viewCart'),
+                          onClick: () => router.push(`/${locale}/cart`),
+                        },
+                      });
+                    } catch (error) {
+                      toast.error(t('marketplace.failedToAddToCart'));
+                    }
+                  }}
+                  disabled={product.status === 'OUT_OF_STOCK'}
+                  className='w-full bg-slate-700 hover:bg-slate-800 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 sm:py-3 text-sm sm:text-base min-h-[44px] transition-all rounded-lg shadow-md hover:shadow-lg'
+                  aria-label={t('marketplace.addToCart')}
+                >
+                  <Plus className='w-4 h-4 sm:w-5 sm:h-5 mr-2' />
+                  {!user
+                    ? t('auth.loginRequired')
+                    : product.status === 'OUT_OF_STOCK'
+                      ? t('marketplace.outOfStock')
+                      : t('marketplace.addToCart')}
+                </Button>
+
+                <Button
+                  onClick={handleBuyNow}
+                  disabled={product.status === 'OUT_OF_STOCK'}
+                  className='w-full bg-indigo-700 hover:bg-indigo-800 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 sm:py-3 text-sm sm:text-base min-h-[44px] transition-all rounded-lg shadow-md hover:shadow-lg'
+                  aria-label={t('marketplace.buyNow')}
+                >
+                  <ShoppingCart className='w-4 h-4 sm:w-5 sm:h-5 mr-2' />
+                  {!user
+                    ? t('auth.loginRequired')
+                    : product.status === 'OUT_OF_STOCK'
+                      ? t('marketplace.outOfStock')
+                      : t('marketplace.buyNow')}
+                </Button>
+              </div>
+
+              {/* Chat with Shop Button - Commented out for now */}
+              {/* {product.shop && (
                 <Button
                   variant='outline'
                   onClick={() => router.push(`/shops/${product.shop.id}/chat`)}
@@ -509,32 +833,32 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                   <MessageCircle className='w-4 h-4 mr-2' />
                   {t('marketplace.chatWithShop')}
                 </Button>
-              )}
+              )} */}
             </div>
 
-            {/* Features */}
-            <div className='grid grid-cols-2 gap-4 pt-6 border-t border-gray-200 dark:border-gray-700'>
-              <div className='flex items-center gap-3 text-sm'>
-                <Truck className='w-5 h-5 text-green-500' />
-                <span className='text-gray-700 dark:text-gray-300'>
+            {/* Features - Compact Cards */}
+            <div className='grid grid-cols-2 gap-2 sm:gap-3 pt-4 sm:pt-5'>
+              <div className='flex items-center gap-2.5 p-3 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-900/30'>
+                <Truck className='w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0' />
+                <span className='text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300'>
                   {t('product.freeShipping')}
                 </span>
               </div>
-              <div className='flex items-center gap-3 text-sm'>
-                <Shield className='w-5 h-5 text-blue-500' />
-                <span className='text-gray-700 dark:text-gray-300'>
+              <div className='flex items-center gap-2.5 p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-900/30'>
+                <Shield className='w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0' />
+                <span className='text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300'>
                   {t('product.securePayment')}
                 </span>
               </div>
-              <div className='flex items-center gap-3 text-sm'>
-                <RotateCcw className='w-5 h-5 text-purple-500' />
-                <span className='text-gray-700 dark:text-gray-300'>
+              <div className='flex items-center gap-2.5 p-3 bg-purple-50 dark:bg-purple-950/20 rounded-lg border border-purple-200 dark:border-purple-900/30'>
+                <RotateCcw className='w-4 h-4 text-purple-600 dark:text-purple-400 flex-shrink-0' />
+                <span className='text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300'>
                   {t('product.easyReturns')}
                 </span>
               </div>
-              <div className='flex items-center gap-3 text-sm'>
-                <Users className='w-5 h-5 text-orange-500' />
-                <span className='text-gray-700 dark:text-gray-300'>
+              <div className='flex items-center gap-2.5 p-3 bg-orange-50 dark:bg-orange-950/20 rounded-lg border border-orange-200 dark:border-orange-900/30'>
+                <Users className='w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0' />
+                <span className='text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300'>
                   {product.playedCount} {t('product.played')}
                 </span>
               </div>
@@ -542,10 +866,13 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className='mb-16'>
-          <div className='border-b border-gray-200 dark:border-gray-700 mb-8'>
-            <nav className='flex space-x-8' aria-label='Tabs'>
+        {/* Tabs - Modern Design */}
+        <div className='mb-6 sm:mb-8 lg:mb-12'>
+          <div className='bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl p-1 mb-4 sm:mb-6 shadow-sm border border-gray-200 dark:border-gray-700'>
+            <nav
+              className='flex space-x-2 overflow-x-auto scrollbar-hide'
+              aria-label='Tabs'
+            >
               {[
                 { id: 'description', name: t('product.description') },
                 { id: 'specifications', name: t('product.specifications') },
@@ -554,15 +881,22 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                  className={`py-2.5 sm:py-3 px-4 sm:px-6 font-medium text-xs sm:text-sm whitespace-nowrap flex items-center transition-all rounded-lg sm:rounded-xl active:scale-95 transform ${
                     activeTab === tab.id
-                      ? 'border-orange-500 text-orange-600 dark:text-orange-400'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 hover:border-gray-300'
+                      ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md'
+                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white'
                   }`}
+                  aria-label={tab.name}
                 >
                   {tab.name}
                   {tab.id === 'reviews' && (
-                    <span className='ml-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 py-1 px-2 rounded-full text-xs'>
+                    <span
+                      className={`ml-2 py-1 px-2 rounded-full text-xs font-semibold ${
+                        activeTab === tab.id
+                          ? 'bg-white/20 text-white'
+                          : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                      }`}
+                    >
                       {mockReviews.length}
                     </span>
                   )}
@@ -571,11 +905,14 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
             </nav>
           </div>
 
-          {/* Tab Content */}
-          <div className='bg-white dark:bg-gray-800 rounded-2xl p-8'>
+          {/* Tab Content - Compact Card */}
+          <div className='bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 shadow-md border border-gray-200 dark:border-gray-700'>
             {activeTab === 'description' && (
               <div className='prose dark:prose-invert max-w-none'>
-                <p className='text-gray-700 dark:text-gray-300 leading-relaxed mb-6'>
+                <p
+                  className='text-gray-700 dark:text-gray-300 leading-relaxed mb-6 truncate md:whitespace-normal md:overflow-visible'
+                  title={product.description}
+                >
                   {product.description}
                 </p>
                 {product.features && (
@@ -654,7 +991,7 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                             key={i}
                             className={`w-5 h-5 ${
                               i < Math.floor(averageRating)
-                                ? 'text-yellow-500 fill-current'
+                                ? 'text-amber-500 fill-current'
                                 : 'text-gray-300 dark:text-gray-600'
                             }`}
                           />
@@ -678,9 +1015,8 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                         <OptimizedImage
                           src={review.userAvatar}
                           alt={review.userName}
-                          width={48}
-                          height={48}
-                          className='rounded-full'
+                          fill
+                          className='rounded-full w-full h-full object-cover object-center'
                         />
 
                         <div className='flex-1'>
@@ -699,7 +1035,7 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                                   key={i}
                                   className={`w-4 h-4 ${
                                     i < review.rating
-                                      ? 'text-yellow-500 fill-current'
+                                      ? 'text-amber-500 fill-current'
                                       : 'text-gray-300 dark:text-gray-600'
                                   }`}
                                 />
@@ -736,76 +1072,192 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
           </div>
         </div>
 
-        {/* Related Products */}
+        {/* Related Products - Mobile Optimized with Horizontal Scroll */}
         {filteredRelatedProducts.length > 0 && (
           <div>
-            <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-8'>
-              {t('product.relatedProducts')}
-            </h2>
-            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
-              {filteredRelatedProducts.map(relatedProduct => (
-                <ProductCard
-                  key={relatedProduct.id}
-                  product={relatedProduct}
-                  locale={locale}
-                  onLikeProduct={async productId => {
-                    likeProductMutation.mutate({ productId, action: 'like' });
-                  }}
-                  onPlayGame={productId => {
-                    playGameMutation.mutate({ productId });
-                  }}
-                  onBuyNow={productId => {
-                    buyNowMutation.mutate({ productId });
-                  }}
-                  onShare={async productId => {
-                    shareProductMutation.mutate({
-                      productId,
-                      method: 'native',
-                    });
-                  }}
-                  likedProducts={new Set()}
-                  followedShops={new Set()}
-                  showBuyNow={true}
-                  className='h-full'
-                />
-              ))}
+            <div className='flex items-center justify-between mb-4 sm:mb-6 lg:mb-8'>
+              <h2 className='text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white'>
+                {t('product.relatedProducts')}
+              </h2>
+              <div className='md:hidden text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1'>
+                <span>{t('common.swipeToSeeMore')}</span>
+                <ArrowRight className='w-3 h-3 sm:w-4 sm:h-4' />
+              </div>
+            </div>
+            {/* Mobile: Horizontal Scroll (Progressive Enhancement), Desktop: Grid */}
+            <div className='overflow-x-auto md:overflow-x-visible scrollbar-hide md:scrollbar-default'>
+              <div className='flex gap-3 sm:gap-4 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-4 lg:gap-6 pb-4 md:pb-0'>
+                {filteredRelatedProducts.map(relatedProduct => (
+                  <div
+                    key={relatedProduct.id}
+                    onClick={() => handleRelatedProductClick(relatedProduct)}
+                    className='bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 shadow-sm hover:shadow-lg flex-shrink-0 w-56 sm:w-64 md:w-auto md:h-full md:flex-shrink flex flex-col cursor-pointer transition-all duration-200 hover:scale-[1.02] group'
+                    role='button'
+                    tabIndex={0}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleRelatedProductClick(relatedProduct);
+                      }
+                    }}
+                    aria-label={`View details for ${relatedProduct.name}`}
+                  >
+                    {/* Product Image */}
+                    <div className='aspect-square bg-gray-200 dark:bg-gray-700 rounded-lg mb-4 overflow-hidden relative'>
+                      {relatedProduct.images &&
+                      relatedProduct.images.length > 0 ? (
+                        <>
+                          <OptimizedImage
+                            src={relatedProduct.images[0]}
+                            alt={relatedProduct.name}
+                            fill
+                            className='w-full h-full object-cover group-hover:scale-110 transition-transform duration-300'
+                            sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw'
+                          />
+                          {/* View Details Overlay */}
+                          <div className='absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-200 flex items-center justify-center'>
+                            <span className='opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-lg'>
+                              {t('common.view')}
+                            </span>
+                          </div>
+                          {/* Out of Stock Badge */}
+                          {relatedProduct.status === 'OUT_OF_STOCK' && (
+                            <div className='absolute top-2 right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-md shadow-md'>
+                              {t('marketplace.outOfStock')}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className='w-full h-full flex items-center justify-center text-4xl text-gray-400'>
+                          📦
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Product Info */}
+                    <div className='flex-1 flex flex-col'>
+                      <h3 className='text-sm sm:text-base font-semibold text-gray-900 dark:text-white mb-1 sm:mb-2 line-clamp-2 leading-snug group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors'>
+                        {relatedProduct.name}
+                      </h3>
+
+                      {/* Truncated Description */}
+                      <p
+                        className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-3 sm:mb-4 flex-1'
+                        style={{
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                          lineHeight: '1.4em',
+                          maxHeight: '2.8em',
+                        }}
+                        title={relatedProduct.description}
+                      >
+                        {relatedProduct.description}
+                      </p>
+
+                      {/* Price */}
+                      <div className='mb-3'>
+                        <span className='text-base sm:text-lg font-bold text-orange-700'>
+                          {formatCurrency(
+                            relatedProduct.price,
+                            relatedProduct.currency
+                          )}
+                        </span>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className='flex gap-2'>
+                        <Button
+                          size='sm'
+                          variant='outline'
+                          onClick={e => {
+                            e.stopPropagation();
+                            handleRelatedProductClick(relatedProduct);
+                          }}
+                          className='flex-1 relative z-10'
+                          aria-label={t('common.view')}
+                        >
+                          <Eye className='w-3 h-3 sm:w-4 sm:h-4 mr-1' />
+                          <span className='text-xs sm:text-sm'>
+                            {t('common.view')}
+                          </span>
+                        </Button>
+                        <Button
+                          size='sm'
+                          onClick={e =>
+                            handleRelatedProductBuyNow(relatedProduct, e)
+                          }
+                          disabled={relatedProduct.status === 'OUT_OF_STOCK'}
+                          className={`${
+                            relatedProduct.status === 'OUT_OF_STOCK'
+                              ? 'bg-gray-400 cursor-not-allowed'
+                              : 'bg-orange-700 hover:bg-orange-800'
+                          } text-white transition-colors text-xs sm:text-sm px-2 sm:px-3 relative z-10`}
+                          aria-label={t('marketplace.buyNow')}
+                        >
+                          <ShoppingCart className='w-3 h-3 sm:w-4 sm:h-4' />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
 
-        {/* Vendor Banner */}
-        <div className='mt-16'>
-          <div className='bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 rounded-3xl p-8 text-white relative overflow-hidden'>
-            {/* Background Pattern */}
-            <div className='absolute inset-0 opacity-10'>
-              <div className='absolute top-0 right-0 w-32 h-32 bg-white rounded-full -translate-y-16 translate-x-16'></div>
-              <div className='absolute bottom-0 left-0 w-24 h-24 bg-white rounded-full translate-y-12 -translate-x-12'></div>
-              <div className='absolute top-1/2 left-1/2 w-16 h-16 bg-white rounded-full -translate-x-8 -translate-y-8'></div>
-            </div>
-
+        {/* Vendor Banner - Simplified for Mobile */}
+        <div className='mt-8 sm:mt-10'>
+          <div
+            className='rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-12 text-white relative overflow-hidden shadow-2xl'
+            style={{
+              backgroundImage: `url('/images/default-shop-banner.png')`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+            }}
+          >
             <div className='relative z-10'>
-              <div className='flex flex-col lg:flex-row items-center justify-between gap-8'>
+              {/* Mobile View: Simple Title + Button */}
+              <div className='flex flex-col items-center text-center gap-6 lg:hidden'>
+                <div className='bg-white/20 rounded-2xl p-4 inline-flex'>
+                  <Store className='w-10 h-10 text-white' />
+                </div>
+                <h3 className='text-2xl sm:text-3xl font-bold max-w-md'>
+                  {t('vendor.becomeAVendor')}
+                </h3>
+                <Button
+                  onClick={() => router.push('/vendor-application')}
+                  className='bg-white text-slate-700 hover:bg-slate-50 font-semibold px-8 py-4 rounded-xl text-base sm:text-lg shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 min-h-[48px]'
+                >
+                  {t('vendor.getStarted')}
+                </Button>
+              </div>
+
+              {/* Desktop View: Full Content */}
+              <div className='hidden lg:flex flex-col lg:flex-row items-center justify-between gap-8'>
                 <div className='flex-1 text-center lg:text-left'>
-                  <div className='flex items-center justify-center lg:justify-start gap-3 mb-4'>
-                    <div className='bg-white/20 backdrop-blur-sm rounded-full p-3'>
-                      <Store className='w-8 h-8 text-white' />
+                  <div className='flex items-center justify-center lg:justify-start gap-4 mb-6'>
+                    <div className='bg-white/20 rounded-2xl p-4'>
+                      <Store className='w-10 h-10 text-white' />
                     </div>
                     <div>
-                      <h3 className='text-2xl font-bold mb-2'>
+                      <h3 className='text-3xl xl:text-4xl font-bold mb-3'>
                         {t('vendor.becomeAVendor')}
                       </h3>
-                      <p className='text-blue-100 text-lg'>
+                      <p className='text-blue-100 text-lg xl:text-xl'>
                         {t('vendor.bannerDescription')}
                       </p>
                     </div>
                   </div>
 
-                  <div className='grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6'>
-                    <div className='bg-white/10 backdrop-blur-sm rounded-xl p-4 text-center'>
-                      <div className='bg-white/20 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3'>
-                        <TrendingUp className='w-6 h-6 text-white' />
+                  <div className='grid grid-cols-3 gap-4 mb-6'>
+                    <div className='bg-white/10 rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
+                      <div className='bg-white/20 rounded-full w-14 h-14 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform'>
+                        <TrendingUp className='w-7 h-7 text-white' />
                       </div>
-                      <h4 className='font-semibold mb-1'>
+                      <h4 className='font-semibold mb-2 text-lg'>
                         {t('vendor.benefit1.title')}
                       </h4>
                       <p className='text-blue-100 text-sm'>
@@ -813,11 +1265,11 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                       </p>
                     </div>
 
-                    <div className='bg-white/10 backdrop-blur-sm rounded-xl p-4 text-center'>
-                      <div className='bg-white/20 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3'>
-                        <Users className='w-6 h-6 text-white' />
+                    <div className='bg-white/10 rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
+                      <div className='bg-white/20 rounded-full w-14 h-14 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform'>
+                        <Users className='w-7 h-7 text-white' />
                       </div>
-                      <h4 className='font-semibold mb-1'>
+                      <h4 className='font-semibold mb-2 text-lg'>
                         {t('vendor.benefit2.title')}
                       </h4>
                       <p className='text-blue-100 text-sm'>
@@ -825,11 +1277,11 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                       </p>
                     </div>
 
-                    <div className='bg-white/10 backdrop-blur-sm rounded-xl p-4 text-center'>
-                      <div className='bg-white/20 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3'>
-                        <Zap className='w-6 h-6 text-white' />
+                    <div className='bg-white/10 rounded-xl p-5 text-center hover:bg-white/20 transition-all duration-300 group'>
+                      <div className='bg-white/20 rounded-full w-14 h-14 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform'>
+                        <Zap className='w-7 h-7 text-white' />
                       </div>
-                      <h4 className='font-semibold mb-1'>
+                      <h4 className='font-semibold mb-2 text-lg'>
                         {t('vendor.benefit3.title')}
                       </h4>
                       <p className='text-blue-100 text-sm'>
@@ -839,17 +1291,19 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
                   </div>
                 </div>
 
-                <div className='flex flex-col items-center gap-4'>
-                  <div className='bg-white/20 backdrop-blur-sm rounded-2xl p-6 text-center'>
-                    <div className='text-3xl font-bold mb-2'>50,000+</div>
-                    <div className='text-blue-100'>
+                <div className='flex flex-col items-center gap-6'>
+                  {/* <div className='bg-white/20 backdrop-blur-sm rounded-2xl p-8 text-center hover:bg-white/30 transition-all duration-300'>
+                    <div className='text-4xl xl:text-5xl font-bold mb-2'>
+                      50,000+
+                    </div>
+                    <div className='text-blue-100 text-base'>
                       {t('vendor.activeUsers')}
                     </div>
-                  </div>
+                  </div> */}
 
                   <Button
-                    onClick={() => router.push('/vendor/apply')}
-                    className='bg-white text-blue-600 hover:bg-blue-50 font-semibold px-8 py-4 rounded-xl text-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105'
+                    onClick={() => router.push('/vendor-application')}
+                    className='bg-white text-slate-700 hover:bg-slate-50 font-semibold px-10 py-5 rounded-xl text-xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105'
                   >
                     {t('vendor.getStarted')}
                   </Button>
@@ -860,8 +1314,25 @@ export function ProductDetailsPage({ productId, locale }: ProductDetailsPageProp
         </div>
       </div>
 
-      {/* Footer */}
-      <Footer isDark={theme === 'dark'} />
+      {/* Footer - Hidden on mobile for marketplace pages */}
+      <div className='hidden sm:block'>
+        <Footer isDark={isDark} />
+      </div>
+
+      {/* Payment Modal */}
+      {(product || selectedRelatedProduct) && (
+        <PaymentModal
+          product={selectedRelatedProduct || product}
+          isLotteryPlay={paymentType === 'lottery'}
+          isOpen={showPaymentModal}
+          onClose={() => {
+            setShowPaymentModal(false);
+            setSelectedRelatedProduct(null);
+          }}
+        />
+      )}
     </div>
   );
 }
+
+export default ProductDetailsPage;

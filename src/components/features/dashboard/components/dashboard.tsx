@@ -4,7 +4,6 @@ import { DesktopHeader } from '@/components/home/components/DesktopHeader';
 import { MobileNavigation } from '@/components/home/components/MobileNavigation';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { useTheme } from 'next-themes';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 export const DashboardPage = () => {
   const { user, loading } = useAuth();
   const { t } = useTranslation();
-  const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
@@ -53,8 +51,6 @@ export const DashboardPage = () => {
     return null;
   }
 
-  const isDark = theme === 'dark';
-
   if (loading || redirecting) {
     return (
       <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
@@ -92,17 +88,12 @@ export const DashboardPage = () => {
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
       {/* Desktop Header */}
-      <DesktopHeader
-        isDark={isDark}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-      />
+      <DesktopHeader />
 
       {/* Mobile Navigation */}
       <MobileNavigation
-        isDark={isDark}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
       />
 
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>

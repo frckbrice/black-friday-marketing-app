@@ -14,6 +14,7 @@
  */
 
 import { EXCHANGE_RATE_API_KEY, FIXER_API_KEY } from '@/lib/constants';
+import { apiLogger } from '@/lib/utils/logger';
 
 interface ExchangeRates {
   [currency: string]: number;
@@ -99,7 +100,7 @@ export class CurrencyService {
     // Only validate API keys on server side
     if (typeof window === 'undefined') {
       if (!EXCHANGE_RATE_API_KEY && !FIXER_API_KEY) {
-        console.error(
+        apiLogger.error(
           'Currency Service: No API keys configured. Service will fail.'
         );
       }
@@ -231,7 +232,7 @@ export class CurrencyService {
         );
         return rate;
       } catch (error) {
-        console.error('ExchangeRate-API pair conversion failed:', error);
+        apiLogger.error('ExchangeRate-API pair conversion failed:', error);
         lastError =
           error instanceof Error ? error : new Error('ExchangeRate-API failed');
       }
@@ -267,8 +268,7 @@ export class CurrencyService {
       throw new Error('ExchangeRate-API key not configured');
     }
 
-    console.log('EXCHANGE_RATE_API_KEY', EXCHANGE_RATE_API_KEY);
-
+    // apiLogger.log('EXCHANGE_RATE_API_KEY', EXCHANGE_RATE_API_KEY);
     const url = `${this.EXCHANGE_RATE_API_BASE}/${EXCHANGE_RATE_API_KEY}/pair/${fromCurrency}/${toCurrency}`;
 
     const controller = new AbortController();
@@ -340,7 +340,7 @@ export class CurrencyService {
         const rates = await this.fetchFromExchangeRateApi(baseCurrency);
         return rates;
       } catch (error) {
-        console.error('ExchangeRate-API failed:', error);
+        apiLogger.error('ExchangeRate-API failed:', error);
         lastError =
           error instanceof Error ? error : new Error('ExchangeRate-API failed');
       }
@@ -352,7 +352,7 @@ export class CurrencyService {
         const rates = await this.fetchFromFixerApi(baseCurrency);
         return rates;
       } catch (error) {
-        console.error('Fixer API failed:', error);
+        apiLogger.error('Fixer API failed:', error);
         lastError =
           error instanceof Error ? error : new Error('Fixer API failed');
       }

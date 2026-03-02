@@ -2,22 +2,26 @@
 
 import { Button } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils/currency';
+import { logger } from '@/lib/utils/logger';
 import type { LotteryGame } from '@/types';
-import { Clock, ExternalLink, Users, X, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  Users,
+  X,
+} from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import EnhancedImageZoom from '../../../ui/enhanced-image-zoom';
+import { PaymentModal } from './PaymentModal';
 
 interface GameDetailModalProps {
   game: LotteryGame | null;
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface ZoomState {
-  isZoomed: boolean;
-  scale: number;
-  position: { x: number; y: number };
 }
 
 export function GameDetailModal({
@@ -26,11 +30,8 @@ export function GameDetailModal({
   onClose,
 }: GameDetailModalProps) {
   const { t } = useTranslation();
-  const [zoomState, setZoomState] = useState<ZoomState>({
-    isZoomed: false,
-    scale: 1,
-    position: { x: 0, y: 0 },
-  });
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   // Memoize expensive calculations
   const gameStats = useMemo(() => {
@@ -58,57 +59,48 @@ export function GameDetailModal({
     };
   }, [game]);
 
-  // Optimized zoom handlers
-  const handleZoomIn = useCallback(() => {
-    setZoomState(prev => ({
-      ...prev,
-      isZoomed: true,
-      scale: Math.min(prev.scale * 1.5, 3),
-    }));
-  }, []);
-
-  const handleZoomOut = useCallback(() => {
-    setZoomState(prev => ({
-      ...prev,
-      isZoomed: false,
-      scale: 1,
-      position: { x: 0, y: 0 },
-    }));
-  }, []);
-
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!zoomState.isZoomed) return;
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-
-      setZoomState(prev => ({
-        ...prev,
-        position: { x, y },
-      }));
-    },
-    [zoomState.isZoomed]
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    if (zoomState.isZoomed) {
-      setZoomState(prev => ({
-        ...prev,
-        isZoomed: false,
-        scale: 1,
-        position: { x: 0, y: 0 },
-      }));
-    }
-  }, [zoomState.isZoomed]);
-
   // Early return if no game
   if (!game || !isOpen) return null;
 
-  const mainImage = game.images?.[0]?.url;
+  // Get all available images (product images only)
+  const allImages = [
+    ...(game.product?.images || []).map((url, index) => ({
+      url,
+      id: `product-${index}`,
+      type: 'product',
+    })),
+  ];
+
+  // Debug logging for images (commented to prevent infinite loops)
+  // logger.debug('GameDetailModal - Game:', game.title);
+  // logger.debug('GameDetailModal - Product images:', game.product?.images);
+  // logger.debug('GameDetailModal - All images:', allImages);
+  // logger.debug(
+  //   'GameDetailModal - Main image:',
+  //   allImages[selectedImageIndex]?.url
+  // );
+
+  const mainImage = allImages[selectedImageIndex]?.url;
   const isSponsored = false; // Sponsor functionality not implemented yet
 
+  // Navigation functions for image gallery
+  const goToPreviousImage = () => {
+    setSelectedImageIndex(prev => (prev > 0 ? prev - 1 : allImages.length - 1));
+  };
+
+  const goToNextImage = () => {
+    setSelectedImageIndex(prev => (prev < allImages.length - 1 ? prev + 1 : 0));
+  };
+
+  // // Debug logging
+  // logger.log('GameDetailModal - Game data:', {
+  //   title: game.title,
+  //   images: game.product?.images,
+  //   imageUrl: game.product?.images?.[0],
+  //   product: game.product,
+  //   mainImage,
+  //   product_image: game.product?.images?.[0]
+  // });
   // Ensure game has required properties with fallbacks
   const safeCategory = game.category || {
     id: 'general',
@@ -131,11 +123,11 @@ export function GameDetailModal({
       />
 
       {/* Modal */}
-      <div className='relative w-full max-w-6xl max-h-[90vh] mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden'>
+      <div className='relative w-full max-w-6xl max-h-[95vh] lg:max-h-[90vh] mx-2 sm:mx-4 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden'>
         {/* Header */}
-        <div className='flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700'>
-          <div className='flex items-center space-x-3'>
-            <h2 className='text-2xl font-bold text-gray-900 dark:text-white'>
+        <div className='flex items-center justify-between p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700'>
+          <div className='flex items-center space-x-2 sm:space-x-3'>
+            <h2 className='text-lg sm:text-2xl font-bold text-gray-900 dark:text-white'>
               {game.title}
             </h2>
             {gameStats?.isNew && (
@@ -153,88 +145,122 @@ export function GameDetailModal({
             onClick={onClose}
             className='p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors'
           >
-            <X className='w-6 h-6 text-gray-500 dark:text-gray-400' />
+            <X className='w-5 h-5 sm:w-6 sm:h-6 text-gray-500 dark:text-gray-400' />
           </button>
         </div>
 
         {/* Content */}
-        <div className='flex flex-col lg:flex-row max-h-[calc(90vh-120px)] overflow-hidden'>
+        <div className='flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden lg:max-h-[calc(90vh-120px)]'>
           {/* Left Side - Image Section */}
-          <div className='lg:w-1/2 p-6 bg-gray-50 dark:bg-gray-800'>
+          <div className='w-full lg:w-1/2 p-4 lg:p-6 bg-gray-50 dark:bg-gray-800 lg:overflow-y-auto'>
             <div className='relative'>
-              {/* Zoom Controls */}
-              <div className='absolute top-4 right-4 z-10 flex space-x-2'>
-                <button
-                  onClick={handleZoomIn}
-                  className='p-2 bg-white dark:bg-gray-700 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
-                  title='Zoom In'
-                >
-                  <ZoomIn className='w-4 h-4 text-gray-600 dark:text-gray-300' />
-                </button>
-                <button
-                  onClick={handleZoomOut}
-                  className='p-2 bg-white dark:bg-gray-700 rounded-lg shadow-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors'
-                  title='Zoom Out'
-                >
-                  <ZoomOut className='w-4 h-4 text-gray-600 dark:text-gray-300' />
-                </button>
-              </div>
-
               {/* Image Container */}
-              <div
-                className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden cursor-zoom-in'
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
-              >
+              <div className='relative w-full aspect-square bg-white dark:bg-gray-700 rounded-xl overflow-hidden group flex items-center justify-center'>
                 {mainImage ? (
-                  <Image
-                    src={mainImage}
-                    alt={game.title}
-                    fill
-                    className={`object-contain transition-transform duration-200 ${
-                      zoomState.isZoomed ? 'cursor-move' : 'cursor-zoom-in'
-                    }`}
-                    style={{
-                      transform: zoomState.isZoomed
-                        ? `scale(${zoomState.scale}) translate(${zoomState.position.x - 50}%, ${zoomState.position.y - 50}%)`
-                        : 'scale(1) translate(0, 0)',
-                    }}
-                    sizes='(max-width: 768px) 100vw, 50vw'
-                    priority
-                  />
+                  <>
+                    <EnhancedImageZoom
+                      src={mainImage}
+                      alt={game.title}
+                      fill
+                      className='w-full h-full object-contain'
+                      sizes='(max-width: 768px) 100vw, 50vw'
+                      priority
+                      onLoad={() => {
+                        logger.debug(
+                          'Game image loaded successfully:',
+                          mainImage
+                        );
+                      }}
+                      onError={() => {
+                        logger.error('Game image failed to load:', mainImage);
+                      }}
+                    />
+
+                    {/* Navigation Arrows (only show if multiple images) */}
+                    {allImages.length > 1 && (
+                      <>
+                        <button
+                          onClick={goToPreviousImage}
+                          className='absolute left-2 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-200'
+                        >
+                          <ChevronLeft className='w-5 h-5' />
+                        </button>
+                        <button
+                          onClick={goToNextImage}
+                          className='absolute right-2 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-200'
+                        >
+                          <ChevronRight className='w-5 h-5' />
+                        </button>
+
+                        {/* Image counter */}
+                        <div className='absolute bottom-2 right-2 bg-black/70 text-white text-xs sm:text-sm px-2 py-1 rounded'>
+                          {selectedImageIndex + 1} / {allImages.length}
+                        </div>
+                      </>
+                    )}
+                  </>
                 ) : (
-                  <div className='w-full h-full flex items-center justify-center'>
-                    <div className='text-8xl opacity-30'>
-                      {safeCategory.icon || '🎁'}
+                  <div className='w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800'>
+                    <div className='text-center'>
+                      <div className='text-8xl opacity-30 mb-4'>
+                        {safeCategory.icon || '🎁'}
+                      </div>
+                      <p className='text-gray-500 dark:text-gray-400 text-sm'>
+                        {t(
+                          'games.gameDetail.noImagesAvailable',
+                          'No images available'
+                        )}
+                      </p>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Image Gallery (if multiple images) */}
-              {game.images && game.images.length > 1 && (
-                <div className='mt-4 flex space-x-2 overflow-x-auto'>
-                  {game.images.map((image, index) => (
-                    <div
-                      key={image.id}
-                      className='flex-shrink-0 w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border-2 border-transparent hover:border-orange-500 transition-colors'
-                    >
-                      <Image
-                        src={image.url}
-                        alt={`${game.title} - Image ${index + 1}`}
-                        width={64}
-                        height={64}
-                        className='w-full h-full object-cover'
-                      />
-                    </div>
-                  ))}
+              {/* Enhanced Image Gallery (game images + product images) */}
+              {allImages.length > 1 && (
+                <div className='mt-4'>
+                  <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
+                    {t('games.gameDetail.allImages', 'All Images')} (
+                    {allImages.length})
+                  </h4>
+                  <div className='flex space-x-2 overflow-x-auto pb-2'>
+                    {allImages.map((image, index) => (
+                      <div
+                        key={image.id}
+                        onClick={() => setSelectedImageIndex(index)}
+                        className={`flex-shrink-0 w-16 h-16 bg-white dark:bg-gray-700 rounded-lg overflow-hidden border-2 transition-colors cursor-pointer group relative ${
+                          selectedImageIndex === index
+                            ? 'border-orange-500 ring-2 ring-orange-200'
+                            : 'border-transparent hover:border-orange-500'
+                        }`}
+                      >
+                        <Image
+                          src={image.url}
+                          alt={`${game.title} - ${image.type === 'game' ? 'Game' : 'Product'} Image ${index + 1}`}
+                          width={64}
+                          height={64}
+                          className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-200'
+                          onError={() => {
+                            logger.error(
+                              'Thumbnail image failed to load:',
+                              image.url
+                            );
+                          }}
+                        />
+                        {/* Image type indicator */}
+                        <div className='absolute top-1 right-1 bg-black/70 text-white text-xs px-1 py-0.5 rounded'>
+                          {image.type === 'game' ? 'G' : 'P'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
           </div>
 
           {/* Right Side - Details Section */}
-          <div className='lg:w-1/2 p-6 overflow-y-auto'>
+          <div className='w-full lg:w-1/2 p-4 sm:p-6 overflow-y-auto'>
             {/* Description */}
             <div className='mb-6'>
               <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-3'>
@@ -269,14 +295,19 @@ export function GameDetailModal({
 
             {/* Progress Section */}
             <div className='mb-6'>
-              <div className='flex items-center justify-between text-sm mb-3'>
+              <div className='flex items-center justify-between text-sm mb-4'>
                 <span className='text-gray-600 dark:text-gray-400 flex items-center'>
                   <Users className='w-4 h-4 mr-2' />
                   {t('games.gameCard.participants')}
                 </span>
-                <span className='font-semibold text-gray-900 dark:text-white'>
-                  {game.currentParticipants}/{game.maxParticipants}
-                </span>
+                <div className='flex items-center gap-2'>
+                  <span className='font-semibold text-gray-900 dark:text-white'>
+                    {game.currentParticipants}/{game.maxParticipants}
+                  </span>
+                  <span className='text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full'>
+                    {Math.round(gameStats?.progress || 0)}%
+                  </span>
+                </div>
               </div>
 
               <div className='relative'>
@@ -291,9 +322,6 @@ export function GameDetailModal({
                     }`}
                     style={{ width: `${gameStats?.progress || 0}%` }}
                   />
-                </div>
-                <div className='absolute right-0 -top-6 text-xs text-gray-600 dark:text-gray-400'>
-                  {Math.round(gameStats?.progress || 0)}%
                 </div>
               </div>
             </div>
@@ -354,26 +382,24 @@ export function GameDetailModal({
             {/* Action Buttons */}
             <div className='flex space-x-3'>
               <Button
-                onClick={() => {
-                  // TODO: Implement play game functionality
-                  console.log('Play game:', game.id);
-                }}
-                className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-3 px-6 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105'
+                onClick={() => setShowPaymentModal(true)}
+                className='flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white py-3 sm:py-4 px-6 rounded-xl font-semibold text-base sm:text-lg transition-all duration-200 transform hover:scale-105 shadow-lg'
               >
                 {t('games.gameCard.playNow')}
-              </Button>
-
-              <Button
-                onClick={onClose}
-                variant='outline'
-                className='px-6 py-3 rounded-xl border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-              >
-                {t('common.close')}
               </Button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Payment Modal */}
+      {game && (
+        <PaymentModal
+          game={game}
+          isOpen={showPaymentModal}
+          onClose={() => setShowPaymentModal(false)}
+        />
+      )}
     </div>
   );
 }

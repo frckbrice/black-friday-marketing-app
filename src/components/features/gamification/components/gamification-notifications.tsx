@@ -1,13 +1,14 @@
 'use client';
 
-import React from 'react';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { useGamificationQueries, useGamificationMutations } from '../api';
-import { Bell, Star, TrendingUp, Award, Users, Check } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { getAuth } from 'firebase/auth';
+import { Award, Bell, Check, Star, TrendingUp, Users } from 'lucide-react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useGamificationMutations, useGamificationQueries } from '../api';
 
 const NOTIFICATION_ICONS = {
   POINTS_EARNED: Star,
@@ -15,6 +16,7 @@ const NOTIFICATION_ICONS = {
   BADGE_EARNED: Award,
   STREAK_BONUS: Star,
   REFERRAL_REWARD: Users,
+  REFERRAL_LIMIT: Bell,
 };
 
 const NOTIFICATION_COLORS = {
@@ -23,29 +25,162 @@ const NOTIFICATION_COLORS = {
   BADGE_EARNED: 'text-yellow-600 bg-yellow-100 dark:bg-yellow-900/20',
   STREAK_BONUS: 'text-blue-600 bg-blue-100 dark:bg-blue-900/20',
   REFERRAL_REWARD: 'text-green-600 bg-green-100 dark:bg-green-900/20',
+  REFERRAL_LIMIT: 'text-red-600 bg-red-100 dark:bg-red-900/20',
 };
 
-export const GamificationNotifications: React.FC = () => {
+const GamificationNotificationsComponent: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { notifications } = useGamificationQueries(user?.id);
   const { markNotificationRead } = useGamificationMutations(user?.id);
 
-  const { data: notificationsResponse, isLoading } = notifications;
-  const notificationsList = notificationsResponse?.notifications || [];
+  const {
+    data: notificationsResponse,
+    isLoading,
+    error: queryError,
+  } = notifications;
+  const notificationsList = React.useMemo(
+    () => notificationsResponse?.notifications || [],
+    [notificationsResponse]
+  );
+  const hasMore = notificationsResponse?.hasMore || false;
+  const [loadingMore, setLoadingMore] = React.useState(false);
+  const [allNotifications, setAllNotifications] =
+    React.useState(notificationsList);
+  const [nextCursor, setNextCursor] = React.useState<string | undefined>(
+    notificationsResponse?.nextCursor
+  );
+  const limit = 20;
 
-  const handleMarkAsRead = (notificationId: string) => {
-    markNotificationRead.mutate({ notificationId });
-  };
+  // Update all notifications when new data arrives (initial load)
+  React.useEffect(() => {
+    if (notificationsList.length > 0 && notificationsResponse) {
+      // Initial load - set notifications and cursor
+      setAllNotifications(notificationsList);
+      if (notificationsResponse.nextCursor) {
+        setNextCursor(notificationsResponse.nextCursor);
+      }
+    }
+  }, [notificationsList, notificationsResponse]);
 
-  const handleMarkAllAsRead = () => {
-    const unreadNotifications = notificationsList.filter(n => !n.isRead);
-    unreadNotifications.forEach(notification => {
-      markNotificationRead.mutate({ notificationId: notification.id });
-    });
-  };
+  const handleMarkAsRead = React.useCallback(
+    (notificationId: string) => {
+      markNotificationRead.mutate({ notificationId });
+    },
+    [markNotificationRead]
+  );
 
-  const unreadCount = notificationsList.filter(n => !n.isRead).length;
+  const handleMarkAllAsRead = React.useCallback(async () => {
+    const unreadNotifications = allNotifications.filter(n => !n.isRead);
+    if (unreadNotifications.length === 0) return;
+
+    // Use bulk mark-as-read endpoint for better performance
+    try {
+      const token = await getAuth().currentUser?.getIdToken();
+      if (!token) return;
+
+      const response = await fetch('/api/gamification/notifications', {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          notificationIds: unreadNotifications.map(n => n.id),
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          // Optimistically update UI
+          setAllNotifications(prev =>
+            prev.map(n =>
+              unreadNotifications.some(un => un.id === n.id)
+                ? { ...n, isRead: true }
+                : n
+            )
+          );
+        }
+      }
+    } catch (error) {
+      console.error('Error marking all as read:', error);
+      // Fallback to individual mutations
+      unreadNotifications.forEach(notification => {
+        markNotificationRead.mutate({ notificationId: notification.id });
+      });
+    }
+  }, [allNotifications, markNotificationRead]);
+
+  const unreadCount = React.useMemo(
+    () => allNotifications.filter(n => !n.isRead).length,
+    [allNotifications]
+  );
+
+  const loadMoreNotifications = React.useCallback(async () => {
+    if (loadingMore || !hasMore || isLoading || !nextCursor) return;
+
+    setLoadingMore(true);
+    try {
+      // Fetch next page using cursor-based pagination
+      const token = await getAuth().currentUser?.getIdToken();
+      if (!token) {
+        setLoadingMore(false);
+        return;
+      }
+
+      const response = await fetch(
+        `/api/gamification/notifications?limit=${limit}&cursor=${nextCursor}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        // Safely parse JSON response
+        const contentType = response.headers.get('content-type');
+        const text = await response.text();
+
+        if (!contentType || !contentType.includes('application/json')) {
+          console.error(
+            'Invalid content-type received:',
+            contentType,
+            'Response:',
+            text.substring(0, 200)
+          );
+          return;
+        }
+
+        if (!text || text.trim().length === 0) {
+          return;
+        }
+
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseError: any) {
+          console.error(
+            'JSON parse error:',
+            parseError.message,
+            'Response:',
+            text.substring(0, 200)
+          );
+          return;
+        }
+
+        if (data.success && data.notifications) {
+          setAllNotifications(prev => [...prev, ...data.notifications]);
+          setNextCursor(data.nextCursor);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading more notifications:', error);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, hasMore, isLoading, nextCursor, limit]);
 
   if (!user || isLoading) {
     return (
@@ -62,6 +197,23 @@ export const GamificationNotifications: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (queryError) {
+    return (
+      <Card>
+        <CardContent className='p-6'>
+          <div className='text-center space-y-4'>
+            <p className='text-red-600 dark:text-red-400'>
+              {t('gamification.notifications.errorLoading')}
+            </p>
+            <Button onClick={() => window.location.reload()}>
+              {t('common.retry')}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -96,7 +248,7 @@ export const GamificationNotifications: React.FC = () => {
       <CardContent>
         {notificationsList.length > 0 ? (
           <div className='space-y-4'>
-            {notificationsList.map(notification => {
+            {allNotifications.map(notification => {
               const NotificationIcon =
                 NOTIFICATION_ICONS[notification.type] || Bell;
               const colorClass =
@@ -181,6 +333,19 @@ export const GamificationNotifications: React.FC = () => {
                 </div>
               );
             })}
+            {hasMore && (
+              <div className='text-center pt-4'>
+                <Button
+                  variant='outline'
+                  onClick={loadMoreNotifications}
+                  disabled={loadingMore || isLoading}
+                >
+                  {loadingMore
+                    ? t('common.loading')
+                    : t('gamification.notifications.loadMore')}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <div className='text-center space-y-4 py-8'>
@@ -199,3 +364,7 @@ export const GamificationNotifications: React.FC = () => {
     </Card>
   );
 };
+
+export const GamificationNotifications = React.memo(
+  GamificationNotificationsComponent
+);

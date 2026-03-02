@@ -27,13 +27,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useVendors } from '../api/queries';
-import {
-  useUpdateVendor,
-  useSuspendVendor,
-  useActivateVendor,
-} from '../api/mutations';
-import { VendorData } from '../api/type';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import {
   AlertCircle,
@@ -59,7 +52,13 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { StatusFilter } from '../api/type';
+import {
+  useActivateVendor,
+  useSuspendVendor,
+  useUpdateVendor,
+} from '../api/mutations';
+import { useVendors } from '../api/queries';
+import { StatusFilter, VendorData } from '../api/types';
 
 export function AdminVendorsPage() {
   const { t } = useTranslation();
@@ -425,7 +424,7 @@ export function AdminVendorsPage() {
               <Button
                 variant='outline'
                 size='icon'
-                onClick={() => window.location.reload()}
+                onClick={() => router.refresh()}
                 disabled={isLoading}
               >
                 <RefreshCw

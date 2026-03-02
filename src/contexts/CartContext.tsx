@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface CartItem {
   id: string;
@@ -155,19 +156,40 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       if (savedCart) {
         try {
           const cartItems = JSON.parse(savedCart);
-          dispatch({ type: 'LOAD_CART', payload: cartItems });
+          if (Array.isArray(cartItems) && cartItems.length > 0) {
+            dispatch({ type: 'LOAD_CART', payload: cartItems });
+          }
         } catch (error) {
-          console.error('Error loading cart from localStorage:', error);
+          logger.error('Error loading cart from localStorage:', error);
           localStorage.removeItem('cart');
         }
       }
     }
   }, []);
 
-  // Save cart to localStorage whenever it changes
+  // Save cart before page unload/navigation
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const handleBeforeUnload = () => {
+        localStorage.setItem('cart', JSON.stringify(state.items));
+      };
+
+      window.addEventListener('beforeunload', handleBeforeUnload);
+      return () => {
+        window.removeEventListener('beforeunload', handleBeforeUnload);
+        // Save one last time on cleanup
+        localStorage.setItem('cart', JSON.stringify(state.items));
+      };
+    }
+  }, [state.items]);
+
+  // Save cart to localStorage whenever it changes (backup storage)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('cart', JSON.stringify(state.items));
+
+      // Also save to sessionStorage for checkout persistence
+      sessionStorage.setItem('cart', JSON.stringify(state.items));
     }
   }, [state.items]);
 

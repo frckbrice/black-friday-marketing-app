@@ -22,6 +22,14 @@ export interface LoyaltyProfileResponse
 export interface ReferralProfileResponse
   extends GamificationResponse<UserReferralProfile> {
   profile?: UserReferralProfile;
+  monthlyStats?: {
+    monthlyCount: number;
+    monthlyLimit: number;
+    lifetimeCount: number;
+    lifetimeLimit: number;
+    isApproachingMonthlyLimit: boolean;
+    isApproachingLifetimeLimit: boolean;
+  };
 }
 
 export interface StreakResponse extends GamificationResponse<DailyStreak> {
@@ -39,6 +47,13 @@ export interface UserBadgeWithDetails extends UserBadge {
     type: 'PROGRESS' | 'MILESTONE' | 'SPECIAL';
     category: 'GAMING' | 'SOCIAL' | 'SPENDING' | 'LOYALTY';
     rewardPoints: number;
+    requirements?: {
+      gamesPlayed?: number;
+      totalSpent?: number;
+      referrals?: number;
+      streakDays?: number;
+      [key: string]: any;
+    };
   };
 }
 
@@ -51,6 +66,8 @@ export interface BadgesResponse
 export interface NotificationsResponse
   extends GamificationResponse<GamificationNotification[]> {
   notifications?: GamificationNotification[];
+  hasMore?: boolean;
+  nextCursor?: string; // For cursor-based pagination
 }
 
 export interface AwardPointsRequest {

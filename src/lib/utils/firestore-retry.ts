@@ -3,6 +3,7 @@
  */
 
 import { FirebaseError } from 'firebase/app';
+import { databaseLogger } from '@/lib/utils/logger';
 
 interface RetryOptions {
   maxAttempts?: number;
@@ -71,9 +72,9 @@ export async function withRetry<T>(
         maxDelay
       );
 
-      console.warn(
+      databaseLogger.warn(
         `Firestore operation failed (attempt ${attempt}/${maxAttempts}), retrying in ${delay}ms:`,
-        error instanceof Error ? error.message : error
+        error instanceof Error ? error.message : String(error)
       );
 
       await new Promise(resolve => setTimeout(resolve, delay));
@@ -86,7 +87,7 @@ export async function withRetry<T>(
 /**
  * Check if error is a network connectivity issue
  */
-export function isNetworkError(error: any): boolean {
+export function isNetworkError(error: unknown): boolean {
   if (error instanceof FirebaseError) {
     return (
       error.code === 'unavailable' ||
@@ -101,7 +102,7 @@ export function isNetworkError(error: any): boolean {
 /**
  * Get user-friendly error message for Firestore errors
  */
-export function getFirestoreErrorMessage(error: any): string {
+export function getFirestoreErrorMessage(error: unknown): string {
   if (error instanceof FirebaseError) {
     switch (error.code) {
       case 'unavailable':
@@ -127,5 +128,9 @@ export function getFirestoreErrorMessage(error: any): string {
     }
   }
 
-  return error?.message || 'An unexpected error occurred.';
+  return (
+    (error as Error)?.message ||
+    String(error) ||
+    'An unexpected error occurred.'
+  );
 }

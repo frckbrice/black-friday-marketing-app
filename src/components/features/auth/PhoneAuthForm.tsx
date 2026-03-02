@@ -3,6 +3,8 @@
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { errorTracker } from '@/lib/services/errorTrackingService';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { Phone, Send, Shield } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -21,7 +23,6 @@ export function PhoneAuthForm({
   const { sendPhoneVerificationCode, verifyPhoneCode, loading } = useAuth();
   const [phoneNumber, setPhoneNumber] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
-  // const [codeSent, setCodeSent] = useState(false); // TODO: Use for UI feedback or remove
   const [step, setStep] = useState<'phone' | 'verification'>('phone');
   const normalizedPhone = phoneNumber.replace(/\D/g, '');
   const isValidPhone =
@@ -39,14 +40,22 @@ export function PhoneAuthForm({
 
     try {
       await sendPhoneVerificationCode(normalizedPhone);
-      // setCodeSent(true); // TODO: Use for UI feedback
       setStep('verification');
       toast.success('Verification code sent to your phone!');
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Failed to send code';
-      toast.error(errorMessage);
-      onError?.(error instanceof Error ? error : new Error(errorMessage));
+      const userFriendlyMessage = sanitizeErrorMessage(error);
+
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error(String(error)),
+        {
+          component: 'phone_verification',
+          action: 'send_code',
+          severity: 'medium',
+        }
+      );
+
+      toast.error(userFriendlyMessage);
+      onError?.(new Error(userFriendlyMessage));
     }
   };
 
@@ -61,17 +70,25 @@ export function PhoneAuthForm({
       toast.success('Phone number verified successfully!');
       onSuccess?.();
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Invalid verification code';
-      toast.error(errorMessage);
-      onError?.(error instanceof Error ? error : new Error(errorMessage));
+      const userFriendlyMessage = sanitizeErrorMessage(error);
+
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error(String(error)),
+        {
+          component: 'phone_verification',
+          action: 'verify_code',
+          severity: 'medium',
+        }
+      );
+
+      toast.error(userFriendlyMessage);
+      onError?.(new Error(userFriendlyMessage));
     }
   };
 
   const handleBackToPhone = () => {
     setStep('phone');
     setVerificationCode('');
-    // setCodeSent(false); // TODO: Use for UI feedback
   };
 
   return (

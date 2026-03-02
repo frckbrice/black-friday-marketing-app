@@ -27,6 +27,7 @@ import {
   useVendorApplication,
 } from '@/hooks/useApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { formatCurrency, formatDate } from '@/lib/utils/index';
 import { Address, User, UserNotificationPreferences } from '@/types';
 import {
   ArrowLeft,
@@ -43,12 +44,14 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { getInitials } from '../api/functions';
 import {
   useAddAddress,
   useUpdateNotificationPreferences,
   useUpdateUserProfile,
 } from '../api/mutations';
 import { useUserAddresses, useUserOrders } from '../api/queries';
+import { logger } from '@/lib/utils/logger';
 
 export const ProfilePage = () => {
   const { user, loading } = useAuth();
@@ -160,21 +163,7 @@ export const ProfilePage = () => {
   const paginatedTickets = userTickets.slice(startIndex, endIndex);
   const totalPages = Math.ceil(totalTickets / pageSize);
 
-  // Generate initials from first and last name
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  };
-
-  const formatDate = (timestamp: number) => {
-    return new Date(timestamp).toLocaleDateString();
-  };
-
-  const formatCurrency = (amount: number, currency: string = 'USD') => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency,
-    }).format(amount);
-  };
+  // Utility functions are now imported from api/functions.ts
 
   // Enhanced profile handlers
   const handleProfileUpdate = async (profileData: Partial<User>) => {
@@ -200,24 +189,19 @@ export const ProfilePage = () => {
   const handleAddressUpdate = async (addresses: Address[]) => {
     // This handler is for the UserProfileTabs component
     // Individual address operations are handled by separate mutations
-    console.log('Address update requested:', addresses);
+    // logger.log('Address update requested:', addresses);
   };
 
   return (
     <>
       <div className='min-h-screen bg-white dark:bg-gray-900'>
         {/* Desktop Header */}
-        <DesktopHeader
-          isDark={isDark}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-        />
+        <DesktopHeader />
 
         {/* Mobile Navigation */}
         <MobileNavigation
-          isDark={isDark}
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
         />
 
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
@@ -243,7 +227,7 @@ export const ProfilePage = () => {
                   >
                     🏢 Apply to Become a Vendor
                   </Button>
-                ) : vendorApplication.status === 'PENDING_VERIFICATION' ? (
+                ) : vendorApplication.status === 'PENDING' ? (
                   <Button
                     disabled
                     className='bg-blue-500 text-white cursor-not-allowed'
@@ -393,7 +377,7 @@ export const ProfilePage = () => {
                             </TableCell>
                             <TableCell>{ticket.ticketNumber}</TableCell>
                             <TableCell>
-                              {formatDate(ticket.purchaseDate)}
+                              {formatDate(ticket.purchaseDate.toString())}
                             </TableCell>
                             <TableCell>
                               {formatCurrency(ticket.price, ticket.currency)}
@@ -401,7 +385,7 @@ export const ProfilePage = () => {
                             <TableCell>
                               <Badge
                                 variant={
-                                  ticket.status === 'ACTIVE'
+                                  ticket.status === 'valid'
                                     ? 'default'
                                     : 'secondary'
                                 }

@@ -1,36 +1,37 @@
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  collection,
-  doc,
   addDoc,
+  collection,
   deleteDoc,
-  updateDoc,
-  setDoc,
-  query,
-  where,
+  doc,
   getDocs,
-  serverTimestamp,
   increment,
+  query,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase/config';
 import { toast } from 'sonner';
 import {
-  FollowRequest,
-  LikeRequest,
+  ChatMessage,
   ChatMessageRequest,
   CreateReviewRequest,
-  UpdateReviewRequest,
-  ReviewResponseRequest,
-  ReviewVoteRequest,
   Follow,
+  FollowRequest,
   Like,
-  ChatMessage,
+  LikeRequest,
+  LikeStats,
   Review,
+  ReviewVoteRequest,
+  UpdateReviewRequest,
 } from './types';
 
 // Follow System Mutations
 export const useFollow = () => {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -40,61 +41,93 @@ export const useFollow = () => {
       userId: string;
       request: FollowRequest;
     }): Promise<void> => {
-      try {
-        const followsRef = collection(db, 'follows');
+      const followsRef = collection(db, 'follows');
 
-        // Check if already following
-        const existingFollowQuery = query(
-          followsRef,
-          where('followerId', '==', userId),
-          where('followingId', '==', request.targetId),
-          where('followingType', '==', request.targetType)
-        );
+      // Check if already following
+      const existingFollowQuery = query(
+        followsRef,
+        where('followerId', '==', userId),
+        where('followingId', '==', request.targetId),
+        where('followingType', '==', request.targetType)
+      );
 
-        const existingFollowSnapshot = await getDocs(existingFollowQuery);
+      const existingFollowSnapshot = await getDocs(existingFollowQuery);
 
-        if (!existingFollowSnapshot.empty) {
-          throw new Error('Already following this target');
-        }
+      if (!existingFollowSnapshot.empty) {
+        // Silently ignore if already following - better UX
+        return;
+      }
 
-        // Create follow record
-        const followData: Omit<Follow, 'id'> = {
-          followerId: userId,
-          followingId: request.targetId,
-          followingType: request.targetType,
+      // Create follow record
+      const followData: Omit<Follow, 'id'> = {
+        followerId: userId,
+        followingId: request.targetId,
+        followingType: request.targetType,
+        createdAt: Date.now(),
+      };
+
+      await addDoc(followsRef, followData);
+
+      // Create notification for the followed user/shop
+      if (request.targetType === 'USER' || request.targetType === 'SHOP') {
+        const notificationsRef = collection(db, 'socialNotifications');
+        await addDoc(notificationsRef, {
+          userId: request.targetId,
+          type: 'NEW_FOLLOWER',
+          title: 'New Follower',
+          message: `Someone started following you`,
+          actorId: userId,
+          actorName: user?.firstName
+            ? `${user.firstName} ${user.lastName}`
+            : user?.email || 'User',
+          isRead: false,
           createdAt: Date.now(),
-        };
-
-        await addDoc(followsRef, followData);
-
-        // Create notification for the followed user/shop
-        if (request.targetType === 'USER' || request.targetType === 'SHOP') {
-          const notificationsRef = collection(db, 'socialNotifications');
-          await addDoc(notificationsRef, {
-            userId: request.targetId,
-            type: 'NEW_FOLLOWER',
-            title: 'New Follower',
-            message: `Someone started following you`,
-            actorId: userId,
-            actorName: 'User', // This would be populated with actual user name
-            isRead: false,
-            createdAt: Date.now(),
-          });
-        }
-      } catch (error) {
-        console.error('Error following target:', error);
-        throw error;
+        });
       }
     },
+    onMutate: async ({ userId, request }) => {
+      // Optimistic update
+      await queryClient.cancelQueries({
+        queryKey: ['follow-stats', request.targetId, request.targetType],
+      });
+
+      const previousStats = queryClient.getQueryData([
+        'follow-stats',
+        request.targetId,
+        request.targetType,
+      ]);
+
+      // Optimistically set as following
+      queryClient.setQueryData(
+        ['follow-stats', request.targetId, request.targetType],
+        (old: any) => ({
+          ...old,
+          isFollowing: true,
+          followersCount: (old?.followersCount || 0) + 1,
+        })
+      );
+
+      return { previousStats };
+    },
     onSuccess: (_, { request }) => {
-      // Invalidate follow stats
+      // Invalidate follow stats for fresh data
       queryClient.invalidateQueries({
         queryKey: ['follow-stats', request.targetId, request.targetType],
       });
       toast.success('Successfully followed!');
     },
-    onError: (error: Error) => {
-      console.error('Follow error:', error);
+    onError: (error: Error, variables, context: any) => {
+      // Rollback optimistic update
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          [
+            'follow-stats',
+            variables.request.targetId,
+            variables.request.targetType,
+          ],
+          context.previousStats
+        );
+      }
       toast.error(error.message || 'Failed to follow');
     },
   });
@@ -111,40 +144,70 @@ export const useUnfollow = () => {
       userId: string;
       request: FollowRequest;
     }): Promise<void> => {
-      try {
-        const followsRef = collection(db, 'follows');
+      const followsRef = collection(db, 'follows');
 
-        // Find existing follow record
-        const existingFollowQuery = query(
-          followsRef,
-          where('followerId', '==', userId),
-          where('followingId', '==', request.targetId),
-          where('followingType', '==', request.targetType)
-        );
+      // Find existing follow record
+      const existingFollowQuery = query(
+        followsRef,
+        where('followerId', '==', userId),
+        where('followingId', '==', request.targetId),
+        where('followingType', '==', request.targetType)
+      );
 
-        const existingFollowSnapshot = await getDocs(existingFollowQuery);
+      const existingFollowSnapshot = await getDocs(existingFollowQuery);
 
-        if (existingFollowSnapshot.empty) {
-          throw new Error('Not following this target');
-        }
-
-        // Delete follow record
-        const followDoc = existingFollowSnapshot.docs[0];
-        await deleteDoc(followDoc.ref);
-      } catch (error) {
-        console.error('Error unfollowing target:', error);
-        throw error;
+      if (existingFollowSnapshot.empty) {
+        // Silently ignore if not following - better UX
+        return;
       }
+
+      // Delete follow record
+      const followDoc = existingFollowSnapshot.docs[0];
+      await deleteDoc(followDoc.ref);
+    },
+    onMutate: async ({ userId, request }) => {
+      // Optimistic update
+      await queryClient.cancelQueries({
+        queryKey: ['follow-stats', request.targetId, request.targetType],
+      });
+
+      const previousStats = queryClient.getQueryData([
+        'follow-stats',
+        request.targetId,
+        request.targetType,
+      ]);
+
+      // Optimistically set as not following
+      queryClient.setQueryData(
+        ['follow-stats', request.targetId, request.targetType],
+        (old: any) => ({
+          ...old,
+          isFollowing: false,
+          followersCount: Math.max(0, (old?.followersCount || 1) - 1),
+        })
+      );
+
+      return { previousStats };
     },
     onSuccess: (_, { request }) => {
-      // Invalidate follow stats
+      // Invalidate follow stats for fresh data
       queryClient.invalidateQueries({
         queryKey: ['follow-stats', request.targetId, request.targetType],
       });
       toast.success('Successfully unfollowed!');
     },
-    onError: (error: Error) => {
-      console.error('Unfollow error:', error);
+    onError: (error: Error, variables, context: any) => {
+      // Rollback optimistic update
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          [
+            'follow-stats',
+            variables.request.targetId,
+            variables.request.targetType,
+          ],
+          context.previousStats
+        );
+      }
       toast.error(error.message || 'Failed to unfollow');
     },
   });
@@ -162,54 +225,102 @@ export const useLike = () => {
       userId: string;
       request: LikeRequest;
     }): Promise<void> => {
-      try {
-        const likesRef = collection(db, 'likes');
+      const likesRef = collection(db, 'likes');
 
-        // Check if already liked
-        const existingLikeQuery = query(
-          likesRef,
-          where('userId', '==', userId),
-          where('targetId', '==', request.targetId),
-          where('targetType', '==', request.targetType)
-        );
+      // Check if already liked
+      const existingLikeQuery = query(
+        likesRef,
+        where('userId', '==', userId),
+        where('targetId', '==', request.targetId),
+        where('targetType', '==', request.targetType)
+      );
 
-        const existingLikeSnapshot = await getDocs(existingLikeQuery);
+      const existingLikeSnapshot = await getDocs(existingLikeQuery);
 
-        if (!existingLikeSnapshot.empty) {
-          throw new Error('Already liked this target');
-        }
+      if (!existingLikeSnapshot.empty) {
+        // Silently ignore if already liked - better UX
+        return;
+      }
 
-        // Create like record
-        const likeData: Omit<Like, 'id'> = {
-          userId,
-          targetId: request.targetId,
-          targetType: request.targetType,
-          createdAt: Date.now(),
-        };
+      // Create like record
+      const likeData: Omit<Like, 'id'> = {
+        userId,
+        targetId: request.targetId,
+        targetType: request.targetType,
+        createdAt: Date.now(),
+      };
 
-        await addDoc(likesRef, likeData);
+      await addDoc(likesRef, likeData);
 
-        // Update like count on target document if needed
-        if (request.targetType === 'PRODUCT') {
-          const productRef = doc(db, 'products', request.targetId);
-          await updateDoc(productRef, {
-            likeCount: increment(1),
-          });
-        }
-      } catch (error) {
-        console.error('Error liking target:', error);
-        throw error;
+      // Update like count on target document if needed
+      if (request.targetType === 'PRODUCT') {
+        const productRef = doc(db, 'products', request.targetId);
+        await updateDoc(productRef, {
+          likeCount: increment(1),
+        });
       }
     },
+    onMutate: async ({ userId, request }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
+
+      // Snapshot the previous value
+      const previousStats = queryClient.getQueryData([
+        'like-stats',
+        request.targetId,
+        request.targetType,
+        userId,
+      ]);
+
+      // Optimistically update the like stats
+      queryClient.setQueryData(
+        ['like-stats', request.targetId, request.targetType, userId],
+        (old: LikeStats | undefined) => {
+          if (!old)
+            return {
+              isLiked: true,
+              likesCount: 1,
+              recentLikers: [],
+            };
+          return {
+            ...old,
+            isLiked: true,
+            likesCount: (old.likesCount || 0) + 1,
+          };
+        }
+      );
+
+      // Return a context object with the snapshotted value
+      return { previousStats, request };
+    },
+    onError: (err, variables, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          [
+            'like-stats',
+            context.request.targetId,
+            context.request.targetType,
+            variables.userId,
+          ],
+          context.previousStats
+        );
+      }
+      toast.error(err.message || 'Failed to like');
+    },
     onSuccess: (_, { request }) => {
-      // Invalidate like stats
+      // Invalidate like stats to ensure fresh data
       queryClient.invalidateQueries({
         queryKey: ['like-stats', request.targetId, request.targetType],
       });
     },
-    onError: (error: Error) => {
-      console.error('Like error:', error);
-      toast.error(error.message || 'Failed to like');
+    onSettled: (_, __, { userId, request }) => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
     },
   });
 };
@@ -225,48 +336,96 @@ export const useUnlike = () => {
       userId: string;
       request: LikeRequest;
     }): Promise<void> => {
-      try {
-        const likesRef = collection(db, 'likes');
+      const likesRef = collection(db, 'likes');
 
-        // Find existing like record
-        const existingLikeQuery = query(
-          likesRef,
-          where('userId', '==', userId),
-          where('targetId', '==', request.targetId),
-          where('targetType', '==', request.targetType)
-        );
+      // Find existing like record
+      const existingLikeQuery = query(
+        likesRef,
+        where('userId', '==', userId),
+        where('targetId', '==', request.targetId),
+        where('targetType', '==', request.targetType)
+      );
 
-        const existingLikeSnapshot = await getDocs(existingLikeQuery);
+      const existingLikeSnapshot = await getDocs(existingLikeQuery);
 
-        if (existingLikeSnapshot.empty) {
-          throw new Error('Not liked this target');
-        }
+      if (existingLikeSnapshot.empty) {
+        // Silently ignore if not liked - better UX
+        return;
+      }
 
-        // Delete like record
-        const likeDoc = existingLikeSnapshot.docs[0];
-        await deleteDoc(likeDoc.ref);
+      // Delete like record
+      const likeDoc = existingLikeSnapshot.docs[0];
+      await deleteDoc(likeDoc.ref);
 
-        // Update like count on target document if needed
-        if (request.targetType === 'PRODUCT') {
-          const productRef = doc(db, 'products', request.targetId);
-          await updateDoc(productRef, {
-            likeCount: increment(-1),
-          });
-        }
-      } catch (error) {
-        console.error('Error unliking target:', error);
-        throw error;
+      // Update like count on target document if needed
+      if (request.targetType === 'PRODUCT') {
+        const productRef = doc(db, 'products', request.targetId);
+        await updateDoc(productRef, {
+          likeCount: increment(-1),
+        });
       }
     },
+    onMutate: async ({ userId, request }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
+
+      // Snapshot the previous value
+      const previousStats = queryClient.getQueryData([
+        'like-stats',
+        request.targetId,
+        request.targetType,
+        userId,
+      ]);
+
+      // Optimistically update the like stats
+      queryClient.setQueryData(
+        ['like-stats', request.targetId, request.targetType, userId],
+        (old: LikeStats | undefined) => {
+          if (!old)
+            return {
+              isLiked: false,
+              likesCount: 0,
+              recentLikers: [],
+            };
+          return {
+            ...old,
+            isLiked: false,
+            likesCount: Math.max(0, (old.likesCount || 0) - 1),
+          };
+        }
+      );
+
+      // Return a context object with the snapshotted value
+      return { previousStats, request };
+    },
+    onError: (err, variables, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      if (context?.previousStats) {
+        queryClient.setQueryData(
+          [
+            'like-stats',
+            context.request.targetId,
+            context.request.targetType,
+            variables.userId,
+          ],
+          context.previousStats
+        );
+      }
+      toast.error(err.message || 'Failed to unlike');
+    },
     onSuccess: (_, { request }) => {
-      // Invalidate like stats
+      // Invalidate like stats to ensure fresh data
       queryClient.invalidateQueries({
         queryKey: ['like-stats', request.targetId, request.targetType],
       });
     },
-    onError: (error: Error) => {
-      console.error('Unlike error:', error);
-      toast.error(error.message || 'Failed to unlike');
+    onSettled: (_, __, { userId, request }) => {
+      // Always refetch after error or success
+      queryClient.invalidateQueries({
+        queryKey: ['like-stats', request.targetId, request.targetType, userId],
+      });
     },
   });
 };
@@ -321,7 +480,7 @@ export const useSendMessage = () => {
           ...messageData,
         };
       } catch (error) {
-        console.error('Error sending message:', error);
+        apiLogger.error('Error sending message:', error);
         throw error;
       }
     },
@@ -333,7 +492,7 @@ export const useSendMessage = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Send message error:', error);
+      apiLogger.error('Send message error:', error);
       toast.error('Failed to send message');
     },
   });
@@ -413,7 +572,7 @@ export const useCreateReview = () => {
           ...reviewData,
         };
       } catch (error) {
-        console.error('Error creating review:', error);
+        apiLogger.error('Error creating review:', error);
         throw error;
       }
     },
@@ -428,7 +587,7 @@ export const useCreateReview = () => {
       toast.success('Review submitted successfully!');
     },
     onError: (error: Error) => {
-      console.error('Create review error:', error);
+      apiLogger.error('Create review error:', error);
       toast.error(error.message || 'Failed to submit review');
     },
   });
@@ -448,7 +607,7 @@ export const useUpdateReview = () => {
       try {
         const reviewRef = doc(db, 'reviews', request.reviewId);
 
-        const updateData: any = {
+        const updateData: Record<string, any> = {
           updatedAt: Date.now(),
         };
 
@@ -459,7 +618,7 @@ export const useUpdateReview = () => {
 
         await updateDoc(reviewRef, updateData);
       } catch (error) {
-        console.error('Error updating review:', error);
+        apiLogger.error('Error updating review:', error);
         throw error;
       }
     },
@@ -470,7 +629,7 @@ export const useUpdateReview = () => {
       toast.success('Review updated successfully!');
     },
     onError: (error: Error) => {
-      console.error('Update review error:', error);
+      apiLogger.error('Update review error:', error);
       toast.error('Failed to update review');
     },
   });
@@ -500,7 +659,7 @@ export const useVoteReview = () => {
           updatedAt: Date.now(),
         });
       } catch (error) {
-        console.error('Error voting on review:', error);
+        apiLogger.error('Error voting on review:', error);
         throw error;
       }
     },
@@ -510,7 +669,7 @@ export const useVoteReview = () => {
       toast.success('Thank you for your feedback!');
     },
     onError: (error: Error) => {
-      console.error('Vote review error:', error);
+      apiLogger.error('Vote review error:', error);
       toast.error('Failed to vote on review');
     },
   });
@@ -542,7 +701,7 @@ export const useMarkNotificationsAsRead = () => {
 
         await Promise.all(updatePromises);
       } catch (error) {
-        console.error('Error marking notifications as read:', error);
+        apiLogger.error('Error marking notifications as read:', error);
         throw error;
       }
     },
@@ -553,7 +712,7 @@ export const useMarkNotificationsAsRead = () => {
       });
     },
     onError: (error: Error) => {
-      console.error('Mark notifications read error:', error);
+      apiLogger.error('Mark notifications read error:', error);
     },
   });
 };

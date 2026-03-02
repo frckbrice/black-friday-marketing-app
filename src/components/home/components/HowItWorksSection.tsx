@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/Button';
 import { DollarSign, Target, Trophy, Zap } from 'lucide-react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 type Prize = {
@@ -17,7 +18,7 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
   const { t } = useTranslation();
   const { i18n } = useTranslation();
   const locale = (i18n.resolvedLanguage ?? i18n.language ?? 'en').split('-')[0];
-
+  const router = useRouter();
   // …rest of component
   const steps = [
     {
@@ -45,11 +46,12 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
       color: 'from-purple-500 to-pink-500',
     },
   ];
+
   const prizes: Prize[] = [
     {
       name: t('home.howItWorks.products.prizes.techBundle.name'),
-      value: 1500,
-      currency: 'USD',
+      value: 900000,
+      currency: 'XAF',
       image: 'iphone15promax.webp',
       products: t('home.howItWorks.products.prizes.techBundle.products', {
         returnObjects: true,
@@ -57,8 +59,8 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
     },
     {
       name: t('home.howItWorks.products.prizes.fashionPack.name'),
-      value: 800,
-      currency: 'USD',
+      value: 480000,
+      currency: 'XAF',
       image: 'nikeAirMax.webp',
       products: t('home.howItWorks.products.prizes.fashionPack.products', {
         returnObjects: true,
@@ -66,8 +68,8 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
     },
     {
       name: t('home.howItWorks.products.prizes.homeSetup.name'),
-      value: 1200,
-      currency: 'USD',
+      value: 720000,
+      currency: 'XAF',
       image: 'refrigerator.jpeg',
       products: t('home.howItWorks.products.prizes.homeSetup.products', {
         returnObjects: true,
@@ -190,7 +192,7 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
             >
               {/* Background Pattern */}
               <div
-                className={`absolute inset-0 transition-opacity duration-300 ${
+                className={`absolute inset-0 transition-opacity duration-300  ${
                   isDark
                     ? 'bg-gradient-to-br from-orange-500/5 to-red-500/5 opacity-0 group-hover:opacity-100'
                     : 'bg-gradient-to-br from-orange-50 to-red-50 opacity-0 group-hover:opacity-100'
@@ -212,7 +214,7 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
 
                 {/* Prize Details */}
                 <h4
-                  className={`text-xl font-bold mb-3 transition-colors duration-300 ${
+                  className={`text-xl font-bold mb-3 transition-colors duration-300  rounded-lg ${
                     isDark
                       ? 'text-white group-hover:text-orange-300'
                       : 'text-gray-900 group-hover:text-orange-600'
@@ -220,8 +222,8 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
                 >
                   {prize.name}
                 </h4>
-                <div className='text-lg font-bold text-orange-500 mb-4 group-hover:text-orange-400 transition-colors duration-300'>
-                  ${prize.value.toLocaleString()}
+                <div className='text-lg font-bold text-orange-500 mb-4 group-hover:text-orange-400 transition-colors duration-300 '>
+                  XAF {'' + prize.value.toLocaleString()}
                 </div>
 
                 {/* Product List */}
@@ -244,7 +246,11 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
                 </div>
 
                 {/* CTA Button */}
-                <Button className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300'>
+                <Button
+                  onClick={() => router.push('/games')}
+                  className='w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 cursor-none'
+                  disabled={true}
+                >
                   {t('home.howItWorks.products.cta')}
                 </Button>
               </div>
@@ -259,7 +265,12 @@ export const HowItWorksSection = ({ isDark }: { isDark: boolean }) => {
           >
             {t('home.howItWorks.products.bottomCta')}
           </p>
-          <Button className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-12 py-4 text-lg font-bold rounded-xl shadow-2xl transform hover:scale-105 transition-all duration-300'>
+          <Button
+            className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-12 py-4 text-lg font-bold rounded-xl shadow-2xl transform hover:scale-105 transition-all duration-300'
+            onClick={() => {
+              router.push('/games');
+            }}
+          >
             {t('home.howItWorks.products.startPlaying')}
           </Button>
         </div>

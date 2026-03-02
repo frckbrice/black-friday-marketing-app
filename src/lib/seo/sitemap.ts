@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { logger } from '@/lib/utils/logger';
 
 export interface SitemapEntry {
   url: string;
@@ -26,7 +27,7 @@ export function generateSitemap(
 }
 
 export async function getStaticSitemapEntries(): Promise<SitemapEntry[]> {
-  const baseUrl = 'https://lottery-app.vercel.app';
+  const baseUrl = 'https://blackfriday-app.vercel.app';
   const locales = ['en', 'fr'];
 
   const staticPages = [
@@ -86,32 +87,71 @@ export async function getStaticSitemapEntries(): Promise<SitemapEntry[]> {
 }
 
 export async function getDynamicSitemapEntries(): Promise<SitemapEntry[]> {
-  const baseUrl = 'https://lottery-app.vercel.app';
+  const baseUrl = 'https://blackfriday-app.vercel.app';
   const locales = ['en', 'fr'];
   const entries: SitemapEntry[] = [];
 
-  // Mock data - in production, this would fetch from your database
-  const mockShops = [
-    { id: 'fashion-hub', name: 'Fashion Hub', updatedAt: new Date() },
-    { id: 'tech-store', name: 'Tech Store', updatedAt: new Date() },
-    { id: 'home-garden', name: 'Home & Garden', updatedAt: new Date() },
-  ];
+  // Fetch real data from database using server-side Firebase Admin
+  let shops: Array<{ id: string; name: string; updatedAt: Date }> = [];
+  let products: Array<{ id: string; name: string; updatedAt: Date }> = [];
+  let games: Array<{ id: string; title: string; updatedAt: Date }> = [];
 
-  const mockProducts = [
-    { id: 'product-1', name: 'Product 1', updatedAt: new Date() },
-    { id: 'product-2', name: 'Product 2', updatedAt: new Date() },
-    { id: 'product-3', name: 'Product 3', updatedAt: new Date() },
-  ];
+  try {
+    // Use server-side Firebase Admin for sitemap generation
+    const { adminFirestore } = await import('@/lib/firebase/admin');
 
-  const mockGames = [
-    { id: 'game-1', title: 'Game 1', updatedAt: new Date() },
-    { id: 'game-2', title: 'Game 2', updatedAt: new Date() },
-    { id: 'game-3', title: 'Game 3', updatedAt: new Date() },
-  ];
+    // Fetch shops
+    const shopsSnapshot = await adminFirestore
+      .collection('shops')
+      .limit(1000)
+      .get();
+    shops = shopsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name || 'Unknown Shop',
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt || new Date(),
+      };
+    });
+
+    // Fetch products
+    const productsSnapshot = await adminFirestore
+      .collection('products')
+      .limit(1000)
+      .get();
+    products = productsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name || 'Unknown Product',
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt || new Date(),
+      };
+    });
+
+    // Fetch games
+    const gamesSnapshot = await adminFirestore
+      .collection('games')
+      .limit(1000)
+      .get();
+    games = gamesSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        title: data.title || 'Unknown Game',
+        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt || new Date(),
+      };
+    });
+  } catch (error) {
+    logger.error('Error fetching sitemap data:', error);
+    // Fallback to empty arrays if database fetch fails
+    shops = [];
+    products = [];
+    games = [];
+  }
 
   // Add shop pages
   for (const locale of locales) {
-    for (const shop of mockShops) {
+    for (const shop of shops) {
       entries.push({
         url: `${baseUrl}/${locale}/shops/${shop.id}`,
         lastModified: shop.updatedAt,
@@ -131,7 +171,7 @@ export async function getDynamicSitemapEntries(): Promise<SitemapEntry[]> {
 
   // Add product pages
   for (const locale of locales) {
-    for (const product of mockProducts) {
+    for (const product of products) {
       entries.push({
         url: `${baseUrl}/${locale}/products/${product.id}`,
         lastModified: product.updatedAt,
@@ -143,7 +183,7 @@ export async function getDynamicSitemapEntries(): Promise<SitemapEntry[]> {
 
   // Add game pages (if they have individual pages)
   for (const locale of locales) {
-    for (const game of mockGames) {
+    for (const game of games) {
       entries.push({
         url: `${baseUrl}/${locale}/games/${game.id}`,
         lastModified: game.updatedAt,

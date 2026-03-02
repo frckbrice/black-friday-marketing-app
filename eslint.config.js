@@ -8,6 +8,9 @@ import reactHooks from 'eslint-plugin-react-hooks';
 export default [
   js.configs.recommended,
   {
+    ignores: ['scripts/**/*.js', 'fix-linting.js'],
+  },
+  {
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       parser: typescriptParser,
@@ -76,6 +79,11 @@ export default [
       'react-hooks': reactHooks,
       '@next/next': nextjs,
     },
+    settings: {
+      react: {
+        version: 'detect',
+      },
+    },
     rules: {
       ...typescript.configs.recommended.rules,
       ...react.configs.recommended.rules,
@@ -89,6 +97,13 @@ export default [
     },
   },
   {
+    files: ['**/*.test.{js,jsx,ts,tsx}', '**/__tests__/**/*.{js,jsx,ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'no-console': 'off',
+    },
+  },
+  {
     ignores: [
       '.next/**',
       'node_modules/**',
@@ -96,6 +111,10 @@ export default [
       'public/workbox-*.js',
       'public/*/sw.js',
       'public/*/workbox-*.js',
+      'public/firebase-messaging-sw.js',
+      'public/en/firebase-messaging-sw.js',
+      'public/fr/firebase-messaging-sw.js',
+      'public/fallback-*.js',
       'dist/**',
       'build/**',
       'coverage/**',

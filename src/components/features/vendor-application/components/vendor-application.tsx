@@ -15,6 +15,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { firestoreService } from '@/lib/firebase/client-services';
 import {
+  useBusinessDocumentUpload,
+  useCompanyLogoUpload,
+} from '@/lib/hooks/useFirebaseStorage';
+import {
   AlertCircle,
   ArrowLeft,
   Building2,
@@ -26,6 +30,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 export function VendorApplicationPage() {
   const { t } = useTranslation();
@@ -55,6 +60,10 @@ export function VendorApplicationPage() {
     null
   );
 
+  // Firebase Storage hooks
+  const companyLogoUpload = useCompanyLogoUpload(user?.id);
+  const businessDocumentUpload = useBusinessDocumentUpload(user?.id);
+
   // Ensure component is mounted before accessing theme
   useEffect(() => {
     setMounted(true);
@@ -77,7 +86,7 @@ export function VendorApplicationPage() {
         setExistingApplication(application);
       }
     } catch (error) {
-      console.error('Error checking existing application:', error);
+      logger.error('Error checking existing application:', error);
     } finally {
       setCheckingApplication(false);
     }
@@ -220,18 +229,29 @@ export function VendorApplicationPage() {
         return;
       }
 
+      // Upload files to Firebase Storage
+      let companyLogoUrl: string | undefined;
+      let businessCertificateUrl: string | undefined;
+
+      if (companyLogo) {
+        const logoResult = await companyLogoUpload.uploadFile(companyLogo);
+        companyLogoUrl = logoResult.url;
+      }
+
+      if (businessCertificate) {
+        const certificateResult =
+          await businessDocumentUpload.uploadFile(businessCertificate);
+        businessCertificateUrl = certificateResult.url;
+      }
+
       // Prepare application data
       const applicationData = {
         userId: user.id,
         userEmail: user.email,
         userName: `${user.firstName} ${user.lastName}`,
         ...formData,
-        companyLogoUrl: companyLogo
-          ? URL.createObjectURL(companyLogo)
-          : undefined,
-        businessCertificateUrl: businessCertificate
-          ? URL.createObjectURL(businessCertificate)
-          : undefined,
+        companyLogoUrl,
+        businessCertificateUrl,
       };
 
       // Submit application
@@ -246,7 +266,7 @@ export function VendorApplicationPage() {
       // Redirect to profile page to show application status
       router.push('/profile');
     } catch (error) {
-      console.error('Error submitting application:', error);
+      logger.error('Error submitting application:', error);
       toast.error('Failed to submit application. Please try again.');
     } finally {
       setSubmitting(false);
@@ -257,15 +277,10 @@ export function VendorApplicationPage() {
   if (existingApplication) {
     return (
       <div className='min-h-screen bg-white dark:bg-gray-900'>
-        <DesktopHeader
-          isDark={isDark}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-        />
+        <DesktopHeader />
         <MobileNavigation
-          isDark={isDark}
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
-          onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
         />
 
         <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
@@ -376,15 +391,10 @@ export function VendorApplicationPage() {
 
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
-      <DesktopHeader
-        isDark={isDark}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
-      />
+      <DesktopHeader />
       <MobileNavigation
-        isDark={isDark}
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
-        onThemeToggle={() => setTheme(isDark ? 'light' : 'dark')}
       />
 
       <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
@@ -397,8 +407,8 @@ export function VendorApplicationPage() {
             🏢 Become a Vendor
           </h1>
           <p className='text-gray-600 dark:text-gray-300'>
-            Create and manage your own lottery games to promote your products
-            and engage customers
+            Create and manage your own games to promote your products and engage
+            customers
           </p>
         </div>
 
@@ -550,7 +560,7 @@ export function VendorApplicationPage() {
                   onChange={e =>
                     handleInputChange('description', e.target.value)
                   }
-                  placeholder='Describe your business, products, and why you want to create lottery games...'
+                  placeholder='Describe your business, products, and why you want to create games...'
                   className='w-full min-h-[120px]'
                   required
                 />
@@ -566,7 +576,7 @@ export function VendorApplicationPage() {
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
                   <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    Company Logo
+                    Company Logo *
                   </label>
                   <div className='border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center hover:border-orange-500 transition-colors'>
                     <Upload className='w-8 h-8 text-gray-400 mx-auto mb-2' />
@@ -578,6 +588,7 @@ export function VendorApplicationPage() {
                       }
                       className='hidden'
                       id='logo-upload'
+                      disabled={companyLogoUpload.isUploading}
                     />
                     <label
                       htmlFor='logo-upload'
@@ -585,12 +596,28 @@ export function VendorApplicationPage() {
                     >
                       {companyLogo ? companyLogo.name : 'Click to upload logo'}
                     </label>
+                    {companyLogoUpload.progress && (
+                      <div className='mt-2'>
+                        <div className='w-full bg-gray-200 rounded-full h-2'>
+                          <div
+                            className='bg-orange-500 h-2 rounded-full transition-all duration-300'
+                            style={{
+                              width: `${companyLogoUpload.progress.progress}%`,
+                            }}
+                          />
+                        </div>
+                        <p className='text-xs text-gray-500 mt-1'>
+                          {Math.round(companyLogoUpload.progress.progress)}%
+                          uploaded
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div>
                   <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                    Business Certificate
+                    Business Certificate *
                   </label>
                   <div className='border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center hover:border-orange-500 transition-colors'>
                     <Upload className='w-8 h-8 text-gray-400 mx-auto mb-2' />
@@ -605,6 +632,7 @@ export function VendorApplicationPage() {
                       }
                       className='hidden'
                       id='certificate-upload'
+                      disabled={businessDocumentUpload.isUploading}
                     />
                     <label
                       htmlFor='certificate-upload'
@@ -614,6 +642,22 @@ export function VendorApplicationPage() {
                         ? businessCertificate.name
                         : 'Click to upload certificate'}
                     </label>
+                    {businessDocumentUpload.progress && (
+                      <div className='mt-2'>
+                        <div className='w-full bg-gray-200 rounded-full h-2'>
+                          <div
+                            className='bg-orange-500 h-2 rounded-full transition-all duration-300'
+                            style={{
+                              width: `${businessDocumentUpload.progress.progress}%`,
+                            }}
+                          />
+                        </div>
+                        <p className='text-xs text-gray-500 mt-1'>
+                          {Math.round(businessDocumentUpload.progress.progress)}
+                          % uploaded
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -633,10 +677,19 @@ export function VendorApplicationPage() {
 
               <Button
                 type='submit'
-                disabled={submitting}
+                disabled={
+                  submitting ||
+                  companyLogoUpload.isUploading ||
+                  businessDocumentUpload.isUploading
+                }
                 className='bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white px-8'
               >
-                {submitting ? 'Submitting...' : 'Submit Application'}
+                {companyLogoUpload.isUploading ||
+                businessDocumentUpload.isUploading
+                  ? 'Uploading Files...'
+                  : submitting
+                    ? 'Submitting...'
+                    : 'Submit Application'}
               </Button>
             </div>
           </form>

@@ -40,14 +40,15 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as z from 'zod';
 
+import { logger } from '@/lib/utils/logger';
 import { ADMIN_PERMISSIONS } from '../api/data';
-import { AdminUser } from '../api/type';
-import { useAdminUsers } from '../api/queries';
 import {
   useCreateAdmin,
-  useUpdateAdmin,
   useDeleteAdmin,
+  useUpdateAdmin,
 } from '../api/mutations';
+import { useAdminUsers } from '../api/queries';
+import { AdminUser } from '../api/types';
 
 // Zod schema for form validation with security constraints
 const createAdminSchema = z
@@ -171,16 +172,17 @@ export function AdminAdminsPage() {
             setShowPassword(false);
             setShowConfirmPassword(false);
           },
-          onError: (error: any) => {
+          onError: (error: unknown) => {
             toast.error(
-              error.message ||
-                t('admin.adminCreateError', 'Failed to create admin')
+              error instanceof Error
+                ? error.message
+                : t('admin.adminCreateError', 'Failed to create admin')
             );
           },
         }
       );
     } catch (error) {
-      console.error('Error creating admin:', error);
+      logger.error('Error creating admin:', error);
     }
   });
 
@@ -189,7 +191,7 @@ export function AdminAdminsPage() {
     // Validate permission ID to prevent injection
     const validPermissions = ADMIN_PERMISSIONS.map(p => p.id);
     if (!validPermissions.includes(permissionId)) {
-      console.warn('Invalid permission ID:', permissionId);
+      logger.warn('Invalid permission ID:', permissionId);
       return;
     }
 
@@ -253,10 +255,11 @@ export function AdminAdminsPage() {
             )
           );
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           toast.error(
-            error.message ||
-              t('admin.adminUpdateError', 'Failed to update admin')
+            error instanceof Error
+              ? error.message
+              : t('admin.adminUpdateError', 'Failed to update admin')
           );
         },
       }
@@ -272,6 +275,7 @@ export function AdminAdminsPage() {
     }
 
     if (
+      typeof window !== 'undefined' &&
       window.confirm(
         t(
           'admin.confirmDeleteAdmin',
@@ -283,10 +287,11 @@ export function AdminAdminsPage() {
         onSuccess: () => {
           toast.success(t('admin.adminDeleted', 'Admin deleted successfully'));
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           toast.error(
-            error.message ||
-              t('admin.adminDeleteError', 'Failed to delete admin')
+            error instanceof Error
+              ? error.message
+              : t('admin.adminDeleteError', 'Failed to delete admin')
           );
         },
       });
@@ -878,10 +883,10 @@ export function AdminAdminsPage() {
                     {createAdmin.isPending ? (
                       <>
                         <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2'></div>
-                        Creating...
+                        {t('common.creating')}
                       </>
                     ) : (
-                      'Create Admin'
+                      `${t('common.create')} ${t('admin.admins', 'Admin')}`
                     )}
                   </Button>
                 </DialogFooter>

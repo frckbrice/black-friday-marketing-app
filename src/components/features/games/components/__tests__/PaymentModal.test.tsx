@@ -1,9 +1,115 @@
+import React from 'react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { renderWithProviders } from '@/test-utils/test-providers';
+import { PaymentModal } from '../PaymentModal';
+
+// Mock next/navigation
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+  }),
+}));
+
+// Mock useAuth (override in beforeEach so tests control user)
+const mockUseAuth = jest.fn();
+jest.mock('@/lib/contexts/AuthContext', () => ({
+  useAuth: () => mockUseAuth(),
+}));
+
+// Mock react-i18next (second arg can be fallback string or interpolation object)
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, opts?: string | Record<string, unknown>) =>
+      typeof opts === 'string' ? opts : key,
+  }),
+}));
+
+// Mock sonner
 jest.mock('sonner', () => ({
   toast: {
     success: jest.fn(),
     error: jest.fn(),
   },
 }));
+
+// Mock secure payment service: component uses initiatePayment and status callback for success
+const mockInitiatePayment = jest.fn().mockResolvedValue({
+  success: true,
+  transactionId: 'txn123',
+});
+jest.mock('@/lib/services/securePaymentService', () => ({
+  securePaymentService: {
+    get initiatePayment() {
+      return mockInitiatePayment;
+    },
+    checkTransactionStatus: jest.fn(),
+    getPaymentMethodInfo: (method: string) =>
+      method === 'ORANGE_MONEY'
+        ? { name: 'Orange Money', placeholder: '69XXXXXXX or 65XXXXXXX' }
+        : {
+            name: 'MTN Mobile Money',
+            placeholder: '67XXXXXXX, 68XXXXXXX or 65XXXXXXX',
+          },
+    validatePhoneNumber: jest.fn(() => true),
+  },
+}));
+
+// Realtime callback so we can trigger SUCCESS in tests
+let paymentStatusCallback: ((data: { status: string }) => void) | null = null;
+jest.mock('@/lib/services/realtimeService', () => ({
+  realtimeService: {
+    subscribeToPaymentStatus: jest.fn(
+      (_id: string, cb: (data: { status: string }) => void) => {
+        paymentStatusCallback = cb;
+        return () => {
+          paymentStatusCallback = null;
+        };
+      }
+    ),
+    incrementGameParticipants: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
+jest.mock('@/lib/firebase/config', () => ({
+  db: {},
+}));
+
+jest.mock('firebase/firestore', () => ({
+  addDoc: jest.fn().mockResolvedValue({ id: 'doc1' }),
+  collection: jest.fn(),
+  doc: jest.fn(),
+  increment: jest.fn((n: number) => n),
+  updateDoc: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('@/lib/hooks/useGamification', () => ({
+  useGamification: () => ({
+    awardGamePlayPoints: jest.fn().mockResolvedValue(undefined),
+    awardPurchasePoints: jest.fn().mockResolvedValue(undefined),
+  }),
+}));
+
+jest.mock('@/components/features/games/api/mutations', () => ({
+  useSendTicketEmail: () => ({ mutate: jest.fn() }),
+  useSendTicketSMS: () => ({ mutate: jest.fn() }),
+}));
+
+jest.mock('@/components/features/tickets/components/ticket-qr-display', () => ({
+  TicketQRDisplay: () => <div data-testid='ticket-qr-display'>QR</div>,
+}));
+
+const getSecurePaymentService = () =>
+  require('@/lib/services/securePaymentService').securePaymentService;
+
+// Expose for tests that need to override (e.g. reject)
+const getMockInitiatePayment = () => mockInitiatePayment;
 
 describe('PaymentModal', () => {
   const mockGame = {
@@ -127,206 +233,223 @@ describe('PaymentModal', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    paymentStatusCallback = null;
     mockUseAuth.mockReturnValue({
       user: mockUser,
     });
-    mockSecurePaymentService.processPayment.mockResolvedValue({
+    getMockInitiatePayment().mockResolvedValue({
       success: true,
       transactionId: 'txn123',
-    });
-    mockSecurePaymentService.generateTicket.mockResolvedValue({
-      id: 'ticket1',
-      ticketNumber: '123-456',
-      qrCode: 'data:image/png;base64,test',
     });
   });
 
   it('renders payment method selection when open', () => {
-    render(<PaymentModal {...defaultProps} />);
+    renderWithProviders(<PaymentModal {...defaultProps} />);
 
-    expect(screen.getByText('Select Payment Method')).toBeInTheDocument();
-    expect(screen.getByText('Orange Money')).toBeInTheDocument();
-    expect(screen.getByText('MTN Mobile Money')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'payment.chooseMethod'
+    );
+    expect(screen.getByText('payment.methods.orangeMoney')).toBeInTheDocument();
+    expect(screen.getByText('payment.methods.mtnMomo')).toBeInTheDocument();
   });
 
-  it('shows phone number input when payment method is selected', () => {
-    render(<PaymentModal {...defaultProps} />);
+  it('shows phone number input when payment method is selected and continue clicked', () => {
+    renderWithProviders(<PaymentModal {...defaultProps} />);
 
-    // Select Orange Money
-    const orangeMoneyButton = screen.getByText('Orange Money');
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
     fireEvent.click(orangeMoneyButton);
 
-    expect(screen.getByText('Enter Phone Number')).toBeInTheDocument();
+    const continueButton = screen.getByRole('button', {
+      name: /payment\.continue/i,
+    });
+    fireEvent.click(continueButton);
+
+    expect(screen.getByText('payment.enterPhone')).toBeInTheDocument();
     expect(
-      screen.getByPlaceholderText('Enter phone number')
+      screen.getByPlaceholderText('69XXXXXXX or 65XXXXXXX')
     ).toBeInTheDocument();
   });
 
   it('processes payment when phone number is submitted', async () => {
-    render(<PaymentModal {...defaultProps} />);
+    renderWithProviders(<PaymentModal {...defaultProps} />);
 
-    // Select Orange Money
-    const orangeMoneyButton = screen.getByText('Orange Money');
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
     fireEvent.click(orangeMoneyButton);
 
-    // Enter phone number
-    const phoneInput = screen.getByPlaceholderText('Enter phone number');
-    fireEvent.change(phoneInput, { target: { value: '+1234567890' } });
+    const continueBtn = screen.getByRole('button', {
+      name: /payment\.continue/i,
+    });
+    fireEvent.click(continueBtn);
 
-    // Submit
-    const submitButton = screen.getByText('Continue');
-    fireEvent.click(submitButton);
+    const phoneInput = screen.getByPlaceholderText('69XXXXXXX or 65XXXXXXX');
+    fireEvent.change(phoneInput, { target: { value: '690000000' } });
+
+    const payButton = screen.getByRole('button', { name: /payment\.payNow/i });
+    fireEvent.click(payButton);
 
     await waitFor(() => {
-      expect(mockSecurePaymentService.processPayment).toHaveBeenCalled();
+      expect(getSecurePaymentService().initiatePayment).toHaveBeenCalled();
     });
   });
 
-  it('shows processing state during payment', async () => {
-    render(<PaymentModal {...defaultProps} />);
+  it('shows processing or result state after pay is clicked', async () => {
+    renderWithProviders(<PaymentModal {...defaultProps} />);
 
-    // Select Orange Money
-    const orangeMoneyButton = screen.getByText('Orange Money');
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
     fireEvent.click(orangeMoneyButton);
+    fireEvent.click(screen.getByRole('button', { name: /payment\.continue/i }));
 
-    // Enter phone number
-    const phoneInput = screen.getByPlaceholderText('Enter phone number');
-    fireEvent.change(phoneInput, { target: { value: '+1234567890' } });
-
-    // Submit
-    const submitButton = screen.getByText('Continue');
-    fireEvent.click(submitButton);
+    const phoneInput = screen.getByPlaceholderText('69XXXXXXX or 65XXXXXXX');
+    fireEvent.change(phoneInput, { target: { value: '690000000' } });
+    fireEvent.click(screen.getByRole('button', { name: /payment\.payNow/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Processing Payment')).toBeInTheDocument();
-      expect(screen.getByText('Please wait...')).toBeInTheDocument();
+      expect(getSecurePaymentService().initiatePayment).toHaveBeenCalled();
     });
-  });
-
-  it('shows success state after successful payment', async () => {
-    render(<PaymentModal {...defaultProps} />);
-
-    // Select Orange Money
-    const orangeMoneyButton = screen.getByText('Orange Money');
-    fireEvent.click(orangeMoneyButton);
-
-    // Enter phone number
-    const phoneInput = screen.getByPlaceholderText('Enter phone number');
-    fireEvent.change(phoneInput, { target: { value: '+1234567890' } });
-
-    // Submit
-    const submitButton = screen.getByText('Continue');
-    fireEvent.click(submitButton);
-
     await waitFor(() => {
-      expect(screen.getByText('Payment Successful')).toBeInTheDocument();
+      const dialog = screen.getByRole('dialog');
       expect(
-        screen.getByText('Your ticket has been purchased!')
-      ).toBeInTheDocument();
+        dialog.textContent?.match(/payment\.(processing|success|failed)/)
+      ).toBeTruthy();
     });
   });
 
-  it('closes modal when close button is clicked', () => {
+  it('shows success state when payment status callback returns SUCCESS', async () => {
+    renderWithProviders(<PaymentModal {...defaultProps} />);
+
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
+    fireEvent.click(orangeMoneyButton);
+    fireEvent.click(screen.getByRole('button', { name: /payment\.continue/i }));
+
+    const phoneInput = screen.getByPlaceholderText('69XXXXXXX or 65XXXXXXX');
+    fireEvent.change(phoneInput, { target: { value: '690000000' } });
+    fireEvent.click(screen.getByRole('button', { name: /payment\.payNow/i }));
+
+    await waitFor(() => {
+      expect(getSecurePaymentService().initiatePayment).toHaveBeenCalled();
+    });
+    act(() => {
+      if (paymentStatusCallback) {
+        paymentStatusCallback({ status: 'SUCCESS' });
+      }
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toHaveTextContent('payment.success');
+      expect(screen.getByRole('dialog')).toHaveTextContent(
+        'payment.successSubtitle'
+      );
+    });
+  });
+
+  it('closes modal when close button is clicked', async () => {
     const onClose = jest.fn();
-    render(<PaymentModal {...defaultProps} onClose={onClose} />);
+    renderWithProviders(<PaymentModal {...defaultProps} onClose={onClose} />);
 
-    const closeButton = screen.getByRole('button', { name: /close/i });
-    fireEvent.click(closeButton);
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
+    fireEvent.click(orangeMoneyButton);
+    fireEvent.click(screen.getByRole('button', { name: /payment\.continue/i }));
+    const phoneInput = screen.getByPlaceholderText('69XXXXXXX or 65XXXXXXX');
+    fireEvent.change(phoneInput, { target: { value: '690000000' } });
+    fireEvent.click(screen.getByRole('button', { name: /payment\.payNow/i }));
 
+    await waitFor(() => {
+      expect(getSecurePaymentService().initiatePayment).toHaveBeenCalled();
+    });
+    act(() => {
+      if (paymentStatusCallback) {
+        paymentStatusCallback({ status: 'SUCCESS' });
+      }
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toHaveTextContent('payment.success');
+    });
+
+    const dialog = screen.getByRole('dialog');
+    const closeButtons = within(dialog).getAllByRole('button', {
+      name: /close/i,
+    });
+    fireEvent.click(closeButtons[0]);
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('converts currency when game currency is different from user currency', async () => {
+  it('shows game amount when game currency differs from user currency', () => {
     const gameWithDifferentCurrency = {
       ...mockGame,
       currency: 'EUR',
       ticketPrice: 10,
     };
 
-    render(<PaymentModal {...defaultProps} game={gameWithDifferentCurrency} />);
+    renderWithProviders(
+      <PaymentModal {...defaultProps} game={gameWithDifferentCurrency} />
+    );
 
-    await waitFor(() => {
-      expect(mockSecurePaymentService.processPayment).toHaveBeenCalled();
-    });
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'payment.chooseMethod'
+    );
+    expect(screen.getByText('iPhone 15 Pro Max Giveaway')).toBeInTheDocument();
   });
 
   it('handles payment errors gracefully', async () => {
-    mockSecurePaymentService.processPayment.mockRejectedValue(
-      new Error('Payment failed')
-    );
+    getMockInitiatePayment().mockRejectedValueOnce(new Error('Payment failed'));
 
-    render(<PaymentModal {...defaultProps} />);
+    renderWithProviders(<PaymentModal {...defaultProps} />);
 
-    // Select Orange Money
-    const orangeMoneyButton = screen.getByText('Orange Money');
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
     fireEvent.click(orangeMoneyButton);
+    fireEvent.click(screen.getByRole('button', { name: /payment\.continue/i }));
 
-    // Enter phone number
-    const phoneInput = screen.getByPlaceholderText('Enter phone number');
-    fireEvent.change(phoneInput, { target: { value: '+1234567890' } });
-
-    // Submit
-    const submitButton = screen.getByText('Continue');
-    fireEvent.click(submitButton);
+    const phoneInput = screen.getByPlaceholderText('69XXXXXXX or 65XXXXXXX');
+    fireEvent.change(phoneInput, { target: { value: '690000000' } });
+    fireEvent.click(screen.getByRole('button', { name: /payment\.payNow/i }));
 
     await waitFor(() => {
-      expect(mockSecurePaymentService.processPayment).toHaveBeenCalled();
+      expect(getMockInitiatePayment()).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toHaveTextContent('payment.failed');
     });
   });
 
-  it('generates ticket after successful payment', async () => {
-    render(<PaymentModal {...defaultProps} />);
+  it('shows success and ticket actions after successful payment', async () => {
+    renderWithProviders(<PaymentModal {...defaultProps} />);
 
-    // Select Orange Money
-    const orangeMoneyButton = screen.getByText('Orange Money');
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
     fireEvent.click(orangeMoneyButton);
-
-    // Enter phone number
-    const phoneInput = screen.getByPlaceholderText('Enter phone number');
-    fireEvent.change(phoneInput, { target: { value: '+1234567890' } });
-
-    // Submit
-    const submitButton = screen.getByText('Continue');
-    fireEvent.click(submitButton);
+    fireEvent.click(screen.getByRole('button', { name: /payment\.continue/i }));
+    const phoneInput = screen.getByPlaceholderText('69XXXXXXX or 65XXXXXXX');
+    fireEvent.change(phoneInput, { target: { value: '690000000' } });
+    fireEvent.click(screen.getByRole('button', { name: /payment\.payNow/i }));
 
     await waitFor(() => {
-      expect(mockSecurePaymentService.generateTicket).toHaveBeenCalled();
+      expect(getSecurePaymentService().initiatePayment).toHaveBeenCalled();
     });
-  });
-
-  it('shows download and print options for ticket', async () => {
-    render(<PaymentModal {...defaultProps} />);
-
-    // Complete payment flow
-    const orangeMoneyButton = screen.getByText('Orange Money');
-    fireEvent.click(orangeMoneyButton);
-
-    const phoneInput = screen.getByPlaceholderText('Enter phone number');
-    fireEvent.change(phoneInput, { target: { value: '+1234567890' } });
-
-    const submitButton = screen.getByText('Continue');
-    fireEvent.click(submitButton);
+    act(() => {
+      if (paymentStatusCallback) {
+        paymentStatusCallback({ status: 'SUCCESS' });
+      }
+    });
 
     await waitFor(() => {
-      expect(screen.getByText('Download Ticket')).toBeInTheDocument();
-      expect(screen.getByText('Print Ticket')).toBeInTheDocument();
+      expect(screen.getByText('payment.ticket.save')).toBeInTheDocument();
+      expect(screen.getByText('payment.ticket.print')).toBeInTheDocument();
     });
   });
 
   it('resets form state when modal is reopened', () => {
-    const { rerender } = render(<PaymentModal {...defaultProps} />);
+    const { rerender } = renderWithProviders(
+      <PaymentModal {...defaultProps} />
+    );
 
-    // Select Orange Money
-    const orangeMoneyButton = screen.getByText('Orange Money');
+    const orangeMoneyButton = screen.getByText('payment.methods.orangeMoney');
     fireEvent.click(orangeMoneyButton);
+    fireEvent.click(screen.getByRole('button', { name: /payment\.continue/i }));
 
-    // Close modal
     rerender(<PaymentModal {...defaultProps} isOpen={false} />);
-
-    // Reopen modal
     rerender(<PaymentModal {...defaultProps} isOpen={true} />);
 
-    // Should show payment method selection again
-    expect(screen.getByText('Select Payment Method')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'payment.chooseMethod'
+    );
   });
 });

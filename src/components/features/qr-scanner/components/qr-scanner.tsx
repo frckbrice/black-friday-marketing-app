@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import jsQR from 'jsqr';
 import {
   AlertCircle,
   Camera,
@@ -10,7 +11,6 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import jsQR from 'jsqr';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,6 +19,33 @@ import {
   useScanQRCode,
 } from '../api/mutations';
 import type { ScanResult } from '../api/types';
+import { logger } from '@/lib/utils/logger';
+
+interface CouponDisplayProps {
+  coupon: unknown;
+  t: (key: string) => string;
+}
+
+const CouponDisplay: React.FC<CouponDisplayProps> = ({ coupon, t }) => {
+  const couponObj = coupon as Record<string, unknown>;
+  const amountOff =
+    typeof couponObj.amountOff === 'number' ? couponObj.amountOff : 0;
+  const code = typeof couponObj.code === 'string' ? couponObj.code : 'N/A';
+
+  return (
+    <div className='bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg'>
+      <h4 className='font-semibold text-orange-800 dark:text-orange-200'>
+        {t('qr.couponAvailable')}
+      </h4>
+      <p className='text-orange-700 dark:text-orange-300'>
+        {amountOff}% {t('qr.discount')}
+      </p>
+      <p className='text-sm text-orange-600 dark:text-orange-400'>
+        {t('qr.code')}: {code}
+      </p>
+    </div>
+  );
+};
 
 interface QRScannerProps {
   onScanResult: (result: string) => void;
@@ -67,7 +94,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         setError(null);
       }
     } catch (err) {
-      console.error('Camera initialization failed:', err);
+      logger.error('Camera initialization failed:', err);
       setError(t('qr.cameraError'));
       setHasCamera(false);
     }
@@ -108,7 +135,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         onScanResult(qrData);
       }
     } catch (error) {
-      console.error('Scan processing failed:', error);
+      logger.error('Scan processing failed:', error);
       setScanResult({
         success: false,
         result: 'INVALID',
@@ -200,7 +227,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         setError(t('qr.noQRFound'));
       }
     } catch (error) {
-      console.error('File upload QR extraction failed:', error);
+      logger.error('File upload QR extraction failed:', error);
       setError(t('qr.fileProcessError'));
     } finally {
       setIsProcessing(false);
@@ -245,7 +272,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
         setManualInputValue('');
       }
     } catch (error) {
-      console.error('Manual ticket validation failed:', error);
+      logger.error('Manual ticket validation failed:', error);
       setScanResult({
         success: false,
         result: 'INVALID',
@@ -283,7 +310,7 @@ export const QRScanner: React.FC<QRScannerProps> = ({
     return () => {
       stopCamera();
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getResultIcon = (result: ScanResult['result']) => {
     switch (result) {
@@ -344,19 +371,11 @@ export const QRScanner: React.FC<QRScannerProps> = ({
             )}
           </div>
 
-          {scanResult.coupon && (
-            <div className='bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg'>
-              <h4 className='font-semibold text-orange-800 dark:text-orange-200'>
-                {t('qr.couponAvailable')}
-              </h4>
-              <p className='text-orange-700 dark:text-orange-300'>
-                {scanResult.coupon.amountOff}% {t('qr.discount')}
-              </p>
-              <p className='text-sm text-orange-600 dark:text-orange-400'>
-                {t('qr.code')}: {scanResult.coupon.code}
-              </p>
-            </div>
-          )}
+          {scanResult.coupon &&
+          typeof scanResult.coupon === 'object' &&
+          scanResult.coupon !== null ? (
+            <CouponDisplay coupon={scanResult.coupon} t={t} />
+          ) : null}
 
           <div className='flex space-x-2'>
             <Button onClick={() => setScanResult(null)} className='flex-1'>

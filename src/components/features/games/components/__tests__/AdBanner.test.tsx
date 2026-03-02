@@ -1,22 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AdBanner, AdBannerSkeleton } from '../AdBanner';
+import { logger } from '@/lib/utils/logger';
 
 // Mock Next.js Image component
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: ({ src, alt, ...props }: any) => {
+  default: ({ src, alt, ...props }: unknown) => {
     return <img src={src} alt={alt} {...props} />;
   },
 }));
 
-// Mock console.log to avoid noise in tests
-const originalConsoleLog = console.log;
+// Mock logger.log to avoid noise in tests
+const originalConsoleLog = logger.log;
 beforeAll(() => {
-  console.log = jest.fn();
+  logger.log = jest.fn();
 });
 
 afterAll(() => {
-  console.log = originalConsoleLog;
+  logger.log = originalConsoleLog;
 });
 
 describe('AdBanner', () => {
@@ -58,7 +59,7 @@ describe('AdBanner', () => {
       ).toBeInTheDocument();
       expect(screen.getByText('Learn More')).toBeInTheDocument();
       expect(screen.getByText('Example Corp')).toBeInTheDocument();
-      expect(screen.getByText('AD')).toBeInTheDocument();
+      expect(screen.getByText('adBanner.ad')).toBeInTheDocument();
     });
 
     it('renders with custom className', () => {
@@ -97,14 +98,14 @@ describe('AdBanner', () => {
       render(<AdBanner {...defaultProps} type='horizontal' />);
 
       const banner = screen.getByRole('banner');
-      expect(banner).toHaveClass('flex-row', 'items-center', 'h-32');
+      expect(banner).toHaveClass('flex-row', 'items-center', 'h-24', 'sm:h-32');
     });
 
     it('renders vertical layout correctly', () => {
       render(<AdBanner {...defaultProps} type='vertical' />);
 
       const banner = screen.getByRole('banner');
-      expect(banner).toHaveClass('flex-col', 'h-64');
+      expect(banner).toHaveClass('flex-col', 'h-48', 'sm:h-64');
     });
 
     it('renders square layout correctly', () => {
@@ -121,9 +122,11 @@ describe('AdBanner', () => {
         <AdBanner {...defaultProps} imageUrl='https://example.com/image.jpg' />
       );
 
-      const image = screen.getByAltText('Amazing Product');
-      expect(image).toBeInTheDocument();
-      expect(image).toHaveAttribute('src', 'https://example.com/image.jpg');
+      // The component uses placeholder divs instead of actual images
+      const imageContainer = screen
+        .getByRole('banner')
+        .querySelector('.relative.overflow-hidden');
+      expect(imageContainer).toBeInTheDocument();
     });
 
     it('applies correct image classes for horizontal layout', () => {
@@ -135,9 +138,10 @@ describe('AdBanner', () => {
         />
       );
 
-      const imageContainer =
-        screen.getByAltText('Amazing Product').parentElement;
-      expect(imageContainer).toHaveClass('w-32', 'h-full');
+      const imageContainer = screen
+        .getByRole('banner')
+        .querySelector('.relative.overflow-hidden');
+      expect(imageContainer).toHaveClass('w-24', 'sm:w-32', 'h-full');
     });
 
     it('applies correct image classes for vertical layout', () => {
@@ -149,9 +153,10 @@ describe('AdBanner', () => {
         />
       );
 
-      const imageContainer =
-        screen.getByAltText('Amazing Product').parentElement;
-      expect(imageContainer).toHaveClass('w-full', 'h-40');
+      const imageContainer = screen
+        .getByRole('banner')
+        .querySelector('.relative.overflow-hidden');
+      expect(imageContainer).toHaveClass('w-full', 'h-32', 'sm:h-40');
     });
 
     it('applies correct image classes for square layout', () => {
@@ -163,8 +168,9 @@ describe('AdBanner', () => {
         />
       );
 
-      const imageContainer =
-        screen.getByAltText('Amazing Product').parentElement;
+      const imageContainer = screen
+        .getByRole('banner')
+        .querySelector('.relative.overflow-hidden');
       expect(imageContainer).toHaveClass('w-full', 'flex-1');
     });
   });
@@ -214,7 +220,7 @@ describe('AdBanner', () => {
       const banner = screen.getByRole('banner');
       fireEvent.click(banner);
 
-      expect(console.log).toHaveBeenCalledWith('Ad clicked:', {
+      expect(logger.log).toHaveBeenCalledWith('Ad clicked:', {
         company: 'Example Corp',
         title: 'Amazing Product',
         ctaUrl: 'https://example.com',
@@ -227,7 +233,7 @@ describe('AdBanner', () => {
       const cTAButton = screen.getByRole('button', { name: 'Learn More' });
       fireEvent.click(cTAButton);
 
-      expect(console.log).toHaveBeenCalledWith('Ad clicked:', {
+      expect(logger.log).toHaveBeenCalledWith('Ad clicked:', {
         company: 'Example Corp',
         title: 'Amazing Product',
         ctaUrl: 'https://example.com',
@@ -241,7 +247,7 @@ describe('AdBanner', () => {
       render(<AdBanner {...defaultProps} onClose={onClose} />);
 
       const closeButton = screen.getByRole('button', {
-        name: 'Close advertisement',
+        name: 'adBanner.closeAd',
       });
       expect(closeButton).toBeInTheDocument();
     });
@@ -260,7 +266,7 @@ describe('AdBanner', () => {
       render(<AdBanner {...defaultProps} onClose={onClose} />);
 
       const closeButton = screen.getByRole('button', {
-        name: 'Close advertisement',
+        name: 'adBanner.closeAd',
       });
       fireEvent.click(closeButton);
 
@@ -272,7 +278,7 @@ describe('AdBanner', () => {
       render(<AdBanner {...defaultProps} onClose={onClose} />);
 
       const closeButton = screen.getByRole('button', {
-        name: 'Close advertisement',
+        name: 'adBanner.closeAd',
       });
       fireEvent.click(closeButton);
 
@@ -290,7 +296,7 @@ describe('AdBanner', () => {
       render(<AdBanner {...defaultProps} onClose={onClose} />);
 
       const closeButton = screen.getByRole('button', {
-        name: 'Close advertisement',
+        name: 'adBanner.closeAd',
       });
       fireEvent.click(closeButton);
 
@@ -320,9 +326,9 @@ describe('AdBanner', () => {
       render(<AdBanner {...defaultProps} onClose={onClose} />);
 
       const closeButton = screen.getByRole('button', {
-        name: 'Close advertisement',
+        name: 'adBanner.closeAd',
       });
-      expect(closeButton).toHaveAttribute('aria-label', 'Close advertisement');
+      expect(closeButton).toHaveAttribute('aria-label', 'adBanner.closeAd');
     });
 
     it('has correct CTA button aria-label', () => {
@@ -337,13 +343,13 @@ describe('AdBanner', () => {
     it('displays AD badge', () => {
       render(<AdBanner {...defaultProps} />);
 
-      expect(screen.getByText('AD')).toBeInTheDocument();
+      expect(screen.getByText('adBanner.ad')).toBeInTheDocument();
     });
 
     it('displays sponsored text for horizontal layout', () => {
       render(<AdBanner {...defaultProps} type='horizontal' />);
 
-      expect(screen.getByText('Sponsored')).toBeInTheDocument();
+      expect(screen.getByText('adBanner.sponsored')).toBeInTheDocument();
     });
 
     it('does not display sponsored text for vertical layout', () => {

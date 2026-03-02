@@ -34,18 +34,56 @@ const CATEGORY_COLORS = {
 export const BadgesCollection: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { badges } = useGamificationQueries(user?.id);
+  const { badges, loyalty, referral, streak } = useGamificationQueries(
+    user?.id
+  );
   const { checkBadges } = useGamificationMutations(user?.id);
 
-  const { data: badgesResponse, isLoading } = badges;
+  const { data: badgesResponse, isLoading, error: queryError } = badges;
   const userBadges: UserBadgeWithDetails[] = badgesResponse?.badges || [];
+  const hasCheckedBadges = React.useRef(false);
 
-  // Auto-check for new badges when component mounts
+  // Calculate badge progress for progress-type badges
+  const calculateBadgeProgress = (
+    badge: UserBadgeWithDetails,
+    loyaltyProfile: any,
+    referralProfile: any,
+    streak: any
+  ): number => {
+    if (!badge.badgeDetails || badge.badgeDetails.type !== 'PROGRESS') {
+      return 0;
+    }
+
+    const requirements = badge.badgeDetails.requirements || {};
+    let currentProgress = 0;
+    let maxProgress = 0;
+
+    if (requirements.gamesPlayed && loyaltyProfile) {
+      currentProgress = loyaltyProfile.lifetimeGamesPlayed || 0;
+      maxProgress = requirements.gamesPlayed;
+    } else if (requirements.totalSpent && loyaltyProfile) {
+      currentProgress = loyaltyProfile.totalPointsEarned || 0;
+      maxProgress = requirements.totalSpent;
+    } else if (requirements.referrals && referralProfile) {
+      currentProgress = referralProfile.successfulReferrals || 0;
+      maxProgress = requirements.referrals;
+    } else if (requirements.consecutiveDays && streak) {
+      currentProgress = streak.longestStreak || 0;
+      maxProgress = requirements.consecutiveDays;
+    }
+
+    return maxProgress > 0
+      ? Math.min((currentProgress / maxProgress) * 100, 100)
+      : 0;
+  };
+
+  // Auto-check for new badges when component mounts (only once per session)
   useEffect(() => {
-    if (user?.id && !checkBadges.isPending) {
+    if (user?.id && !checkBadges.isPending && !hasCheckedBadges.current) {
+      hasCheckedBadges.current = true;
       checkBadges.mutate();
     }
-  }, [user?.id]);
+  }, [user?.id, checkBadges]);
 
   const handleCheckBadges = () => {
     checkBadges.mutate();
@@ -75,6 +113,23 @@ export const BadgesCollection: React.FC = () => {
                 ></div>
               ))}
             </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (queryError) {
+    return (
+      <Card>
+        <CardContent className='p-6'>
+          <div className='text-center space-y-4'>
+            <p className='text-red-600 dark:text-red-400'>
+              {t('gamification.badges.errorLoading')}
+            </p>
+            <Button onClick={() => window.location.reload()}>
+              {t('common.retry')}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -191,19 +246,26 @@ export const BadgesCollection: React.FC = () => {
                           )}
 
                           {/* Progress bar for progress badges */}
-                          {badge.badgeDetails?.type === 'PROGRESS' &&
-                            badge.progress !== undefined && (
-                              <div className='mt-2'>
-                                <div className='w-full bg-gray-200 rounded-full h-1'>
-                                  <div
-                                    className='bg-blue-600 h-1 rounded-full'
-                                    style={{
-                                      width: `${Math.min(badge.progress, 100)}%`,
-                                    }}
-                                  ></div>
-                                </div>
+                          {badge.badgeDetails?.type === 'PROGRESS' && (
+                            <div className='mt-2'>
+                              <div className='w-full bg-gray-200 rounded-full h-1'>
+                                <div
+                                  className='bg-blue-600 h-1 rounded-full'
+                                  style={{
+                                    width: `${Math.min(
+                                      calculateBadgeProgress(
+                                        badge,
+                                        loyalty?.data?.profile,
+                                        referral?.data?.profile,
+                                        streak?.data?.streak
+                                      ),
+                                      100
+                                    )}%`,
+                                  }}
+                                ></div>
                               </div>
-                            )}
+                            </div>
+                          )}
                         </div>
                       ))}
                   </div>

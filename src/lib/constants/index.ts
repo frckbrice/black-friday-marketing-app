@@ -17,12 +17,12 @@ import {
 } from 'lucide-react';
 
 export const APP_CONFIG = {
-  name: 'Lottery App',
+  name: 'BlackFriday Marketing App',
   version: '1.0.0',
   description:
-    'A modern lottery application with internationalization and PWA support',
+    'A modern Game application with internationalization and PWA support',
   author: 'BlackFriday Marketing App Team',
-  repository: 'https://github.com/your-org/lottery-app',
+  // repository: 'https://github.com/your-org/gaming-app',
   license: 'Proprietary',
   environment: 'development' as 'development' | 'production' | 'test',
 } as const;
@@ -38,6 +38,77 @@ export const I18N_CONFIG = {
 } as const;
 
 export type SupportedLocale = (typeof I18N_CONFIG.supportedLocales)[number];
+
+// =============================================================================
+// COMMERCE & PAYMENT CONSTANTS
+// =============================================================================
+
+export const COMMERCE_CONFIG = {
+  // Tax Configuration
+  tax: {
+    // rate: 0.1925, // 19.25% - Cameroon VAT rate (Update this if tax rate changes)
+    rate: 0.01, // 1% - Cameroon VAT rate (Update this if tax rate changes)
+    label: 'VAT',
+    description: 'Value Added Tax',
+    includeInPrice: true, // If true, tax is already included in product prices
+  },
+
+  // Currency Configuration
+  currency: {
+    code: 'XAF', // Central African CFA Franc
+    symbol: 'FCFA',
+    locale: 'fr-CM', // Cameroon locale for formatting
+    position: 'after', // Symbol position: 'before' or 'after'
+  },
+
+  // Delivery Configuration
+  delivery: {
+    freeThreshold: 50000, // Free delivery above 50,000 XAF
+    defaultFee: 2000, // Default delivery fee: 2,000 XAF
+  },
+
+  // Coupon Configuration
+  coupon: {
+    discountAmount: 1000, // 1,000 FCFA discount amount
+    minimumPurchase: 10000, // 10,000 FCFA minimum purchase required
+    expirationDays: 7, // Coupon expires in 7 days
+    currency: 'FCFA',
+  },
+
+  // Country Configuration
+  country: {
+    code: 'CM', // Cameroon
+    name: 'Cameroon',
+    phonePrefix: '237',
+  },
+} as const;
+
+// Helper function to calculate tax
+export const calculateTax = (subtotal: number): number => {
+  if (COMMERCE_CONFIG.tax.includeInPrice) return 0;
+  return subtotal * COMMERCE_CONFIG.tax.rate;
+};
+
+// Helper function to calculate order total
+export const calculateOrderTotal = (
+  subtotal: number,
+  deliveryFee: number = 0
+): {
+  subtotal: number;
+  delivery: number;
+  tax: number;
+  total: number;
+} => {
+  const tax = calculateTax(subtotal);
+  const total = subtotal + deliveryFee + tax;
+
+  return {
+    subtotal,
+    delivery: deliveryFee,
+    tax,
+    total,
+  };
+};
 
 // =============================================================================
 // THEME CONSTANTS
@@ -168,17 +239,17 @@ export const NAVIGATION_CONFIG = {
   socialLinks: [
     {
       name: 'Twitter',
-      href: 'https://twitter.com/lotteryapp',
+      href: 'https://twitter.com/gamingapp',
       icon: 'twitter',
     },
     {
       name: 'Facebook',
-      href: 'https://facebook.com/lotteryapp',
+      href: 'https://facebook.com/gamingapp',
       icon: 'facebook',
     },
     {
       name: 'Instagram',
-      href: 'https://instagram.com/lotteryapp',
+      href: 'https://instagram.com/gamingapp',
       icon: 'instagram',
     },
   ],
@@ -603,8 +674,8 @@ export const STEPS = (isDark: boolean): readonly Step[] => [
     icon: Target,
     title: isDark ? 'Pick & Play' : 'Choose Numbers',
     description: isDark
-      ? 'Choose your favorite lottery game and select your lucky numbers'
-      : 'Select your lucky numbers from our lottery games',
+      ? 'Choose your favorite game and select your lucky numbers'
+      : 'Select your lucky numbers from our games',
     color: 'from-red-500 to-orange-500',
   },
   {
@@ -612,7 +683,7 @@ export const STEPS = (isDark: boolean): readonly Step[] => [
     title: isDark ? 'Spin to Win' : 'Buy Tickets',
     description: isDark
       ? 'Watch the draw live and see if fortune favors you today'
-      : 'Purchase your lottery tickets securely online',
+      : 'Purchase your tickets securely online',
     color: 'from-orange-500 to-yellow-500',
   },
   {
@@ -648,7 +719,7 @@ export * from './mockData';
 // script to get the app url based on environment
 export const app_url = () => {
   if (process.env.NODE_ENV === 'production') {
-    return process.env.NEXT_PUBLIC_APP_URL!;
+    return process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL!;
   }
   return process.env.NEXT_PUBLIC_LOCAL_APP_URL || 'http://localhost:3000';
 };

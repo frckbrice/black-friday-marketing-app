@@ -1,4 +1,4 @@
-import { Address, Order } from '@/types';
+import { Address, Order, PaginatedResponse } from '@/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { mockAddresses, mockDeliveryMethods, mockOrders } from './data';
@@ -50,6 +50,8 @@ export const useCreateOrder = () => {
             id: `item-${Date.now()}-${index}`,
             productId: item.productId,
             productName: item.productName,
+            name: item.productName,
+            description: (item as any).description || '',
             productImage: item.productImage,
             quantity: item.quantity,
             price: item.price,
@@ -58,11 +60,15 @@ export const useCreateOrder = () => {
           })),
           subtotal,
           deliveryFee,
+          shippingCost: deliveryFee,
           tax,
+          taxAmount: tax,
+          discountAmount: 0,
           total,
           totalAmount: total,
           currency: 'XAF',
           deliveryMethod,
+          shippingMethod: deliveryMethod,
           deliveryAddress,
           shippingAddress: deliveryAddress
             ? {
@@ -96,26 +102,50 @@ export const useCreateOrder = () => {
         return newOrder;
       }
 
-      // Production API call
+      // Production API call with Firebase auth
+      const { auth } = await import('@/lib/firebase/config');
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
+      const idToken = await user.getIdToken();
       const response = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify(data),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create order');
+        const errorData = await response
+          .json()
+          .catch(() => ({ error: 'Failed to create order' }));
+        throw new Error(errorData.error || 'Failed to create order');
       }
 
-      return response.json();
+      const result = await response.json();
+      return result.order || result;
     },
     onSuccess: newOrder => {
       queryClient.setQueryData(
         ['orders', { userId: newOrder.userId }],
-        (old: any) => {
-          if (!old) return { orders: [newOrder], total: 1 };
+        (old: PaginatedResponse<Order> | undefined) => {
+          if (!old)
+            return {
+              data: [newOrder],
+              total: 1,
+              page: 1,
+              pageSize: 10,
+              totalPages: 1,
+              hasNext: false,
+              hasPrevious: false,
+            };
           return {
-            orders: [newOrder, ...old.orders],
+            ...old,
+            data: [newOrder, ...old.data],
             total: old.total + 1,
           };
         }
@@ -173,11 +203,11 @@ export const useUpdateOrder = () => {
       // Update orders list cache
       queryClient.setQueryData(
         ['orders', { userId: updatedOrder.userId }],
-        (old: any) => {
+        (old: PaginatedResponse<Order> | undefined) => {
           if (!old) return old;
           return {
             ...old,
-            orders: old.orders.map((order: Order) =>
+            data: old.data.map((order: Order) =>
               order.id === updatedOrder.id ? updatedOrder : order
             ),
           };
@@ -239,11 +269,11 @@ export const useCancelOrder = () => {
       // Update orders list cache
       queryClient.setQueryData(
         ['orders', { userId: cancelledOrder.userId }],
-        (old: any) => {
+        (old: PaginatedResponse<Order> | undefined) => {
           if (!old) return old;
           return {
             ...old,
-            orders: old.orders.map((order: Order) =>
+            data: old.data.map((order: Order) =>
               order.id === cancelledOrder.id ? cancelledOrder : order
             ),
           };
@@ -298,11 +328,15 @@ export const useCreateAddress = () => {
       const response = await fetch('/api/addresses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(addressData),
+        body: JSON.stringify({
+          userId: addressData.userId,
+          address: addressData,
+        }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create address');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create address');
       }
 
       return response.json();
@@ -365,15 +399,25 @@ export const useUpdateAddress = () => {
         return updatedAddress;
       }
 
-      // Production API call
-      const response = await fetch(`/api/addresses/${addressId}`, {
-        method: 'PATCH',
+      // Production API call - get userId from updates or fetch it
+      const userId = updates.userId;
+      if (!userId) {
+        throw new Error('User ID is required for address update');
+      }
+
+      const response = await fetch('/api/addresses', {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates),
+        body: JSON.stringify({
+          userId,
+          addressId,
+          updates,
+        }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update address');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update address');
       }
 
       return response.json();
@@ -400,7 +444,13 @@ export const useDeleteAddress = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (addressId: string): Promise<string> => {
+    mutationFn: async ({
+      addressId,
+      userId,
+    }: {
+      addressId: string;
+      userId: string;
+    }): Promise<string> => {
       await simulateDelay();
 
       if (isDev) {
@@ -428,12 +478,16 @@ export const useDeleteAddress = () => {
       }
 
       // Production API call
-      const response = await fetch(`/api/addresses/${addressId}`, {
-        method: 'DELETE',
-      });
+      const response = await fetch(
+        `/api/addresses?userId=${userId}&addressId=${addressId}`,
+        {
+          method: 'DELETE',
+        }
+      );
 
       if (!response.ok) {
-        throw new Error('Failed to delete address');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete address');
       }
 
       return addressId;

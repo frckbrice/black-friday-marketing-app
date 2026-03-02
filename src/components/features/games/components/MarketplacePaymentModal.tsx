@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { securePaymentService } from '@/lib/services/securePaymentService';
+import { realtimeService } from '@/lib/services/realtimeService';
 import { formatCurrency } from '@/lib/utils/currency';
 import { Product } from '@/types';
 import {
@@ -24,6 +25,7 @@ import {
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { logger } from '@/lib/utils/logger';
 
 interface MarketplacePaymentModalProps {
   product: Product;
@@ -53,11 +55,91 @@ export const MarketplacePaymentModal: React.FC<
     string | null
   >(null);
   const [error, setError] = useState<string | null>(null);
+  const [isPolling, setIsPolling] = useState(false);
+  const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(
+    null
+  );
 
   // Calculate totals
   const unitPrice = product.price;
   const totalAmount = unitPrice * quantity;
   const userCurrency = 'XAF'; // Default currency for Cameroon
+
+  // Payment status change handler
+  const handlePaymentStatusChange = useCallback(
+    (status: string) => {
+      switch (status) {
+        case 'SUCCESS':
+          setStep('success');
+          setProcessing(false);
+          setPaymentStatus(t('payment.status.completed'));
+          toast.success(t('payment.success.completed'));
+          if (onPaymentSuccess) {
+            onPaymentSuccess();
+          }
+          break;
+        case 'FAILED':
+          setStep('error');
+          setProcessing(false);
+          setError(t('payment.error.failed'));
+          setPaymentStatus(t('payment.status.failed'));
+          toast.error(t('payment.error.failed'));
+          break;
+        case 'CANCELLED':
+          setStep('error');
+          setProcessing(false);
+          setError(t('payment.error.cancelled'));
+          setPaymentStatus(t('payment.status.cancelled'));
+          toast.error(t('payment.error.cancelled'));
+          break;
+        case 'EXPIRED':
+          setStep('error');
+          setProcessing(false);
+          setError(t('payment.error.expired'));
+          setPaymentStatus(t('payment.status.expired'));
+          toast.error(t('payment.error.expired'));
+          break;
+        default:
+          setPaymentStatus(t('payment.status.processing'));
+      }
+    },
+    [t, onPaymentSuccess]
+  );
+
+  // Start continuous polling
+  const startPolling = useCallback(() => {
+    if (!currentTransactionId || isPolling) return;
+
+    setIsPolling(true);
+    const interval = setInterval(async () => {
+      try {
+        const statusResult =
+          await securePaymentService.checkTransactionStatus(
+            currentTransactionId
+          );
+        if (statusResult?.status && statusResult.status !== 'PENDING') {
+          handlePaymentStatusChange(statusResult.status);
+          stopPolling();
+        } else if (statusResult?.status === 'PENDING') {
+          setPaymentStatus(t('payment.status.processing'));
+        }
+      } catch (error) {
+        logger.error('Polling error:', error);
+        // Continue polling on error
+      }
+    }, 10000); // Poll every 10 seconds
+
+    setPollingInterval(interval);
+  }, [currentTransactionId, isPolling, handlePaymentStatusChange, t]);
+
+  // Stop polling
+  const stopPolling = useCallback(() => {
+    if (pollingInterval) {
+      clearInterval(pollingInterval);
+      setPollingInterval(null);
+    }
+    setIsPolling(false);
+  }, [pollingInterval]);
 
   // Reset state when modal opens/closes
   useEffect(() => {
@@ -67,8 +149,54 @@ export const MarketplacePaymentModal: React.FC<
       setProcessing(false);
       setPaymentStatus('');
       setCurrentTransactionId(null);
+      stopPolling();
+    } else {
+      stopPolling();
     }
-  }, [isOpen]);
+  }, [isOpen, stopPolling]);
+
+  // Cleanup on component unmount
+  useEffect(() => {
+    return () => {
+      stopPolling();
+    };
+  }, [stopPolling]);
+
+  // Start polling when payment processing begins
+  useEffect(() => {
+    if (processing && currentTransactionId && !isPolling) {
+      startPolling();
+    }
+  }, [processing, currentTransactionId, isPolling, startPolling]);
+
+  // Real-time payment status listener
+  useEffect(() => {
+    if (!currentTransactionId) {
+      return;
+    }
+
+    const unsubscribe = realtimeService.subscribeToPaymentStatus(
+      currentTransactionId,
+      data => {
+        if (data.status && data.status !== 'PENDING') {
+          // Handle the real-time status change
+          handlePaymentStatusChange(data.status);
+          // Stop polling since we got the final status
+          stopPolling();
+
+          // Show success toast for confirmed payments
+          if (data.confirmed && data.status === 'SUCCESS') {
+            toast.success(
+              t('payment.notifications.confirmed') ||
+                'Payment confirmed via callback!'
+            );
+          }
+        }
+      }
+    );
+
+    return unsubscribe;
+  }, [currentTransactionId, handlePaymentStatusChange, stopPolling, t]);
 
   // Payment submission handler
   const handlePayment = useCallback(
@@ -95,8 +223,7 @@ export const MarketplacePaymentModal: React.FC<
           quantity,
         };
 
-        console.log('Initiating marketplace payment:', paymentData);
-
+        // logger.log('Initiating marketplace payment:', paymentData);
         const response =
           await securePaymentService.initiatePayment(paymentData);
 
@@ -104,23 +231,24 @@ export const MarketplacePaymentModal: React.FC<
           setCurrentTransactionId(response.transactionId);
           setPaymentStatus(t('payment.status.initiated'));
 
-          // Start checking payment status
-          setTimeout(() => checkStatus(), 3000);
+          // Note: Polling will start automatically via useEffect when currentTransactionId is set
         } else {
           throw new Error(response.message || 'Payment initiation failed');
         }
-      } catch (error: any) {
-        console.error('Marketplace payment error:', error);
+      } catch (error: unknown) {
+        logger.error('Marketplace payment error:', error);
         setProcessing(false);
         setStep('error');
-        setError(error.message || t('payment.error.general'));
-        toast.error(error.message || t('payment.error.general'));
+        const errorMessage =
+          error instanceof Error ? error.message : t('payment.error.general');
+        setError(errorMessage);
+        toast.error(errorMessage);
       }
     },
     [product, totalAmount, userCurrency, user, quantity, t]
   );
 
-  // Check payment status
+  // Manual check payment status (for user-triggered checks)
   const checkStatus = useCallback(async () => {
     if (!currentTransactionId || !user?.id) {
       return;
@@ -132,77 +260,81 @@ export const MarketplacePaymentModal: React.FC<
       const response =
         await securePaymentService.checkTransactionStatus(currentTransactionId);
 
-      if (response) {
-        const status = response.status;
-
-        switch (status) {
-          case 'SUCCESS':
-            setStep('success');
-            setProcessing(false);
-            setPaymentStatus(t('payment.status.completed'));
-            toast.success(t('payment.success.completed'));
-            if (onPaymentSuccess) {
-              onPaymentSuccess();
-            }
-            break;
-          case 'FAILED':
-            setStep('error');
-            setProcessing(false);
-            setError(response.message || t('payment.error.failed'));
-            setPaymentStatus(t('payment.status.failed'));
-            break;
-          case 'PENDING':
-            setPaymentStatus(t('payment.status.processing'));
-            break;
-          default:
-            setPaymentStatus(t('payment.status.checking'));
+      if (response?.status) {
+        handlePaymentStatusChange(response.status);
+        if (response.status !== 'PENDING') {
+          stopPolling();
         }
       } else {
         setError(t('payment.error.statusCheck'));
         setPaymentStatus(t('payment.status.checkFailed'));
       }
-    } catch (error: any) {
-      console.error('Status check error:', error);
-      setError(error.message || t('payment.error.statusCheck'));
+    } catch (error: unknown) {
+      logger.error('Manual status check error:', error);
+      const errorMessage =
+        error instanceof Error ? error.message : t('payment.error.statusCheck');
+      setError(errorMessage);
       setPaymentStatus(t('payment.status.checkFailed'));
     }
-  }, [currentTransactionId, user?.id, t, onPaymentSuccess]);
+  }, [
+    currentTransactionId,
+    user?.id,
+    t,
+    handlePaymentStatusChange,
+    stopPolling,
+  ]);
 
-  // Payment timeout handler
+  // Payment timeout handler with improved messaging
   useEffect(() => {
     if (processing && currentTransactionId) {
-      const timeout = setTimeout(() => {
+      // Set up a timeout to remind user to check status after 2 minutes
+      const reminderTimeout = setTimeout(() => {
         if (processing) {
-          console.log(
-            'Marketplace payment processing timeout reached - stopping automatic checks'
-          );
-          setProcessing(false);
-          setPaymentStatus(
-            t('payment.status.timeout') ||
-              'Payment processing timeout. Please check status manually or contact support.'
-          );
           toast.info(
-            t('payment.notifications.timeout') ||
-              'Processing timeout reached. You can now close this modal or check status manually.'
+            t('payment.notifications.longProcessing') ||
+              'Payment is taking longer than usual. We are checking status automatically.'
+          );
+          setPaymentStatus(
+            t('payment.status.takingLong') ||
+              'Payment taking longer than usual - checking status automatically'
+          );
+        }
+      }, 120000); // 2 minutes
+
+      // Set up a timeout to stop polling and suggest manual check after 5 minutes
+      const stopPollingTimeout = setTimeout(() => {
+        if (processing && step === 'processing') {
+          stopPolling();
+          setPaymentStatus(
+            t('payment.status.pleaseCheck') ||
+              'Automatic checking stopped. Please use the "Check Status" button to verify your payment'
+          );
+          toast.warning(
+            t('payment.notifications.pleaseCheck') ||
+              'Automatic checking stopped. Please check your payment status manually by clicking "Check Status"'
           );
         }
       }, 300000); // 5 minutes
 
-      return () => clearTimeout(timeout);
+      return () => {
+        clearTimeout(reminderTimeout);
+        clearTimeout(stopPollingTimeout);
+      };
     }
-  }, [processing, currentTransactionId, t]);
+  }, [processing, currentTransactionId, step, stopPolling, t]);
 
   // Handle modal close
   const handleClose = useCallback(() => {
     if (processing && step === 'processing') {
       toast.warning(
         t('payment.warning.closeWhileProcessing') ||
-          'Payment is still processing'
+          'Payment is still processing. Closing will stop status checking.'
       );
-      return;
+      // Allow closing but stop polling
+      stopPolling();
     }
     onClose();
-  }, [processing, step, onClose, t]);
+  }, [processing, step, onClose, stopPolling, t]);
 
   const renderStepContent = () => {
     switch (step) {
@@ -311,17 +443,29 @@ export const MarketplacePaymentModal: React.FC<
               </p>
 
               {currentTransactionId && (
-                <div className='mt-4 space-y-2'>
+                <div className='mt-4 space-y-3'>
+                  <div className='flex items-center justify-center space-x-2 text-sm text-gray-600 dark:text-gray-400'>
+                    {isPolling && (
+                      <>
+                        <div className='w-2 h-2 bg-green-500 rounded-full animate-pulse'></div>
+                        <span>Auto-checking status every 10 seconds</span>
+                      </>
+                    )}
+                  </div>
+
                   <Button
                     variant='outline'
                     onClick={checkStatus}
-                    disabled={processing}
+                    disabled={isPolling && processing}
                     className='w-full'
                   >
-                    <RefreshCw className='w-4 h-4 mr-2' />
+                    <RefreshCw
+                      className={`w-4 h-4 mr-2 ${isPolling ? 'animate-spin' : ''}`}
+                    />
                     {t('payment.button.checkStatus')}
                   </Button>
-                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+
+                  <p className='text-xs text-gray-500 dark:text-gray-400 text-center'>
                     Transaction ID: {currentTransactionId}
                   </p>
                 </div>

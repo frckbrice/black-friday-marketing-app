@@ -1,7 +1,8 @@
 import { firestoreService } from '@/lib/firebase/services';
 import { requireRole } from '@/lib/utils/auth-helpers';
-import { Order, Product, Shop } from '@/types';
+import { LotteryGame, Order, Product, Shop } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,8 +10,10 @@ export async function GET(request: NextRequest) {
     const user = await requireRole(request, 'VENDOR');
 
     // Find the vendor's shop
-    const shops = await firestoreService.getShops({ limit: 1000 });
-    const vendorShop = shops.find((shop: Shop) => shop.ownerId === user.id);
+    const shopsResult = await firestoreService.getShops({ limit: 1000 });
+    const vendorShop = shopsResult.shops.find(
+      (shop: Shop) => shop.ownerId === user.id
+    );
 
     if (!vendorShop) {
       return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
@@ -85,7 +88,8 @@ export async function GET(request: NextRequest) {
       // Games (lottery) metrics - maintaining existing functionality
       totalGames,
       activeGames:
-        games?.filter((game: any) => game.status === 'ACTIVE').length || 0,
+        games?.filter((game: LotteryGame) => game.status === 'ACTIVE').length ||
+        0,
 
       // Combined metrics
       totalEarnings: totalRevenue, // Total from both shop and games
@@ -94,7 +98,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching vendor shop stats:', error);
+    apiLogger.error('Error fetching vendor shop stats:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

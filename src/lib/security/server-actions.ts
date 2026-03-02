@@ -1,9 +1,23 @@
 'use server';
 
+import {
+  FormValidationResult,
+  FraudDetectionResult,
+  InputValidationResult,
+  PaymentValidationData,
+  PaymentValidationResult,
+  SecurityEventDetails,
+  UserPaymentHistory,
+  ValidationRule,
+} from '@/types';
+
 // Server Actions for payment security
 
 // Server action for payment validation
-export async function validatePaymentAction(data: any, userId: string) {
+export async function validatePaymentAction(
+  data: PaymentValidationData,
+  userId: string
+): Promise<PaymentValidationResult> {
   // Basic validation logic
   if (!data || !userId) {
     return {
@@ -19,7 +33,10 @@ export async function validatePaymentAction(data: any, userId: string) {
 }
 
 // Server action for fraud detection
-export async function detectFraudAction(paymentData: any, userHistory: any) {
+export async function detectFraudAction(
+  paymentData: PaymentValidationData,
+  userHistory: UserPaymentHistory
+): Promise<FraudDetectionResult> {
   return {
     isFraudulent: false,
     riskScore: 0,
@@ -29,10 +46,10 @@ export async function detectFraudAction(paymentData: any, userHistory: any) {
 
 // Server action for input validation
 export async function validateInputAction(
-  value: any,
+  value: string | number | boolean | null | undefined,
   field: string,
-  customRules?: any
-) {
+  customRules?: ValidationRule[]
+): Promise<InputValidationResult> {
   // Basic validation logic
   if (typeof value === 'undefined' || value === null || value === '') {
     return {
@@ -49,9 +66,9 @@ export async function validateInputAction(
 
 // Server action for form validation
 export async function validateFormAction(
-  data: Record<string, any>,
+  data: Record<string, string | number | boolean>,
   fieldRules: Record<string, string>
-) {
+): Promise<FormValidationResult> {
   const errors: string[] = [];
 
   for (const [field, rule] of Object.entries(fieldRules)) {
@@ -70,10 +87,10 @@ export async function validateFormAction(
 // Server action for security logging
 export async function logSecurityEventAction(
   event: string,
-  details: any,
+  details: SecurityEventDetails,
   userId?: string
-) {
+): Promise<boolean> {
   // Server-side logging
-  console.log(`[SECURITY] ${event}:`, details);
+  // logger.log(`[SECURITY] ${event}:`, details);
   return true;
 }

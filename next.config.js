@@ -1,8 +1,24 @@
-const withPWA = require("@ducanh2912/next-pwa").default({
+import withPWA from "@ducanh2912/next-pwa";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const withPWAConfig = withPWA({
     dest: "public",
     register: true,
     skipWaiting: true,
-    disable: process.env.NODE_ENV === "development",
+    disable: process.env.NODE_ENV === "development", // Disable in dev to avoid network issues
+    // Remove custom swSrc to avoid conflicts
+    exclude: [
+        /firebase-messaging-sw\.js$/, // Exclude Firebase messaging service worker from PWA
+    ],
+    scope: '/',
+    sw: 'sw.js', // Default generated service worker
+    fallbacks: {
+        document: '/offline.html', // Offline fallback page for navigation requests (production only)
+    },
     runtimeCaching: [
         {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -132,7 +148,7 @@ const withPWA = require("@ducanh2912/next-pwa").default({
                     maxEntries: 16,
                     maxAgeSeconds: 24 * 60 * 60, // 24 hours
                 },
-                networkTimeoutSeconds: 10, // fall back to cache if api does not response within 10 seconds
+                networkTimeoutSeconds: 10, // Reverted to original
             },
         },
         {
@@ -155,6 +171,8 @@ const withPWA = require("@ducanh2912/next-pwa").default({
 // const withNextIntl = require('next-intl/plugin')('./i18n.ts');
 
 const nextConfig = {
+    // Set the project root to avoid lockfile detection warnings
+    outputFileTracingRoot: __dirname,
     // Enable standalone output for Docker deployment
     output: 'standalone',
     
@@ -163,11 +181,24 @@ const nextConfig = {
         ignoreDuringBuilds: true,
     },
     
+    // Babel configuration for production (removed - using webpack approach for better performance)
+    
     // Enable experimental features
     experimental: {
         optimizeCss: true,
-        optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+        optimizePackageImports: [
+            'lucide-react', 
+            '@radix-ui/react-icons',
+            'react-hook-form',
+            '@hookform/resolvers',
+            'recharts',
+            'sonner',
+            'react-i18next'
+        ],
     },
+
+    // External packages for server components
+    serverExternalPackages: ['firebase-admin'],
 
 
     // i18n: {
@@ -178,6 +209,18 @@ const nextConfig = {
     // trailingSlash: true,
     images: {
         unoptimized: true,
+        qualities: [25, 50, 75, 80, 90, 100],
+        domains: ['localhost', 'firebasestorage.googleapis.com', 'lh3.googleusercontent.com', 'res.cloudinary.com', 'encrypted-tbn1.gstatic.com', 'encrypted-tbn0.gstatic.com'],
+        remotePatterns: [
+            {
+                protocol: 'https',
+                hostname: '**',
+            },
+            {
+                protocol: 'http',
+                hostname: 'localhost',
+            },
+        ],
     },
     // Enhanced compression and performance
     compress: true,
@@ -185,96 +228,57 @@ const nextConfig = {
     generateEtags: false,
     reactStrictMode: true,
     compiler: {
+        // Remove all console.* calls in production builds
         removeConsole: process.env.NODE_ENV === "production",
     },
-    // Enhanced webpack configuration
-    webpack: (config, { dev, isServer, webpack }) => {
-        // Performance optimizations
-        if (!dev && !isServer) {
-            // Optimize bundle size
-            config.optimization.splitChunks = {
-                chunks: "all",
-                cacheGroups: {
-                    vendor: {
-                        test: /[\\/]node_modules[\\/]/,
-                        name: "vendors",
-                        chunks: "all",
-                        priority: 10,
-                    },
-                    common: {
-                        name: "common",
-                        minChunks: 2,
-                        chunks: "all",
-                        enforce: true,
-                        priority: 5,
-                    },
-                    // Separate React and React DOM
-                    react: {
-                        test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/,
-                        name: "react",
-                        chunks: "all",
-                        priority: 30,
-                    },
-                    // Separate Firebase (large library)
-                    firebase: {
-                        test: /[\\/]node_modules[\\/](firebase|@firebase)[\\/]/,
-                        name: "firebase",
-                        chunks: "all",
-                        priority: 25,
-                    },
-                    // Separate UI libraries
-                    ui: {
-                        test: /[\\/]node_modules[\\/](@radix-ui|lucide-react|react-icons)[\\/]/,
-                        name: "ui",
-                        chunks: "all",
-                        priority: 20,
-                    },
-                    // Charts and data viz
-                    charts: {
-                        test: /[\\/]node_modules[\\/](recharts|d3)[\\/]/,
-                        name: "charts",
-                        chunks: "all",
-                        priority: 18,
-                    },
-                    // Separate utility libraries
-                    utils: {
-                        test: /[\\/]node_modules[\\/](lodash|date-fns|clsx|zod)[\\/]/,
-                        name: "utils",
-                        chunks: "all",
-                        priority: 15,
-                    },
-                },
-            };
-
-            // Enable tree shaking
-            config.optimization.usedExports = true;
-            config.optimization.sideEffects = false;
-
-            // Optimize module resolution
-            config.resolve.modules = ["node_modules"];
-            config.resolve.extensions = [".js", ".jsx", ".ts", ".tsx"];
-
-            // Enable module concatenation
-            config.optimization.concatenateModules = true;
-
-            // Optimize chunk size
-            config.optimization.minimize = true;
-        }
-
-        // Remove the LimitChunkCountPlugin that was hurting performance
-        // Better to let Next.js handle chunk optimization automatically
-
-        // Optimize for production
-        if (!dev) {
-            config.optimization.minimize = true;
-            config.optimization.minimizer = config.optimization.minimizer || [];
-        }
-
+    // Minimal webpack configuration - let Next.js handle optimizations
+    // Custom webpack configs were causing build issues with client/server code separation
+    webpack: (config) => {
         return config;
     },
     // Enhanced headers for security and performance
     async headers() {
         return [
+            // Special headers for Firebase service workers to allow locale-specific scopes
+            {
+                source: '/en/firebase-messaging-sw.js',
+                headers: [
+                    {
+                        key: 'Service-Worker-Allowed',
+                        value: '/en/'
+                    },
+                    {
+                        key: 'Content-Type',
+                        value: 'application/javascript'
+                    }
+                ]
+            },
+            {
+                source: '/fr/firebase-messaging-sw.js',
+                headers: [
+                    {
+                        key: 'Service-Worker-Allowed',
+                        value: '/fr/'
+                    },
+                    {
+                        key: 'Content-Type',
+                        value: 'application/javascript'
+                    }
+                ]
+            },
+            {
+                source: '/firebase-messaging-sw.js',
+                headers: [
+                    {
+                        key: 'Service-Worker-Allowed',
+                        value: '/'
+                    },
+                    {
+                        key: 'Content-Type',
+                        value: 'application/javascript'
+                    }
+                ]
+            },
             {
                 source: "/(.*)",
                 headers: [
@@ -296,7 +300,11 @@ const nextConfig = {
                     },
                     {
                         key: "Cross-Origin-Opener-Policy",
-                        value: "unsafe-none",
+                        // Use 'same-origin-allow-popups' to allow OAuth popup windows while maintaining security
+                        // This enables window.closed checks for cross-origin popups (like Google OAuth)
+                        // 'unsafe-none' allows all but is less secure
+                        // 'same-origin' blocks window.closed on cross-origin popups
+                        value: "same-origin-allow-popups",
                     },
                     {
                         key: "Cross-Origin-Embedder-Policy",
@@ -313,19 +321,31 @@ const nextConfig = {
                     },
                     {
                         key: "Content-Security-Policy",
-                        value: [
+                        value: process.env.NODE_ENV === "production" ? [
                             "default-src 'self'",
-                            `script-src 'self' 'unsafe-inline' ${process.env.NODE_ENV !== "production" ? "'unsafe-eval' " : ""}https://apis.google.com https://accounts.google.com https://www.gstatic.com https://ssl.gstatic.com https://www.google.com`,
+                            "script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com https://www.gstatic.com https://ssl.gstatic.com https://www.google.com https://va.vercel-scripts.com",
                             "style-src 'self' 'unsafe-inline' https: https://fonts.googleapis.com https://accounts.google.com",
                             "font-src 'self' https: data: https://fonts.gstatic.com",
                             "img-src 'self' data: https: blob: https://lh3.googleusercontent.com https://www.google.com",
-                            `connect-src 'self' https: ${process.env.NODE_ENV !== "production" ? "ws:" : "wss:"} https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://ssl.gstatic.com`,
+                            "connect-src 'self' https: wss: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://ssl.gstatic.com",
                             "frame-src 'self' https: https://accounts.google.com https://apis.google.com https://ssl.gstatic.com https://www.google.com",
                             "object-src 'none'",
                             "base-uri 'self'",
                             "form-action 'self' https://accounts.google.com",
                             "frame-ancestors 'none'",
                             "upgrade-insecure-requests",
+                        ].join("; ") : [
+                            "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
+                            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:",
+                            "style-src 'self' 'unsafe-inline' https: data:",
+                            "font-src 'self' https: data:",
+                            "img-src 'self' data: https: blob:",
+                            "connect-src 'self' https: ws: wss: data: blob:",
+                            "frame-src 'self' https: data: blob:",
+                            "object-src 'none'",
+                            "base-uri 'self'",
+                            "form-action 'self' https:",
+                            "frame-ancestors 'none'",
                         ].join("; "),
                     },
                 ],
@@ -350,15 +370,17 @@ const nextConfig = {
             },
         ];
     },
-    // Redirects for better UX
-//   middleware: true,
-//   async redirects() {
-//     return [];
-//   },
+    // Redirects and rewrites for better UX
+    // Note: Service worker files in public/ are served directly, no rewrites needed
+    async rewrites() {
+        return [];
+    },
 };
 
-// module.exports = withPWA(withNextIntl(nextConfig));
-module.exports = process.env.NODE_ENV === "production" 
-  ? withPWA(nextConfig) 
-  : nextConfig;
+// Enable PWA only when explicitly requested via env flag.
+const isPwaEnabled =
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_ENABLE_PWA === "true";
 
+// module.exports = withPWA(withNextIntl(nextConfig));
+export default isPwaEnabled ? withPWAConfig(nextConfig) : nextConfig;

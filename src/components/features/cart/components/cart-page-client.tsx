@@ -1,0 +1,29 @@
+'use client';
+
+import CartPage from '@/components/features/orders/components/CartPage';
+import { useCart } from '@/contexts/CartContext';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
+
+interface CartPageClientProps {
+  locale: string;
+}
+
+export function CartPageClient({ locale }: CartPageClientProps) {
+  const { user } = useAuth();
+  const router = useRouter();
+  const { state, updateQuantity, removeItem } = useCart();
+
+  const handleCheckout = async (items: typeof state.items) => {
+    if (!user) {
+      router.push('/auth/login?redirect=/cart');
+      return;
+    }
+
+    // Store checkout items in session
+    sessionStorage.setItem('checkoutItems', JSON.stringify(items));
+    router.push('/checkout');
+  };
+
+  return <CartPage />;
+}

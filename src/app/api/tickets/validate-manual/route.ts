@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/utils/auth-helpers';
 import { validateTicketNumberFormat } from '@/lib/utils/ticket-utils';
 import { LotteryTicket, ScanEvent } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/logger';
 
 interface ManualValidationRequest {
   ticketNumber: string;
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
 
     // If it's a formatted number, also try without formatting
     if (validation.type === 'formatted' || validation.type === 'simple') {
-      const unformatted = normalizedNumber.replace(/[\-\s]/g, '');
+      const unformatted = normalizedNumber.replace(/[-\s]/g, '');
       searchQueries.push(
         adminFirestore
           .collection('tickets')
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest) {
             break;
           }
         } catch (error) {
-          console.error('Search query failed:', error);
+          apiLogger.error('Search query failed:', error);
           continue;
         }
       }
@@ -287,7 +288,7 @@ export async function POST(request: NextRequest) {
       ...additionalData,
     });
   } catch (error) {
-    console.error('Error validating ticket manually:', error);
+    apiLogger.error('Error validating ticket manually:', error);
 
     if (
       error instanceof Error &&

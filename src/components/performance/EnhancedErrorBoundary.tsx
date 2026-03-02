@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, Home, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { errorTracker } from '@/lib/services/errorTrackingService';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -18,8 +19,8 @@ interface ErrorBoundaryProps {
     error?: Error;
     retry: () => void;
     errorId?: string;
-    t: any;
-    router: any;
+    t: unknown;
+    router: unknown;
   }>;
   onError?: (error: Error, errorInfo: React.ErrorInfo, errorId: string) => void;
   level?: 'page' | 'component' | 'critical';
@@ -60,37 +61,12 @@ class EnhancedErrorBoundary extends React.Component<
     // Enhanced error logging
     this.props.onError?.(error, errorInfo, errorId);
 
-    // Log error with context
-    const errorContext = {
-      errorId,
-      timestamp: new Date().toISOString(),
-      userAgent:
-        typeof window !== 'undefined' ? window.navigator.userAgent : 'SSR',
-      url: typeof window !== 'undefined' ? window.location.href : 'SSR',
-      level: this.props.level || 'component',
-      componentStack: errorInfo.componentStack,
-    };
-
-    if (process.env.NODE_ENV === 'production') {
-      //TODO: In production, send to error tracking service
-      console.error('Enhanced Error Boundary caught error:', {
-        error: {
-          name: error.name,
-          message: error.message,
-          stack: error.stack,
-        },
-        context: errorContext,
-      });
-
-      // TODO: Send to error monitoring service (Sentry, LogRocket, etc.)
-    } else {
-      // In development, detailed logging
-      console.group(`🚨 Error Boundary (${errorId})`);
-      console.error('Error:', error);
-      console.error('Error Info:', errorInfo);
-      console.error('Context:', errorContext);
-      console.groupEnd();
-    }
+    // Use error tracking service
+    errorTracker.captureReactError(
+      error,
+      { componentStack: errorInfo.componentStack || '' },
+      `${this.props.level || 'component'}_boundary`
+    );
   }
 
   retry = () => {

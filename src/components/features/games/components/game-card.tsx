@@ -1,5 +1,6 @@
 'use client';
 
+import { useGameCounter } from '@/components/features/realtime/api/queries';
 import { formatCurrency } from '@/lib/utils/currency';
 import { LotteryGame } from '@/types';
 import {
@@ -39,6 +40,9 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState<string>('');
   const [mounted, setMounted] = useState(false);
+
+  // Use real-time game counter
+  const { data: realtimeCounter } = useGameCounter(game.id);
 
   // Memoized handlers to prevent unnecessary re-renders
   const handleOpenPaymentModal = useCallback(
@@ -93,23 +97,44 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
   }, [game.endDate, mounted, t]);
 
   const gameStats = useMemo(() => {
+    // Use real-time participants count if available, fallback to static game data
+    const currentParticipants =
+      realtimeCounter?.participants ?? game.currentParticipants;
+    const maxParticipants =
+      realtimeCounter?.maxParticipants ?? game.maxParticipants;
+
     const progress =
-      game.maxParticipants > 0
+      maxParticipants > 0
         ? Math.min(
             100,
-            Math.max(0, (game.currentParticipants / game.maxParticipants) * 100)
+            Math.max(0, (currentParticipants / maxParticipants) * 100)
           )
         : 0;
 
     return {
       progress,
+      currentParticipants,
+      maxParticipants,
       isHotGame: progress > 75,
       isAlmostFull: progress > 90,
       isNew: Date.now() - game.createdAt < 24 * 60 * 60 * 1000,
     };
-  }, [game.currentParticipants, game.maxParticipants, game.createdAt]);
+  }, [
+    realtimeCounter?.participants,
+    realtimeCounter?.maxParticipants,
+    game.currentParticipants,
+    game.maxParticipants,
+    game.createdAt,
+  ]);
 
-  const { progress, isHotGame, isAlmostFull, isNew } = gameStats;
+  const {
+    progress,
+    currentParticipants,
+    maxParticipants,
+    isHotGame,
+    isAlmostFull,
+    isNew,
+  } = gameStats;
 
   // Memoize safe category to prevent recreation on every render
   const safeCategory = useMemo(
@@ -156,7 +181,8 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
             : 'border-gray-200 dark:border-gray-700'
         } hover:transform hover:scale-[1.02]`}
         role='article'
-        aria-label={`${t('games.gameCard.lotteryGame')}: ${game.title}`}
+        aria-labelledby={`game-title-${game.id}`}
+        aria-describedby={`game-description-${game.id}`}
       >
         {/* Sponsored Badge */}
         {isSponsored && (
@@ -197,20 +223,62 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
           )}
         </div>
 
-        {/* Product Image */}
+        {/* Enhanced Product Image with Mouse Zooming */}
         <div
-          className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden cursor-pointer group'
+          className='relative h-40 sm:h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 overflow-hidden'
           onClick={() => setShowDetailModal(true)}
         >
-          {game.images && game.images.length > 0 ? (
-            <OptimizedImage
-              src={game.images[0].url || ''}
-              alt={safeCategory.name || 'Game Image'}
-              fill
-              className='object-cover w-full h-full transition-transform duration-300 group-hover:scale-105'
-              sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
-              priority={false}
-            />
+          {game.product?.images && game.product.images.length > 0 ? (
+            <>
+              <OptimizedImage
+                src={game.product.images[0]}
+                alt={
+                  game.product?.name ||
+                  game.title ||
+                  safeCategory.name ||
+                  'Product Image'
+                }
+                fill
+                className='w-full h-full transition-transform duration-300 hover:scale-105 object-cover'
+                sizes='(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'
+                priority={false}
+                fallbackSrc='/en/images/iphone15promax.webp'
+                onLoad={() => {
+                  // Image loaded successfully
+                }}
+                onError={() => {
+                  // Image failed to load
+                }}
+              />
+
+              {/* Hover overlay with tooltip */}
+              <div className='absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none'>
+                <div className='relative bg-white/90 dark:bg-gray-800/90 rounded-full p-2 sm:p-3 group/tooltip'>
+                  <Eye className='w-5 h-5 sm:w-6 sm:h-6 text-gray-700 dark:text-gray-300' />
+                  {/* Tooltip */}
+                  <div className='absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover/tooltip:opacity-100 transition-opacity duration-200 pointer-events-none'>
+                    <div className='bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-medium px-2 py-1 rounded whitespace-nowrap'>
+                      {t('games.gameCard.viewDetails')}
+                      <div className='absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900 dark:border-t-gray-100'></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Company Logo Overlay */}
+              {shop && (
+                <div className='absolute bottom-2 sm:bottom-3 right-2 sm:right-3 pointer-events-none'>
+                  <div className='bg-white dark:bg-gray-800 rounded-lg p-1.5 sm:p-2 shadow-lg opacity-90 hover:opacity-100 transition-opacity'>
+                    <div className='text-xs font-medium text-gray-600 dark:text-gray-300 truncate max-w-16 sm:max-w-20'>
+                      {shop.name}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Gradient Overlay */}
+              <div className='absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none' />
+            </>
           ) : (
             <div className='absolute inset-0 flex items-center justify-center'>
               <div className='text-6xl opacity-50'>
@@ -218,34 +286,15 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
               </div>
             </div>
           )}
+        </div>
 
-          {/* Hover overlay with tooltip */}
-          <div className='absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center'>
-            <div className='relative bg-white/90 dark:bg-gray-800/90 rounded-full p-2 sm:p-3 group/tooltip'>
-              <Eye className='w-5 h-5 sm:w-6 sm:h-6 text-gray-700 dark:text-gray-300' />
-              {/* Tooltip */}
-              <div className='absolute -top-10 left-1/2 transform -translate-x-1/2 opacity-0 group-hover/tooltip:opacity-100 transition-opacity duration-200 pointer-events-none'>
-                <div className='bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-medium px-2 py-1 rounded whitespace-nowrap'>
-                  {t('games.gameCard.viewDetails')}
-                  <div className='absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900 dark:border-t-gray-100'></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Company Logo Overlay */}
-          {shop && (
-            <div className='absolute bottom-2 sm:bottom-3 right-2 sm:right-3'>
-              <div className='bg-white dark:bg-gray-800 rounded-lg p-1.5 sm:p-2 shadow-lg opacity-90 hover:opacity-100 transition-opacity'>
-                <div className='text-xs font-medium text-gray-600 dark:text-gray-300 truncate max-w-16 sm:max-w-20'>
-                  {shop.name}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Gradient Overlay */}
-          <div className='absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300' />
+        {/* Hidden description for screen readers */}
+        <div id={`game-description-${game.id}`} className='sr-only'>
+          {t('games.gameCard.lotteryGame')}: {game.title}.{' '}
+          {t('games.gameCard.ticketPrice')}:{' '}
+          {formatCurrency(game.ticketPrice, game.currency || 'XAF')}.{' '}
+          {t('games.gameCard.participants')}: {currentParticipants}/
+          {maxParticipants}. {t('games.gameCard.timeLeft')}: {timeRemaining}.
         </div>
 
         {/* Card Content */}
@@ -253,6 +302,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
           {/* Title - Fixed height to ensure uniformity */}
           <div className='mb-3 sm:mb-4 flex-shrink-0'>
             <h3
+              id={`game-title-${game.id}`}
               className='text-base sm:text-lg font-bold text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-tight h-12 sm:h-14 overflow-hidden'
               title={game.title}
               style={{
@@ -273,9 +323,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                 {t('games.gameCard.ticketPrice')}
               </div>
               <div className='font-bold text-gray-900 dark:text-white'>
-                {formatCurrency
-                  ? formatCurrency(game.ticketPrice, game.currency)
-                  : `$${game.ticketPrice.toFixed(2)}`}
+                {formatCurrency(game.ticketPrice, game.currency || 'XAF')}
               </div>
             </div>
 
@@ -292,14 +340,19 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
 
           {/* Progress Section */}
           <div className='mb-4'>
-            <div className='flex items-center justify-between text-sm mb-2'>
+            <div className='flex items-center justify-between text-sm mb-3'>
               <span className='text-gray-600 dark:text-gray-400 flex items-center'>
                 <Users className='w-4 h-4 mr-1' />
                 {t('games.gameCard.participants')}
               </span>
-              <span className='font-semibold text-gray-900 dark:text-white'>
-                {game.currentParticipants}/{game.maxParticipants}
-              </span>
+              <div className='flex items-center gap-2'>
+                <span className='font-semibold text-gray-900 dark:text-white'>
+                  {currentParticipants}/{maxParticipants}
+                </span>
+                <span className='text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full'>
+                  {Math.round(progress)}%
+                </span>
+              </div>
             </div>
 
             <div className='relative'>
@@ -321,9 +374,6 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                   }`}
                   style={{ width: `${progress}%` }}
                 />
-              </div>
-              <div className='absolute right-0 -top-6 text-xs text-gray-600 dark:text-gray-400'>
-                {Math.round(progress)}%
               </div>
             </div>
           </div>
@@ -380,6 +430,7 @@ export const GameCard = React.memo<GameCardProps>(function GameCard({
                   : 'bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105'
               }`}
               aria-label={t('games.gameCard.playGame', { title: game.title })}
+              aria-describedby={`game-description-${game.id}`}
             >
               {timeRemaining === t('games.gameCard.expired') ? (
                 t('games.gameCard.expired')

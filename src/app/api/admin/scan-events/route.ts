@@ -1,7 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { adminFirestore } from '@/lib/firebase/admin';
 import { requireRole } from '@/lib/utils/auth-helpers';
+import { logger } from '@/lib/utils/logger';
 import { ScanEvent } from '@/types';
+import { Query } from 'firebase-admin/firestore';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,7 +22,7 @@ export async function GET(request: NextRequest) {
     const startDate = new Date();
     startDate.setDate(endDate.getDate() - days);
 
-    let query = adminFirestore
+    let query: Query = adminFirestore
       .collection('scanEvents')
       .where('createdAt', '>=', startDate.getTime())
       .where('createdAt', '<=', endDate.getTime())
@@ -28,15 +30,15 @@ export async function GET(request: NextRequest) {
 
     // Apply filters
     if (status !== 'all') {
-      query = query.where('result', '==', status) as any;
+      query = query.where('result', '==', status);
     }
 
     if (device !== 'all') {
-      query = query.where('device', '==', device) as any;
+      query = query.where('device', '==', device);
     }
 
     if (scannedBy !== 'all') {
-      query = query.where('scannedBy', '==', scannedBy) as any;
+      query = query.where('scannedBy', '==', scannedBy);
     }
 
     const snapshot = await query.limit(100).get();
@@ -60,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(scanEvents);
   } catch (error) {
-    console.error('Error fetching scan events:', error);
+    logger.error('Error fetching scan events:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

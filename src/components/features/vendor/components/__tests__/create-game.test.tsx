@@ -36,9 +36,10 @@ jest.mock('react-i18next', () => ({
 }));
 
 // Mock adminService
+const mockGetCategories = jest.fn();
 jest.mock('@/lib/api/adminService', () => ({
   adminService: {
-    getCategories: jest.fn(),
+    getCategories: mockGetCategories,
   },
 }));
 
@@ -50,11 +51,13 @@ jest.mock('@/lib/api/vendorService', () => ({
 }));
 
 // Mock sonner toast
+const mockToast = {
+  error: jest.fn(),
+  success: jest.fn(),
+};
+
 jest.mock('sonner', () => ({
-  toast: {
-    error: jest.fn(),
-    success: jest.fn(),
-  },
+  toast: mockToast,
 }));
 
 describe('CreateGame', () => {
@@ -65,8 +68,7 @@ describe('CreateGame', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    const { adminService } = jest.requireActual('@/lib/api/adminService');
-    adminService.getCategories.mockResolvedValue(mockCategories);
+    mockGetCategories.mockResolvedValue(mockCategories);
   });
 
   describe('Rendering', () => {

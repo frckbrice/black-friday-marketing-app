@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import React from 'react';
 import { ThemeToggle } from '../ThemeToggle';
 
 // Mock next-themes
@@ -18,7 +19,14 @@ jest.mock('../Button', () => ({
     size,
     className,
     'aria-label': ariaLabel,
-  }: any) => (
+  }: {
+    children: React.ReactNode;
+    onClick?: () => void;
+    variant?: string;
+    size?: string;
+    className?: string;
+    'aria-label'?: string;
+  }) => (
     <button
       onClick={onClick}
       className={className}

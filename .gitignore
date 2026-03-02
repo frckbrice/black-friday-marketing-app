@@ -33,6 +33,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+.env.*
 
 # vercel
 .vercel
@@ -42,14 +43,14 @@ yarn-error.log*
 next-env.d.ts
 performance.ts
 
+docs/
 docs/PLANS/package-manager-cleanup.md
 /src/app/[[]locale[]]/test/
 CLAUDE.md
-docs/API Payin NOKASH doc v4.pdf
-docs/Process of getting totalbalance in NOKASH Cameroon (NK CM) doc-version-3.pdf
+
 docs/NOKASH - get balance with details postman collection.postman_collection.json
 docs/NOKASH - API Payin v407 postman collection.postman_collection.json
-docs/API Payout NOKASH doc v4 (1).pdf
+
 docs/NOKASH - API Payout 407 postman collection.postman_collection (1).json
 lottery-app-91c88-firebase-adminsdk-fbsvc-be57842938.json
 
@@ -65,3 +66,17 @@ test-payment.js
 
 auth error 2.jpeg
 auth error*.jpeg
+src/scripts/**
+src/features/**
+CREATE_BUCKET_MANUAL.md
+certificates
+
+scripts/
+.vscode/
+.prettierignore
+test-shop-navigation*
+HELP_ARTICLES_INTEGRATION*
+vps-deploy*
+build-and-push*
+*.sh
+solution_technique_complete_tracabilite_certification_durable_mvp_→_prod.md

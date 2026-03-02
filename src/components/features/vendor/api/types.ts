@@ -1,4 +1,10 @@
-import { ID, Timestamp } from '@/types';
+import {
+  BusinessAddress,
+  BusinessContact,
+  BusinessDocument,
+  ID,
+  Timestamp,
+} from '@/types';
 
 // Vendor Types
 export interface Vendor {
@@ -51,30 +57,7 @@ export interface VendorProfile extends Vendor {
   analytics: VendorAnalytics;
 }
 
-export interface BusinessAddress {
-  street: string;
-  city: string;
-  state: string;
-  country: string;
-  postalCode: string;
-}
-
-export interface BusinessContact {
-  name: string;
-  email: string;
-  phone: string;
-}
-
-export interface BusinessDocument {
-  id: ID;
-  type: 'business_license' | 'tax_certificate' | 'id_document' | 'other';
-  name: string;
-  url: string;
-  uploadedAt: Timestamp;
-  verifiedAt?: Timestamp;
-  status: 'PENDING' | 'VERIFIED' | 'REJECTED';
-  rejectionReason?: string;
-}
+// Duplicated types are already imported at the top of the file
 
 export interface VendorAnalytics {
   totalViews: number;
@@ -263,4 +246,24 @@ export interface VendorDashboardData {
   isLoading: boolean;
   error: Error | null;
   refetch: () => void;
+}
+
+// Vendor Games Response Types
+export interface VendorGamesResponse {
+  data: VendorGame[];
+  total: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}
+
+// Optimistic Game Type for mutations
+export interface OptimisticGame extends Omit<VendorGame, 'id' | 'status'> {
+  id: string;
+  status: 'PENDING' | 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'CLOSED';
+  isActive: boolean;
+  currentParticipants: number;
+  totalPrizePool: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }

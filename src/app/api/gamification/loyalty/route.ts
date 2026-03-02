@@ -1,34 +1,48 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/utils/auth-helpers';
+import { withSecurity } from '@/lib/security/middleware';
 import { gamificationService } from '@/lib/services/gamificationService';
+import { apiLogger } from '@/lib/utils/api-logger';
+import { requireAuth } from '@/lib/utils/auth-helpers';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
-  try {
-    const user = await requireAuth(request);
+  return withSecurity(
+    async (req: NextRequest, context: unknown) => {
+      try {
+        const user = await requireAuth(req);
 
-    const loyaltyProfile = await gamificationService.getUserLoyaltyProfile(
-      user.id
-    );
+        const loyaltyProfile = await gamificationService.getUserLoyaltyProfile(
+          user.id
+        );
 
-    return NextResponse.json({
-      success: true,
-      profile: loyaltyProfile,
-    });
-  } catch (error) {
-    console.error('Error fetching loyalty profile:', error);
+        return NextResponse.json({
+          success: true,
+          profile: loyaltyProfile,
+        });
+      } catch (error) {
+        apiLogger.error('Error fetching loyalty profile:', error);
 
-    if (
-      error instanceof Error &&
-      error.message.includes('Authentication required')
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        if (
+          error instanceof Error &&
+          error.message.includes('Authentication required')
+        ) {
+          return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        return NextResponse.json(
+          { error: 'Internal server error' },
+          { status: 500 }
+        );
+      }
+    },
+    {
+      methods: ['GET'],
+      requireAuth: true,
+      rateLimit: {
+        windowMs: 15 * 60 * 1000, // 15 minutes
+        maxRequests: 50, // 50 requests per window
+      },
     }
-
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+  )(request, {});
 }
 
 export async function POST(request: NextRequest) {
@@ -70,7 +84,7 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Error in loyalty POST:', error);
+    apiLogger.error('Error in loyalty POST:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

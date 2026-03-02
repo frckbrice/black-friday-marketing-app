@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useAuth } from '@/lib/contexts/AuthContext';
-import { useGamificationQueries, useGamificationMutations } from '../api';
-import { Calendar, Flame, Star, Trophy } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { Calendar, Flame, Star, Trophy } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useGamificationMutations, useGamificationQueries } from '../api';
 
 export const DailyStreakTracker: React.FC = () => {
   const { t } = useTranslation();
@@ -15,15 +15,11 @@ export const DailyStreakTracker: React.FC = () => {
   const { streak } = useGamificationQueries(user?.id);
   const { updateStreak } = useGamificationMutations(user?.id);
 
-  const { data: streakResponse, isLoading } = streak;
+  const { data: streakResponse, isLoading, error: queryError } = streak;
   const streakData = streakResponse?.streak;
 
-  // Auto-update streak when component mounts (daily check-in)
-  useEffect(() => {
-    if (user?.id && !updateStreak.isPending) {
-      updateStreak.mutate();
-    }
-  }, [user?.id]);
+  // Note: Streak update is handled by useGamification hook to avoid duplicates
+  // This component only shows manual check-in option if not already checked in today
 
   const handleManualCheckIn = () => {
     updateStreak.mutate();

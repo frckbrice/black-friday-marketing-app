@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { firestoreService } from '@/lib/firebase/client-services';
 import { requireRole } from '@/lib/utils/auth-helpers';
+import { logger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
       message: 'Vendor applications retrieved successfully',
     });
   } catch (error) {
-    console.error('Error fetching vendor applications:', error);
+    logger.error('Error fetching vendor applications:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json(
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Error processing vendor application:', error);
+    logger.error('Error processing vendor application:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json(

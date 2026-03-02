@@ -1,5 +1,5 @@
-import { ID, Timestamp } from '@/types';
-import { Bell, X, Check, AlertCircle, Star, Trophy } from 'lucide-react';
+import { Timestamp } from '@/types';
+import { AlertCircle, Bell, Star, Trophy } from 'lucide-react';
 
 // Live Notification Types
 export interface LiveNotification {
@@ -8,7 +8,7 @@ export interface LiveNotification {
   type: 'game_update' | 'new_message' | 'winner_announcement' | 'system_alert';
   title: string;
   message: string;
-  data?: any;
+  data?: unknown;
   timestamp: number;
   priority: 'low' | 'medium' | 'high';
   read: boolean;
@@ -46,7 +46,7 @@ export interface RealtimeConnection {
 export interface RealtimeEvent {
   id: string;
   type: string;
-  data: any;
+  data: unknown;
   timestamp: Timestamp;
   source: 'server' | 'client';
   targetUsers?: string[];
@@ -69,10 +69,48 @@ export interface NotificationSettings {
   };
 }
 
+// Winner Announcement Types
+export interface WinnerAnnouncement {
+  id: string;
+  gameId: string;
+  winnerId: string;
+  prize: string;
+  prizeValue: number;
+  timestamp: number;
+}
+
+// System Status Types
+export interface SystemStatus {
+  online: boolean;
+  maintenanceMode: boolean;
+  version: string;
+  lastUpdate: number;
+}
+
+// User Presence Types
+export interface UserPresence {
+  userId: string;
+  status: 'online' | 'offline';
+  lastSeen: number;
+  device?: string;
+}
+
+// Game Counter Types
+export interface GameCounter {
+  gameId: string;
+  participants: number;
+  maxParticipants: number;
+  status: 'active' | 'inactive' | 'completed';
+  winners: string[];
+  prizesClaimed: number;
+  totalPrizeValue: number;
+  lastUpdate: number;
+}
+
 // Realtime Service Response
 export interface RealtimeServiceResponse {
   success: boolean;
-  data?: any;
+  data?: unknown;
   error?: string;
   message?: string;
 }

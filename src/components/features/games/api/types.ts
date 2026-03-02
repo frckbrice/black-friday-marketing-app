@@ -10,6 +10,7 @@ export interface GamesResponse {
   page: number;
   limit: number;
   hasMore: boolean;
+  categoryCounts?: Record<string, number>;
 }
 
 export interface CategoriesResponse {

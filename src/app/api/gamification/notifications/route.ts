@@ -1,24 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/utils/auth-helpers';
 import { gamificationService } from '@/lib/services/gamificationService';
+import { apiLogger } from '@/lib/utils/api-logger';
+import { requireAuth } from '@/lib/utils/auth-helpers';
+import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '20');
+    const cursor = searchParams.get('cursor') || undefined; // Cursor-based pagination
 
-    const notifications = await gamificationService.getUserNotifications(
+    // Use cursor-based pagination (much faster than offset for large datasets)
+    const result = await gamificationService.getUserNotifications(
       user.id,
-      limit
+      limit,
+      cursor
     );
 
     return NextResponse.json({
       success: true,
-      notifications,
+      notifications: result.notifications,
+      hasMore: result.hasMore,
+      nextCursor: result.nextCursor,
     });
   } catch (error) {
-    console.error('Error fetching gamification notifications:', error);
+    apiLogger.error('Error fetching gamification notifications:', error);
 
     if (
       error instanceof Error &&
@@ -36,13 +42,28 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const user = await requireAuth(request);
+    await requireAuth(request);
     const body = await request.json();
-    const { notificationId } = body;
+    const { notificationId, notificationIds } = body;
 
+    // Support both single and bulk mark-as-read
+    if (notificationIds && Array.isArray(notificationIds)) {
+      // Bulk mark as read
+      const result =
+        await gamificationService.markNotificationsAsRead(notificationIds);
+
+      return NextResponse.json({
+        success: true,
+        message: `Marked ${result.success} notifications as read`,
+        successCount: result.success,
+        failedCount: result.failed,
+      });
+    }
+
+    // Single mark as read
     if (!notificationId) {
       return NextResponse.json(
-        { error: 'Notification ID is required' },
+        { error: 'Notification ID or IDs are required' },
         { status: 400 }
       );
     }
@@ -62,7 +83,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Error updating notification:', error);
+    apiLogger.error('Error updating notification:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

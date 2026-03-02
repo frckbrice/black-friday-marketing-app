@@ -14,6 +14,7 @@ import {
   useVendorShopStats,
 } from '@/hooks/useVendorApi';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { Order } from '@/types';
 import {
   Activity,
   Award,
@@ -441,7 +442,7 @@ export const EnhancedVendorDashboard: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <div className='space-y-4'>
-                  {orders.data.slice(0, 5).map((order: any) => (
+                  {orders.data.slice(0, 5).map((order: Order) => (
                     <div
                       key={order.id}
                       className='flex items-center justify-between p-4 border rounded-lg'
@@ -460,7 +461,7 @@ export const EnhancedVendorDashboard: React.FC = () => {
                         </p>
                         <Badge
                           variant={
-                            order.status === 'delivered'
+                            order.status === 'DELIVERED'
                               ? 'default'
                               : 'secondary'
                           }

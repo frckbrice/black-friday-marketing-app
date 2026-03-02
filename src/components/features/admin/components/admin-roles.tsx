@@ -14,9 +14,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { useRoles, useVendors, useAdminUsers } from '../api/queries';
-import { useCreateRole, useUpdateRole, useDeleteRole } from '../api/mutations';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
 import {
   Crown,
   Edit2,
@@ -33,12 +32,14 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { DEFAULT_PERMISSIONS } from '../api/data';
-import { Permission, Role } from '../api/type';
+import { useCreateRole, useDeleteRole, useUpdateRole } from '../api/mutations';
+import { useAdminUsers, useRoles, useVendors } from '../api/queries';
+import { Permission, Role } from '../api/types';
 
 export function AdminRolesPage() {
   const { t } = useTranslation();
-  const { user, loading } = useAuth();
   const router = useRouter();
+  const { user, loading } = useAuth();
   const [mounted, setMounted] = useState(false);
   // TanStack Query hooks for real data
   const { data: roles = [], isLoading: loadingRoles, error } = useRoles();
@@ -116,13 +117,13 @@ export function AdminRolesPage() {
           setShowCreateModal(false);
           resetForm();
         },
-        onError: (error: any) => {
-          console.error('Error creating role:', error);
+        onError: (error: unknown) => {
+          logger.error('Error creating role:', error);
           toast.error('Failed to create role');
         },
       });
     } catch (error) {
-      console.error('Error creating role:', error);
+      logger.error('Error creating role:', error);
       toast.error('Failed to create role');
     } finally {
       setProcessingAction(null);
@@ -163,14 +164,14 @@ export function AdminRolesPage() {
             setShowEditModal(false);
             setSelectedRole(null);
           },
-          onError: (error: any) => {
-            console.error('Error updating role:', error);
+          onError: (error: unknown) => {
+            logger.error('Error updating role:', error);
             toast.error('Failed to update role');
           },
         }
       );
     } catch (error) {
-      console.error('Error updating role:', error);
+      logger.error('Error updating role:', error);
       toast.error('Failed to update role');
     } finally {
       setProcessingAction(null);
@@ -205,13 +206,13 @@ export function AdminRolesPage() {
         onSuccess: () => {
           toast.success('Role deleted successfully');
         },
-        onError: (error: any) => {
-          console.error('Error deleting role:', error);
+        onError: (error: unknown) => {
+          logger.error('Error deleting role:', error);
           toast.error('Failed to delete role');
         },
       });
     } catch (error) {
-      console.error('Error deleting role:', error);
+      logger.error('Error deleting role:', error);
       toast.error('Failed to delete role');
     } finally {
       setProcessingAction(null);
@@ -237,14 +238,14 @@ export function AdminRolesPage() {
               `Role ${!role.isActive ? 'activated' : 'deactivated'} successfully`
             );
           },
-          onError: (error: any) => {
-            console.error('Error toggling role status:', error);
+          onError: (error: unknown) => {
+            logger.error('Error toggling role status:', error);
             toast.error('Failed to update role status');
           },
         }
       );
     } catch (error) {
-      console.error('Error toggling role status:', error);
+      logger.error('Error toggling role status:', error);
       toast.error('Failed to update role status');
     } finally {
       setProcessingAction(null);
@@ -322,7 +323,7 @@ export function AdminRolesPage() {
           <p className='text-gray-600 dark:text-gray-400 mb-4'>
             Please try refreshing the page
           </p>
-          <Button onClick={() => window.location.reload()} variant='outline'>
+          <Button onClick={() => router.refresh()} variant='outline'>
             Refresh
           </Button>
         </div>

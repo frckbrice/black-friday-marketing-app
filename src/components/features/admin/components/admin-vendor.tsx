@@ -1,15 +1,14 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/lib/contexts/AuthContext';
 
 import {
   AlertCircle,
+  ArrowLeft,
   Building2,
   CheckCircle,
-  Clock,
   Eye,
   FileText,
   Globe,
@@ -23,11 +22,17 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { logger } from '@/lib/utils/logger';
 import type { VendorApplication } from '../../vendor-application/api/types';
+import {
+  getStatusBadgeClasses,
+  getStatusBadgeText,
+  getStatusIcon,
+} from '../api/functions';
 
 export function AdminVendorApplicationsPage() {
   const { t } = useTranslation();
-  const { user, loading } = useAuth();
+  const { user, firebaseUser, loading } = useAuth();
   const { theme, setTheme } = useTheme();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -63,21 +68,51 @@ export function AdminVendorApplicationsPage() {
   const loadVendorApplications = async () => {
     try {
       setLoadingApplications(true);
-      const response = await fetch('/api/admin/vendor-applications');
+
+      // Get Firebase auth token
+      const token = await firebaseUser?.getIdToken();
+
+      const response = await fetch('/api/admin/vendor-applications', {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch vendor applications');
+        if (response.status === 401) {
+          throw new Error('Unauthorized - Please log in again');
+        } else if (response.status === 403) {
+          throw new Error('Access denied - Admin role required');
+        } else {
+          throw new Error(
+            `Failed to fetch vendor applications (${response.status})`
+          );
+        }
       }
 
       const result = await response.json();
       if (result.success) {
         setApplications(result.data || []);
+        toast.success(
+          t(
+            'admin.vendor.applicationsLoaded',
+            'Vendor applications loaded successfully'
+          )
+        );
       } else {
-        throw new Error(result.error || 'Failed to load applications');
+        throw new Error(
+          result.error ||
+            t('admin.vendor.failedToLoad', 'Failed to load applications')
+        );
       }
     } catch (error) {
-      console.error('Error loading vendor applications:', error);
-      toast.error('Failed to load vendor applications');
+      logger.error('Error loading vendor applications:', error);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : t('common.unknownError', 'Unknown error occurred');
+      toast.error(`Error loading vendor applications: ${errorMessage}`);
     } finally {
       setLoadingApplications(false);
     }
@@ -90,32 +125,77 @@ export function AdminVendorApplicationsPage() {
       // Get application details before approval
       const application = applications.find(app => app.id === applicationId);
       if (!application) {
-        toast.error('Application not found');
+        toast.error(
+          t('admin.vendor.applicationNotFound', 'Application not found')
+        );
         return;
       }
 
-      const response = await fetch('/api/admin/vendor-applications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          action: 'approve',
-          applicationId,
-          adminId: user!.id,
-        }),
-      });
+      // Optimistic update: immediately update the UI
+      const previousApplications = [...applications];
+      setApplications(prevApps =>
+        prevApps.map(app =>
+          app.id === applicationId
+            ? {
+                ...app,
+                status: 'APPROVED',
+                processedAt: Date.now(),
+                processedBy: user!.id,
+              }
+            : app
+        )
+      );
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to approve application');
-      }
-
+      // Show optimistic success message
       toast.success('Vendor application approved successfully');
-      loadVendorApplications(); // Reload the list
+
+      try {
+        // Get Firebase auth token
+        const token = await firebaseUser?.getIdToken();
+
+        const response = await fetch('/api/admin/vendor-applications', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'approve',
+            applicationId,
+            adminId: user!.id,
+          }),
+        });
+
+        if (!response.ok) {
+          // Rollback on error
+          setApplications(previousApplications);
+
+          if (response.status === 401) {
+            throw new Error('Unauthorized - Please log in again');
+          } else if (response.status === 403) {
+            throw new Error('Access denied - Admin role required');
+          } else {
+            const error = await response.json();
+            throw new Error(
+              error.error ||
+                `Failed to approve application (${response.status})`
+            );
+          }
+        }
+
+        // Success - verify the update by reloading data in background
+        setTimeout(() => loadVendorApplications(), 1000);
+      } catch (error) {
+        // Rollback optimistic update on error
+        setApplications(previousApplications);
+        logger.error('Error approving application:', error);
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error occurred';
+        toast.error(`Failed to approve application: ${errorMessage}`);
+      }
     } catch (error) {
-      console.error('Error approving application:', error);
-      toast.error('Failed to approve application');
+      logger.error('Unexpected error in handleApprove:', error);
+      toast.error('An unexpected error occurred');
     } finally {
       setProcessingAction(null);
     }
@@ -128,65 +208,84 @@ export function AdminVendorApplicationsPage() {
       // Get application details before rejection
       const application = applications.find(app => app.id === applicationId);
       if (!application) {
-        toast.error('Application not found');
+        toast.error(
+          t('admin.vendor.applicationNotFound', 'Application not found')
+        );
         return;
       }
 
-      const response = await fetch('/api/admin/vendor-applications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          action: 'reject',
-          applicationId,
-          adminId: user!.id,
-          rejectionReason: reason,
-        }),
-      });
+      // Optimistic update: immediately update the UI
+      const previousApplications = [...applications];
+      setApplications(prevApps =>
+        prevApps.map(app =>
+          app.id === applicationId
+            ? {
+                ...app,
+                status: 'REJECTED',
+                rejectionReason: reason,
+                processedAt: Date.now(),
+                processedBy: user!.id,
+              }
+            : app
+        )
+      );
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to reject application');
-      }
-
+      // Show optimistic success message
       toast.success('Vendor application rejected');
-      loadVendorApplications(); // Reload the list
+
+      try {
+        // Get Firebase auth token
+        const token = await firebaseUser?.getIdToken();
+
+        const response = await fetch('/api/admin/vendor-applications', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: 'reject',
+            applicationId,
+            adminId: user!.id,
+            rejectionReason: reason,
+          }),
+        });
+
+        if (!response.ok) {
+          // Rollback on error
+          setApplications(previousApplications);
+
+          if (response.status === 401) {
+            throw new Error('Unauthorized - Please log in again');
+          } else if (response.status === 403) {
+            throw new Error('Access denied - Admin role required');
+          } else {
+            const error = await response.json();
+            throw new Error(
+              error.error || `Failed to reject application (${response.status})`
+            );
+          }
+        }
+
+        // Success - verify the update by reloading data in background
+        setTimeout(() => loadVendorApplications(), 1000);
+      } catch (error) {
+        // Rollback optimistic update on error
+        setApplications(previousApplications);
+        logger.error('Error rejecting application:', error);
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error occurred';
+        toast.error(`Failed to reject application: ${errorMessage}`);
+      }
     } catch (error) {
-      console.error('Error rejecting application:', error);
-      toast.error('Failed to reject application');
+      logger.error('Unexpected error in handleReject:', error);
+      toast.error('An unexpected error occurred');
     } finally {
       setProcessingAction(null);
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'PENDING':
-        return (
-          <Badge className='bg-yellow-500 text-white'>Pending Review</Badge>
-        );
-      case 'APPROVED':
-        return <Badge className='bg-green-500 text-white'>Approved</Badge>;
-      case 'REJECTED':
-        return <Badge className='bg-red-500 text-white'>Rejected</Badge>;
-      default:
-        return <Badge className='bg-gray-500 text-white'>Unknown</Badge>;
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'PENDING':
-        return <Clock className='w-5 h-5 text-yellow-500' />;
-      case 'APPROVED':
-        return <CheckCircle className='w-5 h-5 text-green-500' />;
-      case 'REJECTED':
-        return <XCircle className='w-5 h-5 text-red-500' />;
-      default:
-        return <AlertCircle className='w-5 h-5 text-gray-500' />;
-    }
-  };
+  // Status functions are now imported from api/functions.ts
 
   const filteredApplications = applications.filter(
     app => filterStatus === 'all' || app.status === filterStatus
@@ -196,12 +295,33 @@ export function AdminVendorApplicationsPage() {
     return null;
   }
 
-  if (loading || !user || user.role !== 'ADMIN') {
+  if (loading) {
     return (
       <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
         <div className='text-center'>
           <div className='animate-spin rounded-full h-16 w-16 border-b-2 border-orange-500 mx-auto mb-4'></div>
-          <p className='text-gray-600 dark:text-gray-300'>Loading...</p>
+          <p className='text-gray-600 dark:text-gray-300'>
+            {t('common.loading')}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return (
+      <div className='min-h-screen bg-white dark:bg-gray-900 flex items-center justify-center'>
+        <div className='text-center'>
+          <AlertCircle className='w-16 h-16 text-red-500 mx-auto mb-4' />
+          <h2 className='text-2xl font-bold text-gray-900 dark:text-white mb-2'>
+            {t('admin.accessDenied')}
+          </h2>
+          <p className='text-gray-600 dark:text-gray-400 mb-4'>
+            {t('admin.adminOnly')}
+          </p>
+          <Button onClick={() => router.push('/dashboard')}>
+            {t('common.backToDashboard')}
+          </Button>
         </div>
       </div>
     );
@@ -210,19 +330,33 @@ export function AdminVendorApplicationsPage() {
   return (
     <div className='min-h-screen bg-white dark:bg-gray-900'>
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
+        {/* Back Button */}
+        <div className='mb-6'>
+          <Button
+            variant='outline'
+            onClick={() => router.push('/admin')}
+            className='flex items-center gap-2'
+          >
+            <ArrowLeft className='w-4 h-4' />
+            {t('common.backToAdmin')}
+          </Button>
+        </div>
+
         {/* Header */}
         <div className='mb-8'>
-          <div className='flex items-center space-x-4 mb-4'>
-            <div className='w-12 h-12 bg-gradient-to-r from-orange-500 to-red-500 rounded-xl flex items-center justify-center'>
-              <Building2 className='w-6 h-6 text-white' />
-            </div>
-            <div>
-              <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
-                Vendor Applications
-              </h1>
-              <p className='text-gray-600 dark:text-gray-400'>
-                Review and manage vendor applications
-              </p>
+          <div className='flex items-center justify-between mb-4'>
+            <div className='flex items-center space-x-4'>
+              <div className='w-12 h-12 bg-gradient-to-r from-orange-500 to-red-500 rounded-xl flex items-center justify-center'>
+                <Building2 className='w-6 h-6 text-white' />
+              </div>
+              <div>
+                <h1 className='text-3xl font-bold text-gray-900 dark:text-white'>
+                  {t('admin.vendorApplications')}
+                </h1>
+                <p className='text-gray-600 dark:text-gray-400'>
+                  {t('admin.vendorApplicationsDescription')}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -333,7 +467,11 @@ export function AdminVendorApplicationsPage() {
                       </p>
                       <div className='flex items-center flex-wrap gap-2 mt-1'>
                         {getStatusIcon(application.status)}
-                        {getStatusBadge(application.status)}
+                        <span
+                          className={getStatusBadgeClasses(application.status)}
+                        >
+                          {getStatusBadgeText(application.status)}
+                        </span>
                         <span className='text-xs sm:text-sm text-gray-500'>
                           Submitted{' '}
                           {new Date(
@@ -525,7 +663,13 @@ export function AdminVendorApplicationsPage() {
                     </p>
                     <p>
                       <strong>Status:</strong>{' '}
-                      {getStatusBadge(selectedApplication.status)}
+                      <span
+                        className={getStatusBadgeClasses(
+                          selectedApplication.status
+                        )}
+                      >
+                        {getStatusBadgeText(selectedApplication.status)}
+                      </span>
                     </p>
                     {selectedApplication.reviewedAt && (
                       <p>
@@ -570,28 +714,26 @@ export function AdminVendorApplicationsPage() {
                           variant='outline'
                           size='sm'
                           onClick={() => {
-                            // Create a new window to view the certificate
+                            // Open certificate in new tab using Next.js approach
                             if (selectedApplication.businessCertificateUrl) {
-                              const newWindow = window.open(
-                                selectedApplication.businessCertificateUrl,
-                                '_blank'
-                              );
-                              if (!newWindow) {
-                                // If popup is blocked, try downloading
-                                const link = document.createElement('a');
-                                link.href =
-                                  selectedApplication.businessCertificateUrl;
-                                link.download = `${selectedApplication.companyName}_certificate`;
-                                document.body.appendChild(link);
-                                link.click();
-                                document.body.removeChild(link);
-                              }
+                              // Use Next.js Link behavior for external URLs
+                              const link = document.createElement('a');
+                              link.href =
+                                selectedApplication.businessCertificateUrl;
+                              link.target = '_blank';
+                              link.rel = 'noopener noreferrer';
+                              link.click();
                             }
                           }}
                           className='flex items-center space-x-2'
                         >
                           <FileText className='w-4 h-4' />
-                          <span>View Certificate</span>
+                          <span>
+                            {t(
+                              'admin.vendor.viewCertificate',
+                              'View Certificate'
+                            )}
+                          </span>
                         </Button>
                         <Button
                           variant='outline'

@@ -2,6 +2,7 @@ import { firestoreService } from '@/lib/firebase/services';
 import { requireRole } from '@/lib/utils/auth-helpers';
 import { Order, Product, Shop } from '@/types';
 import { NextRequest, NextResponse } from 'next/server';
+import { apiLogger } from '@/lib/utils/api-logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,12 +10,15 @@ export async function GET(request: NextRequest) {
     await requireRole(request, 'ADMIN');
 
     // Fetch marketplace statistics from Firestore
-    const [shops, products, orders, vendorApplications] = await Promise.all([
-      firestoreService.getShops({ limit: 1000 }),
-      firestoreService.getProducts({ limit: 1000 }),
-      firestoreService.getOrders({ limit: 1000 }),
-      firestoreService.getVendorApplications({ status: 'pending' }),
-    ]);
+    const [shopsResult, products, orders, vendorApplications] =
+      await Promise.all([
+        firestoreService.getShops({ limit: 1000 }),
+        firestoreService.getProducts({ limit: 1000 }),
+        firestoreService.getOrders({ limit: 1000 }),
+        firestoreService.getVendorApplications({ status: 'pending' }),
+      ]);
+
+    const shops = shopsResult.shops;
 
     // Calculate statistics
     const totalShops = shops.length;
@@ -66,7 +70,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(stats);
   } catch (error) {
-    console.error('Error fetching marketplace stats:', error);
+    apiLogger.error('Error fetching marketplace stats:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

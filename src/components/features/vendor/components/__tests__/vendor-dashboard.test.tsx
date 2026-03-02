@@ -43,6 +43,7 @@ const defaultUser = {
   id: 'vendor-1',
   email: 'vendor@example.com',
   role: 'VENDOR',
+  status: 'ACTIVE',
   firstName: 'Vendor',
   lastName: 'User',
   preferences: {

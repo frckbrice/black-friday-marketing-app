@@ -1,3 +1,5 @@
+import { PaymentMethod } from '../../../../types';
+
 export interface CreateOrderData {
   userId: string;
   shopId: string;
@@ -12,7 +14,9 @@ export interface CreateOrderData {
   }[];
   deliveryMethodId: string;
   deliveryAddressId?: string;
-  paymentMethod: 'MOBILE_MONEY' | 'CREDIT_CARD' | 'PAYPAL';
+  paymentMethod: PaymentMethod;
+  customerPhone?: string;
+  customerEmail?: string;
 }
 
 export interface UpdateOrderData {

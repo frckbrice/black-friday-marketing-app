@@ -3,7 +3,13 @@ import HomePageComponent from '../home';
 
 // Mock all child components
 jest.mock('../DesktopHeader', () => ({
-  DesktopHeader: ({ isDark, onThemeToggle }: any) => (
+  DesktopHeader: ({
+    isDark,
+    onThemeToggle,
+  }: {
+    isDark: boolean;
+    onThemeToggle: () => void;
+  }) => (
     <div data-testid='desktop-header' data-is-dark={isDark}>
       <button onClick={onThemeToggle}>Toggle Theme</button>
     </div>
@@ -16,7 +22,12 @@ jest.mock('../MobileNavigation', () => ({
     mobileMenuOpen,
     setMobileMenuOpen,
     onThemeToggle,
-  }: any) => (
+  }: {
+    isDark: boolean;
+    mobileMenuOpen: boolean;
+    setMobileMenuOpen: (open: boolean) => void;
+    onThemeToggle: () => void;
+  }) => (
     <div
       data-testid='mobile-navigation'
       data-is-dark={isDark}
@@ -31,7 +42,7 @@ jest.mock('../MobileNavigation', () => ({
 }));
 
 jest.mock('../HeroSection', () => ({
-  HeroSection: ({ isDark }: any) => (
+  HeroSection: ({ isDark }: { isDark: boolean }) => (
     <div data-testid='hero-section' data-is-dark={isDark}>
       Hero Section
     </div>
@@ -39,7 +50,7 @@ jest.mock('../HeroSection', () => ({
 }));
 
 jest.mock('../HowItWorksSection', () => ({
-  HowItWorksSection: ({ isDark }: any) => (
+  HowItWorksSection: ({ isDark }: { isDark: boolean }) => (
     <div data-testid='how-it-works-section' data-is-dark={isDark}>
       How It Works Section
     </div>
@@ -47,7 +58,7 @@ jest.mock('../HowItWorksSection', () => ({
 }));
 
 jest.mock('../WinnersSection', () => ({
-  WinnersSection: ({ isDark }: any) => (
+  WinnersSection: ({ isDark }: { isDark: boolean }) => (
     <div data-testid='winners-section' data-is-dark={isDark}>
       Winners Section
     </div>
@@ -55,7 +66,7 @@ jest.mock('../WinnersSection', () => ({
 }));
 
 jest.mock('../stats-section', () => ({
-  StatsSection: ({ isDark }: any) => (
+  StatsSection: ({ isDark }: { isDark: boolean }) => (
     <div data-testid='stats-section' data-is-dark={isDark}>
       Stats Section
     </div>
@@ -63,7 +74,7 @@ jest.mock('../stats-section', () => ({
 }));
 
 jest.mock('../FinalCTASection', () => ({
-  FinalCTASection: ({ isDark }: any) => (
+  FinalCTASection: ({ isDark }: { isDark: boolean }) => (
     <div data-testid='final-cta-section' data-is-dark={isDark}>
       Final CTA Section
     </div>
@@ -71,7 +82,7 @@ jest.mock('../FinalCTASection', () => ({
 }));
 
 jest.mock('@/components/globals', () => ({
-  Footer: ({ isDark }: any) => (
+  Footer: ({ isDark }: { isDark: boolean }) => (
     <div data-testid='footer' data-is-dark={isDark}>
       Footer
     </div>

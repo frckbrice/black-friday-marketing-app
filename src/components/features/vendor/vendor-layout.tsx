@@ -1,15 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/lib/contexts/AuthContext';
-import { useRouter, usePathname } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
-import { useTheme } from 'next-themes';
-import Link from 'next/link';
+import { logger } from '@/lib/utils/logger';
 import {
   BarChart3,
   Building2,
-  Calendar,
   ChevronDown,
   Crown,
   GamepadIcon,
@@ -24,16 +29,11 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { useTheme } from 'next-themes';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface VendorLayoutProps {
   children: React.ReactNode;
@@ -97,7 +97,7 @@ export function VendorLayout({ children }: VendorLayoutProps) {
       await logout();
       router.push('/');
     } catch (error) {
-      console.error('Error logging out:', error);
+      logger.error('Error logging out:', error);
     }
   };
 

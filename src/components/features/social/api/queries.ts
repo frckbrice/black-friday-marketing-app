@@ -1,33 +1,32 @@
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { db } from '@/lib/firebase/config';
+import { apiLogger } from '@/lib/utils/logger';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   collection,
   doc,
+  limit as fbLimit,
+  getCountFromServer,
   getDoc,
   getDocs,
-  query,
-  where,
   orderBy,
-  limit as fbLimit,
+  query,
   startAfter,
-  count,
-  getCountFromServer,
+  where,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase/config';
 import {
-  Follow,
+  ChatMessage,
+  ChatPreview,
+  ChatQueryParams,
+  ChatRoom,
   FollowStats,
   Like,
   LikeStats,
-  ChatRoom,
-  ChatMessage,
-  ChatPreview,
   Review,
+  ReviewQueryParams,
   ReviewStats,
   SocialActivity,
   SocialNotification,
   SocialQueryParams,
-  ChatQueryParams,
-  ReviewQueryParams,
 } from './types';
 
 // Follow System Queries
@@ -94,7 +93,7 @@ export const useFollowStats = (
           isFollowedBy,
         };
       } catch (error) {
-        console.error('Error fetching follow stats:', error);
+        apiLogger.error('Error fetching follow stats:', error);
         // Return mock data for development
         return {
           followersCount: Math.floor(Math.random() * 1000) + 50,
@@ -169,7 +168,7 @@ export const useLikeStats = (
           recentLikers,
         };
       } catch (error) {
-        console.error('Error fetching like stats:', error);
+        apiLogger.error('Error fetching like stats:', error);
         // Return mock data for development
         return {
           likesCount: Math.floor(Math.random() * 200) + 10,
@@ -227,7 +226,7 @@ export const useChatRooms = (userId: string, params: ChatQueryParams) => {
 
         return chatPreviews;
       } catch (error) {
-        console.error('Error fetching chat rooms:', error);
+        apiLogger.error('Error fetching chat rooms:', error);
         // Return mock data for development
         return [
           {
@@ -300,7 +299,7 @@ export const useChatMessages = (
 
         return messages.reverse(); // Reverse to show newest at bottom
       } catch (error) {
-        console.error('Error fetching chat messages:', error);
+        apiLogger.error('Error fetching chat messages:', error);
         return [];
       }
     },
@@ -384,7 +383,7 @@ export const useReviews = (params: ReviewQueryParams) => {
 
         return reviews;
       } catch (error) {
-        console.error('Error fetching reviews:', error);
+        apiLogger.error('Error fetching reviews:', error);
         // Return mock data for development
         return [
           {
@@ -482,7 +481,7 @@ export const useReviewStats = (
           userReview,
         };
       } catch (error) {
-        console.error('Error fetching review stats:', error);
+        apiLogger.error('Error fetching review stats:', error);
         // Return mock data for development
         return {
           totalReviews: 45,
@@ -536,7 +535,7 @@ export const useSocialActivity = (
 
         return activities;
       } catch (error) {
-        console.error('Error fetching social activity:', error);
+        apiLogger.error('Error fetching social activity:', error);
         // Return mock data for development
         return [
           {
@@ -621,7 +620,7 @@ export const useSocialNotifications = (userId: string, unreadOnly = false) => {
 
         return notifications;
       } catch (error) {
-        console.error('Error fetching social notifications:', error);
+        apiLogger.error('Error fetching social notifications:', error);
         return [];
       }
     },

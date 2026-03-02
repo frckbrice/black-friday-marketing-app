@@ -1,6 +1,8 @@
 'use client';
 
+import { useGamificationMutations } from '@/components/features/gamification/api';
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Form,
   FormControl,
@@ -11,6 +13,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/contexts/AuthContext';
+import { useReferralCode } from '@/lib/hooks/useReferralCode';
+import { errorTracker } from '@/lib/services/errorTrackingService';
+import { sanitizeErrorMessage } from '@/lib/utils/error-sanitizer';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import Link from 'next/link';
@@ -21,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { logger } from '@/lib/utils/logger';
 
 // Separate schemas for login and registration
 const loginSchema = z.object({
@@ -34,6 +40,7 @@ const registerSchema = z.object({
   confirmPassword: z.string().min(6, 'Password must be at least 6 characters'),
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().optional(),
+  dataSharing: z.boolean().default(true), // GDPR: Analytics consent
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -54,11 +61,13 @@ export function EnhancedAuthForm({
 }: EnhancedAuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [authMethod, setAuthMethod] = useState<'email' | 'google'>('email');
+  const [authMethod, setAuthMethod] = useState<'email' | 'google'>('email'); // Phone disabled until Twilio setup
   const { login, register: registerUser, loading } = useAuth();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const { t } = useTranslation();
+  const { referralCode, isLoading: referralLoading } = useReferralCode();
+  const { applyReferral } = useGamificationMutations();
 
   // Use different schemas based on mode
   const schema = mode === 'login' ? loginSchema : registerSchema;
@@ -73,6 +82,7 @@ export function EnhancedAuthForm({
             confirmPassword: '',
             firstName: '',
             lastName: '',
+            dataSharing: true, // GDPR: Default opt-in
           },
   });
 
@@ -97,19 +107,48 @@ export function EnhancedAuthForm({
           registerData.lastName || '',
           registerData.email,
           registerData.password,
-          'USER'
+          'USER',
+          undefined, // language - will use default
+          undefined, // currency - will use default
+          undefined, // phoneNumber
+          registerData.dataSharing // GDPR: User's analytics consent
         );
-        toast.success('Registration successful!');
+
+        // Apply referral code if present
+        if (referralCode) {
+          try {
+            await applyReferral.mutateAsync({
+              action: 'apply_referral',
+              referralCode: referralCode,
+            });
+            toast.success('Registration successful! Referral code applied.');
+          } catch (referralError) {
+            logger.error('Failed to apply referral code:', referralError);
+            toast.success(
+              'Registration successful! (Referral code could not be applied)'
+            );
+          }
+        } else {
+          toast.success('Registration successful!');
+        }
       }
       router.push('/dashboard');
       onSuccess?.();
     } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : `${mode === 'login' ? 'Login' : 'Registration'} failed`;
-      toast.error(errorMessage);
-      onError?.(error instanceof Error ? error : new Error(errorMessage));
+      // Sanitize error message to hide backend details
+      const userFriendlyMessage = sanitizeErrorMessage(error);
+
+      errorTracker.captureError(
+        error instanceof Error ? error : new Error(String(error)),
+        {
+          component: `${mode}_authentication`,
+          action: 'email_auth',
+          severity: 'medium',
+        }
+      );
+
+      toast.error(userFriendlyMessage);
+      onError?.(new Error(userFriendlyMessage));
     } finally {
       setSubmitting(false);
     }
@@ -132,6 +171,20 @@ export function EnhancedAuthForm({
             />
           </div>
         );
+      /* Phone auth disabled until Twilio setup */
+      /* case 'phone':
+        return (
+          <div className='mt-6'>
+            <PhoneAuthForm
+              onSuccess={() => {
+                router.push('/dashboard');
+                onSuccess?.();
+              }}
+              onError={onError}
+              className='w-full'
+            />
+          </div>
+        ); */
       default:
         return (
           <Form {...form}>
@@ -139,6 +192,24 @@ export function EnhancedAuthForm({
               onSubmit={form.handleSubmit(handleEmailAuth)}
               className='space-y-6'
             >
+              {/* Referral Code Indicator - Only for Registration */}
+              {mode === 'register' && referralCode && !referralLoading && (
+                <div className='bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border border-green-200 dark:border-green-700 rounded-lg p-4 mb-4'>
+                  <div className='flex items-center space-x-2'>
+                    <div className='w-2 h-2 bg-green-500 rounded-full animate-pulse'></div>
+                    <span className='text-sm font-medium text-green-800 dark:text-green-200'>
+                      🎉 Referral code detected:{' '}
+                      <span className='font-mono font-bold'>
+                        {referralCode}
+                      </span>
+                    </span>
+                  </div>
+                  <p className='text-xs text-green-600 dark:text-green-300 mt-1'>
+                    You&apos;ll earn bonus points after registration!
+                  </p>
+                </div>
+              )}
+
               {/* Email Field */}
               <FormField
                 control={form.control}
@@ -294,6 +365,34 @@ export function EnhancedAuthForm({
                 />
               )}
 
+              {/* GDPR Data Sharing Consent - Only for Registration */}
+              {mode === 'register' && (
+                <FormField
+                  control={form.control}
+                  name='dataSharing'
+                  render={({ field }) => (
+                    <FormItem className='flex flex-row items-start space-x-3 space-y-0 rounded-md border border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800/50'>
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          className='mt-1'
+                        />
+                      </FormControl>
+                      <div className='space-y-1 leading-none'>
+                        <FormLabel className='text-sm font-normal text-gray-700 dark:text-gray-300 cursor-pointer'>
+                          I agree to share anonymous usage data to improve the
+                          app
+                        </FormLabel>
+                        <p className='text-xs text-gray-500 dark:text-gray-400'>
+                          You can change this anytime in your profile settings
+                        </p>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              )}
+
               {/* Submit Button */}
               <Button
                 type='submit'
@@ -327,7 +426,15 @@ export function EnhancedAuthForm({
           <Mail className='w-4 h-4 inline mr-2' />
           {t('common.email')}
         </button>
-        <button className='flex-1 py-2 px-4 rounded-md text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-gray-600'>
+        {/* Phone auth disabled until Twilio setup */}
+        {/* <button
+          onClick={() => setAuthMethod('phone')}
+          className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+            authMethod === 'phone'
+              ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-lg'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-gray-600'
+          }`}
+        >
           <svg
             className='w-4 h-4 inline mr-2'
             viewBox='0 0 24 24'
@@ -335,8 +442,8 @@ export function EnhancedAuthForm({
           >
             <path d='M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z' />
           </svg>
-          Phone (Coming Soon)
-        </button>
+          {t('common.phone')}
+        </button> */}
         <button
           onClick={() => setAuthMethod('google')}
           className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${

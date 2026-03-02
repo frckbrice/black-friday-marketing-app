@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { firestoreService } from '@/lib/firebase/services';
 import { requireRole } from '@/lib/utils/auth-helpers';
 import { Shop, Order } from '@/types';
+import { apiLogger } from '@/lib/utils/logger';
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,8 +10,10 @@ export async function GET(request: NextRequest) {
     const user = await requireRole(request, 'VENDOR');
 
     // Find the vendor's shop
-    const shops = await firestoreService.getShops({ limit: 1000 });
-    const vendorShop = shops.find((shop: Shop) => shop.ownerId === user.id);
+    const shopsResult = await firestoreService.getShops({ limit: 1000 });
+    const vendorShop = shopsResult.shops.find(
+      (shop: Shop) => shop.ownerId === user.id
+    );
 
     if (!vendorShop) {
       return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
@@ -33,7 +36,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(orders);
   } catch (error) {
-    console.error('Error fetching vendor orders:', error);
+    apiLogger.error('Error fetching vendor orders:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -52,8 +55,10 @@ export async function PATCH(request: NextRequest) {
     const user = await requireRole(request, 'VENDOR');
 
     // Find the vendor's shop
-    const shops = await firestoreService.getShops({ limit: 1000 });
-    const vendorShop = shops.find((shop: Shop) => shop.ownerId === user.id);
+    const shopsResult = await firestoreService.getShops({ limit: 1000 });
+    const vendorShop = shopsResult.shops.find(
+      (shop: Shop) => shop.ownerId === user.id
+    );
 
     if (!vendorShop) {
       return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
@@ -80,7 +85,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ success: true, orderId, status });
   } catch (error) {
-    console.error('Error updating order status:', error);
+    apiLogger.error('Error updating order status:', error);
 
     if (error instanceof Error && error.message.includes('required')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

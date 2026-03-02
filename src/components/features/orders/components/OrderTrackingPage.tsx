@@ -17,6 +17,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCancelOrder } from '../api/mutations';
 import { useOrderTracking } from '../api/queries';
+import { logger } from '@/lib/utils/logger';
 
 interface OrderTrackingPageProps {
   orderId: string;
@@ -84,7 +85,7 @@ const OrderTrackingPage = React.memo<OrderTrackingPageProps>(({ orderId }) => {
       await cancelOrderMutation.mutateAsync(order.id);
       setShowCancelConfirm(false);
     } catch (error) {
-      console.error('Cancel order error:', error);
+      logger.error('Cancel order error:', error);
     }
   };
 

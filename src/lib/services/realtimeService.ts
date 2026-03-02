@@ -1,23 +1,46 @@
-import { database } from '@/lib/firebase/config';
 import {
-  ChatMessage,
   GameCounter,
   LiveNotification,
+  SystemStatus,
   UserPresence,
-} from '@/types';
+  WinnerAnnouncement,
+} from '@/components/features/realtime/api/types';
+import { database } from '@/lib/firebase/config';
+import { logger } from '@/lib/utils/logger';
+import { ChatMessage } from '@/types';
 import { get, off, onValue, push, ref, set } from 'firebase/database';
+
+export interface PaymentStatusUpdate {
+  status: string;
+  nokashStatus: string;
+  amount: string;
+  phone: string;
+  confirmed_at?: string;
+  payment_method?: string;
+  updatedAt: number;
+  timestamp: string;
+  confirmed: boolean;
+  fees: number;
+}
+
+// Ensure database is available
+const db = database;
 
 class RealtimeService {
   private listeners: Map<string, any> = new Map();
 
   // Game Counter Management
   async getGameCounter(gameId: string): Promise<GameCounter | null> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return null;
+    }
     try {
-      const counterRef = ref(database, `gameCounters/${gameId}`);
+      const counterRef = ref(db, `gameCounters/${gameId}`);
       const snapshot = await get(counterRef);
       return snapshot.exists() ? snapshot.val() : null;
     } catch (error) {
-      console.error('Error getting game counter:', error);
+      logger.error('Error getting game counter:', error);
       return null;
     }
   }
@@ -26,8 +49,12 @@ class RealtimeService {
     gameId: string,
     updates: Partial<GameCounter>
   ): Promise<void> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     try {
-      const counterRef = ref(database, `gameCounters/${gameId}`);
+      const counterRef = ref(db, `gameCounters/${gameId}`);
       const currentData = await this.getGameCounter(gameId);
 
       await set(counterRef, {
@@ -40,7 +67,7 @@ class RealtimeService {
         lastUpdate: Date.now(),
       });
     } catch (error) {
-      console.error('Error updating game counter:', error);
+      logger.error('Error updating game counter:', error);
       throw error;
     }
   }
@@ -49,7 +76,11 @@ class RealtimeService {
     gameId: string,
     callback: (counter: GameCounter | null) => void
   ): () => void {
-    const counterRef = ref(database, `gameCounters/${gameId}`);
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return () => {};
+    }
+    const counterRef = ref(db, `gameCounters/${gameId}`);
     const listenerKey = `gameCounter_${gameId}`;
 
     const unsubscribe = onValue(counterRef, snapshot => {
@@ -74,7 +105,7 @@ class RealtimeService {
         });
       }
     } catch (error) {
-      console.error('Error incrementing game participants:', error);
+      logger.error('Error incrementing game participants:', error);
       throw error;
     }
   }
@@ -84,8 +115,12 @@ class RealtimeService {
     userId: string,
     presence: Partial<UserPresence>
   ): Promise<void> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     try {
-      const presenceRef = ref(database, `presence/${userId}`);
+      const presenceRef = ref(db, `presence/${userId}`);
       const currentData = await this.getUserPresence(userId);
 
       await set(presenceRef, {
@@ -97,18 +132,22 @@ class RealtimeService {
         ...presence,
       });
     } catch (error) {
-      console.error('Error setting user presence:', error);
+      logger.error('Error setting user presence:', error);
       throw error;
     }
   }
 
   async getUserPresence(userId: string): Promise<UserPresence | null> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return null;
+    }
     try {
-      const presenceRef = ref(database, `presence/${userId}`);
+      const presenceRef = ref(db, `presence/${userId}`);
       const snapshot = await get(presenceRef);
       return snapshot.exists() ? snapshot.val() : null;
     } catch (error) {
-      console.error('Error getting user presence:', error);
+      logger.error('Error getting user presence:', error);
       return null;
     }
   }
@@ -117,7 +156,11 @@ class RealtimeService {
     userId: string,
     callback: (presence: UserPresence | null) => void
   ): () => void {
-    const presenceRef = ref(database, `presence/${userId}`);
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return () => {};
+    }
+    const presenceRef = ref(db, `presence/${userId}`);
     const listenerKey = `presence_${userId}`;
 
     const unsubscribe = onValue(presenceRef, snapshot => {
@@ -144,8 +187,12 @@ class RealtimeService {
   async sendMessage(
     message: Omit<ChatMessage, 'id' | 'timestamp'>
   ): Promise<string> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      throw new Error('Realtime Database not available');
+    }
     try {
-      const chatRef = ref(database, 'chats');
+      const chatRef = ref(db, 'chats');
       const newMessageRef = push(chatRef);
 
       const messageData: ChatMessage = {
@@ -169,7 +216,7 @@ class RealtimeService {
 
       return newMessageRef.key!;
     } catch (error) {
-      console.error('Error sending message:', error);
+      logger.error('Error sending message:', error);
       throw error;
     }
   }
@@ -178,7 +225,11 @@ class RealtimeService {
     userId: string,
     callback: (messages: ChatMessage[]) => void
   ): () => void {
-    const messagesRef = ref(database, 'chats');
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return () => {};
+    }
+    const messagesRef = ref(db, 'chats');
     const listenerKey = `messages_${userId}`;
 
     const unsubscribe = onValue(messagesRef, snapshot => {
@@ -202,8 +253,12 @@ class RealtimeService {
   }
 
   async markMessageAsRead(messageId: string): Promise<void> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     try {
-      const messageRef = ref(database, `chats/${messageId}`);
+      const messageRef = ref(db, `chats/${messageId}`);
       const snapshot = await get(messageRef);
 
       if (snapshot.exists()) {
@@ -213,7 +268,7 @@ class RealtimeService {
         });
       }
     } catch (error) {
-      console.error('Error marking message as read:', error);
+      logger.error('Error marking message as read:', error);
       throw error;
     }
   }
@@ -222,8 +277,12 @@ class RealtimeService {
   async createLiveNotification(
     notification: Omit<LiveNotification, 'id' | 'timestamp' | 'read'>
   ): Promise<string> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      throw new Error('Realtime Database not available');
+    }
     try {
-      const notificationRef = ref(database, 'liveNotifications');
+      const notificationRef = ref(db, 'liveNotifications');
       const newNotificationRef = push(notificationRef);
 
       const notificationData: LiveNotification = {
@@ -236,7 +295,7 @@ class RealtimeService {
       await set(newNotificationRef, notificationData);
       return newNotificationRef.key!;
     } catch (error) {
-      console.error('Error creating live notification:', error);
+      logger.error('Error creating live notification:', error);
       throw error;
     }
   }
@@ -245,7 +304,11 @@ class RealtimeService {
     userId: string,
     callback: (notifications: LiveNotification[]) => void
   ): () => void {
-    const notificationsRef = ref(database, 'liveNotifications');
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return () => {};
+    }
+    const notificationsRef = ref(db, 'liveNotifications');
     const listenerKey = `notifications_${userId}`;
 
     const unsubscribe = onValue(notificationsRef, snapshot => {
@@ -271,11 +334,12 @@ class RealtimeService {
   }
 
   async markNotificationAsRead(notificationId: string): Promise<void> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     try {
-      const notificationRef = ref(
-        database,
-        `liveNotifications/${notificationId}`
-      );
+      const notificationRef = ref(db, `liveNotifications/${notificationId}`);
       const snapshot = await get(notificationRef);
 
       if (snapshot.exists()) {
@@ -285,7 +349,7 @@ class RealtimeService {
         });
       }
     } catch (error) {
-      console.error('Error marking notification as read:', error);
+      logger.error('Error marking notification as read:', error);
       throw error;
     }
   }
@@ -297,6 +361,10 @@ class RealtimeService {
     prize: string,
     prizeValue: number
   ): Promise<void> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     try {
       // Update game counter
       const counter = await this.getGameCounter(gameId);
@@ -313,13 +381,13 @@ class RealtimeService {
         userId: winnerId,
         type: 'winner_announcement',
         title: '🎉 Congratulations! You Won!',
-        message: `You won ${prize} worth $${prizeValue}!`,
+        message: `You won ${prize} worth ${prizeValue} XAF!`,
         priority: 'high',
         data: { gameId, prize, prizeValue },
       });
 
       // Broadcast to all participants (you might want to limit this)
-      const winnerAnnouncementRef = ref(database, `winnerAnnouncements`);
+      const winnerAnnouncementRef = ref(db, `winnerAnnouncements`);
       const newAnnouncementRef = push(winnerAnnouncementRef);
 
       await set(newAnnouncementRef, {
@@ -331,23 +399,27 @@ class RealtimeService {
         timestamp: Date.now(),
       });
     } catch (error) {
-      console.error('Error announcing winner:', error);
+      logger.error('Error announcing winner:', error);
       throw error;
     }
   }
 
   subscribeToWinnerAnnouncements(
-    callback: (announcements: any[]) => void
+    callback: (announcements: WinnerAnnouncement[]) => void
   ): () => void {
-    const announcementsRef = ref(database, 'winnerAnnouncements');
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return () => {};
+    }
+    const announcementsRef = ref(db, 'winnerAnnouncements');
     const listenerKey = 'winnerAnnouncements';
 
     const unsubscribe = onValue(announcementsRef, snapshot => {
       if (snapshot.exists()) {
-        const announcements = Object.values(snapshot.val());
-        callback(
-          announcements.sort((a: any, b: any) => b.timestamp - a.timestamp)
-        );
+        const announcements = Object.values(
+          snapshot.val()
+        ) as WinnerAnnouncement[];
+        callback(announcements.sort((a, b) => b.timestamp - a.timestamp));
       } else {
         callback([]);
       }
@@ -362,25 +434,67 @@ class RealtimeService {
   }
 
   // System Status
+  async getSystemStatus(): Promise<SystemStatus> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return {
+        online: false,
+        maintenanceMode: false,
+        version: 'unknown',
+        lastUpdate: Date.now(),
+      };
+    }
+    try {
+      const systemRef = ref(db, 'systemStatus');
+      const snapshot = await get(systemRef);
+      const data = snapshot.exists() ? snapshot.val() : null;
+
+      return {
+        online: data?.status === 'online' || false,
+        maintenanceMode: data?.status === 'maintenance' || false,
+        version: data?.version || '1.0.0',
+        lastUpdate: data?.lastUpdate || Date.now(),
+      };
+    } catch (error) {
+      logger.error('Error getting system status:', error);
+      return {
+        online: false,
+        maintenanceMode: false,
+        version: 'unknown',
+        lastUpdate: Date.now(),
+      };
+    }
+  }
+
   async updateSystemStatus(
     status: 'online' | 'maintenance',
     message?: string
   ): Promise<void> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
     try {
-      const systemRef = ref(database, 'systemStatus');
+      const systemRef = ref(db, 'systemStatus');
       await set(systemRef, {
         status,
         message: message || '',
         lastUpdate: Date.now(),
       });
     } catch (error) {
-      console.error('Error updating system status:', error);
+      logger.error('Error updating system status:', error);
       throw error;
     }
   }
 
-  subscribeToSystemStatus(callback: (status: any) => void): () => void {
-    const systemRef = ref(database, 'systemStatus');
+  subscribeToSystemStatus(
+    callback: (status: SystemStatus) => void
+  ): () => void {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return () => {};
+    }
+    const systemRef = ref(db, 'systemStatus');
     const listenerKey = 'systemStatus';
 
     const unsubscribe = onValue(systemRef, snapshot => {
@@ -396,6 +510,92 @@ class RealtimeService {
       this.listeners.delete(listenerKey);
       off(systemRef);
     };
+  }
+
+  // Active Users Count
+  async getActiveUsersCount(): Promise<number> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return 0;
+    }
+    try {
+      const presenceRef = ref(db, 'presence');
+      const snapshot = await get(presenceRef);
+
+      if (snapshot.exists()) {
+        const presenceData = snapshot.val();
+        const activeUsers = Object.values(presenceData).filter(
+          (user: unknown): user is UserPresence =>
+            typeof user === 'object' &&
+            user !== null &&
+            'status' in user &&
+            (user as UserPresence).status === 'online'
+        );
+        return activeUsers.length;
+      }
+      return 0;
+    } catch (error) {
+      logger.error('Error getting active users count:', error);
+      return 0;
+    }
+  }
+
+  // Payment Status Management
+  subscribeToPaymentStatus(
+    paymentId: string,
+    callback: (update: PaymentStatusUpdate) => void
+  ): () => void {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return () => {};
+    }
+
+    const paymentRef = ref(db, `payments/${paymentId}/status`);
+    const listenerKey = `payment_${paymentId}`;
+
+    const unsubscribe = onValue(
+      paymentRef,
+      snapshot => {
+        const data = snapshot.val();
+        if (data) {
+          logger.log('Real-time payment update received:', {
+            paymentId,
+            status: data.status,
+            timestamp: data.timestamp,
+          });
+
+          callback(data as PaymentStatusUpdate);
+        }
+      },
+      error => {
+        logger.error('Error listening to payment status:', error);
+      }
+    );
+
+    this.listeners.set(listenerKey, unsubscribe);
+
+    return () => {
+      this.listeners.delete(listenerKey);
+      off(paymentRef);
+    };
+  }
+
+  async updatePaymentStatus(
+    paymentId: string,
+    statusData: PaymentStatusUpdate
+  ): Promise<void> {
+    if (!db) {
+      logger.warn('Realtime Database not available');
+      return;
+    }
+
+    try {
+      const paymentRef = ref(db, `payments/${paymentId}/status`);
+      await set(paymentRef, statusData);
+    } catch (error) {
+      logger.error('Error updating payment status:', error);
+      throw error;
+    }
   }
 
   // Cleanup

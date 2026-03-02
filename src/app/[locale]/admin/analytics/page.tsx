@@ -1,27 +1,38 @@
-'use client';
+import { AdminAnalyticsClient } from '@/components/features/admin/components/admin-analytics-client';
+import { generateMetadata as generateSEOMetadata } from '@/lib/seo/metadata';
 
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
-import { AdminLayout } from '@/components/features/admin/components/admin-layout';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
+// Force dynamic rendering to avoid SSR issues with client-only components
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-const AdminAnalyticsPage = dynamic(
-  () =>
-    import('@/components/features/admin/components/admin-analytics').then(
-      mod => ({ default: mod.AdminAnalyticsPage })
-    ),
-  {
-    loading: () => <LoadingSkeleton type='dashboard' />,
-    ssr: false,
-  }
-);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
 
-export default function AnalyticsPage() {
-  return (
-    <AdminLayout>
-      <Suspense fallback={<LoadingSkeleton type='dashboard' />}>
-        <AdminAnalyticsPage />
-      </Suspense>
-    </AdminLayout>
-  );
+  return generateSEOMetadata({
+    title:
+      locale === 'fr'
+        ? 'Analytics - Tableau de Bord Admin'
+        : 'Analytics - Admin Dashboard',
+    description:
+      locale === 'fr'
+        ? 'Consultez les analytics détaillées de la plateforme et les métriques de performance'
+        : 'View detailed platform analytics and performance metrics',
+    url: '/admin/analytics',
+    locale,
+    section: 'Admin',
+  });
+}
+
+export default async function AnalyticsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return <AdminAnalyticsClient locale={locale} />;
 }

@@ -2,14 +2,16 @@
 
 import { useAuth } from '@/lib/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { AdminSidebar } from './admin-side-bar';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { LocaleSwitcherCompact } from '@/components/ui/LocaleSwitcher';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
 }
 
-export function AdminLayout({ children }: AdminLayoutProps) {
+const AdminLayout = memo(function AdminLayout({ children }: AdminLayoutProps) {
   const { user, loading } = useAuth();
   const router = useRouter();
 
@@ -32,9 +34,31 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <div className='min-h-screen bg-gray-50 dark:bg-gray-900 lg:flex'>
+    <div className='min-h-screen bg-gray-50 dark:bg-gray-900'>
       <AdminSidebar />
-      <main className='flex-1 lg:ml-0'>{children}</main>
+      <div className='flex-1 lg:ml-72 flex flex-col'>
+        {/* Admin Header */}
+        <header className='bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 lg:p-6'>
+          <div className='flex justify-between items-center'>
+            <div className='flex items-center space-x-3'>
+              <h1 className='text-xl lg:text-2xl font-bold text-gray-900 dark:text-white'>
+                Admin Dashboard
+              </h1>
+            </div>
+
+            {/* Header Controls */}
+            <div className='flex items-center space-x-3'>
+              <LocaleSwitcherCompact />
+              <ThemeToggle />
+            </div>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className='flex-1 p-0'>{children}</main>
+      </div>
     </div>
   );
-}
+});
+
+export { AdminLayout };

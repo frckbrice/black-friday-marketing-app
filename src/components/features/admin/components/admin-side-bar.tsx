@@ -8,7 +8,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { DEFAULT_NAV_ITEMS } from '../api/data';
-import { AdminSidebarProps } from '../api/type';
+import { AdminSidebarProps } from '../api/types';
+import { logger } from '@/lib/utils/logger';
 
 export function AdminSidebar({ className }: AdminSidebarProps) {
   const pathname = usePathname();
@@ -31,7 +32,7 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
     try {
       await logout();
     } catch (error) {
-      console.error('Logout failed:', error);
+      logger.error('Logout failed:', error);
     }
   };
 
@@ -176,8 +177,8 @@ export function AdminSidebar({ className }: AdminSidebarProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed top-0 left-0 h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-40 transition-transform duration-200',
-          'lg:translate-x-0 lg:static lg:z-0',
+          'fixed top-0 left-0 h-screen bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 z-40 transition-transform duration-200',
+          'lg:translate-x-0 lg:fixed lg:z-40',
           isMobileOpen ? 'translate-x-0' : '-translate-x-full',
           'w-72',
           className

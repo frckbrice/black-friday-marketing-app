@@ -1,4 +1,5 @@
 import { currencyService } from '@/lib/api/currencyService';
+import { apiLogger } from '@/lib/utils/api-logger';
 import { NextRequest, NextResponse } from 'next/server';
 
 interface CurrencyConversionRequest {
@@ -92,7 +93,7 @@ export async function GET(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Currency API error:', error);
+    apiLogger.error('Currency API error:', error);
     return NextResponse.json(
       {
         success: false,
@@ -240,7 +241,7 @@ export async function POST(request: NextRequest) {
       );
     }
   } catch (error) {
-    console.error('Currency API POST error:', error);
+    apiLogger.error('Currency API POST error:', error);
     return NextResponse.json(
       {
         success: false,

@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
 import {
   Calendar,
   Filter,
@@ -22,77 +21,45 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScanEvent } from '@/types';
-
-interface ScanEventsStats {
-  totalScans: number;
-  validatedScans: number;
-  invalidScans: number;
-  suspiciousActivity: number;
-  topVendors: Array<{
-    vendorId: string;
-    vendorName: string;
-    scanCount: number;
-  }>;
-}
+import { useScanEvents, useScanEventsStats } from '../api/queries';
+import { useAuth } from '@/lib/contexts/AuthContext';
+import { logger } from '@/lib/utils/logger';
 
 export const AdminScanEvents: React.FC = () => {
   const { t } = useTranslation();
+  const { firebaseUser } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterDevice, setFilterDevice] = useState<string>('all');
   const [filterScannedBy, setFilterScannedBy] = useState<string>('all');
   const [dateRange, setDateRange] = useState('7'); // days
+  const [authToken, setAuthToken] = useState<string | null>(null);
 
-  // Fetch scan events
-  const { data: scanEvents, isLoading } = useQuery({
-    queryKey: [
-      'admin',
-      'scan-events',
-      searchTerm,
-      filterStatus,
-      filterDevice,
-      filterScannedBy,
-      dateRange,
-    ],
-    queryFn: async (): Promise<ScanEvent[]> => {
-      const params = new URLSearchParams({
-        search: searchTerm,
-        status: filterStatus,
-        device: filterDevice,
-        scannedBy: filterScannedBy,
-        days: dateRange,
-      });
+  // Get Firebase ID token
+  React.useEffect(() => {
+    const getToken = async () => {
+      if (firebaseUser) {
+        const token = await firebaseUser.getIdToken();
+        setAuthToken(token);
+      }
+    };
+    getToken();
+  }, [firebaseUser]);
 
-      const response = await fetch(`/api/admin/scan-events?${params}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('authToken')}`,
-        },
-      });
-
-      if (!response.ok) throw new Error('Failed to fetch scan events');
-      return response.json();
+  // Fetch scan events using API hook
+  const { data: scanEvents, isLoading } = useScanEvents(
+    {
+      search: searchTerm,
+      status: filterStatus,
+      device: filterDevice,
+      scannedBy: filterScannedBy,
+      days: dateRange,
     },
-    staleTime: 30 * 1000, // 30 seconds - scan events change frequently
-  });
+    authToken || undefined
+  );
 
-  // Fetch scan statistics
-  const { data: stats } = useQuery({
-    queryKey: ['admin', 'scan-stats', dateRange],
-    queryFn: async (): Promise<ScanEventsStats> => {
-      const response = await fetch(
-        `/api/admin/scan-events/stats?days=${dateRange}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('authToken')}`,
-          },
-        }
-      );
-
-      if (!response.ok) throw new Error('Failed to fetch scan stats');
-      return response.json();
-    },
-    staleTime: 2 * 60 * 1000, // 2 minutes
-  });
+  // Fetch scan statistics using API hook
+  const { data: stats } = useScanEventsStats(dateRange, authToken || undefined);
 
   // Get result badge variant
   const getResultBadgeVariant = (result: ScanEvent['result']) => {
@@ -129,11 +96,16 @@ export const AdminScanEvents: React.FC = () => {
   // Export scan events
   const exportScanEvents = async () => {
     try {
+      if (!authToken) {
+        logger.error('No auth token available for export');
+        return;
+      }
+
       const response = await fetch('/api/admin/scan-events/export', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
           search: searchTerm,
@@ -154,7 +126,7 @@ export const AdminScanEvents: React.FC = () => {
         URL.revokeObjectURL(url);
       }
     } catch (error) {
-      console.error('Export failed:', error);
+      logger.error('Export failed:', error);
     }
   };
 
@@ -377,7 +349,7 @@ export const AdminScanEvents: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {scanEvents.map(event => (
+                  {scanEvents.map((event: any) => (
                     <tr
                       key={event.id}
                       className='border-b hover:bg-gray-50 dark:hover:bg-gray-800'
