@@ -250,12 +250,12 @@ This document describes the database schema for the Lottery App, including both 
 
 ### Default Categories
 
-- **Technology** (💻): Latest tech gadgets and electronics
-- **Fashion** (👗): Trendy clothing and accessories
-- **Sneakers** (👟): Premium footwear collection
-- **Home & Living** (🏠): Home appliances and furniture
-- **Gaming** (🎮): Gaming consoles and accessories
-- **Sports** (⚽): Sports equipment and gear
+- **Technology**: Latest tech gadgets and electronics
+- **Fashion** : Trendy clothing and accessories
+- **Sneakers**: Premium footwear collection
+- **Home & Living** : Home appliances and furniture
+- **Gaming**: Gaming consoles and accessories
+- **Sports**: Sports equipment and gear
 
 ### Sample Products
 
@@ -327,3 +327,7 @@ Run the `scripts/init-firestore.js` script to create all collections and sample 
 - Automated failover
 - Data replication
 - Backup verification
+
+---
+
+**Last Updated:** February 2026

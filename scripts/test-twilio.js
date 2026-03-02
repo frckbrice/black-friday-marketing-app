@@ -22,7 +22,7 @@ const TWILIO_FROM_NUMBER = process.env.TWILIO_FROM_NUMBER || '+1234567890';
 const toNumber = process.argv[2];
 
 if (!toNumber) {
-  console.error('❌ Usage: node scripts/test-twilio.js +237XXXXXXXXX');
+  console.error('Usage: node scripts/test-twilio.js +237XXXXXXXXX');
   process.exit(1);
 }
 
@@ -31,7 +31,7 @@ if (
   TWILIO_AUTH_TOKEN === 'your_auth_token_here'
 ) {
   console.error(
-    '❌ Please set your Twilio credentials in environment variables:'
+    'Please set your Twilio credentials in environment variables:'
   );
   console.error(
     '   export TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
@@ -42,11 +42,11 @@ if (
 }
 
 async function testTwilioSMS() {
-  console.log('🧪 Testing Twilio SMS...');
-  console.log(`📱 From: ${TWILIO_FROM_NUMBER}`);
-  console.log(`📱 To: ${toNumber}`);
+  console.log(' Testing Twilio SMS...');
+  console.log(` From: ${TWILIO_FROM_NUMBER}`);
+  console.log(` To: ${toNumber}`);
 
-  const message = `🎰 Test SMS from your Lottery App! Verification code: ${Math.floor(100000 + Math.random() * 900000)}`;
+  const message = ` Test SMS from your Lottery App! Verification code: ${Math.floor(100000 + Math.random() * 900000)}`;
 
   const postData = new URLSearchParams({
     To: toNumber,
@@ -83,14 +83,14 @@ async function testTwilioSMS() {
           const response = JSON.parse(data);
 
           if (res.statusCode === 201) {
-            console.log('✅ SMS sent successfully!');
-            console.log(`📨 Message SID: ${response.sid}`);
-            console.log(`📊 Status: ${response.status}`);
-            console.log(`💰 Price: ${response.price} ${response.price_unit}`);
-            console.log('📱 Check your phone for the SMS!');
+            console.log('SMS sent successfully.');
+            console.log(` Message SID: ${response.sid}`);
+            console.log(` Status: ${response.status}`);
+            console.log(` Price: ${response.price} ${response.price_unit}`);
+            console.log(' Check your phone for the SMS!');
             resolve(response);
           } else {
-            console.error('❌ SMS failed to send:');
+            console.error('SMS failed to send:');
             console.error(`   Status: ${res.statusCode}`);
             console.error(`   Error: ${response.message || response.detail}`);
             if (response.code) {
@@ -99,7 +99,7 @@ async function testTwilioSMS() {
             reject(new Error(response.message || 'SMS failed'));
           }
         } catch (error) {
-          console.error('❌ Failed to parse response:', error.message);
+          console.error('Failed to parse response:', error.message);
           console.error('Raw response:', data);
           reject(error);
         }
@@ -107,7 +107,7 @@ async function testTwilioSMS() {
     });
 
     req.on('error', error => {
-      console.error('❌ Request failed:', error.message);
+      console.error('Request failed:', error.message);
       reject(error);
     });
 
@@ -118,32 +118,32 @@ async function testTwilioSMS() {
 
 // Common Twilio error codes
 const ERROR_CODES = {
-  21211: '❌ Invalid phone number format',
-  21614: '❌ Unable to route to phone number',
-  21608: '❌ Phone number not reachable',
-  30007: '❌ Message delivery failed',
-  30008: '❌ Message delivery unknown',
-  20003: '❌ Authentication failed - check credentials',
-  20404: '❌ Account not found - check Account SID',
+  21211: 'Invalid phone number format',
+  21614: 'Unable to route to phone number',
+  21608: 'Phone number not reachable',
+  30007: 'Message delivery failed',
+  30008: 'Message delivery unknown',
+  20003: 'Authentication failed - check credentials',
+  20404: 'Account not found - check Account SID',
 };
 
 async function main() {
   try {
     await testTwilioSMS();
-    console.log('\n🎉 Twilio SMS test completed successfully!');
-    console.log('📋 Next steps:');
+    console.log('\n Twilio SMS test completed successfully!');
+    console.log(' Next steps:');
     console.log('   1. Set these environment variables in production');
     console.log('   2. Deploy your app');
     console.log('   3. Test phone authentication in production');
   } catch (error) {
-    console.log('\n❌ Twilio SMS test failed!');
+    console.log('\nTwilio SMS test failed.');
 
     // Try to provide helpful error message
     if (error.message && ERROR_CODES[error.message]) {
       console.log(ERROR_CODES[error.message]);
     }
 
-    console.log('\n🔧 Troubleshooting:');
+    console.log('\n Troubleshooting:');
     console.log('   1. Check your Twilio credentials');
     console.log('   2. Verify phone number format (+237XXXXXXXXX)');
     console.log('   3. Ensure you have SMS credit in Twilio');

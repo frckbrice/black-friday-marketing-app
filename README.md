@@ -390,7 +390,7 @@ Ensure all Firebase configuration variables are set in your production environme
 - **PWA Features**: Service workers for offline capabilities
 - **Mobile Optimization**: Touch-friendly, responsive design
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -404,18 +404,16 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Documentation
 
-For comprehensive documentation, troubleshooting guides, and setup instructions, see the [docs/](docs/) folder.
+Setup, architecture, and troubleshooting are in the [docs/](docs/) folder.
 
-### Quick Links
-
-- [ Documentation Index](docs/README.md) - Complete documentation overview
-- [ i18n Setup Guide](docs/setup/i18n-setup-guide.md) - Internationalization setup
-- [ Troubleshooting Guide](docs/troubleshooting/general-troubleshooting.md) - Common issues and solutions
-- [ i18n Troubleshooting](docs/internationalization/i18n-troubleshooting-guide.md) - Internationalization issues
+- [Documentation index](docs/README.md) – Overview and links to all docs
+- [Setup guide](docs/setup/SETUP.md) – Local setup and Firebase
+- [General troubleshooting](docs/troubleshooting/general-troubleshooting.md) – Common issues
+- [i18n troubleshooting](docs/internationalization/i18n-troubleshooting-guide.md) – i18n issues
 
 ## Support
 
-- **Documentation**: Check the [docs/](docs/) folder for detailed guides
+- **Documentation**: See [docs/](docs/) for guides
 - **Issues**: Report bugs via GitHub Issues
 - **Discussions**: Join community discussions on GitHub
 
@@ -448,7 +446,7 @@ For comprehensive documentation, troubleshooting guides, and setup instructions,
 
 ---
 
-**Built with ❤️ by Avom Brice **
+**Built by Avom Brice**
 **Check my portfolio at https://maebrieporfolio.vercel.app**
 
 _Mobile-first, PWA-ready, and fully responsive_

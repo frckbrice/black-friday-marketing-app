@@ -193,7 +193,9 @@ describe('LikeButton', () => {
 
   it('handles like error', async () => {
     (useLike as jest.Mock).mockReturnValue({
-      mutateAsync: jest.fn().mockRejectedValue(new Error('Failed to like post')),
+      mutateAsync: jest
+        .fn()
+        .mockRejectedValue(new Error('Failed to like post')),
       isPending: false,
       error: new Error('Failed to like post'),
     });
@@ -212,7 +214,9 @@ describe('LikeButton', () => {
       error: null,
     });
     (useUnlike as jest.Mock).mockReturnValue({
-      mutateAsync: jest.fn().mockRejectedValue(new Error('Failed to unlike post')),
+      mutateAsync: jest
+        .fn()
+        .mockRejectedValue(new Error('Failed to unlike post')),
       isPending: false,
       error: new Error('Failed to unlike post'),
     });
@@ -326,5 +330,3 @@ describe('LikeButton', () => {
     });
   });
 });
-
-

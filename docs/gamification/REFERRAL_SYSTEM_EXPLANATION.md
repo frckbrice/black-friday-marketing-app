@@ -1,4 +1,4 @@
-# 🎯 Referral System Explanation
+# Referral System Explanation
 
 ## Who is Who?
 
@@ -18,7 +18,7 @@
 
 ---
 
-## 📊 Visual Explanation
+## Visual Explanation
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -45,7 +45,7 @@
 
 ---
 
-## 🔄 Complete Referral Flow
+## Complete Referral Flow
 
 ### **Step 1: Referrer Generates Code**
 
@@ -270,26 +270,26 @@ Referee (User B) gets:
 
 ---
 
-## 🎯 Key Requirements
+## Key Requirements
 
 ### **For Referrer (User A)**
 
-1. ✅ Must have played at least 1 game (active user)
-2. ✅ Can generate one referral code (format: `REF{6 chars}{4 digits}`)
-3. ✅ Can share code with friends (with limits: 100 lifetime, 20 per month)
-4. ✅ Each successful referral earns up to 250 points
-5. ✅ **Security**: Anti-fraud checks prevent abuse and spam
+1. Must have played at least 1 game (active user)
+2. Can generate one referral code (format: `REF{6 chars}{4 digits}`)
+3. Can share code with friends (with limits: 100 lifetime, 20 per month)
+4. Each successful referral earns up to 250 points
+5. **Security**: Anti-fraud checks prevent abuse and spam
 
 ### **For Referee (User B)**
 
-1. ✅ Must enter a valid referral code during signup or later
-2. ✅ Cannot use multiple referral codes (one per account)
-3. ✅ Must play at least 3 games to complete referral
-4. ✅ Earns 75 points when completing requirement
+1. Must enter a valid referral code during signup or later
+2. Cannot use multiple referral codes (one per account)
+3. Must play at least 3 games to complete referral
+4. Earns 75 points when completing requirement
 
 ---
 
-## 📊 Referral Status Flow
+## Referral Status Flow
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -366,7 +366,7 @@ Referee (User B) gets:
 
 ---
 
-## ⚠️ Important Rules
+## Important Rules
 
 1. **One Referral Code Per User**
    - Each user can only have one referral code
@@ -394,7 +394,7 @@ Referee (User B) gets:
 
 ---
 
-## 📈 Example Scenarios
+## Example Scenarios
 
 ### **Scenario 1: Successful Referral**
 
@@ -438,7 +438,7 @@ Total for User A: 300 points (100+100+100 from signups)
 
 ---
 
-## 🎯 Key Takeaways
+## Key Takeaways
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -465,33 +465,33 @@ Total for User A: 300 points (100+100+100 from signups)
 
 ---
 
-## ✅ Referral Limits & Security (IMPLEMENTED)
+## Referral Limits & Security (IMPLEMENTED)
 
 ### **Current Implementation Status**
 
-- ✅ **Anti-fraud checks ENABLED** - Prevents abuse from same IP, duplicate devices, and suspicious patterns
-- ✅ **Lifetime limit: 100 successful referrals** - Maximum total successful referrals per referrer
-- ✅ **Monthly limit: 20 referrals** - Maximum referrals per month per referrer (resets monthly)
-- ✅ **Comprehensive validation** - All referral attempts are tracked and validated
+- **Anti-fraud checks ENABLED** - Prevents abuse from same IP, duplicate devices, and suspicious patterns
+- **Lifetime limit: 100 successful referrals** - Maximum total successful referrals per referrer
+- **Monthly limit: 20 referrals** - Maximum referrals per month per referrer (resets monthly)
+- **Comprehensive validation** - All referral attempts are tracked and validated
 
 ### **Security Features**
 
-1. **Anti-Fraud Protection** 🛡️
-   - ✅ Blocks referrals from same IP (max 5 attempts per day)
-   - ✅ Blocks duplicate device fingerprints
-   - ✅ Limits user attempts (max 3 per day per user)
-   - ✅ All attempts tracked in `referralAttempts` collection
+1. **Anti-Fraud Protection**
+   - Blocks referrals from same IP (max 5 attempts per day)
+   - Blocks duplicate device fingerprints
+   - Limits user attempts (max 3 per day per user)
+   - All attempts tracked in `referralAttempts` collection
 
-2. **Referral Limits** 📊
-   - ✅ **Lifetime Limit**: 100 successful referrals per referrer
-   - ✅ **Monthly Limit**: 20 referrals per month (resets on 1st of each month)
-   - ✅ **Active User Requirement**: Referrer must have played at least 1 game
-   - ✅ **One-Time Use**: Each referee can only use one referral code
+2. **Referral Limits**
+   - **Lifetime Limit**: 100 successful referrals per referrer
+   - **Monthly Limit**: 20 referrals per month (resets on 1st of each month)
+   - **Active User Requirement**: Referrer must have played at least 1 game
+   - **One-Time Use**: Each referee can only use one referral code
 
-3. **Error Handling** ⚠️
-   - ✅ Specific error messages for each validation failure
-   - ✅ Detailed logging for monitoring and debugging
-   - ✅ User-friendly error messages displayed to users
+3. **Error Handling**
+   - Specific error messages for each validation failure
+   - Detailed logging for monitoring and debugging
+   - User-friendly error messages displayed to users
 
 ### **Error Messages**
 
@@ -503,7 +503,7 @@ Users will see specific messages when limits are reached:
 - `"Device already associated with another user"`
 - `"Referrer must be an active user (has played games)"`
 
-### **Notification System** 🔔
+### **Notification System**
 
 The referral system includes comprehensive notifications to keep users informed:
 
@@ -542,25 +542,25 @@ The referral system includes comprehensive notifications to keep users informed:
 
 **When Limits Are Reached:**
 
-- ✅ Lifetime limit (100): In-app notification + toast + visual warning
-- ✅ Monthly limit (20): In-app notification + toast + visual warning + red progress bar
+- Lifetime limit (100): In-app notification + toast + visual warning
+- Monthly limit (20): In-app notification + toast + visual warning + red progress bar
 
 **When Approaching Limits (80%):**
 
-- ✅ 16+ monthly referrals: Proactive notification + yellow progress bar
-- ✅ 80+ lifetime referrals: Proactive notification + visual warning
+- 16+ monthly referrals: Proactive notification + yellow progress bar
+- 80+ lifetime referrals: Proactive notification + visual warning
 
 ### **Implementation Details**
 
 See `REFERRAL_LIMITS_RECOMMENDATION.md` for detailed technical implementation, configuration options, and notification system documentation.
 
-**Current Risk Level: LOW** ✅
+**Current Risk Level: LOW**
 
 The referral system now has comprehensive limits, security measures, and a complete notification system in place.
 
 ---
 
-## 🔧 Technical Implementation
+## Technical Implementation
 
 ### **Code Generation**
 

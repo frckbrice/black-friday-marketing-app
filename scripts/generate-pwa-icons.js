@@ -80,12 +80,12 @@ function generateIcons() {
       const svgPath = path.join(iconDir, name.replace('.png', '.svg'));
       fs.writeFileSync(svgPath, svgContent);
       console.log(
-        `✅ Generated ${locale}/icons/${name.replace('.png', '.svg')}`
+        `Generated ${locale}/icons/${name.replace('.png', '.svg')}`
       );
     });
   });
 
-  console.log('\n🎉 PWA icons generated successfully!');
+  console.log('\nPWA icons generated successfully.');
   console.log(
     '\nNote: SVG icons are generated. For production, convert to PNG using:'
   );

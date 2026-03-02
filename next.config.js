@@ -228,7 +228,10 @@ const nextConfig = {
     generateEtags: false,
     reactStrictMode: true,
     compiler: {
-        removeConsole: process.env.NODE_ENV === "production",
+        removeConsole:
+            process.env.NODE_ENV === "production"
+                ? { exclude: [] }
+                : false,
     },
     // Minimal webpack configuration - let Next.js handle optimizations
     // Custom webpack configs were causing build issues with client/server code separation

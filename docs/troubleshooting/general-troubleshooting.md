@@ -28,7 +28,7 @@ This error can appear on different pages during each build. See the detailed gui
 
 Ensure all `window` access is guarded:
 ```typescript
-// ✅ Good
+// Good
 if (typeof window !== 'undefined') {
   window.something = value;
 }
@@ -91,10 +91,10 @@ Module not found: Can't resolve 'module-name'
 1. **Check import paths:**
 
    ```typescript
-   // ✅ Good: Relative imports
+   // Good: Relative imports
    import { Component } from '../components/Component';
 
-   // ❌ Bad: Absolute imports without proper config
+   // Bad: Bad: Absolute imports without proper config
    import { Component } from '@/components/Component';
    ```
 
@@ -190,7 +190,7 @@ lint-staged failed
 
 3. **Remove git add from lint-staged:**
    ```javascript
-   // ❌ Remove this line
+   // Remove this line
    'git add';
    ```
 
@@ -285,23 +285,23 @@ Property 'X' does not exist on type 'Y'
 2. **Use type assertions carefully:**
 
    ```typescript
-   // ✅ Good: Type guard
+   // Good: Type guard
    if (typeof user.role === 'string') {
      // user.role is now typed as string
    }
 
-   // ❌ Bad: Type assertion
+   // Bad: Type assertion
    const role = user.role as string;
    ```
 
 3. **Fix import/export issues:**
 
    ```typescript
-   // ✅ Good: Named exports
+   // Good: Named exports
    export interface User { ... }
    export type UserRole = 'USER' | 'VENDOR' | 'ADMIN';
 
-   // ✅ Good: Named imports
+   // Good: Named imports
    import { User, UserRole } from './types';
    ```
 
@@ -319,7 +319,7 @@ params must be Promise
 1. **Update async components:**
 
    ```typescript
-   // ✅ Good: Next.js 15
+   // Good: Next.js 15
    export default async function Layout({
      params,
    }: {
@@ -525,7 +525,7 @@ chmod +x .husky/pre-push
 
 ---
 
-**Last Updated:** 2025-08-27
+**Last Updated:** February 2026
 **Author:** Avom Brice
 **Version:** 1.0.0
-**Status:** ✅ Active
+**Status:** Active

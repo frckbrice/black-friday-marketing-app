@@ -9,16 +9,40 @@ importScripts(
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js'
 );
 
-console.log('🔥 Firebase Messaging Service Worker v4.0 starting...');
+// Basic environment detection to avoid noisy logs in production
+const isProductionEnv =
+  typeof self !== 'undefined' &&
+  self.location &&
+  self.location.hostname &&
+  self.location.hostname !== 'localhost' &&
+  !self.location.hostname.startsWith('127.') &&
+  !self.location.hostname.startsWith('192.168.') &&
+  !self.location.hostname.endsWith('.local');
+
+function devLog(...args) {
+  if (!isProductionEnv) {
+    // eslint-disable-next-line no-console
+    console.log(...args);
+  }
+}
+
+function devError(...args) {
+  if (!isProductionEnv) {
+    // eslint-disable-next-line no-console
+    console.error(...args);
+  }
+}
+
+devLog('🔥 Firebase Messaging Service Worker v4.0 starting...');
 
 // Force immediate activation
 self.addEventListener('install', event => {
-  console.log('🚀 SW v4.0 installing, skipping waiting...');
+  devLog('🚀 SW v4.0 installing, skipping waiting...');
   self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
-  console.log('✅ SW v4.0 activated, claiming clients...');
+  devLog('✅ SW v4.0 activated, claiming clients...');
   event.waitUntil(self.clients.claim());
 });
 
@@ -32,28 +56,25 @@ let isInitialized = false;
 function initializeFirebase(config) {
   try {
     if (!isInitialized && config && config.apiKey) {
-      console.log('🔄 Initializing Firebase in service worker...');
+      devLog('🔄 Initializing Firebase in service worker...');
       firebaseConfig = config;
       firebaseApp = firebase.initializeApp(config);
       messaging = firebase.messaging();
       isInitialized = true;
-      console.log(
-        '✅ Firebase initialized in service worker:',
-        config.projectId
-      );
+      devLog('✅ Firebase initialized in service worker:', config.projectId);
       setupBackgroundMessageHandler();
       return true;
     }
     return false;
   } catch (error) {
-    console.error('❌ Error initializing Firebase in service worker:', error);
+    devError('❌ Error initializing Firebase in service worker:', error);
     return false;
   }
 }
 
 // Listen for configuration from the main app
 self.addEventListener('message', event => {
-  console.log('📨 Service worker received message:', event.data);
+  devLog('📨 Service worker received message:', event.data);
 
   if (event.data && event.data.type === 'FIREBASE_CONFIG') {
     const newConfig = event.data.config;
@@ -64,7 +85,7 @@ self.addEventListener('message', event => {
       newConfig.apiKey !== 'demo-api-key' &&
       !isInitialized
     ) {
-      console.log('✅ Received Firebase config in service worker');
+      devLog('✅ Received Firebase config in service worker');
       initializeFirebase(newConfig);
     }
   }
@@ -74,7 +95,7 @@ self.addEventListener('message', event => {
 function setupBackgroundMessageHandler() {
   if (messaging) {
     messaging.onBackgroundMessage(payload => {
-      console.log('📱 Received background message:', payload);
+      devLog('📱 Received background message:', payload);
 
       const notificationTitle =
         payload.notification?.title ||
@@ -107,13 +128,13 @@ function setupBackgroundMessageHandler() {
         notificationOptions
       );
     });
-    console.log('✅ Background message handler setup complete');
+    devLog('✅ Background message handler setup complete');
   }
 }
 
 // Handle notification click events
 self.addEventListener('notificationclick', event => {
-  console.log('👆 Notification clicked:', event);
+  devLog('👆 Notification clicked:', event);
 
   event.notification.close();
 
@@ -144,8 +165,8 @@ self.addEventListener('notificationclick', event => {
 
 // Handle notification close events
 self.addEventListener('notificationclose', event => {
-  console.log('❌ Notification closed:', event);
+  devLog('❌ Notification closed:', event);
   // Optional: Track notification dismissal analytics
 });
 
-console.log('✅ Firebase Messaging Service Worker loaded successfully');
+devLog('✅ Firebase Messaging Service Worker loaded successfully');
